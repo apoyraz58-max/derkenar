@@ -1252,6 +1252,43 @@ def rebuild_article(conn, aid: int):
     for k in ("volume", "issue", "spage", "epage", "article_no"):
         a[k], _ = pick(k)
         a[k] = squash(a[k]) if isinstance(a[k], str) else a[k]
+    # Cilt/sayı/sayfa: önce derginin kendi kaydı (DergiPark), sonra TR Dizin, Crossref, İSAM; iki ya da daha çok
+    # bağımsız kaynak aynı değeri söylüyorsa çoğunluk. Crossref'in "volume15-issue1" biçimi ve "0" sayfa ayıklanır;
+    # bir sayfalık fark küçük sayılır. Çözülemeyen fark "kaynak-farki-<alan>" işareti alır.
+    field_rank = {"dergipark": 0, "trdizin": 1, "crossref": 2, "isam": 3}
+    field_notes = []
+
+    def cleanv(k, v):
+        if v in (None, ""):
+            return None
+        v = squash(str(v))
+        if k == "volume":
+            m = re.fullmatch(r"(?i)vol(?:ume)?\.?\s*-?(\d+)(?:\s*-?\s*(?:issue|no|sayı)\.?\s*-?\s*\w+)?", v)
+            v = m.group(1) if m else v
+        elif k == "issue":
+            m = re.fullmatch(r"(?i)(?:\d{4}\s*-\s*|vol(?:ume)?\.?\s*-?\d+\s*-?\s*)?(?:issue|no|sayı)?\.?\s*-?\s*(\d+)", v)
+            v = m.group(1) if m else v
+        elif re.fullmatch(r"0+", v):
+            return None
+        return v
+    for k in ("volume", "issue", "spage", "epage"):
+        by: dict[str, list] = {}
+        for r in sorted(ordered, key=lambda r: field_rank[r["source"]]):
+            v = cleanv(k, r.get(k))
+            if not v:
+                continue
+            e = by.setdefault(norm_num(v) if k in ("volume", "issue") else norm_page(v), [set(), v])
+            e[0].add(r["source"])
+        if not by:
+            continue
+        ranked = sorted(by.values(), key=lambda e: -len(e[0]))  # sıralama kararlı: eşitlikte öncelikli kaynak
+        a[k] = ranked[0][1]
+        if len(ranked) == 1 or (len(ranked[0][0]) >= 2 and len(ranked[0][0]) > len(ranked[1][0])):
+            continue
+        if k in ("spage", "epage") and all(e[1].isdigit() for e in ranked) and \
+                max(int(e[1]) for e in ranked) - min(int(e[1]) for e in ranked) <= 1:
+            continue
+        field_notes.append(k)
     if a["issue"] and is_all_caps(a["issue"], 3):
         a["issue"] = title_case(a["issue"])
     # Sayfa ve cilt/sayı biçimi: "0" sayfa yer tutucusu boş; baştaki sıfırlar atılır ("044" -> "44");
@@ -1328,6 +1365,8 @@ def rebuild_article(conn, aid: int):
         review.append(case_note)
     if page_note:
         review.append(page_note)
+    for k in field_notes:
+        review.append(f"kaynak-farki-{ {'volume': 'cilt', 'issue': 'sayi', 'spage': 'ilk-sayfa', 'epage': 'son-sayfa'}[k]}")
     if not a["authors"] and (a["contrib"] or unsigned):
         review.append("yazarsiz")
     open_rev = conn.execute("SELECT COUNT(*) FROM match_review WHERE (article_id=? OR candidate_id=?) AND status='açık'",
@@ -2026,7 +2065,7 @@ def export_csv(conn, path=CSV_PATH):
 # ---------------------------------------------------------------------------
 BUILTIN_PATH = os.path.join(HERE, "..", "data", "builtin", "makale.jsonl.gz")  # klasörü kullanılır; parçalar makale-N.jsonl.gz
 BUILTIN_BAD_REVIEW = {"olasi-tekrar", "yil-farki", "doi-baslik-uyusmazligi", "birden-fazla-doi", "baslik-buyuk-harf"}
-BUILTIN_BAD_CONFLICT = {"year", "volume", "issue", "spage", "epage", "ilk_yazar", "doi"}
+BUILTIN_BAD_CONFLICT = {"ilk_yazar", "doi"}  # cilt/sayı/sayfa/yıl farkları rebuild'de çözülür ya da işaretlenir
 
 
 def builtin_how(conn, aid, st, meth, ns, year) -> str | None:
@@ -2054,7 +2093,7 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
          eissn, lang) in conn.execute("""SELECT id, catalog_id, doi_status, doi_method, n_sources, review, conflicts,
             authors, title, journal, year, month, volume, issue, spage, epage, article_no, doi, issn, eissn, title_lang
             FROM article WHERE n_sources>0 AND isnad_ready=1"""):
-        if set((rev or "").split(",")) & BUILTIN_BAD_REVIEW:
+        if set((rev or "").split(",")) & BUILTIN_BAD_REVIEW or "kaynak-farki-" in (rev or ""):
             counts["işaretli"] += 1
             continue
         if conf and set(json.loads(conf)) & BUILTIN_BAD_CONFLICT:
