@@ -15,7 +15,7 @@ import { SOURCES, type PartInput, type SourceId } from "./model.js";
 import { collectCrossref, crossrefParts } from "./sources/crossref.js";
 import { collectIsam } from "./sources/isam.js";
 
-const HELP = `Derkenar bibliyografik katalog • Node.js 22.13+
+const HELP = `Künye bibliyografik katalog • Node.js 22.13+
   npm run catalog -- pilot     --db DB [--vefeyat CSV]
   npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
   npm run catalog -- collect   --source doab|crossref|dnb|k10plus|isam|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
