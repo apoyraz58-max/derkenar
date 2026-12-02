@@ -13,11 +13,13 @@ import { ingestFile } from "./ingest.js";
 import { collectDnbQuery, collectDoab, collectK10plus, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "./sources/collect.js";
 import { SOURCES, type PartInput, type SourceId } from "./model.js";
 import { collectCrossref, crossrefParts } from "./sources/crossref.js";
+import { collectIsam } from "./sources/isam.js";
 
 const HELP = `Derkenar bibliyografik katalog • Node.js 22.13+
   npm run catalog -- pilot     --db DB [--vefeyat CSV]
-  npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
-  npm run catalog -- collect   --source doab|crossref|dnb|k10plus|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
+  npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
+  npm run catalog -- collect   --source doab|crossref|dnb|k10plus|isam|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
+             (isam: --limit = istenecek liste sayfası; her istek arası 300 sn, robots.txt)
   npm run catalog -- parts     --db DB --file CROSSREF-BOLUM.jsonl   (kitap bölümleri; collect --source crossref --parts ile)
   npm run catalog -- builtin-export --db DB [--file data/builtin]   (yerleşik veritabanı: kitap-N.jsonl.gz)
   npm run catalog -- recheck  --db DB --source KAYNAK [--limit N] [--after N]
@@ -62,6 +64,7 @@ async function main() {
       output(await collectK10plusQuery(o.query, required("file"), { limit: o.limit ? integer(o.limit) : undefined, delayMs: 1000 }));
     }
     else if (o.source === "k10plus") await collectK10plus(required("isbn"), required("file"));
+    else if (o.source === "isam") output(await collectIsam(required("file"), { pages: o.limit ? integer(o.limit) : 1 }));
     else throw new Error("Toplama kaynağı doab, crossref, dnb, k10plus, ozgur veya ozgur-kbart olmalı.");
     return;
   }

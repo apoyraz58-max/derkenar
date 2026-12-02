@@ -19,6 +19,18 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 ## Günlük
 
+### 2026-12-02 21:55 UTC
+
+- **ISAM Kütüphanesi kaynağı eklendi.** Kullanıcı onayı 2 Aralık 2026’da alındı. Kaynak, ISAM’ın Yordam kataloğu (katalog.isam.org.tr).
+  - Robots kuralları: istekler arası en az 300 saniye (Crawl-delay). Engellenen bot listesinde değiliz.
+  - Yalnız herkese açık sonuç listeleri isteniyor; kayıt ayrıntı sayfası istenmiyor. Liste kartı şu alanları veriyor: başlık/sorumluluk, ana giriş (yazar), yer: yayınevi, yıl, sayfa, ISAM raf sınıflaması ve ISBN (kapak görselinin alt metni).
+  - Kapsam: “Din” sınıfındaki (2xx) 84.160 kitap. 50’şer kayıtlık 1.684 sayfa ve istek başına 5 dakikayla yaklaşık 140 saat sürecek.
+  - Toplayıcı: `scripts/isam-collect.sh`. Kaldığı yerden devam ediyor; son istek zamanını ayrı bir dosyada tutuyor. Veri commit edilebilsin diye `data/catalog/isam/din.jsonl` dosyasına yazıyor.
+  - İçe aktarma `--only-tr` ile yapılıyor (yalnız Türkiye’de basılanlar). Ana giriş yazar sayılıyor. Editör ve mütercim yalnız sorumluluk bildiriminde açıkça yazılmışsa alınıyor (“haz.”, “yay. haz.”, “çev.”, “ed.”). ISAM raf sınıfı 2xx ilahiyat sayılıyor.
+- İlk sayfa (50 kayıt) alındı. Arka planda toplama başladı.
+- Testler: 270 geçti. Typecheck ve build temiz.
+- **Sıradaki:** her çalıştırmada toplayıcının çalıştığını denetle; durmuşsa yeniden başlat. `data/catalog/isam/din.jsonl` dosyasını commit et; kataloğu yeniden kurup ilahiyat sayısını yaz.
+
 ### 2026-12-02 21:15 UTC
 
 - **Yeni hedef (kullanıcı kararı):** önce Türkiye’de yayımlanmış tüm ilahiyat ve din bilimleri kitapları tamamlanacak, sonra diğer alanlara geçilecek. Uzun vadeli hedef 1 milyon baskı olarak kalıyor. Zamanlanmış görevin talimatı buna göre güncellendi.
