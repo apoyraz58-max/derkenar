@@ -1228,9 +1228,21 @@ def rebuild_article(conn, aid: int):
     a["eissn"], _ = pick("eissn")
     # Tarih: Crossref > TR Dizin (sayı yılı/ayı) > İSAM > DergiPark (dateIssued güvenilmez olabilir)
     # DergiPark dergi arşivindeki sayı tarihi (derginin kendi kaydı) en önde
+    # Sonra TR Dizin (sayının yılı), Crossref (çoğu zaman çevrimiçi yayın tarihi), İSAM, DergiPark OAI tarihi.
     date_order = sorted(ordered, key=lambda r: -1 if r.get("_arch") else
-                        {"crossref": 0, "trdizin": 1, "isam": 2, "dergipark": 3}[r["source"]])
+                        {"trdizin": 0, "crossref": 1, "isam": 2, "dergipark": 3}[r["source"]])
     a["year"] = next((r["year"] for r in date_order if r.get("year")), None)
+    # Çoğunluk: en az iki bağımsız kaynak aynı yılı söyleyip öteki tek kaynaksa çoğunluğun yılı alınır
+    # (ör. arşiv 2025, Crossref ve TR Dizin 2026: aralık sonunda çıkıp ertesi yılın tarihini taşıyan sayı).
+    by_year: dict[int, set] = {}
+    for r in date_order:
+        if r.get("year"):
+            by_year.setdefault(r["year"], set()).add(r["source"])
+    year_majority = False
+    if len(by_year) > 1:
+        ranked = sorted(by_year.items(), key=lambda kv: -len(kv[1]))
+        if len(ranked[0][1]) >= 2 and len(ranked[0][1]) > len(ranked[1][1]):
+            a["year"], year_majority = ranked[0][0], True
     a["month"] = next((r["month"] for r in date_order if r.get("year") == a["year"] and r.get("month")), None)
     a["pub_date"] = next((r["pub_date"] for r in date_order if r.get("pub_date") and r.get("year") == a["year"]), None)
     a["month_name"] = None
@@ -1303,7 +1315,13 @@ def rebuild_article(conn, aid: int):
     if any(not same_person(x, y) for i, x in enumerate(firsts) for y in firsts[i + 1:]):
         conflicts["ilk_yazar"] = {r["source"]: r["authors"][0][0] for r in allrecs if r.get("authors")}
     if "year" in conflicts:
-        review.append("yil-farki")
+        ys = [int(y) for y in conflicts["year"]]
+        # Çoğunlukla çözülmüş bir yıllık fark işaretlenmez (fark conflicts'te kalır)
+        arch_year = any((r.get("_arch") or r["source"] == "trdizin") and r.get("year") == a["year"] for r in recs)
+        # Çoğunlukla ya da derginin sayı arşiviyle çözülmüş bir yıllık fark işaretlenmez (fark conflicts'te kalır);
+        # İSNAD'da yazılan yıl sayının yılıdır, Crossref'teki yıl çoğu zaman çevrimiçi yayın tarihidir.
+        if not ((year_majority or arch_year) and max(ys) - min(ys) <= 1):
+            review.append("yil-farki")
     if is_all_caps(a["title"]):
         review.append("baslik-buyuk-harf")
     if case_note:
