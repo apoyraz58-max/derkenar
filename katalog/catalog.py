@@ -323,6 +323,13 @@ TR_CHARS = set("ÇĞİÖŞÜçğıöşüÂÎÛâîû")
 SMALL_TR = {"ve", "ile", "veya", "ya", "da", "de", "ki", "mi", "mı", "mu", "mü", "ama", "fakat", "yahut", "hem", "ne"}
 SMALL_EN = {"a", "an", "the", "and", "or", "nor", "but", "of", "in", "on", "at", "to", "for", "by", "with",
             "from", "as", "into", "via", "vs", "vs.", "per", "upon"}
+# Büyük harfli başlıkta korunan kısaltmalar (katlanmış biçim). Ünlüsüz sözcükler (TBMM, PKK) ayrıca korunur.
+ACRONYMS = set("""ahp vikor topsis electre promethee dematel anp swot pest pestel covid sars mers hiv aids dna rna pcr
+mr mri bt pet ekg eeg emg kobi kobı tubitak tübitak yok osym ösym meb abd ab bm nato oecd imf aget ar-ge arge gsyh gsmh
+tbmm tsk trt tdk ttk tdv isam diyanet chp akp mhp hdp dsp anap dyp ckmp ibbs ihh ikv tüik tuik spk bddk tcmb bist
+ise imkb pisa timss pirls stem stema bit erp crm tqm iso ise ict iot ai gis cbs gps uav iha siha lng lpg cng ups
+mba phd uk usa uae ussr sssb kktc trnc tc ktü odtü odtu itü itu ytü ytu boun""".split())
+_VOWELS = set("aeıioöuüâîûAEIİOÖUÜÂÎÛ")
 ROMAN_RE = re.compile(r"^(?=[MDCLXVI])M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$")
 
 
@@ -348,6 +355,12 @@ def _case_word(w: str, turkish: bool, first: bool, last: bool = False) -> str:
     if not first and lc in (SMALL_TR if turkish else SMALL_EN):
         return pre + lc + post
     if ROMAN_RE.match(core):
+        return w
+    # Kısaltma: büyük harfli tire parçalarının her biri bilinen kısaltma ya da ünlüsüzse olduğu gibi kalır
+    parts_up = [p for p in re.split(r"[-/]", core) if p]
+    if core.isupper() and parts_up and all(
+            (not any(ch in _VOWELS for ch in p) and len(p) >= 2) or fold(p) in ACRONYMS or p.lower() in ACRONYMS
+            for p in parts_up):
         return w
     parts = re.split(r"([’'ʼ])", core, maxsplit=1)
     head, sep, tail = (parts + ["", ""])[:3]
