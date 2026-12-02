@@ -19,6 +19,13 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 ## Günlük
 
+### 2026-12-02 13:45 UTC
+
+- 28 Kasım 00:41 ile 2 Aralık 13:41 arasındaki 110 saatlik tetikleme bu oturuma geç ve toplu ulaştı. Oturumun işçi süreci bu sürede defalarca yeniden başladı. Hepsi tek bir kısa çalıştırma olarak ele alındı.
+- Kullanıcının kota uyarısı nedeniyle yeni iş başlatılmadı. Katalog ve kod değişmedi, `work/katalog.sqlite` yerinde.
+- Durum değişmedi: 176.428 benzersiz baskı, 124 geçersiz ISBN.
+- Sıradaki: önceki girdideki küçük iş (`isnad:encoding` 23 baskı, `isnad:name-split` 14 ad). Saatlik görevin seyreltilmesi ya da durdurulması için kullanıcı kararı bekleniyor.
+
 ### 2026-11-27 23:45 UTC
 
 - Saatlik çalıştırma kısa tutuldu: kullanıcı kotanın dolmak üzere olduğunu bildirdi. Katalog yeniden kurulmadı, kod değişmedi.
