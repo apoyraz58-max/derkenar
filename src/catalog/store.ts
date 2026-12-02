@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import type { DatabaseSync as SqliteDatabase, StatementSync, SupportedValueType } from "node:sqlite";
 import type { Authority } from "./authority.js";
 import type { BookRec } from "../core/builtin.js";
-import { authorKey, cleanClaim, digest, equivalent, otherVolume, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
+import { authorKey, cleanClaim, digest, equivalent, isTheologyCode, otherVolume, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
 import { checkItem } from "../core/isnad.js";
 import { emptyItem, type Creator, type Item } from "../core/zotero.js";
 
@@ -574,6 +574,14 @@ export class Catalog {
       .map(p => ({ ...p, creators: JSON.parse(p.creators) as unknown[] }));
   }
 
+  /** Editions that a library classifies as theology or religious studies (any source's subject code). */
+  theologyCount(): number {
+    const ids = new Set<number>();
+    for (const r of this.rows<{ e: number; v: string }>(`SELECT r.edition_id AS e, c.value AS v FROM claims c JOIN raw_records r ON r.id=c.raw_id
+      WHERE c.field='subject' AND r.edition_id IS NOT NULL`)) if (isTheologyCode(r.v)) ids.add(r.e);
+    return ids.size;
+  }
+
   stats() {
     const counts = this.row<{works: number; editions: number; raw: number; parts: number; linkedParts: number; authority: number}>(`SELECT
       (SELECT count(*) FROM works) AS works, (SELECT count(*) FROM editions) AS editions,
@@ -585,6 +593,7 @@ export class Catalog {
     missing.push({ field: "ISBN", count: counts.editions - this.row<{n:number}>("SELECT count(DISTINCT edition_id) AS n FROM identifiers WHERE scheme='ISBN'")!.n });
     return {
       counts,
+      theology: this.theologyCount(),
       sources: this.rows(`SELECT s.id,s.name,s.license,s.policy,count(r.id) AS raw,count(DISTINCT r.edition_id) AS editions,
         count(*) FILTER(WHERE r.state='matched') AS matched,
         count(*) FILTER(WHERE r.state='review') AS review,

@@ -300,3 +300,22 @@ export function publicationScope(fields: Record<string, string>): "TR" | "outsid
 export function authorKey(creators: readonly Creator[]): string {
   return creators.filter(c => c.creatorType === "author").map(c => equivalent(creatorFull(c))).filter(Boolean).join("|");
 }
+
+/**
+ * Theology and religious studies (ilahiyat, din bilimleri) by library classification:
+ * BK 11.* (Theologie, Religionswissenschaft), RVK B*, SSG 0/1 (Religion, Theologie) and 6,22 (Islam), FID RELBI,
+ * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx.
+ */
+export function isTheologyCode(code: string): boolean {
+  const [scheme, value = ""] = code.split(/:(.*)/s);
+  switch (scheme) {
+    case "bkl": return /^11\./.test(value);
+    case "rvk": return /^B[A-Z]\s/.test(value);
+    case "ssgn": return ["0", "1", "6,22"].includes(value);
+    case "fid": return /^RELBI/i.test(value);
+    case "lcc": return /^B[L-X]/.test(value);
+    case "ddc": case "sdnb": return /^2\d\d/.test(value);
+    default: return false;
+  }
+}
+

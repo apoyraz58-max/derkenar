@@ -145,6 +145,14 @@ export function marcRecord(raw: string, source: MarcSource): RecordInput | null 
       if (oclc) add("OCLC", oclc, `035[${i}]$a`);
     }
   }
+  // Subject classification (BK, RVK, SSG/FID, LCC, DDC): evidence for the subject field, not cited by İSNAD.
+  for (const [i, e] of df("084").entries()) {
+    const scheme = (sub(e, "2")[0] ?? "").trim().toLowerCase();
+    if (!["bkl", "rvk", "ssgn", "fid", "sdnb"].includes(scheme)) continue;
+    for (const code of sub(e, "a")) add("subject", `${scheme}:${code.trim()}`, `084[${i}]$a$2`);
+  }
+  for (const [i, e] of df("082").entries()) for (const code of sub(e, "a")) add("subject", `ddc:${code.trim()}`, `082[${i}]$a`);
+  for (const [i, e] of df("050").entries()) for (const code of sub(e, "a")) add("subject", `lcc:${code.trim()}`, `050[${i}]$a`);
   const creators: Attribution[] = [];
   for (const tag of ["100", "110", "111", "700", "710", "711"]) {
     for (const [i, e] of df(tag).entries()) {
