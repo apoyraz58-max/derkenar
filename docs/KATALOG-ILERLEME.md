@@ -19,6 +19,14 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 ## Günlük
 
+### 2026-12-02 20:45 UTC
+
+- Kullanıcı isteğiyle zamanlanmış görev günde iki çalıştırmaya seyreltildi (İstanbul saatiyle 10:47 ve 22:47). Sistem görevi kapatmıştı, yeniden açıldı.
+- İSNAD “bozuk karakter” denetimi daraltıldı. Türkmence (ý’den sonra ünlü: “Geldiýew”, “Golýazmalar”), Çekçe, Slovakça (ě, ľ, á, í …) ve İzlandaca (“Indriðason”) adlar artık bozuk sayılmıyor. Gerçek 1254 kodlama hataları (“Kýlýç”, “TÜRKÝYE”, “Matbaasý”) yakalanmaya devam ediyor. Yerleşik kitap verisinde uyarı alan kayıt sayısı 23’ten 11’e indi; kalanların çoğu gerçek kaynak hatası.
+- Kalan tekil sorun: “Çðnkü” gibi kayıtlarda ð, ü yerine yazılmış. Önerilen düzeltme (ğ) yanlış olabilir; bu kayıtlar uyarıyla birlikte elle düzeltilmeli.
+- Katalog verisi değişmedi: 176.428 benzersiz baskı, 124 geçersiz ISBN.
+- Testler: 265 geçti. Typecheck ve build temiz.
+
 ### 2026-12-02 13:45 UTC
 
 - 28 Kasım 00:41 ile 2 Aralık 13:41 arasındaki 110 saatlik tetikleme bu oturuma geç ve toplu ulaştı. Oturumun işçi süreci bu sürede defalarca yeniden başladı. Hepsi tek bir kısa çalıştırma olarak ele alındı.

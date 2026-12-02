@@ -243,6 +243,14 @@ describe("İSNAD denetimi", () => {
     expect(sentenceCase("KELÂM İLMİ: GİRİŞ")).toBe("Kelâm ilmi: Giriş");
     expect(nameCase("AHMET YILMAZ")).toBe("Ahmet Yılmaz");
     expect(fixEncoding("Ä±ÅŸÄŸ")).toBe("ışğ");
+    // Windows-1254 read as 1252, but not Turkmen, Czech, Slovak or Icelandic.
+    expect(fixEncoding("Rehim Kýlýç")).toBe("Rehim Kılıç");
+    expect(fixEncoding("TÜRKÝYE")).toBe("TÜRKİYE");
+    expect(fixEncoding("Gurbandurdy Geldiýew")).toBe("Gurbandurdy Geldiýew");
+    expect(fixEncoding("Türk Dünýäsiniň Şygyr Antologiýasy")).toBe("Türk Dünýäsiniň Şygyr Antologiýasy");
+    expect(fixEncoding("Jeho Dějiny a Popis, Chrámový")).toBe("Jeho Dějiny a Popis, Chrámový");
+    expect(fixEncoding("Arnaldur Indriðason")).toBe("Arnaldur Indriðason");
+    expect(fixEncoding("Dolný Kubín")).toBe("Dolný Kubín");
   });
 });
 
