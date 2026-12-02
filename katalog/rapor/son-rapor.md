@@ -1,9 +1,9 @@
 # Durum raporu
 
-Zaman: 2026-11-27T21:17:31Z
+Zaman: 2026-12-02T21:19:29Z
 
 - Toplam tekil makale: **1,367,804** / hedef 1,000,000 (%136.78)
-- Hazır İSNAD 2 künyesi: **1,308,040** (eksik alanı olan: 59,764)
+- Hazır İSNAD 2 künyesi: **1,308,958** (eksik alanı olan: 58,846)
 
 ## DOI durumu
 
@@ -35,7 +35,7 @@ Zaman: 2026-11-27T21:17:31Z
 - Denetim bekleyen belirsiz eşleşme: 61,215
 - Kaynaklar arası farkı işaretli makale: 174,987
 - Tarihsel bağlantılar: kayıt yok
-- Eksik alanlar: ISSN 154,639, sayfa/makale no 49,287, yazar 4,711, yıl 4,648, cilt/sayı 3,409, başlık 317
+- Eksik alanlar: ISSN 154,639, sayfa/makale no 48,369, yazar 4,711, yıl 4,648, cilt/sayı 3,409, başlık 317
 
 ## Erişim hataları
 
