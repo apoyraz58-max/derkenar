@@ -18,7 +18,7 @@ async function snapshot(url: string, file: string, fetchFn: Fetch, format: "xml"
   const temp = `${file}.${randomUUID()}.part`;
   const request = () => fetchFn(url, {
     signal: AbortSignal.timeout(10 * 60 * 1000),
-    headers: { Accept: format === "xml" ? "application/xml,text/xml,application/octet-stream" : "text/tab-separated-values,text/plain,application/octet-stream", "User-Agent": "Derkenar-Catalog/0.1" },
+    headers: { Accept: format === "xml" ? "application/xml,text/xml,application/octet-stream" : "text/tab-separated-values,text/plain,application/octet-stream", "User-Agent": "Kunye-Catalog/0.1" },
   });
   let response = await request();
   if ([429, 502, 503, 504].includes(response.status)) {
@@ -102,7 +102,7 @@ async function collectSruQuery(service: { base: string; schema: string; maxPage:
       let response: Response | undefined;
       for (let attempt = 0; attempt < 4; attempt++) {
         response = await fetchFn(`${service.base}?${params}`, { signal: AbortSignal.timeout(120_000),
-          headers: { Accept: "application/xml,text/xml", "User-Agent": "Derkenar-Catalog/0.1" } }).catch(() => undefined);
+          headers: { Accept: "application/xml,text/xml", "User-Agent": "Kunye-Catalog/0.1" } }).catch(() => undefined);
         if (response?.ok) break;
         await response?.body?.cancel();
         await setTimeout(2000 * 2 ** attempt);

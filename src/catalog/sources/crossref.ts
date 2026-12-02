@@ -27,7 +27,7 @@ interface CrossrefWork {
 async function getJson(url: string, fetchFn: Fetch) {
   for (let attempt = 0; ; attempt++) {
     const response = await fetchFn(url, { signal: AbortSignal.timeout(120_000),
-      headers: { Accept: "application/json", "User-Agent": "Derkenar-Catalog/0.1" } }).catch(() => undefined);
+      headers: { Accept: "application/json", "User-Agent": "Kunye-Catalog/0.1" } }).catch(() => undefined);
     if (response?.ok) return response.json() as Promise<{ message: Record<string, unknown> }>;
     await response?.body?.cancel();
     if (attempt === 4) throw new Error(`Crossref yanıt vermedi (${response?.status ?? "ağ hatası"}): ${url}`);

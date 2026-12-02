@@ -5,7 +5,7 @@ const page = `<!doctype html>
 <html lang="tr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Derkenar | Bibliyografik katalog</title>
+<title>Künye | Bibliyografik katalog</title>
 <style>
 :root { color-scheme:light; --ink:#27271e; --muted:#645f51; --border:#dfdbce; --paper:#f7f4eb; --card:#fffcf4; --accent:#286052 }
 *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -20,7 +20,7 @@ button{font:inherit;border:1px solid var(--accent);color:var(--accent);backgroun
 .note{color:var(--muted);font-size:.9rem;margin:.2rem 0 1rem} #evidence td{max-width:25rem;overflow-wrap:anywhere} #error{color:#8c2824}
 @media(max-width:700px){.columns{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}
 </style>
-<header><p>Derkenar</p><h1>Bibliyografik katalog</h1></header>
+<header><p>Künye</p><h1>Bibliyografik katalog</h1></header>
 <main>
   <p role="alert" id="error"></p>
   <div class="metrics" id="metrics" aria-label="Katalog sayımları"></div>
@@ -169,6 +169,6 @@ export function serve(db: Catalog, port: number) {
     }
   });
   server.once("close", () => db.close());
-  server.listen(port, "127.0.0.1", () => console.log(`Derkenar yönetim paneli http://127.0.0.1:${port}`));
+  server.listen(port, "127.0.0.1", () => console.log(`Künye yönetim paneli http://127.0.0.1:${port}`));
   return server;
 }
