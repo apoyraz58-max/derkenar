@@ -1397,12 +1397,17 @@ def rebuild_article(conn, aid: int):
     if any(not same_person(x, y) for i, x in enumerate(firsts) for y in firsts[i + 1:]):
         conflicts["ilk_yazar"] = {r["source"]: r["authors"][0][0] for r in allrecs if r.get("authors")}
     if "year" in conflicts:
-        ys = [int(y) for y in conflicts["year"]]
+        # Arşivle doğrulanmamış DergiPark OAI tarihi (çoğu zaman yükleme tarihi) başka kaynağın yılı varken çelişki sayılmaz
+        trusted = {r["year"] for r in recs if r.get("year") and not (r["source"] == "dergipark" and not r.get("_arch"))}
+        trusted |= {cr["year"]} if cr and cr.get("year") else set()
+        ys = sorted(trusted) if trusted else [int(y) for y in conflicts["year"]]
+        if len(ys) == 1:
+            ys = ys * 2  # tek güvenilir yıl: fark yok
         # Çoğunlukla çözülmüş bir yıllık fark işaretlenmez (fark conflicts'te kalır)
         arch_year = any((r.get("_arch") or r["source"] == "trdizin") and r.get("year") == a["year"] for r in recs)
         # Çoğunlukla ya da derginin sayı arşiviyle çözülmüş bir yıllık fark işaretlenmez (fark conflicts'te kalır);
         # İSNAD'da yazılan yıl sayının yılıdır, Crossref'teki yıl çoğu zaman çevrimiçi yayın tarihidir.
-        if not ((year_majority or arch_year) and max(ys) - min(ys) <= 1):
+        if max(ys) != min(ys) and not ((year_majority or arch_year) and max(ys) - min(ys) <= 1):
             review.append("yil-farki")
     if is_all_caps(a["title"]):
         review.append("baslik-buyuk-harf")
