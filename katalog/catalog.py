@@ -830,7 +830,7 @@ def load_article_view(conn, aid: int) -> dict:
     rows = conn.execute("SELECT titles,title,authors,journals,issn,eissn,year,spage,doi,volume,issue,epage,source "
                         "FROM source_record WHERE article_id=?", (aid,)).fetchall()
     v = dict(titles=set(), surnames=set(), journals=set(), issns=set(), years=set(), spages=set(), dois=set(),
-             volumes=set(), issues=set(), epages=set(), sources=set())
+             volumes=set(), issues=set(), epages=set(), sources=set(), first_names=[], all_names=set())
     for titles, title, authors, journals, issn, eissn, year, spage, doi, volume, issue, epage, src in rows:
         v["sources"].add(src)
         if volume:
@@ -844,6 +844,9 @@ def load_article_view(conn, aid: int) -> dict:
         a = json.loads(authors or "[]")
         if a:
             v["surnames"].add(fold(a[0][0]))
+            v["first_names"].append(a[0])
+            for x in a:
+                v["all_names"].update(w for w in fold_words(" ".join(re.sub(r"[-.]", " ", y or "") for y in x[:2])) if len(w) >= 3)
         for j in json.loads(journals or "[]"):
             v["journals"].add(journal_key(j))
         v["issns"].update(x for x in (issn, eissn) if x)
@@ -886,7 +889,11 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     t = best_title_sim(titles, list(v["titles"]))
     y = rec["year"]
     dy = min((abs(y - x) for x in v["years"]), default=None) if y else None
-    author = bool(rec["authors"]) and fold(rec["authors"][0][0]) in v["surnames"]
+    author = bool(rec["authors"]) and (fold(rec["authors"][0][0]) in v["surnames"] or
+                                       any(same_person(rec["authors"][0], x) for x in v["first_names"]))
+    first_tokens = {w for w in fold_words(" ".join(re.sub(r"[-.]", " ", y or "") for y in rec["authors"][0][:2]))
+                    if len(w) >= 3} if rec["authors"] else set()
+    author_any = bool(first_tokens & v["all_names"])
     issn_hit = bool({rec["issn"], rec["eissn"]} - {None} & v["issns"])
     jk = {journal_key(j) for j in rec["journals"] or []}
     j_hit = any(a and b and (a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.85)
@@ -902,14 +909,16 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
         veto.append("sayı")
     if rec["spage"] and v["spages"] and not pages:
         veto.append("sayfa")
-    if rec["authors"] and v["surnames"] and not author:
+    if rec["authors"] and v["surnames"] and not author and not author_any:
         veto.append("yazar")
     if rec["authors"] and not v["surnames"] or v["surnames"] and not rec["authors"]:
         veto.append("yazar-bir-tarafta-yok")
     same_source = rec["source"] in v["sources"]
     no_authors = not rec["authors"] and not v["surnames"]
-    return t, dict(title=round(t, 3), dy=dy, author=author, venue=venue, pages=pages, endp=endp,
-                   veto=veto, same_source=same_source, no_authors=no_authors)
+    vol_ok = bool(rec["volume"]) and norm_num(rec["volume"]) in v["volumes"]
+    iss_ok = bool(rec["issue"]) and norm_num(rec["issue"]) in v["issues"]
+    return t, dict(title=round(t, 3), dy=dy, author=author or author_any, venue=venue, pages=pages, endp=endp,
+                   veto=veto, same_source=same_source, no_authors=no_authors, vol=vol_ok, iss=iss_ok)
 
 
 def decide(t: float, f: dict) -> str:
@@ -917,6 +926,16 @@ def decide(t: float, f: dict) -> str:
     dy = f["dy"]
     support = sum([f["author"], f["venue"], f["pages"]])
     hard_veto = [x for x in f["veto"] if x != "yazar-bir-tarafta-yok"]
+    # Güçlü kanıt: başlık ≥ 0,97, ilk yazar aynı kişi, ilk ve son sayfa birebir. Bu durumda tek bir biçim farkı
+    # (yalnız cilt ya da yalnız sayı; öteki tutuyor) ya da en çok iki yıllık fark (cilt ve sayı tutuyorsa) birleştirir.
+    strong = t >= 0.97 and f["author"] and f["pages"] and f["endp"]
+    if strong:
+        if hard_veto == ["cilt"] and f.get("iss") and (dy or 0) <= 1:
+            return "merge"
+        if hard_veto == ["sayı"] and f.get("vol") and (dy or 0) <= 1:
+            return "merge"
+        if not hard_veto and dy is not None and dy <= 2 and (f.get("vol") or f.get("iss") or f["venue"]):
+            return "merge"
     if f["same_source"]:
         # Aynı kaynakta farklı kimlikli iki kayıt: yalnız her şey tutuyorsa gerçek tekrar sayılır
         if t >= 0.97 and dy == 0 and f["author"] and f["venue"] and f["pages"] and not f["veto"]:
