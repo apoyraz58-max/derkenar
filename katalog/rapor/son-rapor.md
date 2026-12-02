@@ -1,6 +1,6 @@
 # Durum raporu
 
-Zaman: 2026-12-02T22:38:43Z
+Zaman: 2026-12-02T22:44:43Z
 
 - Toplam tekil makale: **1,328,890** / hedef 1,000,000 (%132.89)
 - Hazır İSNAD 2 künyesi: **1,270,954** (eksik alanı olan: 57,936)
