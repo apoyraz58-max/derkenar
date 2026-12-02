@@ -64,6 +64,12 @@ cat recheck --db "$tmp" --source crossref --limit 10000
 cat ingest --db "$tmp" --source dnb --file work/dnb-tur.xml --only-tr
 cat ingest --db "$tmp" --source doab --file work/doab.xml --only-tr
 cat parts --db "$tmp" --file work/crossref-bolum.jsonl
+# ISAM Kütüphanesi (kullanıcı onayı, 2 Aralık 2026): din sınıfı kitap künyeleri, yalnız Türkiye'de basılanlar.
+# Dosya toplama sürerken büyür; içe aktarma anlık bir kopyadan yapılır.
+if [ -s data/catalog/isam/din.jsonl ]; then
+  cp data/catalog/isam/din.jsonl work/isam-din.jsonl
+  cat ingest --db "$tmp" --source isam --file work/isam-din.jsonl --only-tr
+fi
 
 mv -f "$tmp" "$target"
 rm -f "$tmp-shm" "$tmp-wal" "$target-shm" "$target-wal"

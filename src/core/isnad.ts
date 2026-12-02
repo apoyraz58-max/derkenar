@@ -59,9 +59,18 @@ const CP1254: [RegExp, string][] = [[/ý/g, "ı"], [/Ý/g, "İ"], [/þ/g, "ş"],
 export function fixEncoding(s: string): string {
   let out = s;
   for (const [re, ch] of MOJIBAKE) out = out.replace(re, ch);
-  if (/[ýþð]/.test(out) && /[a-zçöü]/i.test(out)) for (const [re, ch] of CP1254) out = out.replace(re, ch);
+  if (/[ýþð]/i.test(out) && /[a-zçöü]/i.test(out) && !FOREIGN_LETTERS.test(out)) {
+    // Turkmen writes ý before a vowel ("Geldiýew", "Golýazmalar"); Windows-1254 read as 1252 puts it where ı stands,
+    // before a consonant or at the end of a word ("Kýlýç", "Bahadınlý").
+    out = out.replace(/ý(?![aeiouäöüyáéíóú])/g, "ı").replace(/Ý(?![aeiouäöüyáéíóú])/g, "İ");
+    // ð and þ are Icelandic letters too ("Indriðason"): only in text that is Turkish otherwise.
+    if (/[çğışöüÇĞİŞÖÜ]/.test(out)) for (const [re, ch] of CP1254) if (!/ý|Ý/.test(re.source)) out = out.replace(re, ch);
+  }
   return out;
 }
+
+/** Letters of Czech, Slovak, Turkmen, Nordic … that Turkish text never has: such text is not mis-encoded Turkish. */
+const FOREIGN_LETTERS = /[äňžěřůľĺťďåæøœáéíóúÄŇŽĚŘŮĽĹŤĎÅÆØŒÁÉÍÓÚ]/;
 
 function isbnValid(isbn: string): boolean {
   const d = isbn.replace(/[^0-9X]/gi, "").toUpperCase();

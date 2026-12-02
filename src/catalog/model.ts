@@ -52,6 +52,7 @@ export const SOURCES = {
   "ozgur-kbart": { name: "Özgür Yayınları (KBART)", license: "Yayınevinin katalog aktarım izni", policy: "https://www.ozguryayinlari.com/site/tr/libraries", priority: 60 },
   crossref: { name: "Crossref (Türkiye konumlu üyeler)", license: "Crossref üstverisi, yeniden kullanıma açık", policy: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/", priority: 68 },
   doab: { name: "Directory of Open Access Books", license: "CC0 1.0 (üstveri)", policy: "https://www.doabooks.org/en/librarians/doab-metadata", priority: 70 },
+  isam: { name: "ISAM Kütüphanesi", license: "Kullanıcı onayıyla yalnız künye alanları (2 Aralık 2026); robots.txt Crawl-delay 300 sn", policy: "https://katalog.isam.org.tr/robots.txt", priority: 72 },
   openlibrary: { name: "Open Library", license: "Internet Archive yeni hak ileri sürmez, mevcut katkı hakları saklıdır", policy: "https://openlibrary.org/developers/licensing", priority: 45 },
   exchange: { name: "Kullanıcı dosyası", license: "Kullanıcının sağladığı dosya", policy: "https://www.zotero.org/support/dev/data_formats", priority: 35 },
 } satisfies Record<string, Source>;
@@ -300,3 +301,22 @@ export function publicationScope(fields: Record<string, string>): "TR" | "outsid
 export function authorKey(creators: readonly Creator[]): string {
   return creators.filter(c => c.creatorType === "author").map(c => equivalent(creatorFull(c))).filter(Boolean).join("|");
 }
+
+/**
+ * Theology and religious studies (ilahiyat, din bilimleri) by library classification:
+ * BK 11.* (Theologie, Religionswissenschaft), RVK B*, SSG 0/1 (Religion, Theologie) and 6,22 (Islam), FID RELBI,
+ * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx, ISAM shelf class 2xx.
+ */
+export function isTheologyCode(code: string): boolean {
+  const [scheme, value = ""] = code.split(/:(.*)/s);
+  switch (scheme) {
+    case "bkl": return /^11\./.test(value);
+    case "rvk": return /^B[A-Z]\s/.test(value);
+    case "ssgn": return ["0", "1", "6,22"].includes(value);
+    case "fid": return /^RELBI/i.test(value);
+    case "lcc": return /^B[L-X]/.test(value);
+    case "ddc": case "sdnb": case "isam": return /^2\d\d/.test(value);
+    default: return false;
+  }
+}
+

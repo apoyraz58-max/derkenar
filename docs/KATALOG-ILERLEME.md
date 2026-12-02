@@ -19,6 +19,52 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 ## Günlük
 
+### 2026-12-02 21:55 UTC
+
+- **ISAM Kütüphanesi kaynağı eklendi.** Kullanıcı onayı 2 Aralık 2026’da alındı. Kaynak, ISAM’ın Yordam kataloğu (katalog.isam.org.tr).
+  - Robots kuralları: istekler arası en az 300 saniye (Crawl-delay). Engellenen bot listesinde değiliz.
+  - Yalnız herkese açık sonuç listeleri isteniyor; kayıt ayrıntı sayfası istenmiyor. Liste kartı şu alanları veriyor: başlık/sorumluluk, ana giriş (yazar), yer: yayınevi, yıl, sayfa, ISAM raf sınıflaması ve ISBN (kapak görselinin alt metni).
+  - Kapsam: “Din” sınıfındaki (2xx) 84.160 kitap. 50’şer kayıtlık 1.684 sayfa ve istek başına 5 dakikayla yaklaşık 140 saat sürecek.
+  - Toplayıcı: `scripts/isam-collect.sh`. Kaldığı yerden devam ediyor; son istek zamanını ayrı bir dosyada tutuyor. Veri commit edilebilsin diye `data/catalog/isam/din.jsonl` dosyasına yazıyor.
+  - İçe aktarma `--only-tr` ile yapılıyor (yalnız Türkiye’de basılanlar). Ana giriş yazar sayılıyor. Editör ve mütercim yalnız sorumluluk bildiriminde açıkça yazılmışsa alınıyor (“haz.”, “yay. haz.”, “çev.”, “ed.”). ISAM raf sınıfı 2xx ilahiyat sayılıyor.
+- İlk sayfa (50 kayıt) alındı. Arka planda toplama başladı.
+- Testler: 270 geçti. Typecheck ve build temiz.
+- **Sıradaki:** her çalıştırmada toplayıcının çalıştığını denetle; durmuşsa yeniden başlat. `data/catalog/isam/din.jsonl` dosyasını commit et; kataloğu yeniden kurup ilahiyat sayısını yaz.
+
+### 2026-12-02 21:15 UTC
+
+- **Yeni hedef (kullanıcı kararı):** önce Türkiye’de yayımlanmış tüm ilahiyat ve din bilimleri kitapları tamamlanacak, sonra diğer alanlara geçilecek. Uzun vadeli hedef 1 milyon baskı olarak kalıyor. Zamanlanmış görevin talimatı buna göre güncellendi.
+- **Ölçüt:** MARC adaptörü artık kütüphane sınıflamasını `subject` kanıtı olarak saklıyor: BK, RVK, SSG/FID (084), DDC (082), LCC (050). Sınıflama İSNAD atıfına girmez ve alan çelişkisi üretmez. `isTheologyCode` şu kodları ilahiyat sayıyor: BK 11.*, RVK B*, SSG 0/1/6,22, FID RELBI, LCC BL–BX, DDC/DNB 2xx. `catalog stats` çıktısına `theology` sayısı eklendi.
+- **Durum:** 176.428 benzersiz baskının 11.808’i kütüphane sınıflamasıyla ilahiyat ve din bilimleri. En büyük gruplar BK 11.84 (İslam’ın uygulaması, fıkıh) ve 11.83 (İslam düşüncesi). Crossref ve Özgür kayıtlarında sınıflama olmadığından bu sayı alt sınırdır.
+- **Kaynak taraması:**
+  - Open Library verisi CC0 lisanslı (123 bin Türkçe eser, yaklaşık 7.400 İslam konulu). Ancak toplu döküm dosyaları archive.org’da ve bu alan adı ağ politikasınca engelli. Arama API’si eser düzeyinde ve baskıları karıştırıyor; baskı düzeyi için eser başına `editions.json` isteği gerekiyor (yaklaşık 8.500 istek, saniyede 1).
+  - ISAM Kütüphanesi (kutuphane.isam.org.tr, Yordam kataloğu) erişilebilir ve robots.txt dosyası yok. Türkiye’deki ilahiyat yayınlarının en kapsamlı kataloğu olabilir, ancak kullanıcı onayı olmadan toplu veri alınmayacak.
+  - Engelli alan adları: mkutup.gov.tr (Millî Kütüphane), yayin.diyanet.gov.tr, archive.org.
+- Testler: 266 geçti. Typecheck ve build temiz.
+- **Sıradaki:** Open Library baskı adaptörü (ilahiyat konulu Türkçe eserlerin baskıları, yalnız Türkiye yayın yeri olanlar). ISAM için kullanıcı kararı bekleniyor.
+
+### 2026-12-02 20:45 UTC
+
+- Kullanıcı isteğiyle zamanlanmış görev günde iki çalıştırmaya seyreltildi (İstanbul saatiyle 10:47 ve 22:47). Sistem görevi kapatmıştı, yeniden açıldı.
+- İSNAD “bozuk karakter” denetimi daraltıldı. Türkmence (ý’den sonra ünlü: “Geldiýew”, “Golýazmalar”), Çekçe, Slovakça (ě, ľ, á, í …) ve İzlandaca (“Indriðason”) adlar artık bozuk sayılmıyor. Gerçek 1254 kodlama hataları (“Kýlýç”, “TÜRKÝYE”, “Matbaasý”) yakalanmaya devam ediyor. Yerleşik kitap verisinde uyarı alan kayıt sayısı 23’ten 11’e indi; kalanların çoğu gerçek kaynak hatası.
+- Kalan tekil sorun: “Çðnkü” gibi kayıtlarda ð, ü yerine yazılmış. Önerilen düzeltme (ğ) yanlış olabilir; bu kayıtlar uyarıyla birlikte elle düzeltilmeli.
+- Katalog verisi değişmedi: 176.428 benzersiz baskı, 124 geçersiz ISBN.
+- Testler: 265 geçti. Typecheck ve build temiz.
+
+### 2026-12-02 13:45 UTC
+
+- 28 Kasım 00:41 ile 2 Aralık 13:41 arasındaki 110 saatlik tetikleme bu oturuma geç ve toplu ulaştı. Oturumun işçi süreci bu sürede defalarca yeniden başladı. Hepsi tek bir kısa çalıştırma olarak ele alındı.
+- Kullanıcının kota uyarısı nedeniyle yeni iş başlatılmadı. Katalog ve kod değişmedi, `work/katalog.sqlite` yerinde.
+- Durum değişmedi: 176.428 benzersiz baskı, 124 geçersiz ISBN.
+- Sıradaki: önceki girdideki küçük iş (`isnad:encoding` 23 baskı, `isnad:name-split` 14 ad). Saatlik görevin seyreltilmesi ya da durdurulması için kullanıcı kararı bekleniyor.
+
+### 2026-11-27 23:45 UTC
+
+- Saatlik çalıştırma kısa tutuldu: kullanıcı kotanın dolmak üzere olduğunu bildirdi. Katalog yeniden kurulmadı, kod değişmedi.
+- Bu arada kullanıcı isteğiyle `main`’e alınanlar: yerleşik kitap veritabanının yenilenmesi (`f44df8a`), Atıf sekmesindeki yerleşik ve katalog satırlarına Düzenle düğmesi ve sağ tık (`e34b7e9`), künye düzenleyicisine kaydetme göstergesi (`1e58218`).
+- Durum değişmedi: 176.428 benzersiz baskı, 164.213 eser, 124 geçersiz ISBN. İnceleme kodları: 7527 kapsam kanıtı eksikliği, 6495 kimlik çelişkisi, 4475 olası mükerrer, 2161 kapsam çelişkisi.
+- Sıradaki (küçük, güvenli): `isnad:encoding` hatalı 23 baskı (bozuk Türkçe karakter) ve `isnad:name-split` 14 ad için kaynak kanıtına dayalı düzeltme incelemesi; ardından katalog güncellenince `builtin-export`.
+
 ### 2026-11-27 23:30 UTC
 
 - Saatlik çalıştırma: İbranî takvimli yıllar milâdîye çevriliyor. Kataloğun verdiği karşılık varsa o yazılıyor (“5688 [1928]” → 1928). Yoksa yılın kapsadığı iki milâdî yıl yazılıyor (“5722” → 1961/1962). Matbaa öncesine düşen ya da kataloğun verdiği karşılıkla tutmayan yıllar (“5145”, “5658 [1913]”) incelemede kaldı.

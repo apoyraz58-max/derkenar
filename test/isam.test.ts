@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { isamCards, isamListUrl, isamRecord, isamTotal, ISAM_THEOLOGY } from "../src/catalog/sources/isam.js";
+import { isTheologyCode } from "../src/catalog/model.js";
+
+const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
+<div class='card mb-3 kutu ' data-recordid='1${demirbas}' data-demirbas="${demirbas}" data-eseradi="${statement}" data-birliktelik="">
+ <div class='card-body'><div class='d-flex'><div class='gorsel liste mr-2'><a href='#'><img src="x.jpg" alt='${isbn}' class='img-fluid' /></a></div>
+ <div class='orta w-100 pl-2' > <h2 class='text-primary mb-0'><a href='#'>${statement}</a></h2>
+ <!--<div class=''>${heading}</div>--> <div class=''>${imprint}<br/>${physical}</div> <div class='mb-2'></div></div><!--orta--></div></div>
+ <div class='card-footer'><div class='kutuphane'><span><span>Bölüm</span> <b>GENEL</b></span><span><span>Sınıflama yer bilgisi</span> <b>${sinif}</b></span><span><span>Demirbaş</span> <b>${demirbas}</b></span></div></div>
+</div>`;
+
+const PAGE = `<html>Bulunan <b>:</b> <span>84.160</span> Adet` +
+  card("130526", "Fıkıh usûlü / Mehmet Erdoğan ; haz. Ali Kaya ve Veli Demir", "Erdoğan, Mehmet", "İstanbul : Rağbet Yayınları, 2014", "[22], 486 s. ; 24 cm.", "9786054999999", "297.5 ERD.F 2014") +
+  card("000187N", "el-Muvâfakât / Şâtıbî ; çev. Mehmet Erdoğan", "Şâtıbî, İbrâhim b. Mûsâ, 1388", "İstanbul : İz Yayıncılık ; Ankara : TDV Yayınları, [1990]", "618, 10 s. ; 24 cm.", "", "297.51 ŞAT.M 1990") +
+  `</html>`;
+
+describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
+  it("liste kartlarını künye alanlarına ayırır", () => {
+    expect(isamTotal(PAGE)).toBe(84160);
+    const cards = isamCards(PAGE, "q", 3);
+    expect(cards.map(c => [c.demirbas, c.heading, c.imprint, c.physical, c.isbn, c.classification])).toEqual([
+      ["130526", "Erdoğan, Mehmet", "İstanbul : Rağbet Yayınları, 2014", "[22], 486 s. ; 24 cm.", "9786054999999", "297.5 ERD.F 2014"],
+      ["000187N", "Şâtıbî, İbrâhim b. Mûsâ, 1388", "İstanbul : İz Yayıncılık ; Ankara : TDV Yayınları, [1990]", "618, 10 s. ; 24 cm.", "", "297.51 ŞAT.M 1990"],
+    ]);
+  });
+
+  it("kaydı kanıt yollarıyla RecordInput'a çevirir; rolleri yalnız sorumluluk bildiriminden alır", () => {
+    const [a, b] = isamCards(PAGE, "q", 3).map(c => isamRecord(c, "{}"));
+    const f = (r: typeof a) => Object.fromEntries(r!.fields.map(x => [x.field, x.value]));
+    expect(f(a)).toMatchObject({ title: "Fıkıh usûlü", place: "İstanbul", publisher: "Rağbet Yayınları", date: "2014", numPages: "486", ISBN: "9786054999999", subject: "isam:297.5 ERD.F 2014" });
+    expect(a!.creators.map(c => [c.creator.creatorType, c.creator.lastName, c.creator.firstName])).toEqual([
+      ["author", "Erdoğan", "Mehmet"], ["editor", "Kaya", "Ali"], ["editor", "Demir", "Veli"]]);
+    expect(f(b)).toMatchObject({ place: "İstanbul", publisher: "İz Yayıncılık ; TDV Yayınları", otherPlaces: "Ankara", date: "[1990]", numPages: "618" });
+    expect(b!.creators.map(c => [c.creator.creatorType, c.creator.lastName, c.creator.firstName])).toEqual([
+      ["author", "Şâtıbî", "İbrâhim b. Mûsâ"], ["translator", "Erdoğan", "Mehmet"]]);
+    expect(b!.url).toBe("https://katalog.isam.org.tr/?p=1&dil=0&alan=kunyeDemirbasKN_txt&q=000187N");
+    expect(isTheologyCode("isam:297.51 ŞAT.M 1990")).toBe(true);
+    expect(isTheologyCode("isam:301.36 ASL.B 2004")).toBe(false);
+  });
+
+  it("'yay. haz.:' rolünü editör sayar, '[ve öte.]' gibi notları ad saymaz", () => {
+    const [c] = isamCards(card("088572", "10. Milli Mevlana Kongresi / yay. haz.: Haşim Karpuz... [ve öte.]", "", "Konya : Selçuk Üniversitesi, 2003", "2. c. (IX, 185, [15] s.) ; 24 cm.", "9754481644", "297.7 MİL.M 2003"), "q", 1);
+    const r = isamRecord(c!, "{}");
+    expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName, x.creator.firstName])).toEqual([["editor", "Karpuz", "Haşim"]]);
+    expect(r.fields.find(f => f.field === "numPages")?.value).toBe("185");
+  });
+
+  it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {
+    expect(isamListUrl(ISAM_THEOLOGY, 7)).toBe("https://katalog.isam.org.tr/?p=1&dil=0&q=*&fq[]=kunyeAnaTurKN_str%3A%220100%22&fq[]=kunyeSiniflamaHarf_str%3A%222%22&gorunum=liste&adet=50&sno=7");
+  });
+});

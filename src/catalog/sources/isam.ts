@@ -1,0 +1,174 @@
+import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { setTimeout } from "node:timers/promises";
+import type { Creator } from "../../core/zotero.js";
+import { type Attribution, type Claim, type RecordInput } from "../model.js";
+import { lines } from "./files.js";
+
+/**
+ * ISAM Kütüphanesi (Yordam). Collected with the user's approval (2 December 2026), only bibliographic fields from the
+ * public result lists, one request per robots.txt Crawl-delay (300 s). A list card carries the title/responsibility
+ * statement, the main heading, the imprint, the physical description, the shelf classification and (as the cover
+ * image's alt text) the ISBN; no record page is requested.
+ */
+export const ISAM_BASE = "https://katalog.isam.org.tr";
+export const ISAM_DELAY_MS = 300_000;
+/** Books (tür 0100) classed under 2xx, "Din" (religion and theology). */
+export const ISAM_THEOLOGY = ['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"2"'];
+
+export interface IsamCard {
+  query: string; page: number; recordId: string; demirbas: string;
+  statement: string; heading: string; imprint: string; physical: string; isbn: string; classification: string;
+}
+
+type Fetch = typeof fetch;
+
+const unescape = (s: string) => s
+  .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&([a-z]+);/gi, (m, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", ouml: "ö", Ouml: "Ö",
+    uuml: "ü", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", ucirc: "û", Ucirc: "Û" } as Record<string, string>)[name] ?? m);
+const text = (s: string) => unescape(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+/** The result cards of one Yordam list page. */
+export function isamCards(html: string, query: string, page: number): IsamCard[] {
+  const cards: IsamCard[] = [];
+  const starts = [...html.matchAll(/<div class='card mb-3 kutu[^']*'([^>]*)>/g)];
+  starts.forEach((m, i) => {
+    const attrs = m[1]!;
+    const body = html.slice(m.index!, starts[i + 1]?.index ?? html.length);
+    const attr = (name: string) => unescape(new RegExp(`${name}=["']([^"']*)["']`).exec(attrs)?.[1] ?? "").trim();
+    const middle = /<div class='orta[^']*'[^>]*>([\s\S]*?)<!--orta-->/.exec(body)?.[1] ?? "";
+    const heading = /<!--<div class=''>([\s\S]*?)<\/div>-->/.exec(middle)?.[1] ?? "";
+    const imprintBlock = /<div class=''>((?:(?!<div)[\s\S])*?)<br\/>([\s\S]*?)<\/div>/.exec(middle.replace(/<!--[\s\S]*?-->/g, ""));
+    const alt = /<img [^>]*alt='([^']*)'/.exec(body)?.[1] ?? "";
+    const footer = (label: string) => text(new RegExp(`<span>${label}</span>\\s*<b>([\\s\\S]*?)</b>`).exec(body)?.[1] ?? "");
+    const card: IsamCard = {
+      query, page, recordId: attr("data-recordid"), demirbas: attr("data-demirbas") || footer("Demirbaş"),
+      statement: attr("data-eseradi"), heading: text(heading),
+      imprint: text(imprintBlock?.[1] ?? ""), physical: text(imprintBlock?.[2] ?? ""),
+      isbn: /^[0-9Xx-]{10,17}$/.test(alt.trim()) ? alt.trim() : "", classification: footer("Sınıflama yer bilgisi"),
+    };
+    if (card.demirbas && card.statement) cards.push(card);
+  });
+  return cards;
+}
+
+export function isamListUrl(filters: readonly string[], page: number, perPage = 50): string {
+  const fq = filters.map(f => `&fq[]=${encodeURIComponent(f)}`).join("");
+  return `${ISAM_BASE}/?p=1&dil=0&q=*${fq}&gorunum=liste&adet=${perPage}&sno=${page}`;
+}
+
+/** Total hits on a list page ("Bulunan : 84.160 Adet"). */
+export function isamTotal(html: string): number | null {
+  const m = /Bulunan[\s\S]{0,200}?([\d.]+)\s*(?:<[^>]*>\s*)*Adet/.exec(html);
+  return m ? Number(m[1]!.replace(/\./g, "")) : null;
+}
+
+/**
+ * Appends the cards of the next list pages to a JSONL file and stops after `pages` requests. Resumes after the highest
+ * page already in the file. The time of the last request is kept beside the file, so separate runs keep the delay too.
+ */
+export async function collectIsam(file: string, options: { pages: number; filters?: readonly string[]; delayMs?: number; perPage?: number } , fetchFn: Fetch = fetch) {
+  if (!file.endsWith(".jsonl")) throw new Error("ISAM anlık görüntüsü için .jsonl uzantısı kullanın.");
+  const filters = options.filters ?? ISAM_THEOLOGY;
+  const query = filters.join(" AND ");
+  const delay = options.delayMs ?? ISAM_DELAY_MS;
+  const stamp = `${file}.son-istek`;
+  let last = 0;
+  if (existsSync(file)) for await (const line of lines(file)) {
+    if (!line.trim()) continue;
+    const card = JSON.parse(line) as IsamCard;
+    if (card.query === query) last = Math.max(last, card.page);
+  }
+  let total: number | null = null;
+  let written = 0;
+  let page = last;
+  for (let n = 0; n < options.pages; n++) {
+    page++;
+    const previous = existsSync(stamp) ? Number(await readFile(stamp, "utf8")) || 0 : 0;
+    const wait = previous + delay - Date.now();
+    if (wait > 0) await setTimeout(wait);
+    await writeFile(stamp, String(Date.now()));
+    const response = await fetchFn(isamListUrl(filters, page, options.perPage), {
+      signal: AbortSignal.timeout(120_000), headers: { "User-Agent": "Derkenar-Catalog/0.1 (ISAM izinli kunye aktarimi)" } });
+    if (!response.ok) throw new Error(`ISAM yanıt vermedi (${response.status}), sayfa ${page}.`);
+    const html = await response.text();
+    total ??= isamTotal(html);
+    const cards = isamCards(html, query, page);
+    if (!cards.length) { page--; break; }
+    await appendFile(file, cards.map(c => `${JSON.stringify(c)}\n`).join(""));
+    written += cards.length;
+  }
+  return { query, total, lastPage: page, written };
+}
+
+// ---------------------------------------------------------------- reading the snapshot
+
+const ROLE: [RegExp, Creator["creatorType"]][] = [
+  [/^(?:çev(?:iren|irenler)?\.?|tercüme|terc\.|mütercim|translated by|trans\.)\s*:?\s+/i, "translator"],
+  [/^(?:yay\.\s*)?(?:ed(?:itör|itörler|\.)?|editor|edited by|haz(?:ırlayan|ırlayanlar|\.)?|derleyen|der\.)\s*:?\s+/i, "editor"],
+];
+
+/** Names the statement of responsibility gives a role for ("çev. Ali Kaya", "haz. Veli Bey"); others are not guessed. */
+function statementRoles(statement: string): { role: Creator["creatorType"]; name: string }[] {
+  const responsibility = statement.split(" / ").slice(1).join(" / ");
+  const out: { role: Creator["creatorType"]; name: string }[] = [];
+  for (const part of responsibility.split(/\s*;\s*/)) {
+    for (const [re, role] of ROLE) {
+      if (!re.test(part)) continue;
+      for (const name of part.replace(re, "").replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\bve\b|&)\s*/)) {
+        const clean = name.replace(/\bvd\.?$/g, "").trim();
+        if (/^\p{L}[\p{L}.'’\- ]{2,}$/u.test(clean) && clean.split(/\s+/).length <= 5) out.push({ role, name: clean });
+      }
+    }
+  }
+  return out;
+}
+
+const personName = (name: string): Omit<Creator, "creatorType"> => {
+  const comma = name.indexOf(",");
+  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(/,?\s*\d{3,4}-?\d{0,4}\.?$/, "").trim() };
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1 ? { lastName: parts.pop()!, firstName: parts.join(" ") } : { name: name.trim() };
+};
+
+export function isamRecord(card: IsamCard, raw: string): RecordInput {
+  const fields: Claim[] = [];
+  const add = (field: string, value: string, path: string) => { if (value?.trim()) fields.push({ field, value: value.trim(), path }); };
+  add("title", card.statement.split(" / ")[0]!.replace(/\s+:\s+/g, ": ").replace(/[\s.:;/]+$/, ""), "data-eseradi (başlık)");
+  // "İstanbul : İletişim Yayınları, 2004" — several places or publishers are joined by " ; ".
+  const imprint = /^(.*?)\s*,\s*(\[?[\d?]{3,4}[^,]*?)$/.exec(card.imprint);
+  const head = imprint ? imprint[1]! : card.imprint;
+  const date = imprint ? imprint[2]! : "";
+  const groups = head.split(/\s+;\s+/).map(g => g.split(/\s+:\s+/));
+  add("place", groups[0]?.length === 2 ? groups[0][0]! : "", "künye (yayın yeri)");
+  const publishers = groups.filter(g => g.length === 2).map(g => g[1]!).join(" ; ");
+  add("publisher", publishers, "künye (yayınevi)");
+  for (const g of groups.slice(1)) if (g.length === 2) add("otherPlaces", g[0]!, "künye (yayın yeri)");
+  add("date", date, "künye (yayın tarihi)");
+  // "240 s.", "[22], 486 s.", "618, 10 s.": the main pagination is the largest unbracketed number of the group.
+  const pages = /^([^;]*?)\s*s\./.exec(card.physical)?.[1]?.replace(/\[[^\]]*\]/g, "").match(/\d+/g)?.map(Number) ?? [];
+  add("numPages", pages.length ? String(Math.max(...pages)) : "", "fiziksel tanım");
+  add("ISBN", card.isbn, "kapak görseli alt metni");
+  add("subject", card.classification ? `isam:${card.classification}` : "", "Sınıflama yer bilgisi");
+  add("format", "Basılı", "tür: Kitap");
+  const creators: Attribution[] = [];
+  if (card.heading) creators.push({ creator: { creatorType: "author", ...personName(card.heading) }, kind: "person", path: "ana giriş (yazar)" });
+  for (const { role, name } of statementRoles(card.statement)) {
+    creators.push({ creator: { creatorType: role, ...personName(name) }, kind: "person", path: "data-eseradi (sorumluluk bildirimi)" });
+  }
+  const url = `${ISAM_BASE}/?p=1&dil=0&alan=kunyeDemirbasKN_txt&q=${encodeURIComponent(card.demirbas)}`;
+  return { id: card.demirbas, url, raw, fields, creators };
+}
+
+export async function* isamFile(file: string): AsyncGenerator<RecordInput> {
+  const seen = new Set<string>();
+  for await (const line of lines(file)) {
+    if (!line.trim()) continue;
+    const card = JSON.parse(line) as IsamCard;
+    if (seen.has(card.demirbas)) continue;
+    seen.add(card.demirbas);
+    yield isamRecord(card, line);
+  }
+}

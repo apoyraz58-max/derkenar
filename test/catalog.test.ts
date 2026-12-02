@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, otherVolume, parseEditionNumber, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, isTheologyCode, otherVolume, parseEditionNumber, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -460,6 +460,11 @@ describe("bibliyografik katalog", () => {
     const roles: string[][] = [];
     for await (const record of crossrefFile(file)) roles.push(record.creators.map(c => c.creator.creatorType));
     expect(roles).toEqual([["contributor", "contributor", "contributor", "contributor", "editor"], ["author", "editor"]]);
+  });
+
+  it("ilahiyat ve din bilimleri kitaplarını kütüphane sınıflamasından tanır", () => {
+    for (const code of ["bkl:11.84", "bkl:11.83", "rvk:BE 8510", "ssgn:6,22", "ssgn:1", "lcc:BP173.5", "lcc:BL80", "ddc:297.1", "sdnb:200", "fid:RELBI"]) expect(isTheologyCode(code)).toBe(true);
+    for (const code of ["bkl:15.68", "rvk:PJ 3590", "ssgn:6,23", "lcc:DR486", "ddc:956.1", "lcc:B765"]) expect(isTheologyCode(code)).toBe(false);
   });
 
   it("MARC adının ön ad sırasını 245$c başlık sayfası aktarımından alır", () => {
