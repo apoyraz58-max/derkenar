@@ -1,6 +1,6 @@
-# Derkenar bibliyografik kataloğu
+# Künye bibliyografik kataloğu
 
-Türkiye’de yayımlanmış kitap baskılarını kapsayan katalog, Derkenar’ın Office.js eklentisinden bağımsız bir Node.js komutu ve yerel yönetim paneli olarak çalışır. Katalog işlemleri için Node.js 22.13 veya üstü gerekir. İSNAD 2 Dipnotlu çıktısı ve dosya alışverişi mevcut Derkenar çekirdeğini kullanır. [İSNAD 2. Edisyon, Kitap](https://www.isnadsistemi.org/guide/isnad2/isnad-dipnotlu/2-kitap/)
+Türkiye’de yayımlanmış kitap baskılarını kapsayan katalog, Künye’nin Office.js eklentisinden bağımsız bir Node.js komutu ve yerel yönetim paneli olarak çalışır. Katalog işlemleri için Node.js 22.13 veya üstü gerekir. İSNAD 2 Dipnotlu çıktısı ve dosya alışverişi mevcut Künye çekirdeğini kullanır. [İSNAD 2. Edisyon, Kitap](https://www.isnadsistemi.org/guide/isnad2/isnad-dipnotlu/2-kitap/)
 
 ## Pilot
 
