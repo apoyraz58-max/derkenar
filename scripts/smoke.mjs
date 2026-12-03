@@ -602,6 +602,14 @@ try {
   if ((await notes()).length !== before9c) fail(`9c back to notes: ${(await notes()).length} vs ${before9c}`);
   if (!(await notes()).some((n) => /1\/45; .*2\/99|1\/45, 2\/99/.test(n))) fail(`joined citation in a note: ${JSON.stringify(await notes())}`);
 
+  // A name's results under their kinds: the library's book and article apart, each under its heading.
+  await page.click("#tab-atif");
+  await page.fill("#q", "ilm");   // el-Müstasfâ min ʿilmi’l-uṣûl (book), “Kelâm ilminin doğuşu” (article)
+  await page.waitForTimeout(200);
+  const heads = await page.locator("#results .group-head").allTextContents();
+  if (!heads.some((t) => t.startsWith("Kitaplar")) || !heads.some((t) => t.startsWith("Makaleler"))) fail(`result kinds: ${JSON.stringify(heads)}`);
+  if (shots) await page.screenshot({ path: `${shots}/turler.png`, fullPage: true });
+  await page.fill("#q", "");
   // 9e. Şamile kataloğu: imported in Aktar; a search in Atıf offers its books; one click adds the İSNAD record.
   const catalogJson = JSON.stringify({ name: "el-Mektebetü’ş-Şâmile", source: "smoke", entries: [
     { id: 5756, ar: "عمدة القاري شرح صحيح البخاري", title: "ʿUmdetü’l-ḳārî şerḥu Ṣaḥîḥi’l-Buḫârî", plain: "Umdetü’l-kârî şerhu Sahîhi’l-Buhârî", authors: [{ dia: "Aynî, Bedreddin", diaFull: "Ebû Muhammed Bedrüddîn Mahmûd b. Ahmed el-Aynî", group: "Arap", shamela: "بدر الدين العيني", death: 855, match: "kesin" }], place: "Beyrut", ed: "Dâru İhyâi’t-Türâsi’l-Arabî", volumes: 25 },
