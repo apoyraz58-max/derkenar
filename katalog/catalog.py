@@ -188,6 +188,11 @@ CREATE TABLE IF NOT EXISTS cr_prefix (
     fetched INTEGER DEFAULT 0, matched_source INTEGER DEFAULT 0, found INTEGER DEFAULT 0,
     done INTEGER DEFAULT 0, updated_at TEXT
 );
+-- DergiPark sayfa toplayıcısı: makale sayfası meta etiketi ya da PDF (metin/OCR), PDF sayfa sayısıyla doğrulanmış
+CREATE TABLE IF NOT EXISTS dp_page (
+    source_id TEXT PRIMARY KEY, status TEXT, spage TEXT, epage TEXT, npages INTEGER, method TEXT, note TEXT,
+    fetched_at TEXT
+);
 -- Tüm makalelerin yeniden üretimi (kaldığı yerden)
 CREATE TABLE IF NOT EXISTS rebuild_state (
     name TEXT PRIMARY KEY, last_id INTEGER, done INTEGER DEFAULT 0, started_at TEXT, updated_at TEXT
@@ -1173,6 +1178,11 @@ def rebuild_article(conn, aid: int):
                 d["pub_date"] = f"{y}-{mo:02d}" if mo else str(y)
             d["issn"] = d["issn"] or issn
             d["eissn"] = d["eissn"] or eissn
+            if not d.get("spage") or re.fullmatch(r"0+", str(d["spage"])):
+                pg = conn.execute("SELECT spage, epage FROM dp_page WHERE source_id=? AND status='tamam'",
+                                  (d["source_id"],)).fetchone()
+                if pg:
+                    d["spage"], d["epage"] = pg
         elif d["source"] == "isam":
             au, contrib, unsigned, mname = isam_responsibility((d["extra"] or {}).get("citation"))
             if not d["authors"] and au:
@@ -1750,6 +1760,144 @@ def dp_issue_info(conn, slug: str | None, volume, issue):
         return None, None, issn, eissn
     months = {r[3] for r in c}
     return years.pop(), (months.pop() if len(months) == 1 else None), issn, eissn
+
+
+# ---------------------------------------------------------------------------
+# DergiPark sayfa toplayıcısı: sayfası olmayan makalelerin sayfa aralığı makale sayfasından (meta) ya da
+# PDF'in ilk sayfalarından (metin katmanı, yoksa OCR). Aralık PDF'in sayfa sayısıyla doğrulanmadan kabul edilmez.
+# ---------------------------------------------------------------------------
+_OCR = None
+
+
+def _ocr(paths: list[str]) -> list[str]:
+    global _OCR
+    import subprocess
+    if _OCR is None or _OCR.poll() is not None:
+        _OCR = subprocess.Popen(["node", os.path.join(HERE, "ocr.mjs")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    out = []
+    for p in paths:
+        _OCR.stdin.write(p + "\n")
+        _OCR.stdin.flush()
+        out.append(json.loads(_OCR.stdout.readline() or "{}").get("text", ""))
+    return out
+
+
+def pages_from_text(t1: str, t2: str, n: int) -> tuple[str, str, str] | None:
+    """(ilk, son, yöntem) ya da None. n: PDF'in sayfa sayısı."""
+    for m in re.finditer(r"(?<![\d/,])(\d{1,4})\s*[-–—.]\s*(\d{1,4})(?![\d/,%])", t1):
+        a, b = int(m.group(1)), int(m.group(2))
+        if a < 1 or b <= a or (1900 <= a <= 2100 and b <= 2100):
+            continue
+        if b - a + 1 in (n, n - 1):
+            return str(a), str(b), "pdf-aralik"
+
+    def edge_numbers(t):
+        lines = [l.strip() for l in t.splitlines() if l.strip()]
+        nums = set()
+        for l in lines[:3] + lines[-3:]:
+            for x in re.findall(r"(?<![\d.,/])(\d{1,4})(?![\d.,/%])", l):
+                if not (1900 <= int(x) <= 2100):
+                    nums.add(int(x))
+        return nums
+    n1, n2 = edge_numbers(t1), edge_numbers(t2)
+    # Yan yana iki basılı sayfa (1. PDF sayfasında "65 66", 2.'de "67 68"): her PDF sayfası iki sayfa
+    for p in sorted(n1):
+        if p >= 1 and p + 1 in n1 and p + 2 in n2 and p + 3 in n2:
+            return str(p), str(p + 2 * n - 1), "pdf-sayfa-no-cift"
+    for p in sorted(n1):
+        if p >= 1 and p + 1 in n2 and p + 1 not in n1:
+            return str(p), str(p + n - 1), "pdf-sayfa-no"
+    return None
+
+
+def _pdf_page_texts(pdf: bytes, tmpdir: str) -> tuple[int, str, str, str]:
+    """(sayfa sayısı, 1. sayfa metni, 2. sayfa metni, yöntem: metin|ocr)."""
+    import subprocess
+    path = os.path.join(tmpdir, "a.pdf")
+    with open(path, "wb") as fh:
+        fh.write(pdf)
+    info = subprocess.run(["pdfinfo", path], capture_output=True, text=True, timeout=60).stdout
+    m = re.search(r"Pages:\s+(\d+)", info)
+    n = int(m.group(1)) if m else 0
+    texts = [subprocess.run(["pdftotext", "-f", str(i), "-l", str(i), "-layout", path, "-"], capture_output=True,
+                            text=True, timeout=60).stdout for i in (1, 2)]
+    if sum(len(re.sub(r"\s", "", t)) for t in texts) > 200:
+        return n, texts[0], texts[1], "metin"
+    # Taranmış PDF: ilk iki sayfanın üst %20'si ve alt %12'si OCR'lanır (sayfa numaraları ve künye satırı orada)
+    sz = re.search(r"Page size:\s+([\d.]+) x ([\d.]+)", info)
+    w, h = (float(sz.group(1)), float(sz.group(2))) if sz else (595.0, 842.0)
+    dpi = 200
+    W, H = int(w / 72 * dpi), int(h / 72 * dpi)
+    imgs = []
+    for page in (1, 2):
+        for part, (y, hh) in (("ust", (0, int(H * 0.20))), ("alt", (int(H * 0.88), H - int(H * 0.88)))):
+            out = os.path.join(tmpdir, f"p{page}{part}")
+            subprocess.run(["pdftoppm", "-f", str(page), "-l", str(page), "-r", str(dpi), "-gray", "-png",
+                            "-x", "0", "-y", str(y), "-W", str(W), "-H", str(hh), "-singlefile", path, out],
+                           capture_output=True, timeout=120)
+            imgs.append(out + ".png")
+    t = _ocr([p for p in imgs if os.path.exists(p)] )
+    t += [""] * (4 - len(t))
+    return n, t[0] + "\n" + t[1], t[2] + "\n" + t[3], "ocr"
+
+
+def harvest_dp_pages(conn, limit: int = 0, log=print) -> dict:
+    import tempfile
+    todo = conn.execute("""SELECT s.source_id, s.url FROM source_record s JOIN article a ON a.id=s.article_id
+        WHERE s.source='dergipark' AND s.in_scope=1 AND (s.spage IS NULL OR s.spage='' OR s.spage GLOB '0*')
+          AND (a.spage IS NULL OR a.spage='') AND (a.article_no IS NULL OR a.article_no='')
+          AND NOT EXISTS (SELECT 1 FROM dp_page p WHERE p.source_id=s.source_id)
+        ORDER BY s.source_id""" + (f" LIMIT {int(limit)}" if limit else "")).fetchall()
+    log(f"sayfa toplayıcı: {len(todo):,} makale")
+    import collections as _c
+    n = _c.Counter()
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, (sid, url) in enumerate(todo, 1):
+            status, sp, ep, npg, method, note = "bulunamadı", None, None, None, None, None
+            try:
+                _, body = http_get(conn, url.replace("/en/", "/tr/"), ok_404=True)
+                page = body.decode("utf-8", errors="replace")
+                fp = re.search(r'<meta name="citation_firstpage" content="([^"]*)"', page)
+                lp = re.search(r'<meta name="citation_lastpage" content="([^"]*)"', page)
+                if fp and fp.group(1).strip().isdigit() and int(fp.group(1)) > 0:
+                    sp = fp.group(1).strip()
+                    ep = lp.group(1).strip() if lp and lp.group(1).strip().isdigit() else None
+                    status, method = "tamam", "meta"
+                else:
+                    pdf_url = re.search(r'<meta name="citation_pdf_url" content="([^"]+)"', page)
+                    if not pdf_url:
+                        note = "PDF bağlantısı yok"
+                    else:
+                        _, pdf = http_get(conn, urllib.parse.urljoin("https://dergipark.org.tr/", pdf_url.group(1)))
+                        if not pdf.startswith(b"%PDF"):
+                            note = "PDF değil"
+                        else:
+                            npg, t1, t2, how = _pdf_page_texts(pdf, tmp)
+                            r = pages_from_text(t1, t2, npg) if npg else None
+                            if r:
+                                sp, ep, method = r[0], r[1], f"{r[2]} ({how})"
+                                status = "tamam"
+                            else:
+                                note = f"sayfa okunamadı ({how}, {npg} sayfa)"
+            except AccessError as e:
+                status, note = "hata", str(e)[:200]
+            except Exception as e:  # bozuk PDF vb.
+                status, note = "hata", f"{type(e).__name__}: {str(e)[:150]}"
+            conn.execute("INSERT OR REPLACE INTO dp_page VALUES (?,?,?,?,?,?,?,?)",
+                         (sid, status, sp, ep, npg, method, note, now()))
+            n[status] += 1
+            if status == "tamam":
+                aid = conn.execute("SELECT article_id FROM source_record WHERE source='dergipark' AND source_id=?",
+                                   (sid,)).fetchone()
+                if aid and aid[0]:
+                    conn.execute("BEGIN IMMEDIATE")
+                    rebuild_article(conn, aid[0])
+                    conn.execute("COMMIT")
+            if k % 100 == 0:
+                log(f"{now()} sayfa toplayıcı: {k:,}/{len(todo):,} — {dict(n)}")
+    log(f"sayfa toplayıcı bitti: {dict(n)}")
+    return n
 
 
 def check_doi(conn, doi: str) -> tuple[str, str | None, int | None, dict | None]:
@@ -2334,6 +2482,8 @@ def main(argv=None):
     r.add_argument("--verify", type=int, default=500, help="her grup sonunda denetlenecek DOI sayısı")
     r.add_argument("--no-export", action="store_true", help="CSV'yi bu süreç yazmasın (verify-loop yazar)")
     sub.add_parser("dp-archive", help="DergiPark dergi arşivleri: sayı tarihleri ve ISSN")
+    dpp = sub.add_parser("dp-pages", help="sayfası olmayan DergiPark makalelerinin sayfalarını makale sayfasından/PDF'ten topla")
+    dpp.add_argument("--limit", type=int, default=0)
     sub.add_parser("resolve-reviews", help="açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir")
     sub.add_parser("builtin-export", help="eklentinin yerleşik veritabanı için kesin makaleler (data/builtin/makale.jsonl.gz)")
     cb = sub.add_parser("crossref-bulk", help="Crossref önek bazında toplu DOI doğrulama ve DOI bulma")
@@ -2367,6 +2517,9 @@ def main(argv=None):
         return
     if a.cmd == "rebuild-all":
         rebuild_all(conn, a.name, log=lambda m: print(m, flush=True))
+        return
+    if a.cmd == "dp-pages":
+        harvest_dp_pages(conn, a.limit, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "resolve-reviews":
         resolve_reviews(conn, log=lambda m: print(m, flush=True))
