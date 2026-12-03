@@ -6,7 +6,7 @@ import * as word from "./word.js";
 import { clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
 import { $, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
-import { abbreviationsList, bibliography, changeStyle, checkForeign, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
+import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
 import { wireEditor } from "./pane/editor.js";
 import { renderPushCount, renderSources, restoreZoteroForm, wireIo } from "./pane/io.js";
 import { wireScan } from "./pane/scan.js";
@@ -144,6 +144,8 @@ Office.onReady(async () => {
   await loadCatalog().catch(() => undefined);
   void restoreZoteroForm();
   word.onSelectionChanged(() => {
+    // the pane's drop-down is open: reading the citation at the cursor would close it (see choosing)
+    if (choosing()) return;
     window.clearTimeout(selTimer);
     selTimer = window.setTimeout(() => void onSelection(), 150);
     nudge();

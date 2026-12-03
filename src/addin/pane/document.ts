@@ -105,8 +105,16 @@ function schedule(ms = nextDelay()): void {
   tickTimer = window.setTimeout(() => void tick(), ms);
 }
 
+/**
+ * A drop-down of the pane is open (Yer türü, Sûre …): Word on Windows draws it as a window of its
+ * own and closes it as soon as the add-in calls Word. The watcher waits until it is closed.
+ */
+export function choosing(): boolean {
+  return document.activeElement instanceof HTMLSelectElement;
+}
+
 async function tick(): Promise<void> {
-  if (ticking || document.hidden || doc().auto === false) return schedule();
+  if (ticking || document.hidden || doc().auto === false || choosing()) return schedule();
   ticking = true;
   try {
     const started = performance.now();
