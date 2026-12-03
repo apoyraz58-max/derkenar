@@ -138,6 +138,17 @@ describe("İSNAD 2 kılavuzu: Kur’ân ve Kitâb-ı Mukaddes (s. 79-86)", () =>
     expect(r.later).toBe("el-Enfâl 8/6.");
     expect(r.bib).toBe("Kur’ân-ı Kerîm Meâli. çev. Halil Altuntaş - Muzaffer Şahin. Ankara: Diyanet İşleri Başkanlığı Yayınları, 3. Basım, 2009.");
   });
+  it("Kur’ân hakkında bir makale, tez ya da kitap meâl sayılmaz: sayfasıyla anılır", () => {
+    const mk = (itemType: string, title: string) => ({ key: "x", itemType, fields: { title }, creators: [], tags: [], collections: [], relations: {} }) as unknown as Item;
+    expect(citeMode(mk("journalArticle", "Kur’an’da İnsan Kavramı"))).toBe("normal");
+    expect(citeMode(mk("journalArticle", "Kur’ân Meâllerinde Tercih Sorunu"))).toBe("normal");
+    expect(citeMode(mk("thesis", "Kur’an-ı Kerim’de Sabır"))).toBe("normal");
+    expect(citeMode(mk("bookSection", "Kur’an ve Tefsir"))).toBe("normal");
+    expect(citeMode(mk("book", "Kur’an Tarihi"))).toBe("normal");
+    expect(citeMode(mk("book", "Kur’ân-ı Kerîm"))).toBe("kuran");
+    expect(citeMode(mk("book", "The Qur’an: A New Translation"))).toBe("kuran");
+    expect(citeMode(mk("book", "Kur’ân-ı Kerîm ve Açıklamalı Meâli"))).toBe("kuran");
+  });
   it("çeviriden çeviri: Türkçeye çev. (s. 79)", () => {
     const item = work("Kur’an Mesajı");
     const fixed = { ...item, creators: item.creators.map((c, i) => (i === 0 ? c : { ...c, creatorType: "turkceye" })) };

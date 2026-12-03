@@ -12,7 +12,7 @@ import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
 import { type Item, containerOf, creatorLine, isNoteItem, itemTypeLabel, titleOf, yearOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { citedKeys, refresh } from "./document.js";
+import { choosing, citedKeys, refresh } from "./document.js";
 import { citeMode } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
@@ -497,7 +497,7 @@ export async function insert(): Promise<void> {
  * the cursor never pulls the user away from another tab they chose.
  */
 export async function onSelection(open = false): Promise<void> {
-  if (!open && $("view-atif").hidden) return;
+  if (!open && ($("view-atif").hidden || choosing())) return;
   const id = await serial(() => word.citationAtSelection()).catch(() => null);
   if (!open && $("view-atif").hidden) return;
   const d = doc();
