@@ -367,3 +367,7 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - `ingest --source isam --only-tr` ile kataloğa eklendi: 411 kart Türkiye baskısı (Beyrut 434, Londra 174, New York 156, Riyad 150, Kahire 120 … kapsam dışı). 294 baskı, 34 eşleşme, 109 incelemede.
 - Katalog: 176.696 baskı, 164.430 eser; ilahiyat 12.085 (önce 11.808).
 - Not: din sınıfının yalnız ~%17'si Türkiye baskısı. Yordam'da yayın ülkesi/dil süzgeci varsa toplama ~6 günden ~1 güne iner; denemek için kullanıcı kararı bekleniyor.
+
+### 2026-12-03 — ISAM artımlı aktarım (2)
+- ISAM: 118 sayfa, 5.900 kart. Kataloğa giren Türkiye baskısı 1.216 kart (%21): 851 baskı, 60 eşleşme, 346 incelemede.
+- Katalog: 177.238 baskı, 164.901 eser; ilahiyat 12.631.
