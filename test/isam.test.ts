@@ -46,6 +46,12 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(r.fields.find(f => f.field === "numPages")?.value).toBe("185");
   });
 
+  it("'trc.:' mütercimi ve 'yay.haz.:' hazırlayanı rolleriyle alır", () => {
+    const [c] = isamCards(card("1", "Ayet ve hadislerle İslami hayat / İzzeddin Belik; trc.: İbrahim Cücük, Vecdi Akyüz; yay.haz.: Mehmet Erdoğan", "", "İstanbul : Ensar, 2010", "500 s. ; 24 cm.", "", "297 BEL.A 2010"), "q", 1);
+    const r = isamRecord(c!, "{}");
+    expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName])).toEqual([["translator", "Cücük"], ["translator", "Akyüz"], ["editor", "Erdoğan"]]);
+  });
+
   it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {
     expect(isamListUrl(ISAM_THEOLOGY, 7)).toBe("https://katalog.isam.org.tr/?p=1&dil=0&q=*&fq[]=kunyeAnaTurKN_str%3A%220100%22&fq[]=kunyeSiniflamaHarf_str%3A%222%22&gorunum=liste&adet=50&sno=7");
   });

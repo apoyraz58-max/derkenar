@@ -371,3 +371,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 ### 2026-12-03 — ISAM artımlı aktarım (2)
 - ISAM: 118 sayfa, 5.900 kart. Kataloğa giren Türkiye baskısı 1.216 kart (%21): 851 baskı, 60 eşleşme, 346 incelemede.
 - Katalog: 177.238 baskı, 164.901 eser; ilahiyat 12.631.
+
+### 2026-12-03 19:50 UTC — zamanlanmış çalıştırma
+- ISAM toplama sürüyor: 141 sayfa, 7.050 kart (toplam 84.160); izlenen 2 saatlik dilimler kesintisiz.
+- Künye kalitesi: ISAM sorumluluk bildiriminde `trc.` (mütercim) artık çevirmen, `yay.lar` (yayına hazırlayanlar) editör sayılıyor; `haz.drl. çev.`, `red.`, `tashih ve` belirsiz olduğu için tahmin edilmiyor. Test eklendi (271 test).
+- Katalog (artımlı): 177.550 baskı, 165.156 eser; ilahiyat 12.944. ISAM: 1.689 Türkiye kartı, 1.167 baskı, 502 incelemede.
+- Sıradaki: dilimleri sürdür; ISAM'da ana giriş dışındaki ikinci yazarlar (sorumluluk bildiriminin ilk kısmı) yalnız ana girişle uyuşursa eklenebilir. Türkiye baskısı süzgeci için kullanıcı kararı bekleniyor.

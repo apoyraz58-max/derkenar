@@ -106,8 +106,8 @@ export async function collectIsam(file: string, options: { pages: number; filter
 // ---------------------------------------------------------------- reading the snapshot
 
 const ROLE: [RegExp, Creator["creatorType"]][] = [
-  [/^(?:çev(?:iren|irenler)?\.?|tercüme|terc\.|mütercim|translated by|trans\.)\s*:?\s+/i, "translator"],
-  [/^(?:yay\.\s*)?(?:ed(?:itör|itörler|\.)?|editor|edited by|haz(?:ırlayan|ırlayanlar|\.)?|derleyen|der\.)\s*:?\s+/i, "editor"],
+  [/^(?:çev(?:iren|irenler)?\.?|tercüme|terc\.|trc\.|mütercim|translated by|trans\.)\s*:?\s+/i, "translator"],
+  [/^(?:yay\.\s*lar|(?:yay\.\s*)?(?:ed(?:itör|itörler|\.)?|editor|edited by|haz(?:ırlayan|ırlayanlar|\.)?|derleyen|der\.))\s*:?\s+/i, "editor"],
 ];
 
 /** Names the statement of responsibility gives a role for ("çev. Ali Kaya", "haz. Veli Bey"); others are not guessed. */
