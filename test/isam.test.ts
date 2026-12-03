@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isamCards, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY } from "../src/catalog/sources/isam.js";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY } from "../src/catalog/sources/isam.js";
 import { isTheologyCode } from "../src/catalog/model.js";
 
 const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
@@ -56,13 +59,31 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     const rec = (statement: string, heading: string) =>
       isamRecord(isamCards(card("9", statement, heading, "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
         .creators.map(x => [x.creator.creatorType, x.creator.lastName]);
-    expect(rec("İslamda insan hakları / Marcel A. Boisard, Fransızcadan çeviren: D. Ahsen Batur", "Boisard, Marcel A."))
+    expect(rec("İslam'da insan hakları / Marcel A. Boisard, Fransızcadan çeviren: D. Ahsen Batur", "Boisard, Marcel A."))
       .toEqual([["author", "Boisard"], ["translator", "Batur"]]);
     expect(rec("Din eğitimi / Ahmet Kurucan, Zühtü Mercan", "Kurucan, Ahmet")).toEqual([["author", "Kurucan"], ["author", "Mercan"]]);
     expect(rec("Risale / Kâsım Turhan, Eseri neşreden: Mehmet Kılıç; Türkçesi: Ali Can", "Turhan, Kâsım"))
       .toEqual([["author", "Turhan"], ["nasir", "Kılıç"], ["translator", "Can"]]);
     expect(rec("Dinler / der. ve çev.: Ömer Mahir Alper; red. Hakkı Ak", "")).toEqual([]);
     expect(rec("Kitab / Bahaullah", "")).toEqual([]);
+  });
+
+  it("kesme işaretli başlığı kesmez, ana girişteki hicrî/miladî tarihi ve 'sdl.' rolünü tanır", () => {
+    const [c] = isamCards(card("045110", "Atatürk'ün hazırlattığı hutbeler / İsmail Hakkı İzmirli; sdl.: Fahri Unan", "İzmirli, İsmail Hakkı, 1366/1946", "Ankara : Türkiye Diyanet Vakfı, 1995", "XLIX, 293 s.", "975389189X", "291 İZM.C 1995"), "q", 1);
+    expect(c!.v).toBe(2);
+    const r = isamRecord(c!, "{}");
+    expect(r.fields.find(f => f.field === "title")?.value).toBe("Atatürk'ün hazırlattığı hutbeler");
+    expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName, x.creator.firstName]))
+      .toEqual([["author", "İzmirli", "İsmail Hakkı"], ["sadelestiren", "Unan", "Fahri"]]);
+  });
+
+  it("aynı demirbaşın yeni sürüm kartını eski (kesik) karta tercih eder", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "isam-")), "din.jsonl");
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "025266", heading: "Üçok, Bahriye", imprint: "İstanbul : Cem, 1993", physical: "270 s.", isbn: "", classification: "297" };
+    writeFileSync(file, [{ ...base, statement: "Atatürk" }, { ...base, v: 2, statement: "Atatürk'ün dini / Bahriye Üçok" }].map(c => JSON.stringify(c)).join("\n") + "\n");
+    const out = [];
+    for await (const r of isamFile(file)) out.push(r.fields.find(f => f.field === "title")?.value);
+    expect(out).toEqual(["Atatürk'ün dini"]);
   });
 
   it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {
