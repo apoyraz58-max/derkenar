@@ -1,9 +1,9 @@
 # Durum raporu
 
-Zaman: 2026-12-02T22:44:43Z
+Zaman: 2026-12-03T21:36:32Z
 
 - Toplam tekil makale: **1,328,890** / hedef 1,000,000 (%132.89)
-- Hazır İSNAD 2 künyesi: **1,270,954** (eksik alanı olan: 57,936)
+- Hazır İSNAD 2 künyesi: **1,271,947** (eksik alanı olan: 56,943)
 
 ## DOI durumu
 
@@ -33,16 +33,17 @@ Zaman: 2026-12-02T22:44:43Z
 - Birden fazla kaynak bağlantısı olan makale: 476,166
 - Eşleşme yöntemi: doi: 222,233, doi-baslik-uyusmazligi: 2,105, kunye: 156,571, kunye-crossref: 57,400, yeni: 1,423,510
 - Denetim bekleyen belirsiz eşleşme: 20,217
-- Kaynaklar arası farkı işaretli makale: 192,617
+- Kaynaklar arası farkı işaretli makale: 192,622
 - Tarihsel bağlantılar: kayıt yok
-- Eksik alanlar: ISSN 147,959, sayfa/makale no 48,218, yazar 4,711, yıl 4,001, cilt/sayı 3,296, başlık 317
+- Eksik alanlar: ISSN 147,959, sayfa/makale no 47,135, yazar 4,711, yıl 4,001, cilt/sayı 3,296, başlık 317
 
 ## Erişim hataları
 
 - api.crossref.org HTTP None: 3 kez (son: deneme 1: [Errno 104] Connection reset by peer)
 - api.crossref.org HTTP 429: 1903 kez (son: deneme 2: b'')
-- dergipark.org.tr HTTP None: 47 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
+- dergipark.org.tr HTTP None: 48 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
 - dergipark.org.tr HTTP 301: 42 kez (son: deneme 1: b'<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="UTF-8" />\n        <meta http-equiv="refresh" co)
+- dergipark.org.tr HTTP 429: 20 kez (son: deneme 1: b'<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n<body>\r\n<center><h1>429 Too Many Requests</)
 - dergipark.org.tr HTTP 500: 7 kez (son: sayfa alınamadı: 500 b'<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8" />\n    <meta name="robots" )
 - doi.org HTTP 400: 87 kez (son: deneme 1: b'{"responseCode":301,"message":"That prefix doesn\'t live here","handle":"10.2594/auiibbfd.734219"}')
 

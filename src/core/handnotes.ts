@@ -280,7 +280,7 @@ function findHadith(body: string, pool: readonly Item[]): { item: Item; kitab: s
 }
 
 /** A Kur’ân meâl or tefsir: "el-Bakara 2/14" alone in a later note points to it. */
-const isQuran = (it: Item) => /kur[’'ʾ]?[aâ]n|meal|meâl|tefsir/i.test(titleOf(it));
+const isQuran = (it: Item) => citeMode(it) === "kuran" || (it.itemType === "book" && /tefs[iî]r/i.test(titleOf(it)));
 
 /** Reason given to a short reference whose work was neither cited in full before nor found in the library. */
 export const SHORT_UNKNOWN = "kısa künye; eser daha önce tam künyeyle anılmamış, kütüphanede de yok";

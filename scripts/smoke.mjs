@@ -327,6 +327,12 @@ try {
   await page.fill("#q", "gazzali 2/10");
   await page.press("#q", "Enter");
   if ((await page.inputValue("#basket .vol")) !== "2" || (await page.inputValue('#basket [data-f="locator"]')) !== "10") fail("quick format");
+  // The basket's drop-down stays put while it is open: nothing redraws the basket, and the watcher waits.
+  await page.evaluate(() => { window.__mut = 0; window.__sel = document.querySelector("#basket select"); new MutationObserver((m) => { window.__mut += m.length; }).observe(document.querySelector("#basket"), { childList: true, subtree: true }); });
+  await page.focus("#basket select");
+  await page.waitForTimeout(3500);
+  if (await page.evaluate(() => window.__mut || !window.__sel.isConnected)) fail("basket redrawn while its drop-down was open");
+  await page.focus('#basket [data-f="locator"]');
   await page.press("#q", "Control+Enter");
   await waitNotes(() => window.__notes()[1] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 2/10.", "short form");
   await cite("yilmaz", undefined, "50");
@@ -620,6 +626,10 @@ try {
   await page.click("#clear-basket");
   // Yerleşik veritabanı: DİA maddesi hiçbir dosya yüklenmeden aranır, tek tıkla eklenir ve atıfa girer.
   await page.fill("#q", "gazzali");
+  await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().waitFor();
+  // Makaleyi/maddeyi aç: satırda basılı nüshanın PDF bağlantısı
+  const pdfHref = await page.locator("#outside-offer a", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
+  if (!pdfHref?.startsWith("https://cdn2.islamansiklopedisi.org.tr/dosya/13/")) fail(`built-in DİA row has no PDF link (${pdfHref})`);
   await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().click();
   await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
   if (!(await page.textContent("#basket"))?.includes("Gazzâlî")) fail("built-in DİA madde not in the citation");
