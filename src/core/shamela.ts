@@ -134,24 +134,42 @@ const arabicKey = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** Latin for searching: no marks, no ayn or hamza, no article ("ʿUmdetü’l-ḳārî" → "umdetul kari"). */
-const latinKey = (s: string) =>
+/**
+ * Latin for searching: no marks, no ayn or hamza, no article, one letter for a doubled one, and
+ * "ibn" for its Turkish forms ("ʿUmdetü’l-ḳārî" → "umdetul kari", "Mekkiyye" → "mekiye",
+ * "İbni Haldun" → "ibn haldun").
+ */
+const latinWords = (s: string): string[] =>
   s
     .replace(/[İIı]/g, "i")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[ʿʾ‘’'`]/g, "")
-    .replace(/(^|\s)(el|er|ez|es|es|en|et|ed|al)-/g, "$1")
-    .replace(/[^a-z0-9\s]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/(^|\s)(el|er|ez|es|en|et|ed|al)-/g, "$1")
+    .replace(/[^a-z0-9\s-]+/g, " ")
+    .replace(/([a-z])\1+/g, "$1")
+    .split(/\s+/)
+    .flatMap((w) => {
+      if (!w) return [];
+      const parts = w.split("-").filter(Boolean);
+      // "ulumid-din" is also "ulumidin", as Turkish writes it ("İhyâu ulûmiddîn")
+      return parts.length > 1 ? [...parts, parts.join("").replace(/([a-z])\1+/g, "$1")] : parts;
+    })
+    .map((w) => (/^ibn(i|u|ul|il)?$/.test(w) ? "ibn" : w));
 
-const keys = new WeakMap<CatalogEntry, string>();
-function keyOf(e: CatalogEntry): string {
+/** A book's words for searching: those of its title (Latin and Arabic) and those of its authors. */
+interface Keys { title: string; author: string; titleWords: number }
+const keys = new WeakMap<CatalogEntry, Keys>();
+function keyOf(e: CatalogEntry): Keys {
   let k = keys.get(e);
   if (k === undefined) {
-    k = ` ${latinKey(`${e.title} ${e.plain} ${e.authors.map((a) => `${a.dia ?? ""} ${a.name ?? ""}`).join(" ")}`)} ${arabicKey(`${e.ar} ${e.authors.map((a) => a.shamela).join(" ")}`)} `;
+    const t = latinWords(`${e.title} ${e.plain}`);
+    k = {
+      title: ` ${t.join(" ")} ${arabicKey(e.ar)} `,
+      author: ` ${latinWords(e.authors.map((a) => `${a.dia ?? ""} ${a.name ?? ""}`).join(" ")).join(" ")} ${arabicKey(e.authors.map((a) => a.shamela).join(" "))} `,
+      titleWords: latinWords(e.title).length,
+    };
     keys.set(e, k);
   }
   return k;
@@ -160,17 +178,29 @@ function keyOf(e: CatalogEntry): string {
 /**
  * Books of the catalog for a search: every word of the query, in Latin letters (with or without
  * the marks: "umdetul kari", "Aynî umde") or Arabic ("عمدة القاري"), begins a word of the entry.
+ * The best first: a book whose title holds the words, by the author the words name, with a short
+ * title ("buhari" → Ṣaḥîḥu’l-Buḫârî by Buhârî before the books about it).
  */
 export function searchCatalog(q: string, catalog: Catalog, limit = 8): CatalogEntry[] {
-  const words = [...latinKey(q).split(" "), ...arabicKey(q).split(" ")].filter((w) => w.length >= 2);
+  const words = [...new Set([...latinWords(q), ...arabicKey(q).split(" ")])].filter((w) => w.length >= 2);
   if (!words.length) return [];
-  const out: CatalogEntry[] = [];
-  for (const e of catalog.entries) {
+  const hits: { e: CatalogEntry; score: number; n: number }[] = [];
+  catalog.entries.forEach((e, n) => {
     const k = keyOf(e);
-    if (words.every((w) => k.includes(` ${w}`))) {
-      out.push(e);
-      if (out.length >= limit) break;
+    let score = 0;
+    for (const w of words) {
+      // a long word without its last vowel, as Turkish joins words ("Sahîh-i Buhârî", "sahihi" → Ṣaḥîḥu)
+      const b = w.length >= 5 && /[aeiou]$/.test(w) ? w.slice(0, -1) : w;
+      const inTitle = k.title.includes(` ${b}`), byAuthor = k.author.includes(` ${b}`);
+      if (!inTitle && !byAuthor) return;
+      // a whole word counts more than its beginning
+      score += (inTitle ? (k.title.includes(` ${w} `) ? 3 : 2) : 0) + (byAuthor ? (k.author.includes(` ${w} `) ? 2 : 1) : 0);
     }
-  }
-  return out;
+    if (k.title.startsWith(` ${words[0]}`)) score += 1;   // the title begins with what was typed first
+    hits.push({ e, score: score - Math.min(k.titleWords, 12) * 0.25, n });
+  });
+  return hits
+    .sort((a, b) => b.score - a.score || a.n - b.n)
+    .slice(0, limit)
+    .map((h) => h.e);
 }

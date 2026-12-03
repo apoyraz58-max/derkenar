@@ -598,7 +598,7 @@ try {
 
   // 9e. Şamile kataloğu: imported in Aktar; a search in Atıf offers its books; one click adds the İSNAD record.
   const catalogJson = JSON.stringify({ name: "el-Mektebetü’ş-Şâmile", source: "smoke", entries: [
-    { id: 5756, ar: "عمدة القاري شرح صحيح البخاري", title: "ʿUmdetü’l-ḳārî şerḥu Ṣaḥîḥi’l-Buḫârî", plain: "Umdetü’l-kârî şerhu Sahîhi’l-Buhârî", authors: [{ dia: "Aynî, Bedreddin", diaFull: "Ebû Muhammed Bedrüddîn Mahmûd b. Ahmed el-Aynî", group: "Arap", shamela: "بدر الدين العيني", death: 855, match: "kesin" }] },
+    { id: 5756, ar: "عمدة القاري شرح صحيح البخاري", title: "ʿUmdetü’l-ḳārî şerḥu Ṣaḥîḥi’l-Buḫârî", plain: "Umdetü’l-kârî şerhu Sahîhi’l-Buhârî", authors: [{ dia: "Aynî, Bedreddin", diaFull: "Ebû Muhammed Bedrüddîn Mahmûd b. Ahmed el-Aynî", group: "Arap", shamela: "بدر الدين العيني", death: 855, match: "kesin" }], place: "Beyrut", ed: "Dâru İhyâi’t-Türâsi’l-Arabî", volumes: 25 },
   ] });
   await page.click("#tab-aktar");
   await page.setInputFiles("#catalog-file", { name: "samile.json", mimeType: "application/json", buffer: Buffer.from(catalogJson) });
@@ -606,6 +606,10 @@ try {
   await page.click("#tab-atif");
   await page.fill("#q", "umdetul kari");
   // The built-in database (DİA, makale kataloğu) may offer works with the same words: the catalog book is the one with its number.
+  // the row tells the print, so that two editions can be told apart
+  await page.waitForSelector("#outside-offer button:has-text('Şâmile, no. 5756')");
+  if (!(await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).first().textContent())?.includes("Beyrut: Dâru İhyâi’t-Türâsi’l-Arabî, 25 cilt")) fail("catalog row without its print");
+  if (shots) await page.screenshot({ path: `${shots}/katalog.png`, fullPage: true });
   await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).first().click();
   await page.waitForSelector("#message:has-text('kataloğundan eklendi')");
   await page.fill("#q", "umdetul kari");

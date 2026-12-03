@@ -19,6 +19,13 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 ## Günlük
 
+### 2026-12-03 07:55 UTC
+
+- Zamanlanmış çalıştırma. ISAM toplayıcısı çalışmıyordu: 2 Aralık 21:35’ten sonra, oturum boşta kalınca konteynerle birlikte kapanmış. `setsid nohup` ile başlatılan bağımsız süreç konteyneri ayakta tutmuyor.
+- Toplayıcı yeniden başlatıldı. Artık oturumun izlediği arka plan işi olarak, 2 saatlik dilimlerle (23 sayfa) çalışıyor; her dilim bitince yeniden başlatılıp veri commit edilecek.
+- ISAM ilerlemesi: 3 sayfa, 150 kayıt (toplam 84.160). Katalog yeniden kurulmadı (artış küçük).
+- Durum: 176.428 benzersiz baskı, 11.808 ilahiyat baskısı, 124 geçersiz ISBN.
+
 ### 2026-12-02 21:55 UTC
 
 - **ISAM Kütüphanesi kaynağı eklendi.** Kullanıcı onayı 2 Aralık 2026’da alındı. Kaynak, ISAM’ın Yordam kataloğu (katalog.isam.org.tr).
@@ -354,3 +361,24 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Eksik alan oranları: baskı numarası %62,4, ISBN %49,6, sayfa sayısı %28,2, dil %9,0, yayınevi %7,8, katkı %5,0, yayın yeri %1,0.
 - DOAB’ın 171 Türkiye baskısı ayrı veritabanındadır (`work/doab-full.sqlite`) ve ana kataloğa henüz katılmadı.
 - Testler: 224 geçti. Typecheck ve build temiz.
+
+### 2026-12-03 — ISAM artımlı aktarım
+- ISAM: 49 sayfa, 2.450 kart toplandı (toplam 84.168). İzlenen 2 saatlik dilimler konteyner kapanmadan çalışıyor.
+- `ingest --source isam --only-tr` ile kataloğa eklendi: 411 kart Türkiye baskısı (Beyrut 434, Londra 174, New York 156, Riyad 150, Kahire 120 … kapsam dışı). 294 baskı, 34 eşleşme, 109 incelemede.
+- Katalog: 176.696 baskı, 164.430 eser; ilahiyat 12.085 (önce 11.808).
+- Not: din sınıfının yalnız ~%17'si Türkiye baskısı. Yordam'da yayın ülkesi/dil süzgeci varsa toplama ~6 günden ~1 güne iner; denemek için kullanıcı kararı bekleniyor.
+
+### 2026-12-03 — ISAM artımlı aktarım (2)
+- ISAM: 118 sayfa, 5.900 kart. Kataloğa giren Türkiye baskısı 1.216 kart (%21): 851 baskı, 60 eşleşme, 346 incelemede.
+- Katalog: 177.238 baskı, 164.901 eser; ilahiyat 12.631.
+
+### 2026-12-03 19:50 UTC — zamanlanmış çalıştırma
+- ISAM toplama sürüyor: 141 sayfa, 7.050 kart (toplam 84.160); izlenen 2 saatlik dilimler kesintisiz.
+- Künye kalitesi: ISAM sorumluluk bildiriminde `trc.` (mütercim) artık çevirmen, `yay.lar` (yayına hazırlayanlar) editör sayılıyor; `haz.drl. çev.`, `red.`, `tashih ve` belirsiz olduğu için tahmin edilmiyor. Test eklendi (271 test).
+- Katalog (artımlı): 177.550 baskı, 165.156 eser; ilahiyat 12.944. ISAM: 1.689 Türkiye kartı, 1.167 baskı, 502 incelemede.
+- Sıradaki: dilimleri sürdür; ISAM'da ana giriş dışındaki ikinci yazarlar (sorumluluk bildiriminin ilk kısmı) yalnız ana girişle uyuşursa eklenebilir. Türkiye baskısı süzgeci için kullanıcı kararı bekleniyor.
+
+### 2026-12-03 — ISAM Türkçe süzgeci (kullanıcı onayı)
+- Yordam'da yayın yeri/ülke süzgeci yok; "Dil" (qDil_strs) süzgeci var. Din sınıfında: Arapça 40.001, Türkçe 26.860, İngilizce 8.378, Osmanlı Türkçesi 2.532, Fransızca 1.729, Farsça 1.359 …
+- Genel sorgu 152. sayfada durduruldu (7.600 kart). Toplama `--lang tur` ile sürüyor (26.860 kayıt ≈ 538 sayfa ≈ 45 saat); ardından `--lang ota` (2.532). Türkiye'de basılmış Arapça kitaplar için genel sorguya sonra dönülecek (kaldığı 152. sayfadan sürer); kartlar demirbaşa göre tekilleşir.
+- Komut: `collect --source isam --file data/catalog/isam/din.jsonl --lang tur --limit 23`.
