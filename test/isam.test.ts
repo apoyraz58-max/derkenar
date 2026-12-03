@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isamCards, isamListUrl, isamRecord, isamTotal, ISAM_THEOLOGY } from "../src/catalog/sources/isam.js";
+import { isamCards, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY } from "../src/catalog/sources/isam.js";
 import { isTheologyCode } from "../src/catalog/model.js";
 
 const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
@@ -53,6 +53,8 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
   });
 
   it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {
+    expect(isamListUrl(isamFilters("tur"), 1)).toContain("&fq[]=qDil_strs%3A%22tur%22&gorunum=liste");
+    expect(() => isamFilters("tur\" OR x")).toThrow();
     expect(isamListUrl(ISAM_THEOLOGY, 7)).toBe("https://katalog.isam.org.tr/?p=1&dil=0&q=*&fq[]=kunyeAnaTurKN_str%3A%220100%22&fq[]=kunyeSiniflamaHarf_str%3A%222%22&gorunum=liste&adet=50&sno=7");
   });
 });

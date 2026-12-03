@@ -377,3 +377,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Künye kalitesi: ISAM sorumluluk bildiriminde `trc.` (mütercim) artık çevirmen, `yay.lar` (yayına hazırlayanlar) editör sayılıyor; `haz.drl. çev.`, `red.`, `tashih ve` belirsiz olduğu için tahmin edilmiyor. Test eklendi (271 test).
 - Katalog (artımlı): 177.550 baskı, 165.156 eser; ilahiyat 12.944. ISAM: 1.689 Türkiye kartı, 1.167 baskı, 502 incelemede.
 - Sıradaki: dilimleri sürdür; ISAM'da ana giriş dışındaki ikinci yazarlar (sorumluluk bildiriminin ilk kısmı) yalnız ana girişle uyuşursa eklenebilir. Türkiye baskısı süzgeci için kullanıcı kararı bekleniyor.
+
+### 2026-12-03 — ISAM Türkçe süzgeci (kullanıcı onayı)
+- Yordam'da yayın yeri/ülke süzgeci yok; "Dil" (qDil_strs) süzgeci var. Din sınıfında: Arapça 40.001, Türkçe 26.860, İngilizce 8.378, Osmanlı Türkçesi 2.532, Fransızca 1.729, Farsça 1.359 …
+- Genel sorgu 152. sayfada durduruldu (7.600 kart). Toplama `--lang tur` ile sürüyor (26.860 kayıt ≈ 538 sayfa ≈ 45 saat); ardından `--lang ota` (2.532). Türkiye'de basılmış Arapça kitaplar için genel sorguya sonra dönülecek (kaldığı 152. sayfadan sürer); kartlar demirbaşa göre tekilleşir.
+- Komut: `collect --source isam --file data/catalog/isam/din.jsonl --lang tur --limit 23`.

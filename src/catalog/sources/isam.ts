@@ -16,6 +16,13 @@ export const ISAM_DELAY_MS = 300_000;
 /** Books (tür 0100) classed under 2xx, "Din" (religion and theology). */
 export const ISAM_THEOLOGY = ['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"2"'];
 
+/** The theology filter, narrowed to one catalogue language (ISAM's "Dil" facet: tur, ota, ara, …) when given. */
+export function isamFilters(lang?: string): readonly string[] {
+  if (!lang) return ISAM_THEOLOGY;
+  if (!/^[a-z0-9]{2,5}$/.test(lang)) throw new Error(`Geçersiz ISAM dil kodu: ${lang}`);
+  return [...ISAM_THEOLOGY, `qDil_strs:"${lang}"`];
+}
+
 export interface IsamCard {
   query: string; page: number; recordId: string; demirbas: string;
   statement: string; heading: string; imprint: string; physical: string; isbn: string; classification: string;
