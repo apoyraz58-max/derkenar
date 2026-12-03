@@ -30,10 +30,34 @@ onBuiltinReady(() => renderResults());
 /** Types whose cilt comes from the record (journal, encyclopedia): no Cilt box. */
 const OWN_VOLUME = new Set(["journalArticle", "magazineArticle", "newspaperArticle", "encyclopediaArticle", "dictionaryEntry"]);
 
+/** The kinds results are shown under, so that a name's books, articles and chapters do not mix. */
+const KINDS: readonly (readonly [string, readonly string[]])[] = [
+  ["Kitaplar", ["book"]],
+  ["Kitap bölümleri", ["bookSection"]],
+  ["Makaleler", ["journalArticle", "magazineArticle", "newspaperArticle"]],
+  ["Ansiklopedi ve sözlük maddeleri", ["encyclopediaArticle", "dictionaryEntry"]],
+  ["Tezler", ["thesis"]],
+  ["Bildiriler", ["conferencePaper"]],
+];
+const kindOf = (type: string) => KINDS.find(([, types]) => types.includes(type))?.[0] ?? "Diğer kaynaklar";
+
+/** Results by kind, the kinds in the order of their best result (the first result stays first). */
+function byKind(items: Item[]): Item[] {
+  const groups = new Map<string, Item[]>();
+  for (const it of items) {
+    const k = kindOf(it.itemType);
+    groups.set(k, [...(groups.get(k) ?? []), it]);
+  }
+  return [...groups.values()].flat();
+}
+
+const groupHead = (title: string, n: number, tag: "li" | "div" = "li") =>
+  h(tag, { class: "group-head", role: "presentation" }, title, h("span", { class: "group-n" }, String(n)));
+
 export function search(): void {
   const q = $<HTMLInputElement>("q").value;
   const words = parseQuick(q).words;
-  results = q.trim() ? S.index.search(words, 80).map((x) => x.item).filter((i) => !isNoteItem(i)).slice(0, 60) : recent();
+  results = q.trim() ? byKind(S.index.search(words, 80).map((x) => x.item).filter((i) => !isNoteItem(i)).slice(0, 60)) : recent();
   cursor = 0;
   renderResults();
 }
@@ -118,10 +142,11 @@ function catalogRows(): HTMLElement[] {
 }
 
 /** Yerleşik veritabanının (DİA, Künye makale ve kitap katalogları) kütüphanede olmayan kayıtları: tek tıkla eklenir ve atıfa konur. */
-function builtinRows(): HTMLElement[] {
+function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HTMLElement[] } {
   const q = $<HTMLInputElement>("q").value;
   const hits = builtinHits(q);
-  if (!hits.dia.length && !hits.articles.length && !hits.books.length) return [];
+  const out = { books: [] as HTMLElement[], articles: [] as HTMLElement[], dia: [] as HTMLElement[] };
+  if (!hits.dia.length && !hits.articles.length && !hits.books.length) return out;
   const have = new Set(S.items.filter((i) => !i.deleted).map((i) => builtinSource(i)).filter(Boolean));
   const row = (title: string, more: string, make: () => Item, warn?: string, open?: ArticleLink) => {
     const b = h("button", { type: "button", class: "outside" }, h("div", { class: "r-title" }, `＋ ${title}`), h("div", { class: "r-more" }, more + (warn ? " · kontrol edilecek" : "")));
@@ -137,13 +162,12 @@ function builtinRows(): HTMLElement[] {
       });
     return editableRow(b, make, "Yerleşik veritabanı kaydı", open);
   };
-  const out: HTMLElement[] = [];
   for (const e of hits.dia) {
     if (have.has(`${DIA_CATALOG}#${e.n}`)) continue;
     const who = e.a.map((a) => [a[1], a[0]].filter(Boolean).join(" ")).join(", ");
     const where = [e.v && e.pg ? `${e.v}/${e.pg}` : e.v, e.y].filter(Boolean).join(", ");
     const diaOpen = e.pdf ? { title: "Matbu nüsha (PDF)", url: `https://cdn2.islamansiklopedisi.org.tr/dosya/${e.pdf}`, pdf: true } : e.web ? { title: "Tam metin (web)", url: `https://islamansiklopedisi.org.tr/${e.web}` } : undefined;
-    out.push(row(e.t, `${who || "—"} · DİA${where ? ` ${where}` : ""}`, () => diaItem(e), e.r?.join("; "), diaOpen));
+    out.dia.push(row(e.t, `${who || "—"} · DİA${where ? ` ${where}` : ""}`, () => diaItem(e), e.r?.join("; "), diaOpen));
   }
   for (const r of hits.articles) {
     if (have.has(`${ARTICLE_CATALOG}#${r[0]}`)) continue;
@@ -151,7 +175,7 @@ function builtinRows(): HTMLElement[] {
     const who = au.length ? `${au[0]![0]}${au.length > 2 ? " vd." : au.length === 2 ? ` – ${au[1]![0]}` : ""}` : "—";
     const vi = [r[6], r[7]].filter(Boolean).join("/");
     const tek = r[14] === "tek";
-    out.push(row(r[2], `${who} · ${r[3]}${vi ? ` ${vi}` : ""}${r[4] ? ` (${r[4]})` : ""}${r[11] ? " · DOI" : ""}${tek ? " · tek kaynak" : ""}`, () => articleItem(r), tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined, articleLinks(r)[0]));
+    out.articles.push(row(r[2], `${who} · ${r[3]}${vi ? ` ${vi}` : ""}${r[4] ? ` (${r[4]})` : ""}${r[11] ? " · DOI" : ""}${tek ? " · tek kaynak" : ""}`, () => articleItem(r), tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined, articleLinks(r)[0]));
   }
   for (const r of hits.books) {
     if (have.has(`${BOOK_CATALOG}#${r[0]}`)) continue;
@@ -159,12 +183,12 @@ function builtinRows(): HTMLElement[] {
     const who = cr.length ? `${cr[0]!.lastName}${cr.length > 2 ? " vd." : cr.length === 2 ? ` – ${cr[1]!.lastName}` : ""}` : "—";
     const imprint = [r[4], r[3]].filter(Boolean).join(": ");
     const tek = r[12] === "tek";
-    out.push(row(r[2], `${who} · ${imprint || "kitap"}${r[5] ? ` (${r[5]})` : ""}${r[9] ? " · ISBN" : ""}${tek ? " · tek kaynak" : ""}`, () => bookItem(r), tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined));
+    out.books.push(row(r[2], `${who} · ${imprint || "kitap"}${r[5] ? ` (${r[5]})` : ""}${r[9] ? " · ISBN" : ""}${tek ? " · tek kaynak" : ""}`, () => bookItem(r), tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined));
   }
   if (hits.bookTotal > hits.books.length)
-    out.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.bookTotal.toLocaleString("tr-TR")} kitap eşleşti; ilk ${hits.books.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
+    out.books.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.bookTotal.toLocaleString("tr-TR")} kitap eşleşti; ilk ${hits.books.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
   if (hits.total > hits.articles.length)
-    out.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.total.toLocaleString("tr-TR")} makale eşleşti; ilk ${hits.articles.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
+    out.articles.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.total.toLocaleString("tr-TR")} makale eşleşti; ilk ${hits.articles.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
   return out;
 }
 
@@ -227,25 +251,36 @@ function outsideOffer(): HTMLElement | null {
 function renderResults(): void {
   const inBasket = new Set(S.basket.map((b) => b.id));
   const offer = results.length < 3 ? outsideOffer() : null;
-  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...catalogRows(), ...builtinRows());
-  $("results").replaceChildren(
-    ...results.map((item, i) => {
-      const li = resultRow(item, { role: "option", "aria-selected": String(i === cursor), class: inBasket.has(item.key) ? "in-basket" : "" });
-      li.onclick = (e) => {
-        cursor = i;
-        addToBasket(item);
-        if (e.detail === 2) void insert();
-      };
-      return li;
-    }),
-  );
+  // Not in the library yet: the catalog's and the built-in database's books, articles and encyclopedia entries apart.
+  const built = builtinRows();
+  const books = [...catalogRows(), ...built.books];
+  const rows = (el: HTMLElement[]) => el.filter((x) => !x.classList.contains("r-more")).length;
+  const section = (title: string, el: HTMLElement[]) => (rows(el) ? [groupHead(`${title} · kütüphanede yok`, rows(el), "div"), ...el] : []);
+  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia));
+  // The library's results under their kinds (a search; the recent list stays one list).
+  const grouped = Boolean($<HTMLInputElement>("q").value.trim());
+  const count = new Map<string, number>();
+  for (const it of results) count.set(kindOf(it.itemType), (count.get(kindOf(it.itemType)) ?? 0) + 1);
+  const out: HTMLElement[] = [];
+  results.forEach((item, i) => {
+    const kind = kindOf(item.itemType);
+    if (grouped && (i === 0 || kindOf(results[i - 1]!.itemType) !== kind)) out.push(groupHead(kind, count.get(kind)!));
+    const li = resultRow(item, { role: "option", "aria-selected": String(i === cursor), class: inBasket.has(item.key) ? "in-basket" : "" });
+    li.onclick = (e) => {
+      cursor = i;
+      addToBasket(item);
+      if (e.detail === 2) void insert();
+    };
+    out.push(li);
+  });
+  $("results").replaceChildren(...out);
   $("empty-library").hidden = S.items.some((i) => !i.deleted);
 }
 
 function moveCursor(by: number): void {
   if (!results.length) return;
   cursor = (cursor + by + results.length) % results.length;
-  const rows = $("results").children;
+  const rows = $("results").querySelectorAll('[role="option"]');
   for (let i = 0; i < rows.length; i++) rows[i]!.setAttribute("aria-selected", String(i === cursor));
   rows[cursor]?.scrollIntoView({ block: "nearest" });
 }
