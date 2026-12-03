@@ -107,6 +107,7 @@ describe("searching the catalog", () => {
     expect(ids("Aynî umde")).toEqual([5756]);
     expect(ids("عمدة القاري")).toEqual([5756]);
     expect(ids("musannef")).toEqual([1]);
+    expect(ids("musanef abdurrezak")).toEqual([1]);
     expect(ids("xyz")).toEqual([]);
   });
 });
@@ -123,5 +124,15 @@ describe("the catalog that comes with the add-in", () => {
     expect(catalogItem(fut, c.name).fields.libraryCatalog).toBe("OpenITI");
     const umde = searchCatalog("umdetul kari", c)[0]!;
     expect(catalogItem(umde, c.name).fields.libraryCatalog).toBe("el-Mektebetü’ş-Şâmile");
+  });
+  it("puts the book itself first and takes the Turkish ways of writing a title", () => {
+    const first = (q: string) => searchCatalog(q, c)[0]!;
+    expect(first("buhari").title).toBe("Ṣaḥîḥu’l-Buḫârî");
+    expect(first("sahihi buhari").title).toBe("Ṣaḥîḥu’l-Buḫârî");
+    expect(first("sahih-i müslim").title).toBe("Ṣaḥîḥu Müslim");
+    expect(first("kurtubi").title).toMatch(/^Tefsîrü’l-Ḳurṭubî/);
+    expect(first("ihya ulumiddin").title).toBe("İḥyâʾü ʿulûmi’d-dîn");
+    expect(first("fütuhat mekkiye").title).toMatch(/^el-Fütûḥâtü’l-Mekkiyye/);
+    expect(first("ibni haldun").authors[0]!.dia).toBe("İbn Haldûn");
   });
 });
