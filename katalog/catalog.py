@@ -208,6 +208,8 @@ def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=600, isolation_level=None)
     conn.execute("PRAGMA busy_timeout=600000")
     conn.executescript(SCHEMA)
+    if "pdf" not in {r[1] for r in conn.execute("PRAGMA table_info(dp_page)")}:
+        conn.execute("ALTER TABLE dp_page ADD COLUMN pdf TEXT")  # DergiPark PDF dosya no (article-file)
     return conn
 
 
@@ -1854,10 +1856,12 @@ def harvest_dp_pages(conn, limit: int = 0, log=print) -> dict:
     n = _c.Counter()
     with tempfile.TemporaryDirectory() as tmp:
         for k, (sid, url) in enumerate(todo, 1):
-            status, sp, ep, npg, method, note = "bulunamadı", None, None, None, None, None
+            status, sp, ep, npg, method, note, pdf_id = "bulunamadı", None, None, None, None, None, None
             try:
                 _, body = http_get(conn, url.replace("/en/", "/tr/"), ok_404=True)
                 page = body.decode("utf-8", errors="replace")
+                pm = re.search(r'<meta name="citation_pdf_url" content="[^"]*/article-file/(\d+)', page)
+                pdf_id = pm.group(1) if pm else None
                 fp = re.search(r'<meta name="citation_firstpage" content="([^"]*)"', page)
                 lp = re.search(r'<meta name="citation_lastpage" content="([^"]*)"', page)
                 if fp and fp.group(1).strip().isdigit() and int(fp.group(1)) > 0:
@@ -1884,8 +1888,8 @@ def harvest_dp_pages(conn, limit: int = 0, log=print) -> dict:
                 status, note = "hata", str(e)[:200]
             except Exception as e:  # bozuk PDF vb.
                 status, note = "hata", f"{type(e).__name__}: {str(e)[:150]}"
-            conn.execute("INSERT OR REPLACE INTO dp_page VALUES (?,?,?,?,?,?,?,?)",
-                         (sid, status, sp, ep, npg, method, note, now()))
+            conn.execute("INSERT OR REPLACE INTO dp_page(source_id,status,spage,epage,npages,method,note,fetched_at,pdf) "
+                         "VALUES (?,?,?,?,?,?,?,?,?)", (sid, status, sp, ep, npg, method, note, now(), pdf_id))
             n[status] += 1
             if status == "tamam":
                 aid = conn.execute("SELECT article_id FROM source_record WHERE source='dergipark' AND source_id=?",
@@ -2286,6 +2290,26 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
     import gzip
     counts = {"ajans": 0, "iki": 0, "arsiv": 0, "tek": 0, "işaretli": 0, "çelişkili": 0, "doğrulanamadı": 0}
     clean = lambda x: re.sub(r"[|;]", " ", x or "").strip()
+    # Açılabilir bağlantılar (kısa biçim): p:<PDF dosya no>, d:<dergi>/<makale no>, t:<TR Dizin no>, i:<İSAM no>
+    pdfs = {sid: pid for sid, pid in conn.execute("SELECT source_id, pdf FROM dp_page WHERE pdf IS NOT NULL")}
+    links: dict[int, list] = {}
+    for aid, src, sid, url in conn.execute("SELECT article_id, source, source_id, url FROM source_record "
+                                           "WHERE article_id IS NOT NULL AND in_scope=1 AND source IN ('dergipark','trdizin','isam')"):
+        lst = links.setdefault(aid, [])
+        if src == "dergipark":
+            m = re.search(r"/pub/([\w.-]+)/article/(\d+)", url or "")
+            if sid in pdfs:
+                lst.append(f"p:{pdfs[sid]}")
+            if m:
+                lst.append(f"d:{m.group(1)}/{m.group(2)}")
+        elif src == "trdizin":
+            m = re.search(r"/yayin/detay/(\d+)", url or "")
+            if m:
+                lst.append(f"t:{m.group(1)}")
+        elif src == "isam":
+            m = re.search(r"makale\.isam\.org\.tr/handle/\d+/(\d+)", url or "")
+            if m:
+                lst.append(f"i:{m.group(1)}")
     rows = []
     for (aid, cid, st, meth, ns, rev, conf, authors, title, journal, year, month, vol, iss, sp, ep, ano, doi, issn,
          eissn, lang) in conn.execute("""SELECT id, catalog_id, doi_status, doi_method, n_sources, review, conflicts,
@@ -2307,7 +2331,8 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
         vol, iss = num(vol), num(iss)
         rows.append((-(year or 0), aid, [cid, au, title, journal or "", year, month, vol, iss, sp or "",
                                          ep or "", ano or "", doi if st == DOI_OK else "", issn or eissn or "",
-                                         (lang or "")[:2], how]))
+                                         (lang or "")[:2], how,
+                                         ";".join(sorted(set(links.get(aid, [])), key=lambda t: "pdti".index(t[0])))]))
     rows.sort(key=lambda r: (r[0], r[1]))
     d = os.path.dirname(path)
     os.makedirs(d, exist_ok=True)

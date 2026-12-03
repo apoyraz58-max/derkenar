@@ -7,6 +7,7 @@ import {
   bookWords,
   rankBooks,
   articleItem,
+  articleLinks,
   articleWords,
   rankArticles,
   builtinSource,
@@ -157,6 +158,23 @@ describe("yerleşik veritabanı: makale kataloğu", () => {
     expect(articleWords(c)).toEqual(expect.arrayContaining(["abdurrahman", "poyraz", "kaidenin"]));
     expect(rankArticles("poyraz", [a, b, c]).map((r) => r[1])).toEqual(["Poyraz|Abdurrahman", "Kaya|Veli;Poyraz|Ufuk", "Poyrazoğlu|Şükran"]);
     expect(rankArticles("Abdurrahman Poyraz", [a, b, c])[0]![1]).toBe("Poyraz|Abdurrahman");
+  });
+  it("an article opens its PDF first, then the DergiPark page, the publisher (DOI), TR Dizin and İSAM", () => {
+    const r: ArticleRec = [...rec];
+    r[15] = "p:79100;d:gida/92812;t:12345;i:10000";
+    expect(articleLinks(r).map((l) => l.url)).toEqual([
+      "https://dergipark.org.tr/tr/download/article-file/79100",
+      "https://dergipark.org.tr/tr/pub/gida/article/92812",
+      "https://doi.org/10.5152/jarem.2011.15",
+      "https://search.trdizin.gov.tr/tr/yayin/detay/12345",
+      "https://makale.isam.org.tr/handle/123456789/10000",
+    ]);
+    expect(articleLinks(r)[0]!.pdf).toBe(true);
+    const item = articleItem(r);
+    expect(item.attachments?.map((a) => a.title)).toEqual(["Tam metin (PDF)", "Makale sayfası (DergiPark)", "Yayıncı sayfası (DOI)", "TR Dizin kaydı", "İSAM kaydı"]);
+    // Bağlantılar künyeye yazılmaz
+    expect(item.fields.url).toBeUndefined();
+    expect(articleLinks(rec)).toEqual([{ title: "Yayıncı sayfası (DOI)", url: "https://doi.org/10.5152/jarem.2011.15" }]);
   });
   it("postings round-trip, folding ignores marks and dotted/dotless i", () => {
     expect(decodePostings(encodePostings([3, 10, 47, 1000]))).toEqual([3, 10, 47, 1000]);

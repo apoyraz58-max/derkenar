@@ -4,7 +4,7 @@
  */
 import { catalogHits } from "./catalog.js";
 import { builtinHits, onBuiltinReady } from "./builtin.js";
-import { ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, bookCreators, bookItem, builtinSource, diaItem } from "../../core/builtin.js";
+import { type ArticleLink, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
 import { newCitationId, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
@@ -66,7 +66,7 @@ let freetextLoading = false;
  * A catalog row with a "Düzenle" button; right-click does the same. The record goes into the library
  * (not into the basket) and opens in the editor, so the user can correct it before citing.
  */
-function editableRow(b: HTMLElement, make: () => Item, label: string): HTMLElement {
+function editableRow(b: HTMLElement, make: () => Item, label: string, open?: { url: string; title: string; pdf?: boolean }): HTMLElement {
   const edit = () =>
     void run("Ekleniyor", async () => {
       const io = await import("./io.js");
@@ -82,7 +82,11 @@ function editableRow(b: HTMLElement, make: () => Item, label: string): HTMLEleme
   };
   const button = h("button", { type: "button", class: "link outside-edit", title: "Kütüphaneye ekle ve künyeyi düzenle (sağ tık da olur)" }, "Düzenle");
   button.onclick = edit;
-  return h("div", { class: "outside-row" }, b, button);
+  // Makaleyi aç: PDF biliniyorsa PDF, yoksa makale/yayıncı sayfası (tarayıcıda)
+  const opener = open
+    ? h("a", { class: "link outside-edit", href: open.url, target: "_blank", rel: "noopener noreferrer", title: `${open.title} — ${open.url}` }, open.pdf ? "PDF" : "Aç")
+    : null;
+  return h("div", { class: "outside-row" }, b, ...(opener ? [opener] : []), button);
 }
 
 /** A DOI, an ISBN or a whole reference typed or pasted into the search box: it can be added and cited in one go. */
@@ -119,7 +123,7 @@ function builtinRows(): HTMLElement[] {
   const hits = builtinHits(q);
   if (!hits.dia.length && !hits.articles.length && !hits.books.length) return [];
   const have = new Set(S.items.filter((i) => !i.deleted).map((i) => builtinSource(i)).filter(Boolean));
-  const row = (title: string, more: string, make: () => Item, warn?: string) => {
+  const row = (title: string, more: string, make: () => Item, warn?: string, open?: ArticleLink) => {
     const b = h("button", { type: "button", class: "outside" }, h("div", { class: "r-title" }, `＋ ${title}`), h("div", { class: "r-more" }, more + (warn ? " · kontrol edilecek" : "")));
     b.onclick = () =>
       void run("Ekleniyor", async () => {
@@ -131,14 +135,15 @@ function builtinRows(): HTMLElement[] {
         search();
         setMessage(`Yerleşik veritabanından eklendi: ${creatorLine(item) || "—"}, ${titleOf(item)}.${warn ? ` Kontrol edilecek: ${warn}.` : ""} Sayfayı yazıp Ekle'ye basın.`, warn ? "warning" : "success");
       });
-    return editableRow(b, make, "Yerleşik veritabanı kaydı");
+    return editableRow(b, make, "Yerleşik veritabanı kaydı", open);
   };
   const out: HTMLElement[] = [];
   for (const e of hits.dia) {
     if (have.has(`${DIA_CATALOG}#${e.n}`)) continue;
     const who = e.a.map((a) => [a[1], a[0]].filter(Boolean).join(" ")).join(", ");
     const where = [e.v && e.pg ? `${e.v}/${e.pg}` : e.v, e.y].filter(Boolean).join(", ");
-    out.push(row(e.t, `${who || "—"} · DİA${where ? ` ${where}` : ""}`, () => diaItem(e), e.r?.join("; ")));
+    const diaOpen = e.pdf ? { title: "Matbu nüsha (PDF)", url: `https://cdn2.islamansiklopedisi.org.tr/dosya/${e.pdf}`, pdf: true } : e.web ? { title: "Tam metin (web)", url: `https://islamansiklopedisi.org.tr/${e.web}` } : undefined;
+    out.push(row(e.t, `${who || "—"} · DİA${where ? ` ${where}` : ""}`, () => diaItem(e), e.r?.join("; "), diaOpen));
   }
   for (const r of hits.articles) {
     if (have.has(`${ARTICLE_CATALOG}#${r[0]}`)) continue;
@@ -146,7 +151,7 @@ function builtinRows(): HTMLElement[] {
     const who = au.length ? `${au[0]![0]}${au.length > 2 ? " vd." : au.length === 2 ? ` – ${au[1]![0]}` : ""}` : "—";
     const vi = [r[6], r[7]].filter(Boolean).join("/");
     const tek = r[14] === "tek";
-    out.push(row(r[2], `${who} · ${r[3]}${vi ? ` ${vi}` : ""}${r[4] ? ` (${r[4]})` : ""}${r[11] ? " · DOI" : ""}${tek ? " · tek kaynak" : ""}`, () => articleItem(r), tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined));
+    out.push(row(r[2], `${who} · ${r[3]}${vi ? ` ${vi}` : ""}${r[4] ? ` (${r[4]})` : ""}${r[11] ? " · DOI" : ""}${tek ? " · tek kaynak" : ""}`, () => articleItem(r), tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined, articleLinks(r)[0]));
   }
   for (const r of hits.books) {
     if (have.has(`${BOOK_CATALOG}#${r[0]}`)) continue;

@@ -620,6 +620,10 @@ try {
   await page.click("#clear-basket");
   // Yerleşik veritabanı: DİA maddesi hiçbir dosya yüklenmeden aranır, tek tıkla eklenir ve atıfa girer.
   await page.fill("#q", "gazzali");
+  await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().waitFor();
+  // Makaleyi/maddeyi aç: satırda basılı nüshanın PDF bağlantısı
+  const pdfHref = await page.locator("#outside-offer a", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
+  if (!pdfHref?.startsWith("https://cdn2.islamansiklopedisi.org.tr/dosya/13/")) fail(`built-in DİA row has no PDF link (${pdfHref})`);
   await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().click();
   await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
   if (!(await page.textContent("#basket"))?.includes("Gazzâlî")) fail("built-in DİA madde not in the citation");

@@ -154,7 +154,33 @@ export const ARTICLE_CATALOG = "Künye makale kataloğu";
 /** Makale kaydı (dizi, kısa olsun diye):
  *  [katalog no, yazarlar "Soyadı|Adı;…", başlık, dergi, yıl, ay, cilt, sayı, ilk sayfa, son sayfa,
  *   makale no, DOI (yalnız doğrulanmış), ISSN, dil, doğrulama yolu] */
-export type ArticleRec = [string, string, string, string, number | null, number | null, string, string, string, string, string, string, string, string, string];
+export type ArticleRec = [string, string, string, string, number | null, number | null, string, string, string, string, string, string, string, string, string, string?];
+
+/**
+ * Makalenin açılabilir bağlantıları (kayıttaki 16. alan, kısa biçim, ";" ile):
+ *   p:<dosya no>   DergiPark PDF'i (dergipark.org.tr/tr/download/article-file/<no>)
+ *   d:<dergi>/<no> DergiPark makale sayfası
+ *   t:<no>         TR Dizin kaydı
+ *   i:<no>         İSAM kaydı (makale.isam.org.tr/handle/123456789/<no>)
+ * Doğrulanmış DOI (12. alan) yayıncı sayfası olarak araya girer. Sıra: PDF, DergiPark, DOI, TR Dizin, İSAM.
+ */
+export interface ArticleLink {
+  title: string;
+  url: string;
+  pdf?: boolean;
+}
+
+export function articleLinks(r: ArticleRec): ArticleLink[] {
+  const out: ArticleLink[] = [];
+  const toks = (r[15] ?? "").split(";").filter(Boolean);
+  const get = (k: string) => toks.filter((t) => t.startsWith(`${k}:`)).map((t) => t.slice(2));
+  for (const id of get("p")) if (/^\d+$/.test(id)) out.push({ title: "Tam metin (PDF)", url: `https://dergipark.org.tr/tr/download/article-file/${id}`, pdf: true });
+  for (const id of get("d")) if (/^[\w.-]+\/\d+$/.test(id)) out.push({ title: "Makale sayfası (DergiPark)", url: `https://dergipark.org.tr/tr/pub/${id.replace("/", "/article/")}` });
+  if (r[11]) out.push({ title: "Yayıncı sayfası (DOI)", url: `https://doi.org/${r[11]}` });
+  for (const id of get("t")) if (/^\d+$/.test(id)) out.push({ title: "TR Dizin kaydı", url: `https://search.trdizin.gov.tr/tr/yayin/detay/${id}` });
+  for (const id of get("i")) if (/^\d+$/.test(id)) out.push({ title: "İSAM kaydı", url: `https://makale.isam.org.tr/handle/123456789/${id}` });
+  return out;
+}
 
 export const VERIFIED_HOW: Record<string, string> = {
   ajans: "DOI kayıt ajansında doğrulandı",
@@ -187,6 +213,10 @@ export function articleItem(r: ArticleRec): Item {
   f.libraryCatalog = ARTICLE_CATALOG;
   f.extra = [`Kaynak: ${ARTICLE_CATALOG}, kayıt no. ${id}`, ...(VERIFIED_HOW[how] ? [`Doğrulama: ${VERIFIED_HOW[how]}`] : [])].join("\n");
   item.creators = articleAuthors(r).map(creator);
+  // Bağlantılar ek olarak (İSNAD künyesine yazılmaz; künye düzenleyicisinde tıklanır)
+  const t = now();
+  const links = articleLinks(r);
+  if (links.length) item.attachments = links.map((l) => ({ key: newKey(), kind: "link" as const, title: l.title, url: l.url, dateAdded: t }));
   return item;
 }
 
