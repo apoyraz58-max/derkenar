@@ -136,7 +136,7 @@ const arabicKey = (s: string) =>
 
 /**
  * Latin for searching: no marks, no ayn or hamza, no article, one letter for a doubled one, and
- * "ibn" for its Turkish forms ("ʿUmdetü’l-ḳārî" → "umdetul kari", "Mekkiyye" → "mekiye",
+ * "ibn" for its Turkish forms ("ʿUmdetü’l-ḳārî" → "umdetul kari", "Mekkiyye" → "makiya",
  * "İbni Haldun" → "ibn haldun").
  */
 const latinWords = (s: string): string[] =>
@@ -148,6 +148,9 @@ const latinWords = (s: string): string[] =>
     .replace(/[ʿʾ‘’'`]/g, "")
     .replace(/(^|\s)(el|er|ez|es|en|et|ed|al)-/g, "$1")
     .replace(/[^a-z0-9\s-]+/g, " ")
+    // Arabic has one vowel where Turkish writes a or e, u or o ("maani", "meânî"; "Rûhu", "ruho")
+    .replace(/e/g, "a")
+    .replace(/o/g, "u")
     .replace(/([a-z])\1+/g, "$1")
     .split(/\s+/)
     .flatMap((w) => {
@@ -156,7 +159,9 @@ const latinWords = (s: string): string[] =>
       // "ulumid-din" is also "ulumidin", as Turkish writes it ("İhyâu ulûmiddîn")
       return parts.length > 1 ? [...parts, parts.join("").replace(/([a-z])\1+/g, "$1")] : parts;
     })
-    .map((w) => (/^ibn(i|u|ul|il)?$/.test(w) ? "ibn" : w));
+    .map((w) => (/^ibn(i|u|ul|il)?$/.test(w) ? "ibn" : w))
+    // the article written apart ("el mebsut") as it is taken off when joined ("el-Mebsûṭ")
+    .filter((w) => !/^(al|ar|az|as|an|at|ad)$/.test(w));
 
 /** A book's words for searching: those of its title (Latin and Arabic) and those of its authors. */
 interface Keys { title: string; author: string; titleWords: number }
@@ -168,7 +173,7 @@ function keyOf(e: CatalogEntry): Keys {
     k = {
       title: ` ${t.join(" ")} ${arabicKey(e.ar)} `,
       author: ` ${latinWords(e.authors.map((a) => `${a.dia ?? ""} ${a.name ?? ""}`).join(" ")).join(" ")} ${arabicKey(e.authors.map((a) => a.shamela).join(" "))} `,
-      titleWords: latinWords(e.title).length,
+      titleWords: latinWords(e.title.replace(/\(.*?\)/g, "")).length,   // without "(yazma)", "(bir kısım)"
     };
     keys.set(e, k);
   }
@@ -194,9 +199,12 @@ export function searchCatalog(q: string, catalog: Catalog, limit = 8): CatalogEn
       const inTitle = k.title.includes(` ${b}`), byAuthor = k.author.includes(` ${b}`);
       if (!inTitle && !byAuthor) return;
       // a whole word counts more than its beginning
-      score += (inTitle ? (k.title.includes(` ${w} `) ? 3 : 2) : 0) + (byAuthor ? (k.author.includes(` ${w} `) ? 2 : 1) : 0);
+      // (with the ending of a joined word: "Muvaṭṭaʾü Mâlik")
+      const whole = (key: string) => key.includes(` ${w} `) || [..."aiu"].some((v) => key.includes(` ${w}${v} `));
+      score += (inTitle ? (whole(k.title) ? 3 : 2) : 0) + (byAuthor ? (whole(k.author) ? 2 : 1) : 0);
     }
     if (k.title.startsWith(` ${words[0]}`)) score += 1;   // the title begins with what was typed first
+    if (/\((bir kısım|yazma)\)/.test(e.title)) score -= 1;   // a part of the book, a manuscript
     hits.push({ e, score: score - Math.min(k.titleWords, 12) * 0.25, n });
   });
   return hits
