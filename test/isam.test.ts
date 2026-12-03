@@ -30,7 +30,7 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     const f = (r: typeof a) => Object.fromEntries(r!.fields.map(x => [x.field, x.value]));
     expect(f(a)).toMatchObject({ title: "Fıkıh usûlü", place: "İstanbul", publisher: "Rağbet Yayınları", date: "2014", numPages: "486", ISBN: "9786054999999", subject: "isam:297.5 ERD.F 2014" });
     expect(a!.creators.map(c => [c.creator.creatorType, c.creator.lastName, c.creator.firstName])).toEqual([
-      ["author", "Erdoğan", "Mehmet"], ["editor", "Kaya", "Ali"], ["editor", "Demir", "Veli"]]);
+      ["author", "Erdoğan", "Mehmet"], ["hazirlayan", "Kaya", "Ali"], ["hazirlayan", "Demir", "Veli"]]);
     expect(f(b)).toMatchObject({ place: "İstanbul", publisher: "İz Yayıncılık ; TDV Yayınları", otherPlaces: "Ankara", date: "[1990]", numPages: "618" });
     expect(b!.creators.map(c => [c.creator.creatorType, c.creator.lastName, c.creator.firstName])).toEqual([
       ["author", "Şâtıbî", "İbrâhim b. Mûsâ"], ["translator", "Erdoğan", "Mehmet"]]);
@@ -39,17 +39,30 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(isTheologyCode("isam:301.36 ASL.B 2004")).toBe(false);
   });
 
-  it("'yay. haz.:' rolünü editör sayar, '[ve öte.]' gibi notları ad saymaz", () => {
+  it("'yay. haz.:' rolünü hazırlayan sayar, '[ve öte.]' gibi notları ad saymaz", () => {
     const [c] = isamCards(card("088572", "10. Milli Mevlana Kongresi / yay. haz.: Haşim Karpuz... [ve öte.]", "", "Konya : Selçuk Üniversitesi, 2003", "2. c. (IX, 185, [15] s.) ; 24 cm.", "9754481644", "297.7 MİL.M 2003"), "q", 1);
     const r = isamRecord(c!, "{}");
-    expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName, x.creator.firstName])).toEqual([["editor", "Karpuz", "Haşim"]]);
+    expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName, x.creator.firstName])).toEqual([["hazirlayan", "Karpuz", "Haşim"]]);
     expect(r.fields.find(f => f.field === "numPages")?.value).toBe("185");
   });
 
   it("'trc.:' mütercimi ve 'yay.haz.:' hazırlayanı rolleriyle alır", () => {
     const [c] = isamCards(card("1", "Ayet ve hadislerle İslami hayat / İzzeddin Belik; trc.: İbrahim Cücük, Vecdi Akyüz; yay.haz.: Mehmet Erdoğan", "", "İstanbul : Ensar, 2010", "500 s. ; 24 cm.", "", "297 BEL.A 2010"), "q", 1);
     const r = isamRecord(c!, "{}");
-    expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName])).toEqual([["translator", "Cücük"], ["translator", "Akyüz"], ["editor", "Erdoğan"]]);
+    expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName])).toEqual([["translator", "Cücük"], ["translator", "Akyüz"], ["hazirlayan", "Erdoğan"]]);
+  });
+
+  it("virgülle bağlı rol cümlelerini ayırır, ortak yazarı yalnız ana girişle birlikte alır, belirsiz rolü tahmin etmez", () => {
+    const rec = (statement: string, heading: string) =>
+      isamRecord(isamCards(card("9", statement, heading, "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
+        .creators.map(x => [x.creator.creatorType, x.creator.lastName]);
+    expect(rec("İslamda insan hakları / Marcel A. Boisard, Fransızcadan çeviren: D. Ahsen Batur", "Boisard, Marcel A."))
+      .toEqual([["author", "Boisard"], ["translator", "Batur"]]);
+    expect(rec("Din eğitimi / Ahmet Kurucan, Zühtü Mercan", "Kurucan, Ahmet")).toEqual([["author", "Kurucan"], ["author", "Mercan"]]);
+    expect(rec("Risale / Kâsım Turhan, Eseri neşreden: Mehmet Kılıç; Türkçesi: Ali Can", "Turhan, Kâsım"))
+      .toEqual([["author", "Turhan"], ["nasir", "Kılıç"], ["translator", "Can"]]);
+    expect(rec("Dinler / der. ve çev.: Ömer Mahir Alper; red. Hakkı Ak", "")).toEqual([]);
+    expect(rec("Kitab / Bahaullah", "")).toEqual([]);
   });
 
   it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {

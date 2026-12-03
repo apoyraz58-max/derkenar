@@ -382,3 +382,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Yordam'da yayın yeri/ülke süzgeci yok; "Dil" (qDil_strs) süzgeci var. Din sınıfında: Arapça 40.001, Türkçe 26.860, İngilizce 8.378, Osmanlı Türkçesi 2.532, Fransızca 1.729, Farsça 1.359 …
 - Genel sorgu 152. sayfada durduruldu (7.600 kart). Toplama `--lang tur` ile sürüyor (26.860 kayıt ≈ 538 sayfa ≈ 45 saat); ardından `--lang ota` (2.532). Türkiye'de basılmış Arapça kitaplar için genel sorguya sonra dönülecek (kaldığı 152. sayfadan sürer); kartlar demirbaşa göre tekilleşir.
 - Komut: `collect --source isam --file data/catalog/isam/din.jsonl --lang tur --limit 23`.
+
+### 2026-12-03 — ISAM rol ayrımı ve ortak yazarlar
+- Sorumluluk bildirimi rolleri MARC okuyucusuyla aynı türlere eşleniyor: `haz./yay. haz./yay.lar` → hazırlayan, `ed./der.` → editör, `tahk./thk.` → muhakkik, `neşreden/nşr.` → nâşir, `sadeleştiren` → sadeleştiren, `trc./tercüme eden/Türkçesi/…dan çeviren` → çevirmen. Virgülle bağlı rol cümleleri ("A, tercüme eden: B") ayrılıyor. Ortak yazar yalnız ana girişi de içeren ilk cümleden alınıyor. `der. ve çev.`, `haz.drl. çev.`, `red.`, `tashih` tahmin edilmiyor.
+- 9.200 kartta: yazar 8.153→8.273, çevirmen 628→745; hazırlayan 335, muhakkik 13, nâşir 8 ayrı rol oldu. 273 test.
+- Türkçe sorgu genel sorguyla aynı sırada: ilk 32 Türkçe sayfanın tamamı genel sorgunun ilk 152 sayfasında zaten vardı (≈48. sayfaya dek tekrar beklenir, ~1,5 saat). Atlama eklenmedi; boşluk riski kazanca değmez.
+- Katalog: 177.561 baskı, 165.167 eser; ilahiyat 12.955. ISAM: 1.719 Türkiye kartı, 1.180 baskı, 519 incelemede.
