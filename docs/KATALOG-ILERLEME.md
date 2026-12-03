@@ -19,6 +19,13 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 ## Günlük
 
+### 2026-12-03 07:55 UTC
+
+- Zamanlanmış çalıştırma. ISAM toplayıcısı çalışmıyordu: 2 Aralık 21:35’ten sonra, oturum boşta kalınca konteynerle birlikte kapanmış. `setsid nohup` ile başlatılan bağımsız süreç konteyneri ayakta tutmuyor.
+- Toplayıcı yeniden başlatıldı. Artık oturumun izlediği arka plan işi olarak, 2 saatlik dilimlerle (23 sayfa) çalışıyor; her dilim bitince yeniden başlatılıp veri commit edilecek.
+- ISAM ilerlemesi: 3 sayfa, 150 kayıt (toplam 84.160). Katalog yeniden kurulmadı (artış küçük).
+- Durum: 176.428 benzersiz baskı, 11.808 ilahiyat baskısı, 124 geçersiz ISBN.
+
 ### 2026-12-02 21:55 UTC
 
 - **ISAM Kütüphanesi kaynağı eklendi.** Kullanıcı onayı 2 Aralık 2026’da alındı. Kaynak, ISAM’ın Yordam kataloğu (katalog.isam.org.tr).
