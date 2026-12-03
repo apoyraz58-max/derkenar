@@ -95,7 +95,10 @@ function catalogRows(): HTMLElement[] {
     .map((hit) => {
       const e = hit.entry;
       const who = e.authors.map((a) => a.dia ?? a.name ?? a.shamela).join(", ");
-      const b = h("button", { type: "button", class: "outside" }, h("div", { class: "r-title" }, `＋ ${e.title}`), h("div", { class: "r-more" }, `${who || "—"}${e.authors[0]?.death ? ` (ö. ${e.authors[0].death})` : ""}${e.note ? ` · ${e.note}` : ""} · ${hit.catalog}, no. ${e.id}${e.review?.length ? " · kontrol edilecek" : ""}`));
+      // the print, so that two editions of one book can be told apart
+      const print = [e.thk && `thk. ${e.thk}`, [e.place, e.ed].filter(Boolean).join(": "), e.date, e.volumes && e.volumes > 1 && `${e.volumes} cilt`].filter(Boolean).join(", ");
+      const source = e.catalog ? `${e.catalog}${e.ref ? ` ${e.ref}` : ""}` : `${hit.catalog}, no. ${e.id}`;
+      const b = h("button", { type: "button", class: "outside" }, h("div", { class: "r-title" }, `＋ ${e.title}`), h("div", { class: "r-more" }, `${who || "—"}${e.authors[0]?.death ? ` (ö. ${e.authors[0].death})` : ""}${print ? ` · ${print}` : ""}${e.note ? ` · ${e.note}` : ""} · ${source}${e.review?.length ? " · kontrol edilecek" : ""}`));
       b.onclick = () =>
         void run("Ekleniyor", async () => {
           const io = await import("./io.js");
@@ -104,7 +107,7 @@ function catalogRows(): HTMLElement[] {
           addToBasket(item);
           $<HTMLInputElement>("q").value = "";
           search();
-          setMessage(`${hit.catalog} kataloğundan eklendi: ${creatorLine(item) || "—"}, ${titleOf(item)}.${e.review?.length ? ` Kontrol edilecek: ${e.review.join("; ")}.` : ""} Basım bilgisini (yer, yayınevi, yıl) künye kartından tamamlayın.`, e.review?.length ? "warning" : "success");
+          setMessage(`${e.catalog ?? hit.catalog} kataloğundan eklendi: ${creatorLine(item) || "—"}, ${titleOf(item)}.${e.review?.length ? ` Kontrol edilecek: ${e.review.join("; ")}.` : ""}${e.place && e.ed && e.date ? "" : " Eksik basım bilgisini (yer, yayınevi, yıl) künye kartından tamamlayın."}`, e.review?.length ? "warning" : "success");
         });
       return editableRow(b, () => hit.item(), `${hit.catalog} kaydı`);
     });
