@@ -134,5 +134,9 @@ describe("the catalog that comes with the add-in", () => {
     expect(first("ihya ulumiddin").title).toBe("İḥyâʾü ʿulûmi’d-dîn");
     expect(first("fütuhat mekkiye").title).toMatch(/^el-Fütûḥâtü’l-Mekkiyye/);
     expect(first("ibni haldun").authors[0]!.dia).toBe("İbn Haldûn");
+    expect(first("muvatta").title).toBe("Muvaṭṭaʾü Mâlik");
+    expect(first("el mebsut serahsi").title).toBe("el-Mebsûṭ");
+    expect(first("el bidaye ven nihaye").title).toBe("el-Bidâye ve’n-nihâye");
+    expect(first("ruhul maani").title).toMatch(/Rûḥu’l-meʿânî/);
   });
 });
