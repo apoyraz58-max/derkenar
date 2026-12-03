@@ -361,3 +361,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Eksik alan oranları: baskı numarası %62,4, ISBN %49,6, sayfa sayısı %28,2, dil %9,0, yayınevi %7,8, katkı %5,0, yayın yeri %1,0.
 - DOAB’ın 171 Türkiye baskısı ayrı veritabanındadır (`work/doab-full.sqlite`) ve ana kataloğa henüz katılmadı.
 - Testler: 224 geçti. Typecheck ve build temiz.
+
+### 2026-12-03 — ISAM artımlı aktarım
+- ISAM: 49 sayfa, 2.450 kart toplandı (toplam 84.168). İzlenen 2 saatlik dilimler konteyner kapanmadan çalışıyor.
+- `ingest --source isam --only-tr` ile kataloğa eklendi: 411 kart Türkiye baskısı (Beyrut 434, Londra 174, New York 156, Riyad 150, Kahire 120 … kapsam dışı). 294 baskı, 34 eşleşme, 109 incelemede.
+- Katalog: 176.696 baskı, 164.430 eser; ilahiyat 12.085 (önce 11.808).
+- Not: din sınıfının yalnız ~%17'si Türkiye baskısı. Yordam'da yayın ülkesi/dil süzgeci varsa toplama ~6 günden ~1 güne iner; denemek için kullanıcı kararı bekleniyor.
