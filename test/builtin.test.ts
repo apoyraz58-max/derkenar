@@ -209,3 +209,27 @@ describe("yerleşik veritabanı: kitap kataloğu", () => {
     expect(rankBooks("kaya hun", [rec, other])[0]![0]).toBe("KTP000000002");
   });
 });
+
+describe("ilahiyat önceliği", () => {
+  it("dergi adından ya da başlıktan ilahiyat yayınlarını tanır, sıralamada öne alır", async () => {
+    const { theologyArticle, theologyBook, rankArticles, rankBooks } = await import("../src/core/builtin.js");
+    const art = (id: string, au: string, t: string, j: string) => [id, au, t, j, 2020, null, "1", "1", "1", "2", "", "", "", "tr", "iki"] as never;
+    const med = art("A1", "Yılmaz|Ali", "Migren hastalarında magnezyum", "Tıp Dergisi");
+    const ilh = art("A2", "Yılmaz|Ayşe", "Bir risale üzerine", "Cumhuriyet İlahiyat Dergisi");
+    const kur = art("A3", "Yılmaz|Can", "Kur’an’da sabır kavramı", "Sosyal Bilimler Dergisi");
+    expect([med, ilh, kur].map(theologyArticle)).toEqual([false, true, true]);
+    expect(rankArticles("yilmaz", [med, ilh, kur]).map((r) => r[0])).toEqual(["A2", "A3", "A1"]);
+    const book = (id: string, t: string, p: string) => [id, "Yılmaz|Ali|e", t, p, "İstanbul", "2020", "", "", "", "", "", "tr", "iki", ""] as never;
+    const eco = book("K1", "Makroekonomik analizler", "Özgür Yayınları");
+    const tas = book("K2", "Anahatlarıyla Tasavvuf ve Tarikatlar", "Ensar Neşriyat");
+    expect([eco, tas].map(theologyBook)).toEqual([false, true]);
+    expect(rankBooks("yilmaz", [eco, tas]).map((r) => r[0])).toEqual(["K2", "K1"]);
+  });
+
+  it("parçalarken ilahiyat kayıtlarını başa dizer", () => {
+    const a = ["X1", "Kaya|Ali", "Beton dayanımı", "İnşaat Dergisi", 2020, null, "1", "1", "1", "2", "", "", "", "tr", "iki"];
+    const b = ["X2", "Kaya|Veli", "Hadis rivayeti", "Hadis Tetkikleri Dergisi", 2020, null, "1", "1", "1", "2", "", "", "", "tr", "iki"];
+    const { chunks } = articleShards([JSON.stringify(a), JSON.stringify(b)], 10);
+    expect((chunks[0] as string[][]).map((r) => r[0])).toEqual(["X2", "X1"]);
+  });
+});
