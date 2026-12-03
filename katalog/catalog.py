@@ -915,10 +915,14 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
         veto.append("yazar-bir-tarafta-yok")
     same_source = rec["source"] in v["sources"]
     no_authors = not rec["authors"] and not v["surnames"]
+    sp_r = norm_page(rec["spage"]) if rec["spage"] else None
+    pclose = bool(sp_r and sp_r.isdigit() and any(x and x.isdigit() and abs(int(x) - int(sp_r)) <= 3
+                                                  for x in v["spages"]))
     vol_ok = bool(rec["volume"]) and norm_num(rec["volume"]) in v["volumes"]
     iss_ok = bool(rec["issue"]) and norm_num(rec["issue"]) in v["issues"]
     return t, dict(title=round(t, 3), dy=dy, author=author or author_any, venue=venue, pages=pages, endp=endp,
-                   veto=veto, same_source=same_source, no_authors=no_authors, vol=vol_ok, iss=iss_ok)
+                   veto=veto, same_source=same_source, no_authors=no_authors, vol=vol_ok, iss=iss_ok,
+                   pclose=pclose)
 
 
 def decide(t: float, f: dict) -> str:
@@ -936,6 +940,15 @@ def decide(t: float, f: dict) -> str:
             return "merge"
         if not hard_veto and dy is not None and dy <= 2 and (f.get("vol") or f.get("iss") or f["venue"]):
             return "merge"
+        # Cilt ve sayı da tutuyorsa yıl farkı (DergiPark yükleme tarihi) birleştirmeyi engellemez
+        if not hard_veto and f.get("vol") and f.get("iss"):
+            return "merge"
+    # Yalnız sayfa biraz farklı: ilk sayfa en çok 3 sayfa kaymış ya da son sayfa aynı; cilt/sayı tutuyor
+    if (t >= 0.97 and f["author"] and hard_veto == ["sayfa"] and (f.get("pclose") or f["endp"])
+            and (f.get("vol") or f.get("iss")) and (dy or 0) <= 1):
+        return "merge"
+    if strong:
+        pass
     if f["same_source"]:
         # Aynı kaynakta farklı kimlikli iki kayıt: yalnız her şey tutuyorsa gerçek tekrar sayılır
         if t >= 0.97 and dy == 0 and f["author"] and f["venue"] and f["pages"] and not f["veto"]:
@@ -1384,12 +1397,17 @@ def rebuild_article(conn, aid: int):
     if any(not same_person(x, y) for i, x in enumerate(firsts) for y in firsts[i + 1:]):
         conflicts["ilk_yazar"] = {r["source"]: r["authors"][0][0] for r in allrecs if r.get("authors")}
     if "year" in conflicts:
-        ys = [int(y) for y in conflicts["year"]]
+        # Arşivle doğrulanmamış DergiPark OAI tarihi (çoğu zaman yükleme tarihi) başka kaynağın yılı varken çelişki sayılmaz
+        trusted = {r["year"] for r in recs if r.get("year") and not (r["source"] == "dergipark" and not r.get("_arch"))}
+        trusted |= {cr["year"]} if cr and cr.get("year") else set()
+        ys = sorted(trusted) if trusted else [int(y) for y in conflicts["year"]]
+        if len(ys) == 1:
+            ys = ys * 2  # tek güvenilir yıl: fark yok
         # Çoğunlukla çözülmüş bir yıllık fark işaretlenmez (fark conflicts'te kalır)
         arch_year = any((r.get("_arch") or r["source"] == "trdizin") and r.get("year") == a["year"] for r in recs)
         # Çoğunlukla ya da derginin sayı arşiviyle çözülmüş bir yıllık fark işaretlenmez (fark conflicts'te kalır);
         # İSNAD'da yazılan yıl sayının yılıdır, Crossref'teki yıl çoğu zaman çevrimiçi yayın tarihidir.
-        if not ((year_majority or arch_year) and max(ys) - min(ys) <= 1):
+        if max(ys) != min(ys) and not ((year_majority or arch_year) and max(ys) - min(ys) <= 1):
             review.append("yil-farki")
     if is_all_caps(a["title"]):
         review.append("baslik-buyuk-harf")

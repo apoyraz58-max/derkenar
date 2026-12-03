@@ -1,21 +1,21 @@
 # Durum raporu
 
-Zaman: 2026-12-02T21:37:03Z
+Zaman: 2026-12-02T22:44:43Z
 
-- Toplam tekil makale: **1,337,090** / hedef 1,000,000 (%133.71)
-- Hazır İSNAD 2 künyesi: **1,278,862** (eksik alanı olan: 58,228)
+- Toplam tekil makale: **1,328,890** / hedef 1,000,000 (%132.89)
+- Hazır İSNAD 2 künyesi: **1,270,954** (eksik alanı olan: 57,936)
 
 ## DOI durumu
 
-- Doğrulandı: 605,562
-  - kayıt ajansı (Crossref) + yayın kaydı (DergiPark): 422,757
-  - kayıt ajansı (Crossref): 121,423
+- Doğrulandı: 605,570
+  - kayıt ajansı (Crossref) + yayın kaydı (DergiPark): 422,760
+  - kayıt ajansı (Crossref): 121,428
   - kayıt ajansı (Crossref; DOI künye eşleşmesiyle bulundu): 57,400
   - kayıt ajansı (DataCite) + yayın kaydı (DergiPark): 3,440
   - kayıt ajansı (DataCite): 520
   - kayıt ajansı (Public): 22
-- Doğrulama bekliyor: 3,549
-- Bulunamadı: 727,979
+- Doğrulama bekliyor: 3,541
+- Bulunamadı: 719,779
 - Kayıt ajansında denetim bekleyen tekil DOI: 0
 - Ajans denetimi sonuçları: var 609,379, yok 31,392
 
@@ -23,19 +23,19 @@ Zaman: 2026-12-02T21:37:03Z
 
 | Kaynak | Aktarılan kayıt | Kapsamda | Bağlı makale | DOI'li kayıt | Sayfa | Kaynak listesi |
 |---|---:|---:|---:|---:|---:|---:|
-| DergiPark | 849,032 | 849,032 | 848,115 | 454,663 | 8,493 | — |
-| TR Dizin | 715,042 | 712,678 | 711,566 | 352,171 | 7,169 | 715043 |
-| İSAM | 351,468 | 242,709 | 215,919 | 14 | 3,515 | 351468 |
+| DergiPark | 849,032 | 849,032 | 848,033 | 454,663 | 8,493 | — |
+| TR Dizin | 715,042 | 712,678 | 711,544 | 352,171 | 7,169 | 715043 |
+| İSAM | 351,468 | 242,709 | 215,888 | 14 | 3,515 | 351468 |
 
 ## Birleştirme ve bekleyen eşleşmeler
 
-- Kaynak sayısına göre makale: 1 kaynak: 881,009, 2 kaynak: 416,901, 3 kaynak: 38,531, 4 kaynak: 649
-- Birden fazla kaynak bağlantısı olan makale: 468,738
+- Kaynak sayısına göre makale: 1 kaynak: 865,322, 2 kaynak: 423,825, 3 kaynak: 39,079, 4 kaynak: 664
+- Birden fazla kaynak bağlantısı olan makale: 476,166
 - Eşleşme yöntemi: doi: 222,233, doi-baslik-uyusmazligi: 2,105, kunye: 156,571, kunye-crossref: 57,400, yeni: 1,423,510
-- Denetim bekleyen belirsiz eşleşme: 28,672
-- Kaynaklar arası farkı işaretli makale: 186,195
+- Denetim bekleyen belirsiz eşleşme: 20,217
+- Kaynaklar arası farkı işaretli makale: 192,617
 - Tarihsel bağlantılar: kayıt yok
-- Eksik alanlar: ISSN 149,519, sayfa/makale no 48,367, yazar 4,711, yıl 4,145, cilt/sayı 3,296, başlık 317
+- Eksik alanlar: ISSN 147,959, sayfa/makale no 48,218, yazar 4,711, yıl 4,001, cilt/sayı 3,296, başlık 317
 
 ## Erişim hataları
 
