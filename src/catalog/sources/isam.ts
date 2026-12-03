@@ -112,24 +112,37 @@ export async function collectIsam(file: string, options: { pages: number; filter
 
 // ---------------------------------------------------------------- reading the snapshot
 
-const ROLE: [RegExp, Creator["creatorType"]][] = [
-  [/^(?:çev(?:iren|irenler)?\.?|tercüme|terc\.|trc\.|mütercim|translated by|trans\.)\s*:?\s+/i, "translator"],
-  [/^(?:yay\.\s*lar|(?:yay\.\s*)?(?:ed(?:itör|itörler|\.)?|editor|edited by|haz(?:ırlayan|ırlayanlar|\.)?|derleyen|der\.))\s*:?\s+/i, "editor"],
+// Role phrases of the statement of responsibility, mapped to the roles the MARC reader uses (İSNAD keeps "haz.",
+// "thk." and "nşr." apart from "ed."). Clauses that join two roles ("der. ve çev.", "haz.drl. çev.", "tercüme ve
+// şerheden") or name an uncertain one ("red.", "tashih") are not guessed.
+const ROLE: [RegExp, string][] = [
+  [/^(?:çev(?:iren|irenler)?\.?|tercüme(?:\s+eden)?|terc\.|trc\.|mütercim|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
+  [/^(?:tahkik(?:\s+eden)?|tahk\.|thk\.|muhakkik)\s*:?\s+/iu, "muhakkik"],
+  [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|nşr\.)\s*:?\s+/iu, "nasir"],
+  [/^(?:sadeleştiren|sad\.)\s*:?\s+/iu, "sadelestiren"],
+  [/^(?:yay\.\s*lar|yayına\s+hazırlayan(?:lar)?|(?:yay\.\s*)?haz(?:ırlayan|ırlayanlar|\.)?)\s*:?\s+/iu, "hazirlayan"],
+  [/^(?:ed(?:itör|itörler|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
 ];
+const UNSURE = /^(?:\S+\s+ve\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
 
-/** Names the statement of responsibility gives a role for ("çev. Ali Kaya", "haz. Veli Bey"); others are not guessed. */
-function statementRoles(statement: string): { role: Creator["creatorType"]; name: string }[] {
+const namesOf = (s: string) => s.replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\bve\b|&)\s*/)
+  .map(n => n.replace(/\bvd\.?$/g, "").trim())
+  .filter(n => /^\p{L}[\p{L}.'’\- ]{2,}$/u.test(n) && n.split(/\s+/).length <= 5);
+
+/**
+ * The clauses of the statement of responsibility: "A, B; trc.: C" and "A, tercüme eden: C" alike. A clause that starts
+ * with a role phrase gives that role; the leading clause without one names the authors.
+ */
+function statementRoles(statement: string): { role: string; name: string }[] {
   const responsibility = statement.split(" / ").slice(1).join(" / ");
-  const out: { role: Creator["creatorType"]; name: string }[] = [];
-  for (const part of responsibility.split(/\s*;\s*/)) {
-    for (const [re, role] of ROLE) {
-      if (!re.test(part)) continue;
-      for (const name of part.replace(re, "").replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\bve\b|&)\s*/)) {
-        const clean = name.replace(/\bvd\.?$/g, "").trim();
-        if (/^\p{L}[\p{L}.'’\- ]{2,}$/u.test(clean) && clean.split(/\s+/).length <= 5) out.push({ role, name: clean });
-      }
-    }
-  }
+  const clauses = responsibility.split(/\s*;\s*/).flatMap(part => part.split(/\s*,\s*(?=(?:[\p{L}.]+\s+){0,3}[\p{L}.]+\s*:)/u));
+  const out: { role: string; name: string }[] = [];
+  clauses.forEach((clause, i) => {
+    if (UNSURE.test(clause) && !ROLE.some(([re]) => re.test(clause))) return;
+    const hit = ROLE.find(([re]) => re.test(clause));
+    if (hit) { for (const name of namesOf(clause.replace(hit[0], ""))) out.push({ role: hit[1], name }); return; }
+    if (i === 0 && !clause.includes(":")) for (const name of namesOf(clause)) out.push({ role: "author", name });
+  });
   return out;
 }
 
@@ -161,9 +174,19 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   add("subject", card.classification ? `isam:${card.classification}` : "", "Sınıflama yer bilgisi");
   add("format", "Basılı", "tür: Kitap");
   const creators: Attribution[] = [];
-  if (card.heading) creators.push({ creator: { creatorType: "author", ...personName(card.heading) }, kind: "person", path: "ana giriş (yazar)" });
-  for (const { role, name } of statementRoles(card.statement)) {
-    creators.push({ creator: { creatorType: role, ...personName(name) }, kind: "person", path: "data-eseradi (sorumluluk bildirimi)" });
+  const heading = card.heading ? personName(card.heading) : null;
+  const sameName = (a: Omit<Creator, "creatorType">, b: Omit<Creator, "creatorType">) =>
+    !!a.lastName && a.lastName.toLocaleLowerCase("tr") === b.lastName?.toLocaleLowerCase("tr");
+  if (heading) creators.push({ creator: { creatorType: "author", ...heading }, kind: "person", path: "ana giriş (yazar)" });
+  const roles = statementRoles(card.statement);
+  // Co-authors come only from a leading clause that also names the main heading; otherwise the clause may be a corporate
+  // body or a variant of the main heading, and it is left out.
+  const authors = roles.filter(r => r.role === "author");
+  const coAuthors = heading && authors.length > 1 && authors.some(a => sameName(personName(a.name), heading));
+  for (const { role, name } of roles) {
+    const person = personName(name);
+    if (role === "author" && (!coAuthors || sameName(person, heading!))) continue;
+    creators.push({ creator: { creatorType: role, ...person }, kind: "person", path: "data-eseradi (sorumluluk bildirimi)" });
   }
   const url = `${ISAM_BASE}/?p=1&dil=0&alan=kunyeDemirbasKN_txt&q=${encodeURIComponent(card.demirbas)}`;
   return { id: card.demirbas, url, raw, fields, creators };
