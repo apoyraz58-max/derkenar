@@ -193,6 +193,10 @@ CREATE TABLE IF NOT EXISTS dp_page (
     source_id TEXT PRIMARY KEY, status TEXT, spage TEXT, epage TEXT, npages INTEGER, method TEXT, note TEXT,
     fetched_at TEXT
 );
+-- Bütün DergiPark makalelerinin PDF dosya numarası (makale sayfasından)
+CREATE TABLE IF NOT EXISTS dp_pdf (
+    source_id TEXT PRIMARY KEY, pdf TEXT, spage TEXT, epage TEXT, status TEXT, fetched_at TEXT
+);
 -- Tüm makalelerin yeniden üretimi (kaldığı yerden)
 CREATE TABLE IF NOT EXISTS rebuild_state (
     name TEXT PRIMARY KEY, last_id INTEGER, done INTEGER DEFAULT 0, started_at TEXT, updated_at TEXT
@@ -1904,6 +1908,46 @@ def harvest_dp_pages(conn, limit: int = 0, log=print) -> dict:
     return n
 
 
+def harvest_dp_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
+    """Bütün DergiPark makalelerinin PDF dosya numarası (makale sayfasındaki citation_pdf_url). Yeni makaleler önce.
+    Sayfa toplayıcıyla aynı anda çalıştığı için istekler arası en az `gap` saniye (DergiPark'a toplam ≤ 2/sn)."""
+    import collections as _c
+    done = {r[0] for r in conn.execute("SELECT source_id FROM dp_pdf")} | \
+           {r[0] for r in conn.execute("SELECT source_id FROM dp_page WHERE pdf IS NOT NULL")}
+    todo = [(sid, url) for sid, url in conn.execute(
+        "SELECT source_id, url FROM source_record WHERE source='dergipark' AND in_scope=1 AND url IS NOT NULL "
+        "ORDER BY CAST(source_id AS INTEGER) DESC") if sid not in done]
+    if limit:
+        todo = todo[:limit]
+    log(f"PDF bağlantıları: {len(todo):,} makale ({len(done):,} hazır)")
+    n = _c.Counter()
+    last = 0.0
+    for k, (sid, url) in enumerate(todo, 1):
+        wait = last + gap - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        last = time.monotonic()
+        pdf = fp = lp = None
+        try:
+            code, body = http_get(conn, url.replace("/en/", "/tr/"), ok_404=True)
+            page = body.decode("utf-8", errors="replace")
+            m = re.search(r'<meta name="citation_pdf_url" content="[^"]*/article-file/(\d+)', page)
+            pdf = m.group(1) if m else None
+            f1 = re.search(r'<meta name="citation_firstpage" content="(\d+)"', page)
+            f2 = re.search(r'<meta name="citation_lastpage" content="(\d+)"', page)
+            fp, lp = (f1.group(1) if f1 else None), (f2.group(1) if f2 else None)
+            status = "tamam" if pdf else ("yok" if code == 200 else f"http-{code}")
+        except AccessError as e:
+            status = "hata"
+        conn.execute("INSERT OR REPLACE INTO dp_pdf(source_id,pdf,spage,epage,status,fetched_at) VALUES (?,?,?,?,?,?)",
+                     (sid, pdf, fp, lp, status, now()))
+        n[status] += 1
+        if k % 500 == 0:
+            log(f"{now()} PDF bağlantıları: {k:,}/{len(todo):,} — {dict(n)}")
+    log(f"PDF bağlantıları bitti: {dict(n)}")
+    return n
+
+
 def check_doi(conn, doi: str) -> tuple[str, str | None, int | None, dict | None]:
     url = "https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/:;()<>.-_")
     code, body = http_get(conn, url, accept="application/json", ok_404=True)
@@ -2291,7 +2335,8 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
     counts = {"ajans": 0, "iki": 0, "arsiv": 0, "tek": 0, "işaretli": 0, "çelişkili": 0, "doğrulanamadı": 0}
     clean = lambda x: re.sub(r"[|;]", " ", x or "").strip()
     # Açılabilir bağlantılar (kısa biçim): p:<PDF dosya no>, d:<dergi>/<makale no>, t:<TR Dizin no>, i:<İSAM no>
-    pdfs = {sid: pid for sid, pid in conn.execute("SELECT source_id, pdf FROM dp_page WHERE pdf IS NOT NULL")}
+    pdfs = {sid: pid for sid, pid in conn.execute("SELECT source_id, pdf FROM dp_pdf WHERE pdf IS NOT NULL")}
+    pdfs.update({sid: pid for sid, pid in conn.execute("SELECT source_id, pdf FROM dp_page WHERE pdf IS NOT NULL")})
     links: dict[int, list] = {}
     for aid, src, sid, url in conn.execute("SELECT article_id, source, source_id, url FROM source_record "
                                            "WHERE article_id IS NOT NULL AND in_scope=1 AND source IN ('dergipark','trdizin','isam')"):
@@ -2509,6 +2554,9 @@ def main(argv=None):
     sub.add_parser("dp-archive", help="DergiPark dergi arşivleri: sayı tarihleri ve ISSN")
     dpp = sub.add_parser("dp-pages", help="sayfası olmayan DergiPark makalelerinin sayfalarını makale sayfasından/PDF'ten topla")
     dpp.add_argument("--limit", type=int, default=0)
+    dpf = sub.add_parser("dp-pdf", help="bütün DergiPark makalelerinin PDF bağlantıları (yeni makaleler önce)")
+    dpf.add_argument("--limit", type=int, default=0)
+    dpf.add_argument("--gap", type=float, default=1.5)
     sub.add_parser("resolve-reviews", help="açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir")
     sub.add_parser("builtin-export", help="eklentinin yerleşik veritabanı için kesin makaleler (data/builtin/makale.jsonl.gz)")
     cb = sub.add_parser("crossref-bulk", help="Crossref önek bazında toplu DOI doğrulama ve DOI bulma")
@@ -2545,6 +2593,9 @@ def main(argv=None):
         return
     if a.cmd == "dp-pages":
         harvest_dp_pages(conn, a.limit, log=lambda m: print(m, flush=True))
+        return
+    if a.cmd == "dp-pdf":
+        harvest_dp_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "resolve-reviews":
         resolve_reviews(conn, log=lambda m: print(m, flush=True))
