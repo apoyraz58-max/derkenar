@@ -648,7 +648,7 @@ try {
   await page.fill("#q", "gazzali");
   await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().waitFor();
   // Makaleyi/maddeyi aç: satırda basılı nüshanın PDF bağlantısı
-  const pdfHref = await page.locator("#outside-offer a", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
+  const pdfHref = await page.locator("#outside-offer .outside-row", { has: page.locator("button", { hasText: "DİA 13/489-505" }) }).locator("a", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
   if (!pdfHref?.startsWith("https://cdn2.islamansiklopedisi.org.tr/dosya/13/")) fail(`built-in DİA row has no PDF link (${pdfHref})`);
   await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().click();
   await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
