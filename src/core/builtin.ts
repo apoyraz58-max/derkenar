@@ -253,7 +253,9 @@ export function rankArticles(q: string, recs: readonly ArticleRec[]): ArticleRec
     const title = new Set(foldKey(r[2]).split(" "));
     return words.reduce((s, w) => s + (first.has(w) ? 4 : all.has(w) ? 2 : title.has(w) ? 1 : 0), 0);
   };
-  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyArticle(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
+  const named = (r: ArticleRec) => words.length >= 2 && words.every((w) => new Set(foldKey(articleAuthors(r).map((a) => `${a[1]} ${a[0]}`).join(" ")).split(" ")).has(w));
+  // İlahiyat yayınları önce; ad ve soyadıyla aranan yazarın (her sözcük yazar adında) öteki alanlardaki yayınları da onlarla birlikte.
+  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyArticle(r) || named(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
 }
 
 /** Makale kataloğunun parçalama bilgisi (`makale/meta.json`). */
@@ -393,5 +395,7 @@ export function rankBooks(q: string, recs: readonly BookRec[]): BookRec[] {
     const title = new Set(foldKey(r[2]).split(" "));
     return words.reduce((s, w) => s + (first.has(w) ? 4 : all.has(w) ? 2 : title.has(w) ? 1 : 0), 0);
   };
-  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyBook(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
+  const named = (r: BookRec) => words.length >= 2 && words.every((w) => new Set(foldKey(bookCreators(r).map((c) => `${c.firstName ?? ""} ${c.lastName ?? ""}`).join(" ")).split(" ")).has(w));
+  // İlahiyat yayınları önce; ad ve soyadıyla aranan yazarın (her sözcük yazar adında) öteki alanlardaki yayınları da onlarla birlikte.
+  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyBook(r) || named(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
 }

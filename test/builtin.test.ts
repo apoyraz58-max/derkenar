@@ -236,6 +236,8 @@ describe("ilahiyat önceliği", () => {
     const kur = art("A3", "Yılmaz|Can", "Kur’an’da sabır kavramı", "Sosyal Bilimler Dergisi");
     expect([med, ilh, kur].map(theologyArticle)).toEqual([false, true, true]);
     expect(rankArticles("yilmaz", [med, ilh, kur]).map((r) => r[0])).toEqual(["A2", "A3", "A1"]);
+    // Ad ve soyadıyla aranan yazarın tıp makalesi, adı yalnız kısmen tutan ilahiyat makalesinin altında kalmaz.
+    expect(rankArticles("ali yilmaz", [ilh, med]).map((r) => r[0])).toEqual(["A1", "A2"]);
     const book = (id: string, t: string, p: string) => [id, "Yılmaz|Ali|e", t, p, "İstanbul", "2020", "", "", "", "", "", "tr", "iki", ""] as never;
     const eco = book("K1", "Makroekonomik analizler", "Özgür Yayınları");
     const tas = book("K2", "Anahatlarıyla Tasavvuf ve Tarikatlar", "Ensar Neşriyat");
