@@ -13,6 +13,7 @@ import type { CiteRef } from "../../core/types.js";
 import { type Item, containerOf, creatorLine, isNoteItem, itemTypeLabel, titleOf, yearOf } from "../../core/zotero.js";
 import * as word from "../word.js";
 import { choosing, citedKeys, refresh } from "./document.js";
+import { picker } from "./picker.js";
 import { citeMode } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
@@ -321,7 +322,7 @@ export function renderBasket(): void {
         void insert();
       }
     };
-    const label = h("select", { "aria-label": "Yer türü", onchange: () => set("label", label.value === "page" ? "" : label.value) }, ...LOCATOR_LABELS.map(([v, t]) => h("option", { value: v, selected: (ref.label ?? "page") === v }, t)));
+    const label = picker(LOCATOR_LABELS.map(([value, label]) => ({ value, label })), ref.label ?? "page", (v) => set("label", v === "page" ? "" : v), { label: "Yer türü", filter: false });
     const vol = h("input", { placeholder: recordVolume ?? "Cilt", value: ref.volume ?? "", class: "vol", "aria-label": "Cilt", oninput: () => set("volume", vol.value.trim()), onkeydown: enter });
     const loc = h("input", { placeholder: "Sayfa, ör. 45 veya 45-47", value: ref.locator ?? "", "aria-label": "Sayfa", "data-f": "locator", oninput: () => set("locator", loc.value.trim()), onkeydown: enter });
     const prefix = h("input", { placeholder: "Ön ek (ör. bk.)", value: ref.prefix ?? "", oninput: () => set("prefix", prefix.value) });
@@ -393,7 +394,7 @@ function prefixChoices(): string[] {
 function locatorRow(
   ref: CiteRef,
   mode: ReturnType<typeof citeMode>,
-  p: { label: HTMLSelectElement; vol: HTMLInputElement; loc: HTMLInputElement; showVolume: boolean; set: (f: keyof CiteRef, v: string | boolean) => void; enter: (e: KeyboardEvent) => void },
+  p: { label: HTMLElement; vol: HTMLInputElement; loc: HTMLInputElement; showVolume: boolean; set: (f: keyof CiteRef, v: string | boolean) => void; enter: (e: KeyboardEvent) => void },
 ): HTMLElement {
   const box = (field: keyof CiteRef, placeholder: string, cls = "") => {
     const el = h("input", { placeholder, value: String(ref[field] ?? ""), class: cls, "aria-label": placeholder, "data-f": field, onkeydown: p.enter });
@@ -409,19 +410,20 @@ function locatorRow(
     case "hadis-cilt":
       return h("div", {}, h("div", { class: "b-loc three-even" }, p.vol, p.loc, box("hadisNo", "Hadis no")), hint("İSNAD: Cilt/Sayfa (No. hadis)."));
     case "kuran": {
-      const sel = h("select", { "aria-label": "Sûre", "data-f": "sure" }, h("option", { value: "" }, "Sûre seçin"), ...SURES.map(([n, , short]) => h("option", { value: String(n), selected: ref.sure === String(n) }, `${n} ${short}`)));
-      sel.onchange = () => p.set("sure", sel.value);
+      const sel = picker([{ value: "", label: "Sûre seçin" }, ...SURES.map(([n, , short]) => ({ value: String(n), label: `${n} ${short}` }))], ref.sure ?? "", (v) => p.set("sure", v), { label: "Sûre", f: "sure" });
       return h("div", {}, h("div", { class: "b-loc" }, sel, box("ayet", "Âyet (ör. 2 veya 2-4)")), hint("İSNAD: Sûre adı sûre no/âyet (el-Enfâl 8/2). Sonraki atıflarda yalnız sûre ve âyet yazılır."));
     }
     case "incil": {
-      const sel = h(
-        "select",
-        { "aria-label": "Kitap", "data-f": "kitap" },
-        h("option", { value: "" }, "Kitap seçin"),
-        h("optgroup", { label: "Türkçe" }, ...BIBLE_BOOKS.map(([tr, ab]) => h("option", { value: ab, selected: ref.kitap === ab }, `${ab} ${tr}`))),
-        h("optgroup", { label: "İngilizce" }, ...BIBLE_BOOKS.map(([, , en, ab]) => h("option", { value: ab, selected: ref.kitap === ab }, `${ab} ${en}`))),
+      const sel = picker(
+        [
+          { value: "", label: "Kitap seçin" },
+          ...BIBLE_BOOKS.map(([tr, ab]) => ({ value: ab, label: `${ab} ${tr}`, group: "Türkçe" })),
+          ...BIBLE_BOOKS.map(([, , en, ab]) => ({ value: `${ab}`, label: `${ab} ${en}`, group: "İngilizce" })),
+        ],
+        ref.kitap ?? "",
+        (v) => p.set("kitap", v),
+        { label: "Kitap", f: "kitap" },
       );
-      sel.onchange = () => p.set("kitap", sel.value);
       return h("div", {}, h("div", { class: "b-loc three-even" }, sel, box("bab", "Bab"), box("cumle", "Cümle (ör. 10-12)")), hint("İSNAD: Kitap kısaltması Bab:Cümle (Yar.1:12). Sonraki atıflarda yalnız bu yazılır."));
     }
     case "sozluk":

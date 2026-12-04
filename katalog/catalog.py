@@ -197,6 +197,9 @@ CREATE TABLE IF NOT EXISTS dp_page (
 CREATE TABLE IF NOT EXISTS dp_pdf (
     source_id TEXT PRIMARY KEY, pdf TEXT, spage TEXT, epage TEXT, status TEXT, fetched_at TEXT
 );
+-- Yayıncının PDF adresi (Crossref kaydındaki link alanı)
+CREATE TABLE IF NOT EXISTS cr_link (doi TEXT PRIMARY KEY, url TEXT, kind TEXT);
+CREATE TABLE IF NOT EXISTS cr_link_prefix (prefix TEXT PRIMARY KEY, fetched INTEGER, found INTEGER, done INTEGER, updated_at TEXT);
 -- Tüm makalelerin yeniden üretimi (kaldığı yerden)
 CREATE TABLE IF NOT EXISTS rebuild_state (
     name TEXT PRIMARY KEY, last_id INTEGER, done INTEGER DEFAULT 0, started_at TEXT, updated_at TEXT
@@ -2178,6 +2181,57 @@ def resolve_reviews(conn, log=print, batch: int = 200) -> dict:
     return n
 
 
+def _pick_cr_link(links) -> tuple[str, str] | None:
+    """Yayıncının tam metin adresi: önce PDF (content-type ya da adres), sonra herhangi biri; DergiPark adresleri hariç
+    (DergiPark'ın kendi PDF bağlantısı ayrıca toplanıyor)."""
+    best = None
+    for l in links or []:
+        u = l.get("URL") or ""
+        if not u.startswith("http") or "dergipark.org.tr" in u or "api.crossref.org" in u:
+            continue
+        ct = (l.get("content-type") or "").lower()
+        is_pdf = ct == "application/pdf" or re.search(r"\.pdf($|\?)|/pdf[/?]", u, re.I)
+        score = 2 if is_pdf else 1
+        if not best or score > best[0]:
+            best = (score, u, "pdf" if is_pdf else "tam-metin")
+    return (best[1], best[2]) if best else None
+
+
+def crossref_links(conn, log=print):
+    """Toplu çekilen Crossref öneklerinde yayıncının tam metin/PDF adreslerini (link alanı) toplar."""
+    rows = conn.execute("SELECT prefix, total FROM cr_prefix WHERE mode='toplu' AND prefix NOT IN "
+                        "(SELECT prefix FROM cr_link_prefix WHERE done=1) ORDER BY n_source DESC").fetchall()
+    log(f"Crossref yayıncı bağlantıları: {len(rows)} önek")
+    for p, total in rows:
+        cursor, fetched, found = "*", 0, 0
+        while True:
+            time.sleep(CR_LIST_GAP)
+            url = (f"https://api.crossref.org/prefixes/{p}/works?rows=1000&select=DOI,link"
+                   f"&cursor={urllib.parse.quote(cursor, safe='')}")
+            try:
+                _, body = http_get(conn, url, accept="application/json")
+                msg = json.loads(body).get("message", {})
+            except (AccessError, ValueError) as e:
+                log(f"  {p}: sayfa alınamadı ({str(e)[:100]})")
+                break
+            items = msg.get("items") or []
+            batch = []
+            for it in items:
+                doi = norm_doi(it.get("DOI"))
+                pick = _pick_cr_link(it.get("link"))
+                if doi and pick:
+                    batch.append((doi, pick[0], pick[1]))
+            if batch:
+                conn.executemany("INSERT OR REPLACE INTO cr_link VALUES (?,?,?)", batch)
+            fetched, found = fetched + len(items), found + len(batch)
+            cursor = msg.get("next-cursor")
+            if not items or not cursor or len(items) < 1000:
+                conn.execute("INSERT OR REPLACE INTO cr_link_prefix VALUES (?,?,?,?,?)", (p, fetched, found, 1, now()))
+                break
+        if found:
+            log(f"  {p}: {fetched:,} kayıt, yayıncı bağlantısı {found:,}")
+
+
 def rebuild_all(conn, name: str = "isnad-denetim-1", batch: int = 200, log=print):
     st = conn.execute("SELECT last_id, done FROM rebuild_state WHERE name=?", (name,)).fetchone()
     if st and st[1]:
@@ -2355,6 +2409,7 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
             m = re.search(r"makale\.isam\.org\.tr/handle/\d+/(\d+)", url or "")
             if m:
                 lst.append(f"i:{m.group(1)}")
+    crl = dict(conn.execute("SELECT doi, url FROM cr_link"))
     rows = []
     for (aid, cid, st, meth, ns, rev, conf, authors, title, journal, year, month, vol, iss, sp, ep, ano, doi, issn,
          eissn, lang) in conn.execute("""SELECT id, catalog_id, doi_status, doi_method, n_sources, review, conflicts,
@@ -2377,7 +2432,9 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
         rows.append((-(year or 0), aid, [cid, au, title, journal or "", year, month, vol, iss, sp or "",
                                          ep or "", ano or "", doi if st == DOI_OK else "", issn or eissn or "",
                                          (lang or "")[:2], how,
-                                         ";".join(sorted(set(links.get(aid, [])), key=lambda t: "pdti".index(t[0])))]))
+                                         ";".join(sorted(set(links.get(aid, []) + (
+                                             [f"u:{crl[doi].replace(';', '%3B')}"] if st == DOI_OK and doi in crl else [])),
+                                             key=lambda t: "pudti".index(t[0])))]))
     rows.sort(key=lambda r: (r[0], r[1]))
     d = os.path.dirname(path)
     os.makedirs(d, exist_ok=True)
@@ -2557,6 +2614,7 @@ def main(argv=None):
     dpf = sub.add_parser("dp-pdf", help="bütün DergiPark makalelerinin PDF bağlantıları (yeni makaleler önce)")
     dpf.add_argument("--limit", type=int, default=0)
     dpf.add_argument("--gap", type=float, default=1.5)
+    sub.add_parser("crossref-links", help="Crossref'ten yayıncının PDF/tam metin adresleri")
     sub.add_parser("resolve-reviews", help="açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir")
     sub.add_parser("builtin-export", help="eklentinin yerleşik veritabanı için kesin makaleler (data/builtin/makale.jsonl.gz)")
     cb = sub.add_parser("crossref-bulk", help="Crossref önek bazında toplu DOI doğrulama ve DOI bulma")
@@ -2596,6 +2654,9 @@ def main(argv=None):
         return
     if a.cmd == "dp-pdf":
         harvest_dp_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True))
+        return
+    if a.cmd == "crossref-links":
+        crossref_links(conn, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "resolve-reviews":
         resolve_reviews(conn, log=lambda m: print(m, flush=True))
