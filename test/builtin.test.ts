@@ -9,6 +9,7 @@ import {
   articleItem,
   articleLinks,
   articleWords,
+  itemOpenLink,
   rankArticles,
   builtinSource,
   decodePostings,
@@ -179,6 +180,18 @@ describe("yerleşik veritabanı: makale kataloğu", () => {
     const pub: ArticleRec = [...rec];
     pub[15] = "u:https://www.turkiyeklinikleri.com/pdf/?pdf=1f0e;t:777";
     expect(articleLinks(pub).map((l) => l.title)).toEqual(["Tam metin (yayıncı PDF'i)", "Yayıncı sayfası (DOI)", "TR Dizin kaydı"]);
+  });
+  it("a library record opens its PDF attachment first, else a link, the DOI or the URL", () => {
+    const r: ArticleRec = [...rec];
+    r[15] = "p:79100;d:gida/92812";
+    expect(itemOpenLink(articleItem(r))).toMatchObject({ url: "https://dergipark.org.tr/tr/download/article-file/79100", pdf: true });
+    const noLinks = articleItem(rec);
+    noLinks.attachments = [];
+    expect(itemOpenLink(noLinks)).toMatchObject({ url: "https://doi.org/10.5152/jarem.2011.15" });
+    noLinks.fields.DOI = "";
+    expect(itemOpenLink(noLinks)).toBeNull();
+    noLinks.fields.url = "https://example.org/a.pdf";
+    expect(itemOpenLink(noLinks)).toMatchObject({ pdf: true });
   });
   it("postings round-trip, folding ignores marks and dotted/dotless i", () => {
     expect(decodePostings(encodePostings([3, 10, 47, 1000]))).toEqual([3, 10, 47, 1000]);

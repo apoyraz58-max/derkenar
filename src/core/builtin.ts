@@ -307,6 +307,22 @@ export function postingsFor(word: string, shard: Record<string, string>): number
   return [...new Set(lists.flat())].sort((x, y) => x - y);
 }
 
+/**
+ * Kütüphanedeki bir kaydın açılabilir bağlantısı: önce PDF eki, sonra ilk bağlantı eki, sonra DOI, sonra URL alanı.
+ * (Yerleşik veritabanından eklenen kayıtlar bağlantılarını ek olarak taşır; öbür kayıtlarda DOI/URL kullanılır.)
+ */
+export function itemOpenLink(item: Item): ArticleLink | null {
+  const links = (item.attachments ?? []).filter((a) => a.kind === "link" && a.url && /^https?:\/\//.test(a.url));
+  const pdf = links.find((a) => /pdf/i.test(a.title) || /\.pdf($|\?)|\/download\/article-file\//i.test(a.url!));
+  if (pdf) return { title: pdf.title, url: pdf.url!, pdf: true };
+  if (links[0]) return { title: links[0].title, url: links[0].url! };
+  const doi = (item.fields.DOI ?? "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+  if (/^10\.\d{4,9}\//.test(doi)) return { title: "Yayıncı sayfası (DOI)", url: `https://doi.org/${doi}` };
+  const url = (item.fields.url ?? "").trim();
+  if (/^https?:\/\//.test(url)) return { title: "Web sayfası", url, pdf: /\.pdf($|\?)/i.test(url) };
+  return null;
+}
+
 /** Bir kaydın yerleşik veritabanındaki yeri ("TDV İslâm Ansiklopedisi#2525", "Künye makale kataloğu#DKR0000001"). */
 export function builtinSource(item: Item): string | null {
   const m = /^Kaynak: (.+?), (?:madde|kayıt) no\. (\S+)$/m.exec(item.fields.extra ?? "");

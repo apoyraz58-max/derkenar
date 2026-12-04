@@ -4,7 +4,7 @@
  */
 import { catalogHits } from "./catalog.js";
 import { builtinHits, onBuiltinReady } from "./builtin.js";
-import { type ArticleLink, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem } from "../../core/builtin.js";
+import { type ArticleLink, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
 import { newCitationId, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
@@ -72,12 +72,16 @@ function recent(): Item[] {
 }
 
 export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTMLLIElement {
+  // Makaleyi aç: PDF eki, bağlantı eki, DOI ya da URL (satıra tıklamak eskisi gibi kaydı açar / atıfa ekler)
+  const link = itemOpenLink(item);
+  const opener = link ? h("a", { class: "r-open", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `${link.title} — ${link.url}` }, link.pdf ? "PDF" : "Aç") : null;
+  if (opener) opener.onclick = (e) => e.stopPropagation();
   return h(
     "li",
     extra,
     h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, itemTypeLabel(item.itemType))),
     h("div", { class: "r-title" }, titleOf(item) || "(başlıksız)"),
-    h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · ")),
+    h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : [])),
   );
 }
 

@@ -308,3 +308,6 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .pick-group { padding: 6px 8px 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
 .pick-none { padding: 4px 8px; color: var(--muted); }
 .b-loc .pick { width: 100%; }
+
+/* Makaleyi aç (kütüphane ve Atıf sonuç satırı) */
+.r-open { margin-left: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }

@@ -650,6 +650,10 @@ try {
   await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().click();
   await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
   if (!(await page.textContent("#basket"))?.includes("Gazzâlî")) fail("built-in DİA madde not in the citation");
+  // Kütüphaneye alınan kayıtta da PDF bağlantısı (sonuç satırında)
+  await page.fill("#q", "gazzali");
+  const libPdf = await page.locator("#results li a.r-open", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
+  if (!libPdf?.startsWith("https://cdn2.islamansiklopedisi.org.tr/dosya/13/")) fail(`library record has no PDF link (${libPdf})`);
   await page.fill("#q", "gazzali");
   await page.waitForTimeout(300);
   if (await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).count()) fail("built-in DİA madde offered again after it was added");
