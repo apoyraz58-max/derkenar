@@ -1951,6 +1951,53 @@ def harvest_dp_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
     return n
 
 
+def harvest_dp_issue_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
+    """PDF bağlantıları sayı sayfalarından: bir sayı sayfası o sayıdaki bütün makalelerin PDF dosya numarasını verir
+    (makale bağlantısından sonraki ilk article-file bağlantısı). Yeni sayılar önce; kaldığı yerden sürer."""
+    import collections as _c
+    conn.execute("CREATE TABLE IF NOT EXISTS dp_issue_pdf (slug TEXT, issue_id TEXT, n INTEGER, status TEXT, "
+                 "fetched_at TEXT, PRIMARY KEY (slug, issue_id))")
+    todo = conn.execute("""SELECT slug, issue_id FROM dp_issue i WHERE NOT EXISTS (SELECT 1 FROM dp_issue_pdf d
+        WHERE d.slug=i.slug AND d.issue_id=i.issue_id) ORDER BY CAST(issue_id AS INTEGER) DESC""").fetchall()
+    if limit:
+        todo = todo[:limit]
+    log(f"Sayı sayfalarından PDF: {len(todo):,} sayı")
+    n = _c.Counter()
+    last = 0.0
+    for k, (slug, iid) in enumerate(todo, 1):
+        wait = last + gap - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        last = time.monotonic()
+        found = 0
+        try:
+            code, body = http_get(conn, f"https://dergipark.org.tr/tr/pub/{slug}/issue/{iid}", ok_404=True)
+            t = body.decode("utf-8", errors="replace")
+            arts = [(m.start(), m.group(1)) for m in re.finditer(r'href="/\w+/pub/[\w.-]+/article/(\d+)"', t)]
+            pairs = {}
+            ai = 0
+            for m in re.finditer(r'href="/\w+/download/article-file/(\d+)"', t):
+                while ai + 1 < len(arts) and arts[ai + 1][0] < m.start():
+                    ai += 1
+                if arts and arts[ai][0] < m.start() and arts[ai][1] not in pairs:
+                    pairs[arts[ai][1]] = m.group(1)
+            rows = [(sid, pdf, None, None, "tamam", now()) for sid, pdf in pairs.items()]
+            if rows:
+                conn.executemany("INSERT OR IGNORE INTO dp_pdf(source_id,pdf,spage,epage,status,fetched_at) "
+                                 "VALUES (?,?,?,?,?,?)", rows)
+            found = len(rows)
+            status = "tamam" if code == 200 else f"http-{code}"
+        except AccessError:
+            status = "hata"
+        conn.execute("INSERT OR REPLACE INTO dp_issue_pdf VALUES (?,?,?,?,?)", (slug, iid, found, status, now()))
+        n[status] += 1
+        n["pdf"] += found
+        if k % 200 == 0:
+            log(f"{now()} sayı sayfalarından PDF: {k:,}/{len(todo):,} — {dict(n)}")
+    log(f"Sayı sayfalarından PDF bitti: {dict(n)}")
+    return n
+
+
 def check_doi(conn, doi: str) -> tuple[str, str | None, int | None, dict | None]:
     url = "https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/:;()<>.-_")
     code, body = http_get(conn, url, accept="application/json", ok_404=True)
@@ -2615,6 +2662,9 @@ def main(argv=None):
     dpf.add_argument("--limit", type=int, default=0)
     dpf.add_argument("--gap", type=float, default=1.5)
     sub.add_parser("crossref-links", help="Crossref'ten yayıncının PDF/tam metin adresleri")
+    dip = sub.add_parser("dp-issue-pdf", help="PDF bağlantıları DergiPark sayı sayfalarından (sayı başına bir istek)")
+    dip.add_argument("--limit", type=int, default=0)
+    dip.add_argument("--gap", type=float, default=1.5)
     sub.add_parser("resolve-reviews", help="açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir")
     sub.add_parser("builtin-export", help="eklentinin yerleşik veritabanı için kesin makaleler (data/builtin/makale.jsonl.gz)")
     cb = sub.add_parser("crossref-bulk", help="Crossref önek bazında toplu DOI doğrulama ve DOI bulma")
@@ -2657,6 +2707,9 @@ def main(argv=None):
         return
     if a.cmd == "crossref-links":
         crossref_links(conn, log=lambda m: print(m, flush=True))
+        return
+    if a.cmd == "dp-issue-pdf":
+        harvest_dp_issue_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "resolve-reviews":
         resolve_reviews(conn, log=lambda m: print(m, flush=True))
