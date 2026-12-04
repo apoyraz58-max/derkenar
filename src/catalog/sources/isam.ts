@@ -23,8 +23,11 @@ export function isamFilters(lang?: string): readonly string[] {
   return [...ISAM_THEOLOGY, `qDil_strs:"${lang}"`];
 }
 
+/** Cards read before this version cut the statement at its first apostrophe; they are collected again. */
+export const ISAM_CARD_VERSION = 2;
+
 export interface IsamCard {
-  query: string; page: number; recordId: string; demirbas: string;
+  v?: number; query: string; page: number; recordId: string; demirbas: string;
   statement: string; heading: string; imprint: string; physical: string; isbn: string; classification: string;
 }
 
@@ -44,14 +47,15 @@ export function isamCards(html: string, query: string, page: number): IsamCard[]
   starts.forEach((m, i) => {
     const attrs = m[1]!;
     const body = html.slice(m.index!, starts[i + 1]?.index ?? html.length);
-    const attr = (name: string) => unescape(new RegExp(`${name}=["']([^"']*)["']`).exec(attrs)?.[1] ?? "").trim();
+    // The value ends at its own quote: titles carry apostrophes ("Atatürk'ün", "es-Sefaratü'l-İslamiyye").
+    const attr = (name: string) => unescape(new RegExp(`${name}=(?:"([^"]*)"|'([^']*)')`).exec(attrs)?.slice(1).find(v => v !== undefined) ?? "").trim();
     const middle = /<div class='orta[^']*'[^>]*>([\s\S]*?)<!--orta-->/.exec(body)?.[1] ?? "";
     const heading = /<!--<div class=''>([\s\S]*?)<\/div>-->/.exec(middle)?.[1] ?? "";
     const imprintBlock = /<div class=''>((?:(?!<div)[\s\S])*?)<br\/>([\s\S]*?)<\/div>/.exec(middle.replace(/<!--[\s\S]*?-->/g, ""));
     const alt = /<img [^>]*alt='([^']*)'/.exec(body)?.[1] ?? "";
     const footer = (label: string) => text(new RegExp(`<span>${label}</span>\\s*<b>([\\s\\S]*?)</b>`).exec(body)?.[1] ?? "");
     const card: IsamCard = {
-      query, page, recordId: attr("data-recordid"), demirbas: attr("data-demirbas") || footer("Demirbaş"),
+      v: ISAM_CARD_VERSION, query, page, recordId: attr("data-recordid"), demirbas: attr("data-demirbas") || footer("Demirbaş"),
       statement: attr("data-eseradi"), heading: text(heading),
       imprint: text(imprintBlock?.[1] ?? ""), physical: text(imprintBlock?.[2] ?? ""),
       isbn: /^[0-9Xx-]{10,17}$/.test(alt.trim()) ? alt.trim() : "", classification: footer("Sınıflama yer bilgisi"),
@@ -86,7 +90,7 @@ export async function collectIsam(file: string, options: { pages: number; filter
   if (existsSync(file)) for await (const line of lines(file)) {
     if (!line.trim()) continue;
     const card = JSON.parse(line) as IsamCard;
-    if (card.query === query) last = Math.max(last, card.page);
+    if (card.query === query && card.v === ISAM_CARD_VERSION) last = Math.max(last, card.page);
   }
   let total: number | null = null;
   let written = 0;
@@ -119,7 +123,7 @@ const ROLE: [RegExp, string][] = [
   [/^(?:çev(?:iren|irenler)?\.?|tercüme(?:\s+eden)?|terc\.|trc\.|mütercim|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
   [/^(?:tahkik(?:\s+eden)?|tahk\.|thk\.|muhakkik)\s*:?\s+/iu, "muhakkik"],
   [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|nşr\.)\s*:?\s+/iu, "nasir"],
-  [/^(?:sadeleştiren|sad\.)\s*:?\s+/iu, "sadelestiren"],
+  [/^(?:sadeleştiren|sad\.|sdl\.)\s*:?\s+/iu, "sadelestiren"],
   [/^(?:yay\.\s*lar|yayına\s+hazırlayan(?:lar)?|(?:yay\.\s*)?haz(?:ırlayan|ırlayanlar|\.)?)\s*:?\s+/iu, "hazirlayan"],
   [/^(?:ed(?:itör|itörler|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
 ];
@@ -148,7 +152,7 @@ function statementRoles(statement: string): { role: string; name: string }[] {
 
 const personName = (name: string): Omit<Creator, "creatorType"> => {
   const comma = name.indexOf(",");
-  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(/,?\s*\d{3,4}-?\d{0,4}\.?$/, "").trim() };
+  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(/,?\s*(?:ö\.\s*)?\d{3,4}(?:[-/]\d{0,4})?\.?$/, "").trim() };
   const parts = name.trim().split(/\s+/);
   return parts.length > 1 ? { lastName: parts.pop()!, firstName: parts.join(" ") } : { name: name.trim() };
 };
@@ -193,12 +197,14 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
 }
 
 export async function* isamFile(file: string): AsyncGenerator<RecordInput> {
-  const seen = new Set<string>();
+  // A demirbaş can be read more than once (several queries, or again after a parser fix): the newest card version wins,
+  // and among equals the first one read.
+  const best = new Map<string, { card: IsamCard; line: string }>();
   for await (const line of lines(file)) {
     if (!line.trim()) continue;
     const card = JSON.parse(line) as IsamCard;
-    if (seen.has(card.demirbas)) continue;
-    seen.add(card.demirbas);
-    yield isamRecord(card, line);
+    const kept = best.get(card.demirbas);
+    if (!kept || (card.v ?? 1) > (kept.card.v ?? 1)) best.set(card.demirbas, { card, line });
   }
+  for (const { card, line } of best.values()) yield isamRecord(card, line);
 }

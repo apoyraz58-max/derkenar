@@ -16,6 +16,8 @@ import {
   BOOK_CATALOG,
   type BookRec,
   bookWords,
+  theologyArticle,
+  theologyBook,
   type ArticleMeta,
   type ArticleRec,
   DIA_CATALOG,
@@ -147,16 +149,18 @@ export function diaFromRdf(xml: string): DiaData {
 
 /** Makale kataloğu parçaları: kayıtlar biner biner, dizin sözcüklerin ilk üç harfine göre. */
 export function articleShards(lines: string[], per = 250, maxDf = Infinity) {
-  return catalogShards(lines, articleWords, (n) => ({ name: ARTICLE_CATALOG, source: `${n} kesin makale` }), per, maxDf);
+  return catalogShards(lines, articleWords, (n) => ({ name: ARTICLE_CATALOG, source: `${n} kesin makale` }), per, maxDf, theologyArticle);
 }
 
 /** Kitap kataloğu parçaları: makalelerle aynı düzen (`kitap/meta.json`, `kitap/t/`, `kitap/r/`). */
 export function bookShards(lines: string[], per = 250) {
-  return catalogShards<BookRec>(lines, bookWords, (n) => ({ name: BOOK_CATALOG, source: `${n} denetlenmiş kitap baskısı` }), per);
+  return catalogShards<BookRec>(lines, bookWords, (n) => ({ name: BOOK_CATALOG, source: `${n} denetlenmiş kitap baskısı` }), per, Infinity, theologyBook);
 }
 
-function catalogShards<R>(lines: string[], words: (r: R) => string[], label: (n: number) => { name: string; source: string }, per = 250, maxDf = Infinity) {
-  const recs = lines.filter((l) => l.trim()).map((l) => JSON.parse(l) as R);
+function catalogShards<R>(lines: string[], words: (r: R) => string[], label: (n: number) => { name: string; source: string }, per = 250, maxDf = Infinity, first?: (r: R) => boolean) {
+  const parsed = lines.filter((l) => l.trim()).map((l) => JSON.parse(l) as R);
+  // İlahiyat/din bilimleri kayıtları önce: dizindeki ilk adaylar (aramada sıralanan ilk 40) onlardan dolar.
+  const recs = first ? [...parsed.filter(first), ...parsed.filter((r) => !first(r))] : parsed;
   const post = new Map<string, number[]>();
   recs.forEach((r, i) => {
     for (const w of words(r)) {

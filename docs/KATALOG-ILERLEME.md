@@ -388,3 +388,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - 9.200 kartta: yazar 8.153→8.273, çevirmen 628→745; hazırlayan 335, muhakkik 13, nâşir 8 ayrı rol oldu. 273 test.
 - Türkçe sorgu genel sorguyla aynı sırada: ilk 32 Türkçe sayfanın tamamı genel sorgunun ilk 152 sayfasında zaten vardı (≈48. sayfaya dek tekrar beklenir, ~1,5 saat). Atlama eklenmedi; boşluk riski kazanca değmez.
 - Katalog: 177.561 baskı, 165.167 eser; ilahiyat 12.955. ISAM: 1.719 Türkiye kartı, 1.180 baskı, 519 incelemede.
+
+### 2026-12-03 — ISAM ayrıştırma hatası düzeltildi (önemli)
+- Hata: `data-eseradi` özniteliği ilk kesme işaretinde kesiliyordu ("Atatürk'ün hutbeleri" → "Atatürk"); başlık ve sorumluluk bildirimi kayboluyordu. 7.650 benzersiz kartın 4.676'sında (%61) bildirim yoktu. ISAM kimlik çakışmalarının çoğu bundandı.
+- Düzeltme: öznitelik kendi tırnağıyla sınırlanıyor. Kartlara sürüm (`v: 2`) eklendi; toplayıcı yalnız v2 kartlardan devam ediyor, okuyucu aynı demirbaşta v2 kartı tercih ediyor. Ayrıca `sdl.` → sadeleştiren, ana girişte `1366/1946` gibi tarihler atılıyor. 277 test.
+- Sonuç: Türkçe sorgu 1. sayfadan yeniden toplanıyor (538 sayfa ≈ 45 saat); ardından `ota`, sonra genel sorgu (o da v2 olarak baştan). Eski v1 kartlar dosyada kalıyor, yenileri gelince yerini alıyor.
+- Katalog: work/katalog.sqlite'daki ISAM kayıtları kesik sürümden; artımlı aktarım kaynak revizyonu incelemesine düşürür. Türkçe toplama belirgin ilerleyince `scripts/catalog-rebuild.sh` ile tam yeniden kurulum yapılacak.

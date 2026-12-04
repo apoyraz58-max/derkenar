@@ -232,6 +232,18 @@ export function articleWords(r: ArticleRec): string[] {
  * Aday makalelerin sıralaması: sorgu sözcüğünü tam (önek değil) içeren ilk yazar en önde, sonra herhangi bir
  * yazarın adı/soyadı, sonra başlık sözcüğü; eşitse dizindeki sıra (yeni yıl önce) korunur.
  */
+/**
+ * İlahiyat ve din bilimleri yayınları: dergi/yayınevi adında ya da başlıkta alanın sözcükleri geçen kayıtlar.
+ * Yerleşik makale ve kitap sonuçlarında bunlar önce gelir, sonra öteki alanlar.
+ */
+const THEO_VENUE = new RegExp(" (ilahiyat[a-z0-9]*|islam[a-z0-9]*|dini?|dinler[a-z0-9]*|kuran[a-z0-9]*|kur an|hadis[a-z0-9]*|tefsir[a-z0-9]*|tasavvuf[a-z0-9]*|kelam[a-z0-9]*|fikih[a-z0-9]*|fikhi[a-z0-9]*|siyer[a-z0-9]*|diyanet[a-z0-9]*|theolog[a-z0-9]*|religio[a-z0-9]*|divinity|ulum|ulumu|marife[a-z0-9]*|mezhep[a-z0-9]*|akaid|nazariyat|sufi[a-z0-9]*|quran[a-z0-9]*|koran[a-z0-9]*|muslim[a-z0-9]*|islamiyat[a-z0-9]*|isam|kayihan|ragbet|iz yayincilik|ankara okulu|otto|hikmetevi|kitabiyat|kuramer|marifet|seriat|tdv|ifav|ilim yayma|semerkand|erkam|endulus|darulhadis|hikmet|mesned|mutalaa|sirat|tetkikleri|eskiyeni|bilimname|cumhuriyet ilahiyat|kader|usul islam|ekev|nubihar|turkiye diyanet|mana yayin[a-z0-9]*|siyer yayin[a-z0-9]*|ensar|beyan yayin[a-z0-9]*|insan yayin[a-z0-9]*|klasik yayin[a-z0-9]*) ");
+const THEO_TITLE = new RegExp(" (kuran[a-z0-9]*|kur an[a-z0-9]*|kurani|tefsir[a-z0-9]*|hadis[a-z0-9]*|peygamber[a-z0-9]*|siyer[a-z0-9]*|sahabe[a-z0-9]*|fikh[a-z0-9]*|fikih[a-z0-9]*|fukaha[a-z0-9]*|fetva[a-z0-9]*|ictihad[a-z0-9]*|mezhep[a-z0-9]*|mezheb[a-z0-9]*|hanefi[a-z0-9]*|safii[a-z0-9]*|maliki[a-z0-9]*|hanbeli[a-z0-9]*|kelam[a-z0-9]*|mutezil[a-z0-9]*|esari[a-z0-9]*|maturidi[a-z0-9]*|akaid[a-z0-9]*|tevhid[a-z0-9]*|ilahiyat[a-z0-9]*|diyanet[a-z0-9]*|vahiy[a-z0-9]*|vahy[a-z0-9]*|nubuvvet[a-z0-9]*|ahiret[a-z0-9]*|ibadet[a-z0-9]*|tasavvuf[a-z0-9]*|sufi[a-z0-9]*|sufizm[a-z0-9]*|tarikat[a-z0-9]*|mutasavvif[a-z0-9]*|medrese[a-z0-9]*|ulema[a-z0-9]*|muhaddis[a-z0-9]*|mufessir[a-z0-9]*|kiraat[a-z0-9]*|tecvid[a-z0-9]*|isnad[a-z0-9]*|rivayet[a-z0-9]*|din|dini|dinin|dinde|dinden|dine|dinler[a-z0-9]*|dindar[a-z0-9]*|islam[a-z0-9]*|musluman[a-z0-9]*|religion[a-z0-9]*|religious[a-z0-9]*|theolog[a-z0-9]*|islamic[a-z0-9]*|muslim[a-z0-9]*|quran[a-z0-9]*|qur an[a-z0-9]*|hadith[a-z0-9]*|sufism|sharia[a-z0-9]*|fiqh|kalam|allah[a-z0-9]*|hz|gazzali[a-z0-9]*|velayetname[a-z0-9]*|mevlevi[a-z0-9]*|bektasi[a-z0-9]*|alevi[a-z0-9]*|cami|camii|camisi|camileri|mescid[a-z0-9]*|namaz[a-z0-9]*|oruc[a-z0-9]*|zekat[a-z0-9]*|hacc[a-z0-9]*|vaaz[a-z0-9]*|hutbe[a-z0-9]*|imam hatip[a-z0-9]*|christian[a-z0-9]*|hristiyan[a-z0-9]*|yahudi[a-z0-9]*|judaism|tevrat[a-z0-9]*|incil[a-z0-9]*|bible[a-z0-9]*|church[a-z0-9]*|kilise[a-z0-9]*|misyoner[a-z0-9]*|ateizm[a-z0-9]*|deizm[a-z0-9]*|sekulerl[a-z0-9]*|laiklik[a-z0-9]*|ehl i sunnet|ehli sunnet|selef[a-z0-9]*|tabiun|mutekellim[a-z0-9]*|felsefe i islam|ibn sina[a-z0-9]*|farabi[a-z0-9]*|ibn arabi[a-z0-9]*|ibn haldun[a-z0-9]*|ibn teymiyye[a-z0-9]*|mevlana[a-z0-9]*) ");
+const theo = (title: string, venue: string) => THEO_VENUE.test(` ${foldKey(venue)} `) || THEO_TITLE.test(` ${foldKey(title)} `);
+/** Makale ilahiyat/din bilimleri alanından mı (dergi adı ya da başlık). */
+export const theologyArticle = (r: ArticleRec): boolean => theo(r[2] ?? "", String(r[3] ?? ""));
+/** Kitap ilahiyat/din bilimleri alanından mı (yayınevi ya da başlık). */
+export const theologyBook = (r: BookRec): boolean => theo(r[2] ?? "", String(r[3] ?? ""));
+
 export function rankArticles(q: string, recs: readonly ArticleRec[]): ArticleRec[] {
   const words = queryWords(q).filter((w) => w.length >= 3);
   const score = (r: ArticleRec) => {
@@ -241,7 +253,7 @@ export function rankArticles(q: string, recs: readonly ArticleRec[]): ArticleRec
     const title = new Set(foldKey(r[2]).split(" "));
     return words.reduce((s, w) => s + (first.has(w) ? 4 : all.has(w) ? 2 : title.has(w) ? 1 : 0), 0);
   };
-  return recs.map((r, i) => ({ r, i, s: score(r) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.r);
+  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyArticle(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
 }
 
 /** Makale kataloğunun parçalama bilgisi (`makale/meta.json`). */
@@ -365,5 +377,5 @@ export function rankBooks(q: string, recs: readonly BookRec[]): BookRec[] {
     const title = new Set(foldKey(r[2]).split(" "));
     return words.reduce((s, w) => s + (first.has(w) ? 4 : all.has(w) ? 2 : title.has(w) ? 1 : 0), 0);
   };
-  return recs.map((r, i) => ({ r, i, s: score(r) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.r);
+  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyBook(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
 }
