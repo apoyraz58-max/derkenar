@@ -394,3 +394,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Düzeltme: öznitelik kendi tırnağıyla sınırlanıyor. Kartlara sürüm (`v: 2`) eklendi; toplayıcı yalnız v2 kartlardan devam ediyor, okuyucu aynı demirbaşta v2 kartı tercih ediyor. Ayrıca `sdl.` → sadeleştiren, ana girişte `1366/1946` gibi tarihler atılıyor. 277 test.
 - Sonuç: Türkçe sorgu 1. sayfadan yeniden toplanıyor (538 sayfa ≈ 45 saat); ardından `ota`, sonra genel sorgu (o da v2 olarak baştan). Eski v1 kartlar dosyada kalıyor, yenileri gelince yerini alıyor.
 - Katalog: work/katalog.sqlite'daki ISAM kayıtları kesik sürümden; artımlı aktarım kaynak revizyonu incelemesine düşürür. Türkçe toplama belirgin ilerleyince `scripts/catalog-rebuild.sh` ile tam yeniden kurulum yapılacak.
+
+### 2026-12-04 08:50 UTC — zamanlanmış çalıştırma, tam yeniden kurulum
+- ISAM Türkçe (v2) toplama: 104 sayfa, 5.200 kart (toplam 26.860, ≈%19). Sıradaki dilim (105–127) sürüyor.
+- `scripts/catalog-rebuild.sh` ile katalog baştan kuruldu (v2 kartlar artık kesik v1 kartların yerinde).
+- Katalog: 180.015 baskı (önce 177.561), 167.333 eser; ilahiyat 15.467 (önce 12.955).
+- ISAM: 5.201 Türkiye kartı, 3.904 baskı, 374 eşleşme, 1.240 incelemede. ISAM doğrulama: kimlik çakışması 848, olası kopya 458, geçersiz ISBN 162, alan çakışması 148, katkıcı çakışması 33. Toplam geçersiz ISBN 286.
+- Sıradaki: Türkçe dilimleri sürdür; ISAM kimlik çakışmalarını (848) örnekleyip güvenli kanıtlı bir kural olup olmadığına bak.
