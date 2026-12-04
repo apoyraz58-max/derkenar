@@ -9,6 +9,7 @@
  * pasted, or moved, the order changes and the citations are re-rendered: the
  * first citation of a work becomes the full form, later ones the short form.
  */
+import { pickerOpen } from "./picker.js";
 import { type FoundCitation, commitPlan, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
 import type { CiteRef, CslItem } from "../../core/types.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
@@ -110,7 +111,7 @@ function schedule(ms = nextDelay()): void {
  * own and closes it as soon as the add-in calls Word. The watcher waits until it is closed.
  */
 export function choosing(): boolean {
-  return document.activeElement instanceof HTMLSelectElement;
+  return document.activeElement instanceof HTMLSelectElement || pickerOpen();
 }
 
 async function tick(): Promise<void> {

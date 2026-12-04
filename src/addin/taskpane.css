@@ -294,3 +294,17 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .person-hit .r-more { display: block; color: var(--muted); font-size: 11px; }
 .basket-warn { margin: 4px 0; padding: 4px 8px; border-left: 3px solid #c58b00; background: color-mix(in srgb, #c58b00 10%, transparent); }
 .basket-warn.error { border-left-color: #c0392b; background: color-mix(in srgb, #c0392b 10%, transparent); }
+
+/* Panelin kendi açılır listesi (picker.ts): Word'e dokunulunca kapanmaz. */
+.pick { position: relative; min-width: 0; }
+.pick-btn { width: 100%; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 20px; background: var(--surface); }
+.pick-btn::after { content: "▾"; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.pick-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 2px); min-width: 100%; width: max-content; max-width: min(18em, 80vw); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); padding: 4px; }
+.pick-q { width: 100%; margin-bottom: 4px; }
+.pick-list { list-style: none; margin: 0; padding: 0; max-height: 15em; overflow-y: auto; outline: none; }
+.pick-list li[role="option"] { padding: 4px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.pick-list li[role="option"][aria-selected="true"] { font-weight: 600; }
+.pick-list li.on, .pick-list li[role="option"]:hover { background: var(--accent); color: var(--accent-text); }
+.pick-group { padding: 6px 8px 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.pick-none { padding: 4px 8px; color: var(--muted); }
+.b-loc .pick { width: 100%; }

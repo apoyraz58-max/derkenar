@@ -327,11 +327,20 @@ try {
   await page.fill("#q", "gazzali 2/10");
   await page.press("#q", "Enter");
   if ((await page.inputValue("#basket .vol")) !== "2" || (await page.inputValue('#basket [data-f="locator"]')) !== "10") fail("quick format");
-  // The basket's drop-down stays put while it is open: nothing redraws the basket, and the watcher waits.
-  await page.evaluate(() => { window.__mut = 0; window.__sel = document.querySelector("#basket select"); new MutationObserver((m) => { window.__mut += m.length; }).observe(document.querySelector("#basket"), { childList: true, subtree: true }); });
-  await page.focus("#basket select");
+  // The basket's own drop-down (Yer türü) stays open while Word is busy: nothing redraws the basket, the watcher waits.
+  await page.evaluate(() => { window.__mut = 0; window.__sel = document.querySelector("#basket .pick"); new MutationObserver((m) => { window.__mut += m.filter((r) => !r.target.closest?.(".pick")).length; }).observe(document.querySelector("#basket"), { childList: true, subtree: true }); });
+  await page.click("#basket .pick-btn");
   await page.waitForTimeout(3500);
+  if (!(await page.isVisible("#basket .pick-pop"))) fail("drop-down closed by itself");
   if (await page.evaluate(() => window.__mut || !window.__sel.isConnected)) fail("basket redrawn while its drop-down was open");
+  await page.click('#basket .pick-list li:has-text("Varak")');
+  if ((await page.textContent("#basket .pick-btn")) !== "Varak" || (await page.isVisible("#basket .pick-pop"))) fail("drop-down choice");
+  await page.focus("#basket .pick-btn");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Home");
+  for (const k of ["ArrowUp", "ArrowUp", "ArrowUp"]) await page.keyboard.press(k);
+  await page.evaluate(() => document.querySelectorAll("#basket .pick-list li")[0].click());
+  if ((await page.textContent("#basket .pick-btn")) !== "Sayfa") fail("drop-down back to Sayfa");
   await page.focus('#basket [data-f="locator"]');
   await page.press("#q", "Control+Enter");
   await waitNotes(() => window.__notes()[1] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 2/10.", "short form");
@@ -863,6 +872,25 @@ try {
   if (hand[2].cc || !hand[2].text.startsWith("Bu görüş")) fail("prose note changed");
   if (!/^bk\./i.test(hand[3].cc) || !hand[3].cc.includes("50")) fail(`hand note 4: ${JSON.stringify(hand[3])}`);
   console.log("hand notes:", JSON.stringify(hand.map((x) => x.cc || x.text)));
+  // Kur’ân meali: the Sûre list of the basket is the pane's own, with a filter box; typing narrows it, Enter picks.
+  await page.click("#tab-kutuphane");
+  await page.selectOption("#lib-new", "book");
+  await page.waitForSelector("#view-kaynak:not([hidden])");
+  await page.fill('[data-field="title"]', "Kur’ân-ı Kerîm Meâli");
+  await page.waitForTimeout(500);
+  await page.click("#tab-atif");
+  await page.fill("#q", "kerim meali");
+  await page.press("#q", "Enter");
+  await page.click('#basket .pick[data-f="sure"] .pick-btn');
+  await page.fill("#basket .pick-q", "enf");
+  if ((await page.locator('#basket .pick-list li[role="option"]').allTextContents()).join("|") !== "8 el-Enfâl") fail("sûre filter");
+  if (shots) await page.screenshot({ path: `${shots}/sure.png` });
+  await page.press("#basket .pick-q", "Enter");
+  if ((await page.textContent('#basket .pick[data-f="sure"] .pick-btn')) !== "8 el-Enfâl") fail("sûre choice");
+  await page.waitForTimeout(400);
+  if (!(await page.textContent("#preview")).includes("el-Enfâl 8")) fail(`sûre preview: ${await page.textContent("#preview")}`);
+  await page.click("#basket .icon-btn[title='Çıkar']");
+  await page.click("#tab-belge");
   // A bibliography typed by hand: selected, read, its works go into the library and the bibliography.
   await page.evaluate(() => {
     window.__doc.selText = "KAYNAKÇA\rYılmaz, Hasan Kâmil. Anahatlarıyla Tasavvuf ve Tarikatlar. İstanbul: Ensar Neşriyat, 2004.\rOcak, Ahmet Yaşar. Türk Sufîliğine Bakışlar. İstanbul: İletişim Yayınları, 1996.\r";
