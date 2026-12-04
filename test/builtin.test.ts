@@ -10,6 +10,8 @@ import {
   articleLinks,
   articleWords,
   itemOpenLink,
+  matchArticle,
+  withArticleLinks,
   rankArticles,
   builtinSource,
   decodePostings,
@@ -160,6 +162,26 @@ describe("yerleşik veritabanı: makale kataloğu", () => {
     expect(articleWords(c)).toEqual(expect.arrayContaining(["abdurrahman", "poyraz", "kaidenin"]));
     expect(rankArticles("poyraz", [a, b, c]).map((r) => r[1])).toEqual(["Poyraz|Abdurrahman", "Kaya|Veli;Poyraz|Ufuk", "Poyrazoğlu|Şükran"]);
     expect(rankArticles("Abdurrahman Poyraz", [a, b, c])[0]![1]).toBe("Poyraz|Abdurrahman");
+  });
+  it("an older library article is matched to the catalog and gets its links", () => {
+    const r: ArticleRec = [...rec];
+    r[15] = "p:79100;d:gida/92812";
+    const old = articleItem([...rec]);
+    delete old.attachments;
+    old.fields.extra = "";
+    old.fields.DOI = "";
+    expect(matchArticle(old, [r])).toBe(r); // başlık + yıl
+    old.fields.date = "2015";
+    expect(matchArticle(old, [r])).toBeNull();
+    old.fields.DOI = "https://doi.org/10.5152/JAREM.2011.15";
+    expect(matchArticle(old, [r])).toBe(r); // DOI
+    const next = withArticleLinks(old, r)!;
+    expect(next.attachments?.map((a) => a.url)).toEqual([
+      "https://dergipark.org.tr/tr/download/article-file/79100",
+      "https://dergipark.org.tr/tr/pub/gida/article/92812",
+    ]);
+    expect(itemOpenLink(next)?.pdf).toBe(true);
+    expect(withArticleLinks(next, r)).toBeNull();
   });
   it("an author written with initials is found by the full given name", () => {
     const r: ArticleRec = [...rec];

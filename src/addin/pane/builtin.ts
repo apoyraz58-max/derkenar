@@ -12,6 +12,7 @@ import {
   type DiaEntry,
   decodePostings,
   initialMatch,
+  matchArticle,
   intersect,
   postingsFor,
   queryWords,
@@ -20,6 +21,7 @@ import {
   searchDia,
   shardOf,
 } from "../../core/builtin.js";
+import type { Item } from "../../core/zotero.js";
 
 declare const __VERSION__: string;
 
@@ -159,4 +161,22 @@ export function builtinHits(q: string): BuiltinHits {
     void searchAll(query).catch(() => undefined);
   }
   return empty(query);
+}
+
+const linkLookups = new Map<string, Promise<ArticleRec | null>>();
+
+/**
+ * Kütüphanedeki bir makalenin yerleşik katalogdaki karşılığı (bağlantılarını getirmek için).
+ * Başlığın en ayırt edici sözcükleriyle aranır; aynı kayıt bir oturumda bir kez sorulur.
+ */
+export function builtinArticleFor(item: Item): Promise<ArticleRec | null> {
+  let p = linkLookups.get(item.key);
+  if (!p) {
+    const words = [...new Set(queryWords(item.fields.title ?? "").filter((w) => w.length >= 4))].sort((a, b) => b.length - a.length).slice(0, 4);
+    p = words.length < 2
+      ? Promise.resolve(null)
+      : shardedSearch(articleCatalog, rankArticles, words.join(" "), 40).then((x) => matchArticle(item, x.recs)).catch(() => null);
+    linkLookups.set(item.key, p);
+  }
+  return p;
 }

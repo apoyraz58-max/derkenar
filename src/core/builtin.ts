@@ -340,6 +340,42 @@ export function itemOpenLink(item: Item): ArticleLink | null {
   return null;
 }
 
+const bareDoi = (d: string) => d.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, "");
+const titleKey = (t: string) => foldKey(t).replace(/[^\p{L}\p{N}]+/gu, "");
+
+/**
+ * Kütüphanedeki bir makalenin yerleşik katalogdaki karşılığı: katalog numarası, DOI ya da
+ * başlık + yıl (±1) tutan kayıt. Eski kayıtlara bağlantı (PDF, makale sayfası) getirmek için.
+ */
+export function matchArticle(item: Item, recs: readonly ArticleRec[]): ArticleRec | null {
+  const src = builtinSource(item);
+  const cid = src?.startsWith(`${ARTICLE_CATALOG}#`) ? src.slice(ARTICLE_CATALOG.length + 1) : "";
+  if (cid) {
+    const r = recs.find((x) => x[0] === cid);
+    if (r) return r;
+  }
+  const doi = bareDoi(item.fields.DOI ?? "");
+  if (doi) {
+    const r = recs.find((x) => x[11] && bareDoi(x[11]) === doi);
+    if (r) return r;
+  }
+  const t = titleKey(item.fields.title ?? "");
+  const y = Number(/\d{4}/.exec(item.fields.date ?? "")?.[0] ?? 0);
+  if (t.length < 12) return null;
+  return recs.find((x) => titleKey(x[2]) === t && (!y || !x[4] || Math.abs(x[4] - y) <= 1)) ?? null;
+}
+
+/** Kayda katalogdaki bağlantılardan eksik olanları ekler; yeni bağlantı yoksa null. */
+export function withArticleLinks(item: Item, r: ArticleRec): Item | null {
+  const have = new Set((item.attachments ?? []).map((a) => a.url).filter(Boolean));
+  const doi = bareDoi(item.fields.DOI ?? "");
+  const t = now();
+  const add = articleLinks(r)
+    .filter((l) => !have.has(l.url) && !(doi && l.url === `https://doi.org/${doi}`))
+    .map((l) => ({ key: newKey(), kind: "link" as const, title: l.title, url: l.url, dateAdded: t }));
+  return add.length ? { ...item, attachments: [...(item.attachments ?? []), ...add] } : null;
+}
+
 /** Bir kaydın yerleşik veritabanındaki yeri ("TDV İslâm Ansiklopedisi#2525", "Künye makale kataloğu#DKR0000001"). */
 export function builtinSource(item: Item): string | null {
   const m = /^Kaynak: (.+?), (?:madde|kayıt) no\. (\S+)$/m.exec(item.fields.extra ?? "");

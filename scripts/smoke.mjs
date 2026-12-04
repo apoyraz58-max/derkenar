@@ -682,6 +682,16 @@ try {
   await page.click("#new-paste-form button[type=submit]");
   await page.waitForSelector("#message:has-text('Çağrıcı, Gazzâlî')");
   if ((await page.inputValue('[data-field="pages"]')) !== "489-505") fail("DİA pages");
+  // Bağlantısız eklenmiş eski bir makale: yerleşik katalogdaki karşılığının PDF/sayfa bağlantısı getirilir.
+  await page.click("#tab-kutuphane");
+  await page.selectOption("#lib-new", "__ways");
+  await page.fill("#new-paste", "TY  - JOUR\nAU  - Akman, Kaan\nTI  - İstikrar ve Adalet Arayışında İbn Zafer'in Yönetim Düşüncesi\nT2  - Ankara Üniversitesi Sosyal Bilimler Dergisi\nPY  - 2021\nER  - \n");
+  await page.click("#new-paste-form button[type=submit]");
+  await page.waitForSelector("#message:has-text('1 kaynak eklendi')");
+  await page.click("#tab-atif");
+  await page.fill("#q", "ibn zafer yönetim akman");
+  const oldLink = await page.locator("#results li a.r-open").first().getAttribute("href", { timeout: 15000 }).catch(() => null);
+  if (!oldLink?.includes("sobild")) fail(`older library article got no catalog link (${oldLink})`);
 
   // Serbest künye: a list copied from another thesis's bibliography and a footnote.
   await page.click("#tab-kutuphane");
