@@ -418,3 +418,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - ISAM kataloğu bildiri kitaplarında toplantı başlığını köşeli parantezle başlığa ekliyor: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI : 2008 : Samsun)]". Bu artık `meetingName` (MARC 111 karşılığı) alanına gidiyor; başlık yalnız asıl başlık. Ölçüt: parantez içinde sayı/yıl/yer bölümü olan köşeli parantez. v2 kartlarda 423 eşleşme, hepsi toplantı adı (elle tarandı). Dizi parantezleri ("[… bütün eserleri ; 14]") dokunulmadı.
 - `&lsquo; &rsquo; &ldquo; &rdquo; &ndash; &mdash; &hellip;` varlıkları çözülüyor (önce başlıkta ham kalıyordu).
 - 280 test. Etki bir sonraki tam kurulumda görülecek (K10plus bildiri kitaplarıyla başlık eşleşmesi artmalı).
+
+### 2026-12-04 — ISAM cilt numarası, olası kopya ölçütü, ana giriş adları
+- Cilt: ISAM fiziksel tanımındaki "2. c. (349 s.)", "[1. c.]", "1-3. c." artık `volume`; cilt numarası sayfa sayısına karışmıyor ("16. c. (12 s.)" önce 16 sayfa sayılıyordu). "3. c'de 5. c." (birlikte ciltli) ve "kısım" biçimlerine dokunulmadı. Kartların ≈%18'i bir takımın tek cildi.
+- Olası kopya denetimi cilt numarasını karşılaştırıyor (önce hiç bakmıyordu; aynı takımın ciltleri kopya sayılıyordu). Test düzeltmesiz kalıyor, düzeltmeyle geçiyor.
+- Ana giriş adı: "870/1466'dan sonra", "820/1417 ?", "40/661", "157/773-74", "902/1496-967/1560", "H. 80-150" gibi tarihler ve "(Rifai)", "(Hacı)", "(Üstad)" gibi parantezli lakaplar addan ayıklanıyor (önce yazar anahtarına giriyordu).
+- Kimlik çakışmaları nedenlerine ayrıldı: başlık farkı 320, yıl farkı 200 (yeniden kullanılmış ISBN), yayınevi yazımı 149, yazar anahtarı 142 … Çoğu gerçek fark; incelemede kalıyor.
+- Yeniden kurulum sonucu: 186.578 baskı (önce 184.404), 172.840 eser; ilahiyat 22.104 (önce 19.910). ISAM: 12.639 Türkiye kartı, 10.839 baskı, 722 eşleşme, 1.767 incelemede (önce 2.324). Olası kopya 860 → 282; "ortak kimlik" bilgisi (aynı takım ISBN'li ciltler, baskıya yerleşmiş) 30 → 467. Geçersiz ISBN toplam 486 (ISAM 362). 283 test.
+- Sıradaki: Türkçe dilimleri sürdür (≈270 sayfa, toplam 26.860).
