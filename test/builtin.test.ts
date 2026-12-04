@@ -175,6 +175,10 @@ describe("yerleşik veritabanı: makale kataloğu", () => {
     // Bağlantılar künyeye yazılmaz
     expect(item.fields.url).toBeUndefined();
     expect(articleLinks(rec)).toEqual([{ title: "Yayıncı sayfası (DOI)", url: "https://doi.org/10.5152/jarem.2011.15" }]);
+    // DergiPark dışında yayımlanan dergi: önce yayıncının kendi PDF'i, sonra yayıncı sayfası, sonra alternatifler
+    const pub: ArticleRec = [...rec];
+    pub[15] = "u:https://www.turkiyeklinikleri.com/pdf/?pdf=1f0e;t:777";
+    expect(articleLinks(pub).map((l) => l.title)).toEqual(["Tam metin (yayıncı PDF'i)", "Yayıncı sayfası (DOI)", "TR Dizin kaydı"]);
   });
   it("postings round-trip, folding ignores marks and dotted/dotless i", () => {
     expect(decodePostings(encodePostings([3, 10, 47, 1000]))).toEqual([3, 10, 47, 1000]);

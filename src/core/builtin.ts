@@ -159,10 +159,12 @@ export type ArticleRec = [string, string, string, string, number | null, number 
 /**
  * Makalenin açılabilir bağlantıları (kayıttaki 16. alan, kısa biçim, ";" ile):
  *   p:<dosya no>   DergiPark PDF'i (dergipark.org.tr/tr/download/article-file/<no>)
+ *   u:<adres>      yayıncının kendi sitesindeki PDF/tam metin (Crossref kaydındaki bağlantı)
  *   d:<dergi>/<no> DergiPark makale sayfası
  *   t:<no>         TR Dizin kaydı
  *   i:<no>         İSAM kaydı (makale.isam.org.tr/handle/123456789/<no>)
- * Doğrulanmış DOI (12. alan) yayıncı sayfası olarak araya girer. Sıra: PDF, DergiPark, DOI, TR Dizin, İSAM.
+ * Doğrulanmış DOI (12. alan) yayıncı sayfası olarak araya girer. Öncelik makalenin yayımlandığı yer:
+ * oradaki PDF (DergiPark ya da yayıncı), oradaki makale sayfası (DergiPark ya da DOI); yoksa TR Dizin, İSAM.
  */
 export interface ArticleLink {
   title: string;
@@ -175,6 +177,7 @@ export function articleLinks(r: ArticleRec): ArticleLink[] {
   const toks = (r[15] ?? "").split(";").filter(Boolean);
   const get = (k: string) => toks.filter((t) => t.startsWith(`${k}:`)).map((t) => t.slice(2));
   for (const id of get("p")) if (/^\d+$/.test(id)) out.push({ title: "Tam metin (PDF)", url: `https://dergipark.org.tr/tr/download/article-file/${id}`, pdf: true });
+  for (const u of get("u")) if (/^https?:\/\//.test(u)) out.push({ title: /\.pdf($|\?)|\/pdf[/?]/i.test(u) ? "Tam metin (yayıncı PDF'i)" : "Tam metin (yayıncı)", url: u.replace(/%3B/g, ";"), pdf: /\.pdf($|\?)|\/pdf[/?]/i.test(u) });
   for (const id of get("d")) if (/^[\w.-]+\/\d+$/.test(id)) out.push({ title: "Makale sayfası (DergiPark)", url: `https://dergipark.org.tr/tr/pub/${id.replace("/", "/article/")}` });
   if (r[11]) out.push({ title: "Yayıncı sayfası (DOI)", url: `https://doi.org/${r[11]}` });
   for (const id of get("t")) if (/^\d+$/.test(id)) out.push({ title: "TR Dizin kaydı", url: `https://search.trdizin.gov.tr/tr/yayin/detay/${id}` });
