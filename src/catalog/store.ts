@@ -453,6 +453,11 @@ export class Catalog {
     for (const issue of checkItem(canonical)) this.issue(null, edition, `isnad:${issue.code}`, issue.message, null, issue.level);
   }
 
+  /** Every ISBN-13 the catalog holds. */
+  isbns(): string[] {
+    return this.rows<{ value: string }>("SELECT value FROM identifiers WHERE scheme='ISBN'").map(r => r.value);
+  }
+
   item(id: number): Item | null {
     const edition = this.row<EditionRow>("SELECT * FROM editions WHERE id=?", id);
     if (!edition) return null;

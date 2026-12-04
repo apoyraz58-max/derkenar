@@ -14,6 +14,8 @@ import { collectDnbQuery, collectDoab, collectK10plus, collectK10plusQuery, coll
 import { SOURCES, type PartInput, type SourceId } from "./model.js";
 import { collectCrossref, crossrefParts } from "./sources/crossref.js";
 import { collectIsam, isamFilters } from "./sources/isam.js";
+import { blockQueries, classifyPublishers, missingInBlocks, probeBlocks, theologyPublishers, type PublisherRow } from "./publishers.js";
+import { existsSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 
 const HELP = `Künye bibliyografik katalog • Node.js 22.13+
   npm run catalog -- pilot     --db DB [--vefeyat CSV]
@@ -29,6 +31,9 @@ const HELP = `Künye bibliyografik katalog • Node.js 22.13+
   npm run catalog -- cite      --db DB --id N [--first SAYFA] [--later SAYFA] [--volume CİLT]
   npm run catalog -- export    --db DB --format csl-json|bibtex|ris|zotero-rdf --file DOSYA [--limit N] [--after N]
   npm run catalog -- serve     --db DB [--port PORT]
+  npm run catalog -- publishers --db DB [--dir data/catalog/yayinevleri] [--limit N]   (ilahiyat yayınevleri, ISBN blokları, katalog durumu; --limit: Crossref'e sorulacak ilk N yayınevi)
+  npm run catalog -- harvest-prefixes [--dir data/catalog/yayinevleri] [--file work/k10plus-onek]   (K10plus'tan ISBN bloklarını toplar; sonra ingest --only-tr)
+  npm run catalog -- probe-isbn --db DB [--dir data/catalog/yayinevleri] [--limit N]   (blok boşluklarını Open Library'de yoklar; yalnız ipucu)
 `;
 
 async function main() {
@@ -38,7 +43,7 @@ async function main() {
       db: { type: "string" }, source: { type: "string" }, file: { type: "string" }, vefeyat: { type: "string" },
       limit: { type: "string" }, after: { type: "string" }, format: { type: "string" }, id: { type: "string" },
       "raw-id": { type: "string" }, reason: { type: "string" }, isbn: { type: "string" }, query: { type: "string" }, first: { type: "string" }, later: { type: "string" }, volume: { type: "string" },
-      port: { type: "string" }, help: { type: "boolean" }, parts: { type: "boolean" }, "only-tr": { type: "boolean" }, lang: { type: "string" },
+      port: { type: "string" }, help: { type: "boolean" }, parts: { type: "boolean" }, "only-tr": { type: "boolean" }, lang: { type: "string" }, dir: { type: "string" },
     },
   });
   if (o.help || !command) { console.log(HELP); return; }
@@ -66,6 +71,52 @@ async function main() {
     else if (o.source === "k10plus") await collectK10plus(required("isbn"), required("file"));
     else if (o.source === "isam") output(await collectIsam(required("file"), { pages: o.limit ? integer(o.limit) : 1, filters: isamFilters(o.lang) }));
     else throw new Error("Toplama kaynağı doab, crossref, dnb, k10plus, ozgur veya ozgur-kbart olmalı.");
+    return;
+  }
+  if (command === "publishers") {
+    const dir = o.dir ?? "data/catalog/yayinevleri";
+    mkdirSync(dir, { recursive: true });
+    const rows = theologyPublishers(required("db"));
+    const cacheFile = `${dir}/crossref.json`;
+    const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, "utf8")) as Record<string, PublisherRow["crossref"] | null> : {};
+    writeFileSync(cacheFile, JSON.stringify(await classifyPublishers(rows, { crossref: o.limit ? integer(o.limit, 0) : 0, cache }), null, 1) + "\n");
+    const tsv = (v: unknown) => String(v ?? "").replace(/[\t\n]/g, " ");
+    writeFileSync(`${dir}/ilahiyat.tsv`, ["yayinevi\tilahiyat_baski\tisbnli\tdurum\tblok_eksik\tcrossref\tk10plus\tdnb\tisam\tdiger_kaynak\tisbn_bloklari\tyazim_varyantlari",
+      ...rows.map(r => [r.name, r.theology, r.isbn, r.status, missingInBlocks(r.blocks).missing, r.crossref ? `${r.crossref.id}:${r.crossref.books}` : "", r.sources.k10plus ?? 0, r.sources.dnb ?? 0, r.sources.isam ?? 0,
+        Object.entries(r.sources).filter(([k]) => !["k10plus", "dnb", "isam"].includes(k)).map(([k, v]) => `${k}:${v}`).join(" "),
+        r.blocks.map(b => `${b.prefix}${b.shared ? "~" : ""}(${b.known})`).join(" "), r.variants.slice(1, 6).join(" | ")].map(tsv).join("\t"))].join("\n") + "\n");
+    writeFileSync(`${dir}/bloklar.json`, JSON.stringify(rows.filter(r => r.blocks.length).map(r => ({ name: r.name, variants: r.variants, blocks: r.blocks })), null, 1) + "\n");
+    const count = (s: string) => rows.filter(r => r.status === s).length;
+    const books = (s: string) => rows.filter(r => r.status === s).reduce((n, r) => n + r.theology, 0);
+    const missing = (s: string) => rows.filter(r => r.status === s).reduce((n, r) => n + missingInBlocks(r.blocks).missing, 0);
+    output({ publishers: rows.length, theology: rows.reduce((n, r) => n + r.theology, 0), blocks: rows.reduce((n, r) => n + r.blocks.length, 0),
+      status: Object.fromEntries(["crossref", "blok-dolu", "onek-taramasi", "blok-paylasimli", "isbn-yok"].map(s => [s, { publishers: count(s), theology: books(s), blockMissing: missing(s) }])) });
+    return;
+  }
+  if (command === "harvest-prefixes") {
+    const dir = o.dir ?? "data/catalog/yayinevleri";
+    const rows = JSON.parse(readFileSync(`${dir}/bloklar.json`, "utf8")) as PublisherRow[];
+    const base = o.file ?? "work/k10plus-onek";
+    const results = [];
+    for (const [i, query] of blockQueries(rows).entries()) {
+      const file = `${base}-${String(i + 1).padStart(3, "0")}.xml`;
+      if (existsSync(file)) continue;
+      results.push({ file, ...await collectK10plusQuery(query, file, { delayMs: 1000 }) });
+    }
+    output(results);
+    return;
+  }
+  if (command === "probe-isbn") {
+    const dir = o.dir ?? "data/catalog/yayinevleri";
+    const rows = JSON.parse(readFileSync(`${dir}/bloklar.json`, "utf8")) as PublisherRow[];
+    const leadsFile = `${dir}/ipuclari.jsonl`;
+    const db = new Catalog(required("db"), true);
+    const known = new Set(db.isbns());
+    const missFile = `${dir}/yoklanan-yok.txt`;
+    if (existsSync(leadsFile)) for (const line of readFileSync(leadsFile, "utf8").split("\n")) if (line) known.add((JSON.parse(line) as { isbn: string }).isbn);
+    if (existsSync(missFile)) for (const line of readFileSync(missFile, "utf8").split("\n")) if (line) known.add(line);
+    output(await probeBlocks(rows, known, { limit: o.limit ? integer(o.limit) : 100 }, lead => appendFileSync(leadsFile, JSON.stringify(lead) + "\n"),
+      fetch, isbn => appendFileSync(missFile, isbn + "\n")));
     return;
   }
   if (command === "serve") {

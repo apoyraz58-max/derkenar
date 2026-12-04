@@ -33,6 +33,8 @@ fi
 [ -f work/doab.xml ] || cat collect --source doab --file work/doab.xml
 [ -f work/crossref-tr.jsonl ] || cat collect --source crossref --file work/crossref-tr.jsonl
 [ -f work/crossref-bolum.jsonl ] || cat collect --source crossref --parts --file work/crossref-bolum.jsonl
+# Eksik ISBN bloğu dosyaları K10plus'tan tamamlanır (var olanlar atlanır).
+if [ -f data/catalog/yayinevleri/bloklar.json ]; then cat harvest-prefixes > /dev/null; fi
 rm -f "$tmp" "$tmp-shm" "$tmp-wal"
 
 # Özgür: KBART ilk 200, PDF künyeleri, MARC ilk 200 ve başlık kararları (docs/BIBLIYOGRAFIK-KATALOG.md tablosu).
@@ -58,6 +60,8 @@ cat ingest --db "$tmp" --source k10plus --file work/k10plus-tr-e.xml
 cat ingest --db "$tmp" --source k10plus --file work/k10plus-yer-e.xml
 cat ingest --db "$tmp" --source k10plus --file work/k10plus-tur.xml --only-tr
 cat ingest --db "$tmp" --source k10plus --file work/k10plus-isb.xml --only-tr
+# İlahiyat yayınevlerinin ISBN blokları (catalog publishers + harvest-prefixes; docs/ILAHIYAT-KATALOG-ALGORITMASI.md).
+for f in work/k10plus-onek-*.xml; do [ -f "$f" ] && cat ingest --db "$tmp" --source k10plus --file "$f" --only-tr; done
 cat recheck --db "$tmp" --source k10plus --limit 10000
 cat ingest --db "$tmp" --source crossref --file work/crossref-tr.jsonl
 cat recheck --db "$tmp" --source crossref --limit 10000
