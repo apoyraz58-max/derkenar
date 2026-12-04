@@ -828,6 +828,29 @@ function courtCase(s: string): ParsedReference | null {
  * Bülteni (Haziran 2019)", "… Komisyonu (MAK), … Raporu (Ankara: TBMM, 2016)". The abbreviation
  * is the surname (İSNAD's Zotero rule), so later notes read "HMB, Aylık Bütçe Bülteni".
  */
+/**
+ * A standard (İSNAD 23): "Türk Standardları Enstitüsü (TSE), Başlık (Türkiye: TSE, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1)"
+ * and its bibliography form "TSE, Türk Standardları Enstitüsü. Başlık. Türkiye: TSE, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1."
+ * The acceptance date is kept as written ("Kabul …"), the standard's number as the series number (İSNAD's Zotero rule).
+ */
+function standard(s: string): ParsedReference | null {
+  const tail = /^(.*?)(?:\(|\.\s+)([^():.]{2,80}):\s*([^():]{2,120}?),\s*(Kabul\s+[^,()]{4,30}?),\s*([^,()]{2,60}?)\)?\.?$/u.exec(s.trim());
+  if (!tail) return null;
+  const head = tail[1]!.trim().replace(/[.,]$/, "");
+  const note = /^([^(),]{3,140}?)\s*\((\p{Lu}[\p{Lu}\d.]{1,11})\),\s+(.{3,300})$/u.exec(head);
+  const bib = /^(\p{Lu}[\p{Lu}\d.]{1,11}),\s+([^.]{3,140}?)\.\s+(.{3,300})$/u.exec(head);
+  const m = note ? { acr: note[2]!, body: note[1]!, title: note[3]! } : bib ? { acr: bib[1]!, body: bib[2]!, title: bib[3]! } : null;
+  if (!m) return null;
+  const item = emptyItem("book", "serbest");
+  item.creators.push({ creatorType: "author", lastName: m.acr.trim(), firstName: m.body.trim() });
+  item.fields.title = m.title.trim().replace(/[.,]$/, "");
+  item.fields.place = tail[2]!.trim();
+  item.fields.publisher = tail[3]!.trim();
+  item.fields.date = `"${tail[4]!.trim()}"`;
+  item.fields.seriesNumber = tail[5]!.trim();
+  return { item: settle(item), form: note ? "isnad-dipnot" : "isnad-kaynakca", unsure: [] };
+}
+
 function institution(s: string): ParsedReference | null {
   const item = emptyItem("report", "serbest");
   const t = readUrl(item, s).replace(/\.$/, "");
@@ -1403,7 +1426,7 @@ export function parseReference(raw: string): ParsedReference | null {
 function readReference(raw: string): ParsedReference | null {
   const s = stripLeading(raw);
   if (s.length < 8) return null;
-  const ms = labeled(s) ?? socialPost(s) ?? manuscript(s) ?? archiveRecord(s) ?? newspaper(s) ?? legislation(s) ?? courtCase(s) ?? institution(s) ?? institutionBib(s);
+  const ms = labeled(s) ?? socialPost(s) ?? manuscript(s) ?? archiveRecord(s) ?? newspaper(s) ?? legislation(s) ?? courtCase(s) ?? standard(s) ?? institution(s) ?? institutionBib(s);
   if (ms) {
     finish(ms);
     return withOthers(ms, s);

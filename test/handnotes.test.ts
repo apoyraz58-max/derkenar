@@ -519,10 +519,12 @@ describe("works that name their kind", () => {
     // Time stamps of a film or a recording are the cited place.
     const film = readHandNotes(["Frank Darabont, The Shawshank Redemption [Esaretin Bedeli] (Film, 1995), 01:11:10-01:15:15."], [])[0]!;
     expect(film.refs?.[0]?.locator).toBe("01:11:10-01:15:15");
-    // What no field would hold leaves the note as it is.
+    // A standard is read whole (acceptance date and number included), so nothing is lost.
     const tse = readHandNotes(["Türk Standardları Enstitüsü (TSE), Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz (Türkiye: Türk Standardları Enstitüsü, Kabul 05 Haziran 2012, TS OIC/SMIIC 2/T1)."], [])[0]!;
-    expect(tse.refs).toBeNull();
-    expect(tse.reason).toMatch(/atıfta kalmayacak kelimeler var \(.*kabul/);
+    expect(tse.refs && unkeptWords(tse.text, tse.refs)).toEqual([]);
+    // What no field would hold leaves the note as it is.
+    const odd = readHandNotes(["Türk Standardları Enstitüsü (TSE), Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz (Türkiye: Türk Standardları Enstitüsü, Onay 05 Haziran 2012, TS OIC/SMIIC 2/T1)."], [])[0]!;
+    expect(odd.refs).toBeNull();
     // Künye's own ways of writing are not losses: a.g.e., "s.", "Yay.", "DİA", months, a sûre's name, a short title.
     const r = readHandNotes(["Mustafa Kara, Tasavvuf ve Tarikatlar Tarihi, Dergâh Yay., İstanbul 2005, s. 45.", "a.g.e., s. 46.", "Kara, Tasavvuf, 47.", "Ahmet Yaşar Ocak, “Kalenderîler”, DİA, XXIV, 251-253."], []);
     expect(r.map((n) => n.reason ?? "ok")).toEqual(["ok", "ok", "ok", "ok"]);
@@ -545,5 +547,18 @@ describe("works that name their kind", () => {
     const r = readHandNotes(["Halı Seccade (Halı, 17-18. yüzyıl, İstanbul: Türk ve İslâm Eserleri Müzesi, Halı Koleksiyonu), No. 420.", "Halı Seccade, No. 420.", "EndNote X9 (Yazılım, ABD: Clarivate Analytics, 2019).", "EndNote X9.", "Adem Kaya, Bir Sistem ve Yöntemi (Patent, Türk Patent ve Marka Kurumu, No. 2019/07502, Tarih 17 Mayıs 2019).", "Kaya, Bir Sistem ve Yöntemi."], []);
     expect(r.map((n) => n.refs?.[0]?.item.fields.title ?? n.reason)).toEqual(["Halı Seccade", "Halı Seccade", "EndNote", "EndNote", "Bir Sistem ve Yöntemi", "Bir Sistem ve Yöntemi"]);
     expect(r[1]!.refs![0]!.item).toBe(r[0]!.refs![0]!.item);
+  });
+});
+
+describe("standart künyesi (İSNAD 23)", () => {
+  it("dipnot ve kaynakça biçimini okur: kurum kısaltmasıyla, kabul tarihi ve standart numarasıyla", () => {
+    for (const line of [
+      "Türk Standardları Enstitüsü (TSE), Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz (Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1).",
+      "TSE, Türk Standardları Enstitüsü. Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz. Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1.",
+    ]) {
+      const r = parseReference(line)!;
+      expect(r.item.creators[0]).toEqual({ creatorType: "author", lastName: "TSE", firstName: "Türk Standardları Enstitüsü" });
+      expect(r.item.fields).toMatchObject({ title: "Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz", place: "Türkiye", publisher: "Türk Standardları Enstitüsü", date: '"Kabul 5 Haziran 2012"', seriesNumber: "TS OIC/SMIIC 2/T1" });
+    }
   });
 });

@@ -1,4 +1,4 @@
-Kılavuz kaynakçası okundu: 148 satırdan 143 tanesi okundu; 137 tanesi Künye'de basılınca kılavuzdakinin aynısı.
+Kılavuz kaynakçası okundu: 148 satırdan 144 tanesi okundu; 138 tanesi Künye'de basılınca kılavuzdakinin aynısı.
 
 ≠ 2.5 Kitap-Editörlü (book)
    kılavuz:  Furat, Ahmet Hamdi vd. (ed.). Sahn-ı Semân’dan Dârülfünûn’a Osmanlı’da İlim ve Fikir Dünyası (Âlimler, Müesseseler ve Fikrî Eserler)-XVIII. Yüzyıl. 2 Cilt. İstanbul: Zeytinburnu Belediyesi Kültür Yayınları, 2018.
@@ -17,8 +17,6 @@ Kılavuz kaynakçası okundu: 148 satırdan 143 tanesi okundu; 137 tanesi Künye
    kılavuz:  Örnek: YK, Yükseköğretim Kanunu  [okunamadı]
 ✗ 22.1 Mevzuat-Resmî Gazete’de
    kılavuz:  EndNote gibi programlarda “md.” kısaltması ve madde numaraları elle yazılır.  [okunamadı]
-✗ 23 Standard
-   kılavuz:  TSE, Türk Standardları Enstitüsü. Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz. Türkiye: Türk Standardları Enstitüsü, Kabul 05 Haziran 2012, TS OIC/SMIIC 2/T1.  [okunamadı]
 ≠ 31 TV Yayını (tvBroadcast)
    kılavuz:  Üçer, Cenksu. “Mizan”. Diyanet TV. Yayın Tarihi 06 Temmuz 2019. https://www.diyanet.tv/mizan/video/mizan--58-bolum
    derkenar: Üçer, Cenksu. “Mizan”. Diyanet TV. Yayın Tarihi 6 Temmuz 2019. https://www.diyanet.tv/mizan/video/mizan--58-bolum
