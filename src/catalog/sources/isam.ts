@@ -151,9 +151,15 @@ function statementRoles(statement: string): { role: string; name: string }[] {
   return out;
 }
 
-const personName = (name: string): Omit<Creator, "creatorType"> => {
+// Heading dates: "1913-1998", "ö. 1932", "1366/1946", "40/661", "820/1417 ?", "870/1466'dan sonra".
+const HEADING_DATE = /(?:^|,)\s*(?:(?:ö|d)\.\s*)?(?:[hHmM]\.\s*)?\d{1,4}(?:\s*[-/–]\s*(?:[hHmM]\.\s*)?\d{0,4})*(?:['’](?:dan|den|tan|ten)\s+(?:sonra|önce))?\s*\??\.?$/u;
+
+const personName = (heading: string): Omit<Creator, "creatorType"> => {
+  // Parenthesised qualifiers are epithets or see-also forms, not part of the name: "(Rifai)", "(Hacı)", "(Akyavaş, A. Ragıp)".
+  let name = heading;
+  for (let prev = ""; prev !== name;) { prev = name; name = name.replace(/\s*,?\s*\([^()]*\)/g, ""); }
   const comma = name.indexOf(",");
-  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(/,?\s*(?:ö\.\s*)?\d{3,4}(?:[-/]\d{0,4})?\.?$/, "").trim() };
+  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(HEADING_DATE, "").trim() };
   const parts = name.trim().split(/\s+/);
   return parts.length > 1 ? { lastName: parts.pop()!, firstName: parts.join(" ") } : { name: name.trim() };
 };

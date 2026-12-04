@@ -115,4 +115,20 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(f("2. c. 2. kısım (435-888 s.) ; 24 cm.", "volume")).toBeUndefined();
     expect(f("240 s. ; 24 cm.", "volume")).toBeUndefined();
   });
+
+  it("ana girişteki tarih eklerini ve parantezli lakapları addan ayıklar", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", imprint: "İstanbul : İz, 2000", physical: "200 s.", isbn: "", classification: "297.7", v: 2, statement: "Kitap" };
+    const head = (heading: string) => isamRecord({ ...base, heading }, "").creators[0]?.creator;
+    expect(head("Ahmed Bican, 870/1466'dan sonra")).toMatchObject({ lastName: "Ahmed Bican", firstName: "" });
+    expect(head("Nesimi, 820/1417 ?")).toMatchObject({ lastName: "Nesimi", firstName: "" });
+    expect(head("Ali, Ebü'l-Hasan Ali b. Ebî Talib, 40/661")).toMatchObject({ lastName: "Ali", firstName: "Ebü'l-Hasan Ali b. Ebî Talib" });
+    expect(head("Mustafa Kabuli Efendi, (Rifai), 1828")).toMatchObject({ lastName: "Mustafa Kabuli Efendi", firstName: "" });
+    expect(head("Sayılır, Şakir, (Hacı)")).toMatchObject({ lastName: "Sayılır", firstName: "Şakir" });
+    expect(head("Akyavaş, Ahmet Ragıp, 1890-1969, (Akyavaş, A. Ragıp)")).toMatchObject({ lastName: "Akyavaş", firstName: "Ahmet Ragıp" });
+    expect(head("Ebu Mihnef, Lut b. Yahya, 157/773-74")).toMatchObject({ lastName: "Ebu Mihnef", firstName: "Lut b. Yahya" });
+    expect(head("İbn İsa, İlyas b. İsa, 902/1496-967/1560")).toMatchObject({ firstName: "İlyas b. İsa" });
+    expect(head("Öğütçü, Abdülkadir Kemali, 1889–1949")).toMatchObject({ firstName: "Abdülkadir Kemali" });
+    expect(head("Ratzinger, Joseph, (Pope Benedict XVI (Papa XVI. Benedikt))")).toMatchObject({ lastName: "Ratzinger", firstName: "Joseph" });
+    expect(head("Köksal, M. Asım, 1913-1998")).toMatchObject({ lastName: "Köksal", firstName: "M. Asım" });
+  });
 });
