@@ -3,48 +3,48 @@
     "id": "sosyoloji-felsefe",
     "title": "Sosyoloji ve felsefe",
     "file": "catalogs/sosyoloji-felsefe.csv",
-    "count": 6566,
+    "count": 6697,
     "source": "Wikidata",
-    "built": "2026-11-20"
+    "built": "2026-12-04"
   },
   {
     "id": "osmanli-turk-tarihi",
     "title": "Osmanlı-Türk tarihi",
     "file": "catalogs/osmanli-turk-tarihi.csv",
-    "count": 6839,
+    "count": 6881,
     "source": "Wikidata",
-    "built": "2026-11-20"
+    "built": "2026-12-04"
   },
   {
     "id": "edebiyat",
     "title": "Edebiyat",
     "file": "catalogs/edebiyat.csv",
-    "count": 4643,
+    "count": 4670,
     "source": "Wikidata",
-    "built": "2026-11-20"
+    "built": "2026-12-04"
   },
   {
     "id": "iktisat-siyaset",
     "title": "İktisat ve siyaset",
     "file": "catalogs/iktisat-siyaset.csv",
-    "count": 5876,
+    "count": 5958,
     "source": "Wikidata",
-    "built": "2026-11-21"
+    "built": "2026-12-04"
   },
   {
     "id": "islam-dunyasi",
     "title": "Çağdaş İslâm dünyası",
     "file": "catalogs/islam-dunyasi.csv",
-    "count": 7837,
+    "count": 7942,
     "source": "Wikidata",
-    "built": "2026-11-20"
+    "built": "2026-12-04"
   },
   {
     "id": "bilim",
     "title": "Bilim ve tıp",
     "file": "catalogs/bilim.csv",
-    "count": 5083,
+    "count": 5155,
     "source": "Wikidata",
-    "built": "2026-11-20"
+    "built": "2026-12-04"
   }
 ]
