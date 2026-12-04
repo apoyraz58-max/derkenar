@@ -22,8 +22,12 @@ export interface PublisherSite {
   mode: "woo" | "sitemap";
   /** Product sitemaps (sitemap mode). */
   sitemaps?: string[];
+  /** Author from the page <title> when the page names it nowhere else ("Kitap / Yazar - Yayınevi"). */
+  titleAuthor?: RegExp;
   /** Product URLs within a general sitemap. */
   urlFilter?: RegExp;
+  /** JSON-LD datePublished is the printing year shown on the page ("Yayın yılı"), not a web posting date. */
+  ldDate?: boolean;
   /** Keep the short description as a bibliographic statement (IRCICA: "Prepared by …; Istanbul: IRCICA, 2025"). */
   statement?: boolean;
   /** Category names that name the imprint (Ankara Okulu also sells Araştırma Yayınları and Otto). */
@@ -34,6 +38,8 @@ export const PUBLISHER_SITES: Record<string, PublisherSite> = {
   "www.ankaraokulu.com.tr": { publisher: "Ankara Okulu Yayınları", mode: "woo", imprints: ["Ankara Okulu Yayınları", "Araştırma Yayınları", "Otto Yayınları"] },
   "www.ircica.org": { publisher: "IRCICA", mode: "woo", statement: true },
   "www.beyanyayinlari.com": { publisher: "Beyan Yayınları", mode: "sitemap", sitemaps: ["https://www.beyanyayinlari.com/sitemap.xml"], urlFilter: /\/kitap\// },
+  "www.nesilyayinlari.com": { publisher: "Nesil Yayınları", mode: "sitemap", sitemaps: ["https://www.nesilyayinlari.com/sitemap.xml"], titleAuthor: /^.+? \/ (.+?) - Nesil Yayınları$/ },
+  "www.kuramer.org": { publisher: "KURAMER", mode: "sitemap", sitemaps: ["https://www.kuramer.org/sitemap.xml"], urlFilter: /\/yayinlar\/kitaplar\/./, ldDate: true },
   "www.ketebe.com": { publisher: "Ketebe Yayınları", mode: "sitemap", sitemaps: ["https://www.ketebe.com/xml/sitemap/product.xml"] },
 };
 
@@ -46,7 +52,9 @@ export interface PublisherCard {
 const LABELS = ["Ürün No", "ISBN", "Barkod", "Baskı Sayısı", "Baskı", "Basım Yeri ve Yılı", "Basım Yeri", "Basım Yılı", "Basım Tarihi", "İlk Basım Tarihi",
   "Yayın Tarihi", "Yayın Yılı", "Baskı Tarihi", "Kağıt Kalite", "Kağıt Türü", "Kağıt Cinsi", "Cilt Tipi", "Kapak Türü", "Sayfa Adedi", "Sayfa Sayısı", "Boyut", "Ebat", "Dili", "Dil",
   "Yazar", "Yazarı", "Yazarlar", "Çevirmen", "Mütercim", "Tercüme", "Hazırlayan", "Editör", "Derleyen", "Tahkik", "Muhakkik", "Sadeleştiren", "Şerh", "Resimleyen",
-  "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Stok Kodu"];
+  "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Stok Kodu",
+  // Not kept; they only end the value before them.
+  "G. Yayın Yönetmeni", "Genel Yayın Yönetmeni", "Yayın Yönetmeni", "Kapak Tasarımı", "Kapak Tasarım", "Sayfa Düzeni"];
 const STOP = /(?:%\d+\s*indirim|\d+[.,]\d+\s*TL\b|Sepete Ekle|Kargo|Taksit|Favori|Paylaş|Devamı|Sosyal Medya|Online Satış|İletişim Adresi|Yayın Grubu|Yorumlar\s*\(|Yorum yaz|Yazarın Diğer)/iu;
 
 /** "Etiket : değer" pairs of a flat künye text; the first occurrence of a label wins. */
@@ -90,11 +98,13 @@ export function bookLd(html: string): Record<string, unknown> | undefined {
 export function pageCard(site: string, url: string, html: string, fetched = new Date().toISOString().slice(0, 10)): PublisherCard {
   const body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
   const ld = bookLd(html);
-  const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] ?? /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
+  const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] ?? /<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
   const labels = labelPairs(text(body));
   // Some sites name the author only as a link beside the title (<a class="writer">).
   const writers = [...body.matchAll(/<a[^>]+class=["'](?:writer|author)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => text(m[1]!).trim()).filter(Boolean);
   if (!labels.Yazar && writers.length) labels.Yazar = [...new Set(writers)].join(", ");
+  const fromTitle = PUBLISHER_SITES[site]?.titleAuthor?.exec(text(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").trim())?.[1]?.trim();
+  if (!labels.Yazar && fromTitle) labels.Yazar = fromTitle;
   return { v: 1, site, url, fetched, name: title ? text(title).trim() : undefined, labels, ...ld ? { ld } : {} };
 }
 
@@ -191,11 +201,12 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   add("edition", edition, l["Baskı Sayısı"] ? "Baskı Sayısı" : "Baskı");
   // The first-printing date dates this edition only when it is the first one.
   const date = year(placeYear?.[2]) ?? year(l["Basım Yılı"]) ?? year(l["Basım Tarihi"]) ?? year(l["Baskı Tarihi"]) ?? year(l["Yayın Tarihi"]) ?? year(l["Yayın Yılı"]) ??
-    (edition === "1" ? year(l["İlk Basım Tarihi"]) : undefined);
+    (edition === "1" ? year(l["İlk Basım Tarihi"]) : undefined) ?? (config?.ldDate ? year(String(card.ld?.datePublished ?? "")) : undefined);
   add("date", date, "basım yılı");
   add("numPages", /\d+/.exec(l["Sayfa Adedi"] ?? l["Sayfa Sayısı"] ?? String(card.ld?.numberOfPages ?? ""))?.[0], "Sayfa");
   // A language value can run into neighbouring text; keep only a leading language name.
-  add("language", /^\p{L}+(?:ca|ce|ça|çe)\b/iu.exec(l.Dili ?? l.Dil ?? "")?.[0], "Dil");
+  const ldLanguage = ({ tr: "Türkçe", ar: "Arapça", en: "İngilizce" } as Record<string, string>)[String(card.ld?.inLanguage ?? "")];
+  add("language", /^\p{L}+(?:ca|ce|ça|çe)\b/iu.exec(l.Dili ?? l.Dil ?? "")?.[0] ?? ldLanguage, l.Dili ?? l.Dil ? "Dil" : "JSON-LD inLanguage");
   add("country", "TR", "yayınevi sitesi (Türkiye'deki yayınevi)");
   add("format", "Basılı", "ürün");
   if (card.statement) {

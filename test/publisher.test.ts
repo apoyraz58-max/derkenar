@@ -26,6 +26,23 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(field(publisherRecord(card, ""), "language")).toEqual(["Türkçe"]);
   });
 
+  it("Nesil: yazarı sayfa başlığından, KURAMER: yılı ve dili JSON-LD'den alır", () => {
+    const nesil = pageCard("www.nesilyayinlari.com", "https://www.nesilyayinlari.com/merakli-yusuf",
+      `<meta name="og:title" content="Meraklı Yusuf"><title>Meraklı Yusuf / Halit Ertuğrul - Nesil Yayınları</title>
+       <div>ISBN: 9786051832104 Kategori: Hikaye G. Yayın Yönetmeni: Fatih Duman Editör: Şerif Ali Arslan Kapak Tasarım: Ş. Ç. Baskı Tarihi: Eylül 2020</div>`);
+    expect(nesil.name).toBe("Meraklı Yusuf");
+    expect(nesil.labels.Editör).toBe("Şerif Ali Arslan");
+    const n = publisherRecord(nesil, "");
+    expect(n.creators.map(c => `${c.creator.creatorType}:${c.creator.lastName}`)).toEqual(["author:Ertuğrul", "editor:Arslan"]);
+    expect(field(n, "date")).toEqual(["2020"]);
+    const kuramer = pageCard("www.kuramer.org", "https://www.kuramer.org/yayinlar/kitaplar/x",
+      `<script type="application/ld+json">{"@type":"Book","name":"Kur’an ve Din","author":{"@type":"Person","name":"Ömer Faruk Harman"},"isbn":"9786059437509","datePublished":"2022-04-21","numberOfPages":252,"inLanguage":"tr"}</script><h1>Kur’an ve Din</h1>`);
+    const k = publisherRecord(kuramer, "");
+    expect([field(k, "date"), field(k, "language"), field(k, "numPages")]).toEqual([["2022"], ["Türkçe"], ["252"]]);
+    // Without ldDate the JSON-LD date is not taken as the printing year.
+    expect(field(publisherRecord({ ...kuramer, site: "www.ketebe.com" }, ""), "date")).toEqual([]);
+  });
+
   it("WooCommerce ürününden künye çıkarır; açıklama metnini saklamaz", () => {
     const card = wooCard("www.ankaraokulu.com.tr", { name: "Hâkim el-Cüşemî&#8217;nin Kaynakları", permalink: "https://www.ankaraokulu.com.tr/urun/x/",
       short_description: "<p>Uzun tanıtım yazısı…</p>",
