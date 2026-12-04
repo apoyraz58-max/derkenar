@@ -6,6 +6,7 @@ import { Catalog } from "./store.js";
 import { exchange, fileHash, reviewed } from "./sources/files.js";
 import { crossrefFile } from "./sources/crossref.js";
 import { isamFile } from "./sources/isam.js";
+import { publisherFile } from "./sources/publisher.js";
 import { ozgurKbart } from "./sources/kbart.js";
 import { marcFile } from "./sources/marc.js";
 
@@ -33,6 +34,8 @@ export async function ingestFile(catalog: Catalog, source: SourceId, file: strin
     records = crossrefFile(file);
   } else if (source === "isam") {
     records = isamFile(file);
+  } else if (source === "yayinevi") {
+    records = publisherFile(file);
   } else if (source === "ozgur-kbart") {
     records = ozgurKbart(file);
   } else if (source === "ozgur-kunye") {

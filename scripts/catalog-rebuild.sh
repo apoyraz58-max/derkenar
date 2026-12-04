@@ -70,6 +70,8 @@ cat ingest --db "$tmp" --source doab --file work/doab.xml --only-tr
 cat parts --db "$tmp" --file work/crossref-bolum.jsonl
 # ISAM Kütüphanesi (kullanıcı onayı, 2 Aralık 2026): din sınıfı kitap künyeleri, yalnız Türkiye'de basılanlar.
 # Dosya toplama sürerken büyür; içe aktarma anlık bir kopyadan yapılır.
+# Yayınevi siteleri (kullanıcı onaylı, yalnız künye alanları).
+for f in data/catalog/yayinevi/*.jsonl; do [ -s "$f" ] && cat ingest --db "$tmp" --source yayinevi --file "$f"; done
 if [ -s data/catalog/isam/din.jsonl ]; then
   cp data/catalog/isam/din.jsonl work/isam-din.jsonl
   cat ingest --db "$tmp" --source isam --file work/isam-din.jsonl --only-tr

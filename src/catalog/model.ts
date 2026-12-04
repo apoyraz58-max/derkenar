@@ -53,6 +53,7 @@ export const SOURCES = {
   crossref: { name: "Crossref (Türkiye konumlu üyeler)", license: "Crossref üstverisi, yeniden kullanıma açık", policy: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/", priority: 68 },
   doab: { name: "Directory of Open Access Books", license: "CC0 1.0 (üstveri)", policy: "https://www.doabooks.org/en/librarians/doab-metadata", priority: 70 },
   isam: { name: "ISAM Kütüphanesi", license: "Kullanıcı onayıyla yalnız künye alanları (2 Aralık 2026); robots.txt Crawl-delay 300 sn", policy: "https://katalog.isam.org.tr/robots.txt", priority: 72 },
+  yayinevi: { name: "Yayınevi siteleri", license: "Kullanıcı onayıyla yalnız künye alanları (4 Aralık 2026); robots.txt, istekler arası en az 2 sn", policy: "docs/ILAHIYAT-KATALOG-ALGORITMASI.md", priority: 66 },
   openlibrary: { name: "Open Library", license: "Internet Archive yeni hak ileri sürmez, mevcut katkı hakları saklıdır", policy: "https://openlibrary.org/developers/licensing", priority: 45 },
   exchange: { name: "Kullanıcı dosyası", license: "Kullanıcının sağladığı dosya", policy: "https://www.zotero.org/support/dev/data_formats", priority: 35 },
 } satisfies Record<string, Source>;

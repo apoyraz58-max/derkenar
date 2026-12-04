@@ -1,0 +1,220 @@
+/**
+ * Publisher web sites (user approval, 4 December 2026): only künye fields are
+ * kept — title, ISBN, names with roles, edition, year, place, pages, language.
+ * Descriptions, prices and images are not stored. robots.txt is honoured by the
+ * site list (product pages are allowed on every listed site) and requests are
+ * at least two seconds apart.
+ *
+ * Two ways to read a site:
+ * - "woo": the WooCommerce Store API (/wp-json/wc/store/v1/products), whose
+ *   product description carries "Etiket : değer" pairs;
+ * - "sitemap": product URLs from the site's sitemap, each page read for its
+ *   schema.org Book/Product JSON-LD and its "Etiket: değer" künye block.
+ */
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline";
+import type { Attribution, Claim, RecordInput } from "../model.js";
+
+export interface PublisherSite {
+  /** Publisher name used when a page names none. */
+  publisher: string;
+  mode: "woo" | "sitemap";
+  /** Product sitemaps (sitemap mode). */
+  sitemaps?: string[];
+  /** Keep the short description as a bibliographic statement (IRCICA: "Prepared by …; Istanbul: IRCICA, 2025"). */
+  statement?: boolean;
+  /** Category names that name the imprint (Ankara Okulu also sells Araştırma Yayınları and Otto). */
+  imprints?: string[];
+}
+
+export const PUBLISHER_SITES: Record<string, PublisherSite> = {
+  "www.ankaraokulu.com.tr": { publisher: "Ankara Okulu Yayınları", mode: "woo", imprints: ["Ankara Okulu Yayınları", "Araştırma Yayınları", "Otto Yayınları"] },
+  "www.ircica.org": { publisher: "IRCICA", mode: "woo", statement: true },
+  "www.ketebe.com": { publisher: "Ketebe Yayınları", mode: "sitemap", sitemaps: ["https://www.ketebe.com/xml/sitemap/product.xml"] },
+};
+
+export interface PublisherCard {
+  v: 1; site: string; url: string; fetched: string;
+  name?: string; labels: Record<string, string>; ld?: Record<string, unknown>; categories?: string[]; statement?: string;
+}
+
+// Labels of a Turkish künye block; a value runs to the next label.
+const LABELS = ["Ürün No", "ISBN", "Barkod", "Baskı Sayısı", "Baskı", "Basım Yeri ve Yılı", "Basım Yeri", "Basım Yılı", "Basım Tarihi", "İlk Basım Tarihi",
+  "Yayın Tarihi", "Yayın Yılı", "Baskı Tarihi", "Kağıt Kalite", "Kağıt Türü", "Kağıt Cinsi", "Cilt Tipi", "Kapak Türü", "Sayfa Adedi", "Sayfa Sayısı", "Boyut", "Ebat", "Dili", "Dil",
+  "Yazar", "Yazarı", "Yazarlar", "Çevirmen", "Mütercim", "Tercüme", "Hazırlayan", "Editör", "Derleyen", "Tahkik", "Muhakkik", "Sadeleştiren", "Şerh", "Resimleyen",
+  "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Stok Kodu"];
+const STOP = /(?:%\d+\s*indirim|\d+[.,]\d+\s*TL\b|Sepete Ekle|Kargo|Taksit|Favori|Paylaş|Devamı|Sosyal Medya|Online Satış|İletişim Adresi|Yayın Grubu)/iu;
+
+/** "Etiket : değer" pairs of a flat künye text; the first occurrence of a label wins. */
+export function labelPairs(text: string): Record<string, string> {
+  const flat = text.replace(/\s+/g, " ");
+  const pattern = new RegExp(`(?<![\\p{L}])(${LABELS.map(l => l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\s*:\\s*`, "gu");
+  const hits = [...flat.matchAll(pattern)];
+  const out: Record<string, string> = {};
+  hits.forEach((m, i) => {
+    const end = hits[i + 1]?.index ?? flat.length;
+    let value = flat.slice(m.index! + m[0].length, end);
+    const stop = STOP.exec(value);
+    if (stop) value = value.slice(0, stop.index);
+    value = value.trim().replace(/[;,]$/, "").slice(0, 200);
+    if (value && !(m[1]! in out)) out[m[1]!] = value;
+  });
+  return out;
+}
+
+const decode = (s: string) => s.replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&(amp|quot|apos|lt|gt|nbsp);/g, (_, e: string) => ({ amp: "&", quot: "\"", apos: "'", lt: "<", gt: ">", nbsp: " " } as Record<string, string>)[e]!);
+const text = (html: string) => decode(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(?:p|div|li|tr)>/gi, "\n").replace(/<[^>]+>/g, " "));
+
+const BOOK_KEYS = ["name", "author", "isbn", "gtin13", "datePublished", "publisher", "numberOfPages", "inLanguage", "bookEdition", "translator", "editor"];
+/** The künye subset of a page's schema.org Book/Product JSON-LD. */
+export function bookLd(html: string): Record<string, unknown> | undefined {
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
+    let data: unknown;
+    try { data = JSON.parse(m[1]!); } catch { continue; }
+    for (const node of [data, ...((data as { "@graph"?: unknown[] })?.["@graph"] ?? [])].flat()) {
+      const type = (node as { "@type"?: string | string[] })?.["@type"];
+      if (![type].flat().some(t => t === "Book" || t === "Product")) continue;
+      return Object.fromEntries(BOOK_KEYS.filter(k => (node as Record<string, unknown>)[k] !== undefined).map(k => [k, (node as Record<string, unknown>)[k]]));
+    }
+  }
+  return undefined;
+}
+
+/** A product page reduced to its künye fields. */
+export function pageCard(site: string, url: string, html: string, fetched = new Date().toISOString().slice(0, 10)): PublisherCard {
+  const body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
+  const ld = bookLd(html);
+  const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] ?? /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
+  return { v: 1, site, url, fetched, name: title ? text(title).trim() : undefined, labels: labelPairs(text(body)), ...ld ? { ld } : {} };
+}
+
+type WooProduct = { name: string; permalink: string; description?: string; short_description?: string; categories?: { name: string }[] };
+/** A Store API product reduced to its künye fields. */
+export function wooCard(site: string, product: WooProduct, config: PublisherSite, fetched = new Date().toISOString().slice(0, 10)): PublisherCard {
+  const statement = config.statement ? text(product.short_description ?? "").split("\n").map(s => s.trim()).filter(Boolean).join(" / ") : undefined;
+  return { v: 1, site, url: product.permalink, fetched, name: decode(product.name), labels: labelPairs(text(product.description ?? "")),
+    categories: product.categories?.map(c => decode(c.name)), ...statement ? { statement } : {} };
+}
+
+type Fetch = typeof fetch;
+const HEADERS = { "User-Agent": "Derkenar-Catalog/0.1 (bibliyografik kunye; kullanici onayli)" };
+const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+/** Collects a listed site into a JSONL file, resuming after the URLs it already holds. */
+export async function collectPublisher(site: string, file: string, options: { limit?: number; delayMs?: number } = {}, fetchFn: Fetch = fetch) {
+  const config = PUBLISHER_SITES[site];
+  if (!config) throw new Error(`Onaylı yayınevi sitesi değil: ${site}`);
+  const delay = Math.max(options.delayMs ?? 2000, 2000);
+  const have = new Set<string>();
+  if (existsSync(file)) for (const line of readFileSync(file, "utf8").split("\n")) if (line) have.add((JSON.parse(line) as PublisherCard).url);
+  const get = async (url: string) => {
+    const response = await fetchFn(url, { headers: HEADERS, signal: AbortSignal.timeout(60_000) });
+    if (!response.ok) { await response.body?.cancel(); throw new Error(`${url}: HTTP ${response.status}`); }
+    return response;
+  };
+  let written = 0;
+  const limit = options.limit ?? Number.MAX_SAFE_INTEGER;
+  if (config.mode === "woo") {
+    for (let page = 1; written < limit; page++) {
+      const response = await get(`https://${site}/wp-json/wc/store/v1/products?per_page=100&page=${page}`);
+      const products = await response.json() as WooProduct[];
+      for (const p of products) if (!have.has(p.permalink) && written < limit) { appendFileSync(file, JSON.stringify(wooCard(site, p, config)) + "\n"); have.add(p.permalink); written++; }
+      if (page >= Number(response.headers.get("x-wp-totalpages") ?? page) || !products.length) break;
+      await pause(delay);
+    }
+    return { site, written, total: have.size };
+  }
+  const urls: string[] = [];
+  for (const sitemap of config.sitemaps ?? []) {
+    const xml = await (await get(sitemap)).text();
+    urls.push(...[...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map(m => decode(m[1]!)).filter(u => new URL(u).host === site));
+    await pause(delay);
+  }
+  let failed = 0;
+  for (const url of urls) {
+    if (have.has(url)) continue;
+    if (written >= limit) break;
+    try {
+      const html = await (await get(url)).text();
+      appendFileSync(file, JSON.stringify(pageCard(site, url, html)) + "\n");
+      have.add(url);
+      written++;
+    } catch { failed++; }
+    await pause(delay);
+  }
+  return { site, urls: urls.length, written, failed, total: have.size };
+}
+
+const ROLE_LABELS: [string[], string][] = [
+  [["Yazar", "Yazarı", "Yazarlar"], "author"], [["Çevirmen", "Mütercim", "Tercüme"], "translator"], [["Hazırlayan"], "hazirlayan"],
+  [["Editör", "Derleyen"], "editor"], [["Tahkik", "Muhakkik"], "muhakkik"], [["Sadeleştiren"], "sadelestiren"]];
+
+// "Dilek BAŞERER YILDIRIM" → "Dilek Başerer Yıldırım"; mixed-case parts ("el-Cüşemî", "McGrath") stay as written.
+const caseWord = (w: string) => /^\p{Lu}[\p{Lu}'’.-]+$/u.test(w) ? w.charAt(0) + w.slice(1).toLocaleLowerCase("tr") : w;
+const person = (name: string) => {
+  const parts = name.trim().split(/\s+/).map(caseWord);
+  return parts.length > 1 ? { lastName: parts.pop()!, firstName: parts.join(" ") } : { name: name.trim() };
+};
+const names = (value: string) => value.split(/\s*(?:,|;|\s-\s|\s&\s|\sve\s)\s*/u).map(n => n.replace(/^(?:Prof\.|Doç\.|Dr\.|Öğr\.\s*Üyesi|Arş\.\s*Gör\.|Yrd\.)\s*/giu, "").trim())
+  .filter(n => /^\p{L}[\p{L}.'’\- ]{2,}$/u.test(n) && n.split(/\s+/).length <= 5);
+const ldNames = (value: unknown): string[] => [value].flat().flatMap(v => typeof v === "string" ? [v] : typeof (v as { name?: unknown })?.name === "string" ? [(v as { name: string }).name] : []);
+
+/** A publisher card as catalog claims; every field keeps the label it came from. */
+export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
+  const config = PUBLISHER_SITES[card.site];
+  const fields: Claim[] = [];
+  const add = (field: string, value: unknown, path: string) => { const v = typeof value === "string" || typeof value === "number" ? String(value).trim() : ""; if (v) fields.push({ field, value: v, path }); };
+  const l = card.labels;
+  add("title", (card.ld?.name as string | undefined) ?? card.name, card.ld?.name ? "JSON-LD name" : "ürün adı");
+  // The visible block and the JSON-LD can disagree (a copied block); both are kept, and the catalog sends two ISBNs to review.
+  const digits = (v?: unknown) => typeof v === "string" || typeof v === "number" ? String(v).replace(/[^\dX]/gi, "") : "";
+  add("ISBN", l.ISBN, "ISBN");
+  const ldIsbn = (card.ld?.isbn ?? card.ld?.gtin13) as string | undefined;
+  if (ldIsbn && digits(ldIsbn) !== digits(l.ISBN)) add("ISBN", ldIsbn, "JSON-LD isbn");
+  const imprint = config?.imprints?.find(i => card.categories?.includes(i));
+  add("publisher", l.Yayınevi ?? imprint ?? config?.publisher, l.Yayınevi ? "Yayınevi" : imprint ? "kategori (yayınevi)" : "yayınevi sitesi");
+  // "Ankara 2026", "İstanbul, 2019"
+  const placeYear = /^(.*?)[\s,/]*(\d{4})$/.exec(l["Basım Yeri ve Yılı"] ?? "");
+  add("place", placeYear?.[1] ?? l["Basım Yeri"], placeYear ? "Basım Yeri ve Yılı" : "Basım Yeri");
+  const year = (s?: string) => /\b(1[89]\d\d|20\d\d)\b/.exec(s ?? "")?.[1];
+  const edition = /\d+/.exec(l["Baskı Sayısı"] ?? l.Baskı ?? "")?.[0];
+  add("edition", edition, l["Baskı Sayısı"] ? "Baskı Sayısı" : "Baskı");
+  // The first-printing date dates this edition only when it is the first one.
+  const date = year(placeYear?.[2]) ?? year(l["Basım Yılı"]) ?? year(l["Basım Tarihi"]) ?? year(l["Baskı Tarihi"]) ?? year(l["Yayın Tarihi"]) ?? year(l["Yayın Yılı"]) ??
+    (edition === "1" ? year(l["İlk Basım Tarihi"]) : undefined);
+  add("date", date, "basım yılı");
+  add("numPages", /\d+/.exec(l["Sayfa Adedi"] ?? l["Sayfa Sayısı"] ?? String(card.ld?.numberOfPages ?? ""))?.[0], "Sayfa");
+  add("language", l.Dili ?? l.Dil, "Dil");
+  add("country", "TR", "yayınevi sitesi (Türkiye'deki yayınevi)");
+  add("format", "Basılı", "ürün");
+  if (card.statement) {
+    add("note", card.statement, "kısa açıklama (künye bildirimi)");
+    // "Istanbul: IRCICA, 2025; 6 volumes"
+    const imprint = /(?:^|\/\s*)([\p{Lu}][\p{L}]+)\s*:\s*[^,/]*?,\s*(\d{4})/u.exec(card.statement);
+    if (imprint && !fields.some(f => f.field === "place")) add("place", imprint[1], "künye bildirimi (yer)");
+    if (imprint && !fields.some(f => f.field === "date")) add("date", imprint[2], "künye bildirimi (yıl)");
+  }
+  const creators: Attribution[] = [];
+  const seen = new Set<string>();
+  const push = (role: string, name: string, path: string) => {
+    const key = `${role}:${name.toLocaleLowerCase("tr")}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    creators.push({ creator: { creatorType: role, ...person(name) }, kind: "person", path });
+  };
+  for (const [labels, role] of ROLE_LABELS) for (const label of labels) if (l[label]) for (const n of names(l[label]!)) push(role, n, label);
+  if (!creators.some(c => c.creator.creatorType === "author")) for (const n of ldNames(card.ld?.author)) for (const m of names(n)) push("author", m, "JSON-LD author");
+  // IRCICA statements: "Prepared by Ahmed Mukhtar Adam / Foreword by …" — forewords are not contributors of the edition.
+  for (const m of (card.statement ?? "").matchAll(/\b(Prepared|Edited|Translated|Compiled) by ([^/;]+)/g))
+    for (const n of names(m[2]!)) push({ Prepared: "hazirlayan", Edited: "editor", Translated: "translator", Compiled: "editor" }[m[1]!]!, n, `künye bildirimi (${m[1]} by)`);
+  return { id: card.url, url: card.url, raw, fields, creators };
+}
+
+export async function* publisherFile(file: string): AsyncGenerator<RecordInput> {
+  for await (const line of createInterface({ input: createReadStream(file, "utf8"), crlfDelay: Infinity })) {
+    if (line.trim()) yield publisherRecord(JSON.parse(line) as PublisherCard, line);
+  }
+}

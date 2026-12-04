@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { labelPairs, pageCard, publisherRecord, wooCard, PUBLISHER_SITES } from "../src/catalog/sources/publisher.js";
+
+const field = (r: ReturnType<typeof publisherRecord>, name: string) => r.fields.filter(f => f.field === name).map(f => f.value);
+const people = (r: ReturnType<typeof publisherRecord>) => r.creators.map(c => `${c.creator.creatorType}:${c.creator.firstName ?? ""} ${c.creator.lastName ?? c.creator.name}`.trim());
+
+describe("yayınevi siteleri (yalnız künye alanları)", () => {
+  it("künye bloğundaki etiketleri ayırır, fiyat ve sepet metnini almaz", () => {
+    expect(labelPairs("İlk Basım Tarihi: 01.10.2020 Baskı Sayısı:1 Sayfa Sayısı: 448 ISBN: 978-625-7854-27-6 Yayınevi: Ketebe %35 indirimli 311,35 TL Sepete Ekle"))
+      .toEqual({ "İlk Basım Tarihi": "01.10.2020", "Baskı Sayısı": "1", "Sayfa Sayısı": "448", ISBN: "978-625-7854-27-6", Yayınevi: "Ketebe" });
+  });
+
+  it("Baskı Tarihi etiketini alır, site altbilgisinde durur", () => {
+    const l = labelPairs("ISBN: 9789752690745 Sayfa Sayısı: 496 Baskı Tarihi: Nisan - 2005 Kağıt Türü: Book Paper Sosyal Medya İletişim Adresi Esenyurt / İstanbul");
+    expect(l["Sayfa Sayısı"]).toBe("496");
+    expect(l["Baskı Tarihi"]).toBe("Nisan - 2005");
+    expect(l["Kağıt Türü"]).toBe("Book Paper");
+  });
+
+  it("WooCommerce ürününden künye çıkarır; açıklama metnini saklamaz", () => {
+    const card = wooCard("www.ankaraokulu.com.tr", { name: "Hâkim el-Cüşemî&#8217;nin Kaynakları", permalink: "https://www.ankaraokulu.com.tr/urun/x/",
+      short_description: "<p>Uzun tanıtım yazısı…</p>",
+      description: "<p>Ürün No : 542<br>ISBN : 9786256746930<br>Baskı : 1. Baskı<br>Basım Yeri ve Yılı : Ankara 2026<br>Sayfa Adedi : 432<br>Dili : Türkçe<br>Yazar : Halil SARI</p>",
+      categories: [{ name: "Ankara Okulu Yayınları" }, { name: "Halil SARI" }] }, PUBLISHER_SITES["www.ankaraokulu.com.tr"]!, "2026-12-04");
+    expect(JSON.stringify(card)).not.toContain("tanıtım");
+    const r = publisherRecord(card, "");
+    expect(field(r, "title")).toEqual(["Hâkim el-Cüşemî’nin Kaynakları"]);
+    expect(field(r, "ISBN")).toEqual(["9786256746930"]);
+    expect(field(r, "publisher")).toEqual(["Ankara Okulu Yayınları"]);
+    expect([field(r, "place"), field(r, "date"), field(r, "edition"), field(r, "numPages")]).toEqual([["Ankara"], ["2026"], ["1"], ["432"]]);
+    expect(people(r)).toEqual(["author:Halil Sarı"]);
+  });
+
+  it("ürün sayfasında JSON-LD ile görünür blok ISBN'i ayrışırsa ikisini de kanıt olarak tutar", () => {
+    const html = `<html><head><script type="application/ld+json">{"@type":["Product","Book"],"name":"Amerika Sen Busun","author":{"@type":"Person","name":"İsmail Kılıçarslan"},"isbn":"9786257854474","offers":{"price":"100"}}</script></head>
+      <body><h1>Amerika Sen Busun</h1><div>İlk Basım Tarihi: 01.10.2020</div><div>Baskı Sayısı:1</div><div>ISBN: 978-625-7854-59-7</div><div>Yayınevi: Ketebe</div><div>Çevirmen: Maruf Toprak - Serhat Gültaş</div><span>311,35 TL</span></body></html>`;
+    const card = pageCard("www.ketebe.com", "https://www.ketebe.com/amerika", html, "2026-12-04");
+    expect(card.ld).not.toHaveProperty("offers");
+    const r = publisherRecord(card, "");
+    expect(field(r, "ISBN")).toEqual(["978-625-7854-59-7", "9786257854474"]);
+    expect(field(r, "date")).toEqual(["2020"]);
+    expect(people(r)).toEqual(["translator:Maruf Toprak", "translator:Serhat Gültaş", "author:İsmail Kılıçarslan"]);
+  });
+
+  it("IRCICA künye bildiriminden yer, yıl ve hazırlayanı alır; önsöz yazarını almaz", () => {
+    const card = wooCard("www.ircica.org", { name: "Diya al-Ta&#8217;wil", permalink: "https://www.ircica.org/p/1",
+      short_description: "<p>Prepared by Ahmed Mukhtar Adam<br>Foreword by Mahmud Erol Kılıç<br>Istanbul: IRCICA, 2025; 6 volumes<br>ISBN (set) 9789290634652</p>" },
+      PUBLISHER_SITES["www.ircica.org"]!, "2026-12-04");
+    const r = publisherRecord(card, "");
+    expect([field(r, "place"), field(r, "date"), field(r, "publisher")]).toEqual([["Istanbul"], ["2025"], ["IRCICA"]]);
+    expect(people(r)).toEqual(["hazirlayan:Ahmed Mukhtar Adam"]);
+  });
+
+  it("baskı 1 değilse ilk basım tarihini bu baskının yılı saymaz", () => {
+    const card = pageCard("www.ketebe.com", "https://www.ketebe.com/y", "<h1>Kitap</h1><div>İlk Basım Tarihi: 01.10.2015</div><div>Baskı Sayısı: 3</div>", "2026-12-04");
+    expect(field(publisherRecord(card, ""), "date")).toEqual([]);
+    expect(field(publisherRecord(card, ""), "edition")).toEqual(["3"]);
+  });
+});

@@ -19,6 +19,7 @@
 import { createRequire } from "node:module";
 import { foldText } from "../core/isnadstyle.js";
 import { isTheologyCode, samePublisher } from "./model.js";
+import { loadRanges, registrantPrefix, type Ranges } from "./isbnranges.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
 
@@ -35,6 +36,9 @@ const lcp = (values: readonly string[]) => {
   return prefix;
 };
 
+/** Registration groups the ISBN Agency assigns to Türkiye. */
+export const TURKISH_GROUPS = ["978605", "978625", "978975", "9789944"];
+
 export interface IsbnBlock {
   /** Truncation prefix (8–11 digits, 978/979 included). */
   prefix: string;
@@ -46,22 +50,23 @@ export interface IsbnBlock {
 }
 
 /**
- * Infers ISBN blocks from one publisher's ISBN-13s. ISBNs are grouped by their
- * first nine digits; a group of two or more gives its longest common prefix,
- * capped at eleven digits so that a block is never narrower than a hundred numbers.
- * Single ISBNs give no block: one number does not show where a block ends.
+ * Infers ISBN blocks from one publisher's ISBN-13s. With the ISBN Agency's range
+ * file the block is the registrant prefix itself, exact even for a single ISBN.
+ * Without it, ISBNs are grouped by their first nine digits and a group of two or
+ * more gives its longest common prefix, capped at eleven digits.
  */
-export function inferBlocks(isbns: readonly string[]): IsbnBlock[] {
+export function inferBlocks(isbns: readonly string[], ranges: Ranges | null = null): IsbnBlock[] {
   const groups = new Map<string, string[]>();
   for (const isbn of new Set(isbns)) {
     if (!/^97[89]\d{10}$/.test(isbn)) continue;
-    const key = isbn.slice(0, 9);
+    const key = ranges ? registrantPrefix(isbn, ranges) : isbn.slice(0, 9);
+    if (!key) continue;
     groups.set(key, [...groups.get(key) ?? [], isbn]);
   }
   const blocks: IsbnBlock[] = [];
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const prefix = lcp(group).slice(0, 11);
+  for (const [key, group] of groups) {
+    if (!ranges && group.length < 2) continue;
+    const prefix = ranges ? key : lcp(group).slice(0, 11);
     const numbers = group.map(i => Number(i.slice(prefix.length, 12)));
     blocks.push({ prefix, known: group.length, min: Math.min(...numbers), max: Math.max(...numbers) });
   }
@@ -112,7 +117,7 @@ export interface PublisherRow {
 }
 
 /** Clusters the theology editions of a catalog by publisher (step 1–2 of the module comment). */
-export function theologyPublishers(dbFile: string): PublisherRow[] {
+export function theologyPublishers(dbFile: string, ranges: Ranges | null = loadRanges()): PublisherRow[] {
   const db = new DatabaseSync(dbFile, { readOnly: true } as never);
   const theology = new Set<number>();
   for (const r of db.prepare(`SELECT r.edition_id AS e, c.value AS v FROM claims c JOIN raw_records r ON r.id=c.raw_id
@@ -151,7 +156,8 @@ export function theologyPublishers(dbFile: string): PublisherRow[] {
     const isbns = c.editions.map(e => isbnOf.get(e)).filter((v): v is string => !!v);
     const sources: Record<string, number> = {};
     for (const e of c.editions) for (const s of sourcesOf.get(e) ?? []) sources[s] = (sources[s] ?? 0) + 1;
-    const blocks = inferBlocks(isbns).map(b => {
+    // Only Türkiye's registration groups: a foreign group on a Turkish publisher is a co-publication or a typing error.
+    const blocks = inferBlocks(isbns.filter(i => TURKISH_GROUPS.some(g => i.startsWith(g))), ranges).map(b => {
       // Another publisher's ISBN inside the block's seen range means the prefix is shared (imprints, co-publications, errors).
       const width = 12 - b.prefix.length;
       const from = b.prefix + String(b.min).padStart(width, "0"), to = b.prefix + String(b.max + 1).padStart(width, "0");

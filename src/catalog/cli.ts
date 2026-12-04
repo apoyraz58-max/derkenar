@@ -14,13 +14,15 @@ import { collectDnbQuery, collectDoab, collectK10plus, collectK10plusQuery, coll
 import { SOURCES, type PartInput, type SourceId } from "./model.js";
 import { collectCrossref, crossrefParts } from "./sources/crossref.js";
 import { collectIsam, isamFilters } from "./sources/isam.js";
+import { collectPublisher, PUBLISHER_SITES } from "./sources/publisher.js";
 import { blockQueries, classifyPublishers, missingInBlocks, probeBlocks, theologyPublishers, type PublisherRow } from "./publishers.js";
 import { existsSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 
 const HELP = `Künye bibliyografik katalog • Node.js 22.13+
   npm run catalog -- pilot     --db DB [--vefeyat CSV]
-  npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
-  npm run catalog -- collect   --source doab|crossref|dnb|k10plus|isam|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
+  npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|yayinevi|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
+  npm run catalog -- collect   --source doab|crossref|dnb|k10plus|isam|yayinevi|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
+             (yayinevi: --site HOST, onaylı yayınevi sitesi; yalnız künye alanları, istekler arası ≥2 sn)
              (isam: --limit = istenecek liste sayfası; her istek arası 300 sn, robots.txt; --lang tur|ota|… = yalnız o dildeki kitaplar)
   npm run catalog -- parts     --db DB --file CROSSREF-BOLUM.jsonl   (kitap bölümleri; collect --source crossref --parts ile)
   npm run catalog -- builtin-export --db DB [--file data/builtin]   (yerleşik veritabanı: kitap-N.jsonl.gz)
@@ -43,7 +45,7 @@ async function main() {
       db: { type: "string" }, source: { type: "string" }, file: { type: "string" }, vefeyat: { type: "string" },
       limit: { type: "string" }, after: { type: "string" }, format: { type: "string" }, id: { type: "string" },
       "raw-id": { type: "string" }, reason: { type: "string" }, isbn: { type: "string" }, query: { type: "string" }, first: { type: "string" }, later: { type: "string" }, volume: { type: "string" },
-      port: { type: "string" }, help: { type: "boolean" }, parts: { type: "boolean" }, "only-tr": { type: "boolean" }, lang: { type: "string" }, dir: { type: "string" },
+      port: { type: "string" }, help: { type: "boolean" }, parts: { type: "boolean" }, "only-tr": { type: "boolean" }, lang: { type: "string" }, dir: { type: "string" }, site: { type: "string" },
     },
   });
   if (o.help || !command) { console.log(HELP); return; }
@@ -69,6 +71,10 @@ async function main() {
       output(await collectK10plusQuery(o.query, required("file"), { limit: o.limit ? integer(o.limit) : undefined, delayMs: 1000 }));
     }
     else if (o.source === "k10plus") await collectK10plus(required("isbn"), required("file"));
+    else if (o.source === "yayinevi") {
+      if (!o.site) throw new Error(`--site gerekli: ${Object.keys(PUBLISHER_SITES).join(", ")}`);
+      output(await collectPublisher(o.site, required("file"), { limit: o.limit ? integer(o.limit) : undefined }));
+    }
     else if (o.source === "isam") output(await collectIsam(required("file"), { pages: o.limit ? integer(o.limit) : 1, filters: isamFilters(o.lang) }));
     else throw new Error("Toplama kaynağı doab, crossref, dnb, k10plus, ozgur veya ozgur-kbart olmalı.");
     return;
