@@ -28,12 +28,13 @@ const CILT = ["ahmed b. hanbel", "ahmed b hanbel", "ibn hanbel"];
  * "Kur’an Mesajı: Meal-Tefsir", "The Qur’an: A New Translation") or is only the Kur’ân's name.
  * An article, a thesis or a chapter about the Kur’ân ("Kur’an’da İnsan") is cited by its pages.
  */
-function isMeal(type: string, t: string): boolean {
+function isMeal(type: string, t: string, online = false): boolean {
   if (type !== "book" && type !== "webpage") return false;
   const quran = /\b(kur ?an|kuran|qur ?an|quran|koran)\b/;
   if (/\b(meal|meali|mealler|tercume|tercumesi|terceme|cevirisi|translation|translated)\b/.test(t) && (quran.test(t) || /\bmeal/.test(t))) return true;
   if (/^(the |holy |al )*(kur ?an|kuran|qur ?an|quran|koran)( i| al)?( kerim| karim| majid| mecid)?$/.test(t.replace(/[.-]/g, " ").replace(/\s+/g, " ").trim())) return true;
-  return type === "webpage" && /^(kur ?an|kuran)\b/.test(t);   // a meâl site ("Kur’ân Yolu")
+  // a meâl site ("Kur’ân Yolu"), also when saved as a book with its web address
+  return (type === "webpage" || online) && /^(kur ?an|kuran)\b/.test(t);
 }
 
 /** The item's citation system: as set in the editor, else recognised from the author and type. */
@@ -42,7 +43,7 @@ export function citeMode(item: Item | undefined): CiteMode {
   if (item.citeMode) return item.citeMode as CiteMode;
   if (item.itemType === "dictionaryEntry" && !item.fields.title?.trim()) return "sozluk";
   const t = fold(`${item.fields.title ?? ""} ${item.fields.shortTitle ?? ""}`);
-  if (isMeal(item.itemType, t)) return "kuran";
+  if (isMeal(item.itemType, t, Boolean(item.fields.url?.trim()) && !item.creators.some((c) => c.creatorType === "author"))) return "kuran";
   if (/mukaddes|kutsal kitap|\bbible\b|\bincil\b|\btevrat\b/.test(t)) return "incil";
   if (item.itemType !== "book") return "normal";
   const author = fold(item.creators.find((c) => c.creatorType === "author")?.lastName ?? item.creators.find((c) => c.creatorType === "author")?.name ?? "").replace(/-/g, " ");
