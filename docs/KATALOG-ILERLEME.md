@@ -413,3 +413,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - ISAM kimlik çakışmaları (1.422) örneklendi: incelenenlerin çoğu aynı ISBN'li farklı basım yılı (ör. Altın Dal 1991/1992; Günümüz Meselelerine Fetvalar 1996 / 2000 7. bs.; Şiddet Karşısında İslam 2014 / 2015 2. bs.). Yayınevleri ISBN'i yeni baskılarda yeniden kullanıyor; İSNAD basım yılını gösterdiği için otomatik birleştirme kanıtsız olur. Kural eklenmedi, incelemede kalıyor. Gelecekte "aynı ISBN + farklı yıl" ayrı baskı olarak açılabilir mi kararı kullanıcıya bırakıldı.
 - Katalog (son kurulum): 184.404 baskı; ilahiyat 19.910; ISAM 2.004 incelemede; geçersiz ISBN 436.
 - Sıradaki: dilimleri sürdür; ≈15.200 Türkçe kartta (≈304. sayfa) yeniden kurulum.
+
+### 2026-12-04 — ISAM toplantı adları başlıktan ayrıldı
+- ISAM kataloğu bildiri kitaplarında toplantı başlığını köşeli parantezle başlığa ekliyor: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI : 2008 : Samsun)]". Bu artık `meetingName` (MARC 111 karşılığı) alanına gidiyor; başlık yalnız asıl başlık. Ölçüt: parantez içinde sayı/yıl/yer bölümü olan köşeli parantez. v2 kartlarda 423 eşleşme, hepsi toplantı adı (elle tarandı). Dizi parantezleri ("[… bütün eserleri ; 14]") dokunulmadı.
+- `&lsquo; &rsquo; &ldquo; &rdquo; &ndash; &mdash; &hellip;` varlıkları çözülüyor (önce başlıkta ham kalıyordu).
+- 280 test. Etki bir sonraki tam kurulumda görülecek (K10plus bildiri kitaplarıyla başlık eşleşmesi artmalı).

@@ -91,4 +91,15 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(() => isamFilters("tur\" OR x")).toThrow();
     expect(isamListUrl(ISAM_THEOLOGY, 7)).toBe("https://katalog.isam.org.tr/?p=1&dil=0&q=*&fq[]=kunyeAnaTurKN_str%3A%220100%22&fq[]=kunyeSiniflamaHarf_str%3A%222%22&gorunum=liste&adet=50&sno=7");
   });
+
+  it("köşeli parantezli toplantı adını başlıktan ayırır", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", heading: "", imprint: "Ankara : Fecr Yayınları, 2009", physical: "520 s.", isbn: "", classification: "297.1" };
+    const r = isamRecord({ ...base, v: 2, statement: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI : 2008 : Samsun)] / yay. haz.: Ali Kaya" }, "");
+    const f = (n: string) => r.fields.filter(x => x.field === n).map(x => x.value);
+    expect(f("title")).toEqual(["XI. Kur'an Sempozyumu"]);
+    expect(f("meetingName")).toEqual(["Kur'an Sempozyumu (XI : 2008 : Samsun)"]);
+    const s = isamRecord({ ...base, v: 2, statement: "Eserleri [Bekir Karlığa bütün eserleri ; 14] / Bekir Karlığa" }, "");
+    expect(s.fields.find(x => x.field === "title")?.value).toBe("Eserleri [Bekir Karlığa bütün eserleri ; 14]");
+    expect(s.fields.some(x => x.field === "meetingName")).toBe(false);
+  });
 });

@@ -37,7 +37,8 @@ const unescape = (s: string) => s
   .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
   .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
   .replace(/&([a-z]+);/gi, (m, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", ouml: "ö", Ouml: "Ö",
-    uuml: "ü", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", ucirc: "û", Ucirc: "Û" } as Record<string, string>)[name] ?? m);
+    uuml: "ü", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", ucirc: "û", Ucirc: "Û",
+    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…" } as Record<string, string>)[name] ?? m);
 const text = (s: string) => unescape(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 
 /** The result cards of one Yordam list page. */
@@ -157,10 +158,20 @@ const personName = (name: string): Omit<Creator, "creatorType"> => {
   return parts.length > 1 ? { lastName: parts.pop()!, firstName: parts.join(" ") } : { name: name.trim() };
 };
 
+// A bracketed segment that ends with a meeting's number/year/place, "(VI. : 2009 : Bursa)" or "(2007 : Çorum)".
+const MEETING = /\s*\[[^\[\]]*\([^()]*\b\d{4}\b[^()]*\)?\s*\]/gu;
+
 export function isamRecord(card: IsamCard, raw: string): RecordInput {
   const fields: Claim[] = [];
   const add = (field: string, value: string, path: string) => { if (value?.trim()) fields.push({ field, value: value.trim(), path }); };
-  add("title", card.statement.split(" / ")[0]!.replace(/\s+:\s+/g, ": ").replace(/[\s.:;/]+$/, ""), "data-eseradi (başlık)");
+  // Cataloguers add the meeting heading in brackets: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI: 2008: Samsun)]".
+  // It is the meeting's name (MARC 111), not part of the title proper.
+  let title = card.statement.split(" / ")[0]!;
+  for (const m of title.match(MEETING) ?? []) {
+    add("meetingName", m.replace(/^\s*\[|\]\s*$/g, "").split(/\s+=\s+/)[0]!.replace(/\s+:\s+/g, " : ").trim(), "data-eseradi (toplantı adı)");
+    title = title.replace(m, " ");
+  }
+  add("title", title.replace(/\s+/g, " ").replace(/\s+:\s+/g, ": ").replace(/[\s.:;/]+$/, ""), "data-eseradi (başlık)");
   // "İstanbul : İletişim Yayınları, 2004" — several places or publishers are joined by " ; ".
   const imprint = /^(.*?)\s*,\s*(\[?[\d?]{3,4}[^,]*?)$/.exec(card.imprint);
   const head = imprint ? imprint[1]! : card.imprint;
