@@ -291,6 +291,7 @@ try {
   // Add a hazırlayan and a date, save by typing.
   await page.click("#ed-fields button:has-text('+ Kişi ekle')");
   await page.locator("#ed-fields .creator .pick-btn").last().click();
+  if (shots) await page.screenshot({ path: `${shots}/rol.png` });
   await page.click('#ed-fields .pick-list li[data-v="hazirlayan"]');
   if (await page.isVisible("#ed-fields .pick-pop")) fail("role list stayed open");
   await page.locator("#ed-fields .creator input").nth(-2).fill("Hazır");
