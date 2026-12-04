@@ -285,12 +285,15 @@ try {
   await page.click("#ed-back");
   await page.selectOption("#lib-view", "all");
   await page.click("#lib-list li.item-row:has-text('Müstasfâ')");
-  const roles = await page.locator("#ed-fields .creator select").evaluateAll((els) => els.map((e) => e.value));
+  const roles = await page.locator('#ed-fields .creator .pick[data-f="role"]').evaluateAll((els) => els.map((e) => e.value));
   if (JSON.stringify(roles) !== JSON.stringify(["author", "muhakkik", "nasir"])) fail(`roles: ${roles}`);
   if (!(await page.textContent("#ed-notes .rich")).includes("Önemli nüsha")) fail("note missing");
   // Add a hazırlayan and a date, save by typing.
   await page.click("#ed-fields button:has-text('+ Kişi ekle')");
-  await page.locator("#ed-fields .creator select").last().selectOption("hazirlayan");
+  await page.locator("#ed-fields .creator .pick-btn").last().click();
+  if (shots) await page.screenshot({ path: `${shots}/rol.png` });
+  await page.click('#ed-fields .pick-list li[data-v="hazirlayan"]');
+  if (await page.isVisible("#ed-fields .pick-pop")) fail("role list stayed open");
   await page.locator("#ed-fields .creator input").nth(-2).fill("Hazır");
   await page.locator("#ed-fields .creator input").last().fill("Veli");
   await page.fill('[data-field="date"]', "1413/1993");
