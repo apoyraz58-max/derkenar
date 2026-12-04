@@ -258,6 +258,21 @@ export function rankArticles(q: string, recs: readonly ArticleRec[]): ArticleRec
   return recs.map((r, i) => ({ r, i, s: score(r), t: theologyArticle(r) || named(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
 }
 
+/**
+ * Yazarın adı kaynakta yalnız baş harfle yazılmışsa ("Erturhan, S.") sorgudaki ad sözcüğüyle ("sabri") tutar mı:
+ * aynı yazarın soyadı sorgunun öbür sözcüklerinden biriyle başlamalı, adı baş harf(ler)den oluşmalı.
+ */
+export function initialMatch(r: ArticleRec, word: string, others: readonly string[]): boolean {
+  const w = foldKey(word);
+  return articleAuthors(r).some(([last, first]) => {
+    const f = first.trim();
+    if (!/^(\p{L}\.\s*)+$/u.test(f)) return false;
+    const initials = f.split(/[.\s]+/).filter(Boolean).map((x) => foldKey(x));
+    const lastKey = foldKey(last).split(" ");
+    return initials.some((i) => i && w.startsWith(i)) && others.some((o) => lastKey.some((l) => l.startsWith(o)));
+  });
+}
+
 /** Makale kataloğunun parçalama bilgisi (`makale/meta.json`). */
 export interface ArticleMeta {
   name: string;

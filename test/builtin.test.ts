@@ -16,6 +16,7 @@ import {
   diaItem,
   encodePostings,
   foldKey,
+  initialMatch,
   intersect,
   postingsFor,
   searchDia,
@@ -159,6 +160,13 @@ describe("yerleşik veritabanı: makale kataloğu", () => {
     expect(articleWords(c)).toEqual(expect.arrayContaining(["abdurrahman", "poyraz", "kaidenin"]));
     expect(rankArticles("poyraz", [a, b, c]).map((r) => r[1])).toEqual(["Poyraz|Abdurrahman", "Kaya|Veli;Poyraz|Ufuk", "Poyrazoğlu|Şükran"]);
     expect(rankArticles("Abdurrahman Poyraz", [a, b, c])[0]![1]).toBe("Poyraz|Abdurrahman");
+  });
+  it("an author written with initials is found by the full given name", () => {
+    const r: ArticleRec = [...rec];
+    r[1] = "Erturhan|S.;Kaya|Ali";
+    expect(initialMatch(r, "sabri", ["erturhan"])).toBe(true);
+    expect(initialMatch(r, "mehmet", ["erturhan"])).toBe(false);
+    expect(initialMatch(r, "ali", ["kaya"])).toBe(false);
   });
   it("an article opens its PDF first, then the DergiPark page, the publisher (DOI), TR Dizin and İSAM", () => {
     const r: ArticleRec = [...rec];
