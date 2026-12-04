@@ -128,10 +128,13 @@ describe("bibliyografik katalog", () => {
   it("yayınevi adlarını genel ekler, harf farkları ve baş harf kısaltmalarından bağımsız karşılaştırır", () => {
     const same: [string, string][] = [["İletişim", "İletişim Yayınları"], ["Ayrıntı", "Ayrinti"], ["İletişim yay.", "İletişim Yayınları"],
       ["YKY", "Yapı Kredi Yayınları"], ["Yetkin Hukuk Yayınları", "Yetkin Hukuk"], ["Kolektif Kitap", "Kolektif"], ["Timaş", "Timas"], ["Yayınevi", "Yayınevi"], ["İş Bankası Kültür Yayınları", "Türkiye İş Bankası Kültür Yayınları"],
-      ["T.C. Kültür Bakanlığı", "Kültür Bakanlığı"]];
+      ["T.C. Kültür Bakanlığı", "Kültür Bakanlığı"], ["Akçağ Basım Yayım Pazarlama A.Ş.", "Akçağ"], ["Oğlak Yayıncılık", "Oğlak Yayıncılık ve Reklamcılık Ltd. Şti."],
+      ["Marmara Üniversitesi İlahiyat Fakültesi Vakfı (İFAV)", "Marmara Üniversitesi İlâhiyat Fakültesi Vakfı"], ["İstanbul 29 Mayıs Üniversitesi Kur'an Araştırmaları Merkezi (KURAMER)", "Kuramer"],
+      ["Akademi Titiz Yayınları (ATİ)", "Akademi Titiz Yayınları"], ["Nesil Basım-Yayın", "Nesil"]];
     for (const [a, b] of same) expect(samePublisher(a, b), `${a} / ${b}`).toBe(true);
     const differentPublishers: [string, string][] = [["İletişim", "Ayrıntı"], ["Nobel Akademik", "Nobel Tıp"], ["YKY", "İletişim Yayınları"],
-      ["Türk Tarih Kurumu", "Türk Dil Kurumu"], ["Yayınevi", "Kitabevi"], ["Türkiye Yayınevi", "Kültür Yayınevi"]];
+      ["Türk Tarih Kurumu", "Türk Dil Kurumu"], ["Yayınevi", "Kitabevi"], ["Türkiye Yayınevi", "Kültür Yayınevi"],
+      ["Türkiye Diyanet Vakfı İslâm Araştırmaları Merkezi (İSAM)", "Türkiye Diyanet Vakfı"], ["Basım Yayım", "Pazarlama"], ["Nobel (NB)", "Nobel Tıp"]];
     for (const [a, b] of differentPublishers) expect(samePublisher(a, b), `${a} / ${b}`).toBe(false);
     const db = catalog();
     const make = (id: string, publisher: string, edition: string, date: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`, creators: [],

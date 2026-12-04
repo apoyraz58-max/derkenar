@@ -131,4 +131,11 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(head("Ratzinger, Joseph, (Pope Benedict XVI (Papa XVI. Benedikt))")).toMatchObject({ lastName: "Ratzinger", firstName: "Joseph" });
     expect(head("Köksal, M. Asım, 1913-1998")).toMatchObject({ lastName: "Köksal", firstName: "M. Asım" });
   });
+
+  it("'[t.y.]' tarih yok işaretini yayınevinden ayırır", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", heading: "", physical: "200 s.", isbn: "", classification: "297.7", v: 2, statement: "Kitap" };
+    const r = isamRecord({ ...base, imprint: "İstanbul : Hikmet Neşriyat, [t.y.]" }, "");
+    expect(r.fields.find(f => f.field === "publisher")?.value).toBe("Hikmet Neşriyat");
+    expect(r.fields.some(f => f.field === "date")).toBe(false);
+  });
 });

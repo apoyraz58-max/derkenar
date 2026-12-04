@@ -179,9 +179,10 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   }
   add("title", title.replace(/\s+/g, " ").replace(/\s+:\s+/g, ": ").replace(/[\s.:;/]+$/, ""), "data-eseradi (başlık)");
   // "İstanbul : İletişim Yayınları, 2004" — several places or publishers are joined by " ; ".
-  const imprint = /^(.*?)\s*,\s*(\[?[\d?]{3,4}[^,]*?)$/.exec(card.imprint);
+  // "[t.y.]" (tarih yok) marks a missing date; it is not part of the publisher.
+  const imprint = /^(.*?)\s*,\s*(\[t\.\s*y\.\]|\[?[\d?]{3,4}[^,]*?)$/.exec(card.imprint);
   const head = imprint ? imprint[1]! : card.imprint;
-  const date = imprint ? imprint[2]! : "";
+  const date = imprint && !/^\[t/.test(imprint[2]!) ? imprint[2]! : "";
   const groups = head.split(/\s+;\s+/).map(g => g.split(/\s+:\s+/));
   add("place", groups[0]?.length === 2 ? groups[0][0]! : "", "künye (yayın yeri)");
   const publishers = groups.filter(g => g.length === 2).map(g => g[1]!).join(" ; ");

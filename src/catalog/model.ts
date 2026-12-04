@@ -253,9 +253,12 @@ export function mayBeTurkish(input: RecordInput): boolean {
 const GENERIC_PUBLISHER = new Set(["yayinlari", "yayinevi", "yayincilik", "yayin", "yayinlar", "yay", "yayinevleri", "neşriyat", "nesriyat",
   "kitabevi", "kitabevleri", "kitap", "kitaplari", "kitaplar", "basimevi", "matbaasi", "matbaa", "publishing", "publications", "publication",
   "publisher", "publishers", "press", "verlag", "ltd", "sti", "as", "tic", "san", "ve", "ltd sti", "a s", "co", "inc",
+  // Company-form words: "Akçağ Basım Yayım Pazarlama A.Ş.", "Oğlak Yayıncılık ve Reklamcılık Ltd. Şti.".
+  "basim", "yayim", "yayimcilik", "basin", "pazarlama", "dagitim", "reklamcilik", "matbaacilik", "limited", "sirketi",
   // State prefixes: "Türkiye İş Bankası" / "İş Bankası", "T.C. Kültür Bakanlığı" / "Kültür Bakanlığı".
   "turkiye", "tc"]);
-const publisherWords = (value: string) => foldText(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);
+const publisherWords = (value: string) => foldText(value.replace(/\bA\.\s*Ş\.?(?=\s|$)/gu, " "))
+  .replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);
 
 /**
  * Whether two publisher statements name the same publisher once generic
@@ -264,6 +267,17 @@ const publisherWords = (value: string) => foldText(value).replace(/[^\p{L}\p{N}]
  */
 export function samePublisher(a?: string, b?: string): boolean {
   if (!a || !b) return true;
+  // A parenthesised initialism names the same body: "Marmara Üniversitesi İlahiyat Fakültesi Vakfı (İFAV)", "… (KURAMER)" / "Kuramer".
+  const paren = /\s*\(([^()]*)\)\s*$/u;
+  const pa = paren.exec(a), pb = paren.exec(b);
+  if (pa && samePublisherPlain(a.replace(paren, ""), b)) return true;
+  if (pb && samePublisherPlain(a, b.replace(paren, ""))) return true;
+  if (pa && /^\p{Lu}{2,}$/u.test(pa[1]!) && samePublisherPlain(pa[1]!, b)) return true;
+  if (pb && /^\p{Lu}{2,}$/u.test(pb[1]!) && samePublisherPlain(a, pb[1]!)) return true;
+  return samePublisherPlain(a, b);
+}
+
+function samePublisherPlain(a: string, b: string): boolean {
   const wa = publisherWords(a), wb = publisherWords(b);
   if (wa.join(" ") === wb.join(" ")) return true;
   const ka = wa.filter(w => !GENERIC_PUBLISHER.has(w)).join(" "), kb = wb.filter(w => !GENERIC_PUBLISHER.has(w)).join(" ");
