@@ -17,6 +17,15 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(l["Kağıt Türü"]).toBe("Book Paper");
   });
 
+  it("yazarı başlık yanındaki bağlantıdan alır, dil değerinin taşmasını keser", () => {
+    const html = `<h1>Sünnet ve Bidat</h1><a class="writer" href="/ali-celik"><span>Ali Çelik</span></a>
+      <div>Stok Kodu: 9789754731910 Sayfa Sayısı: 176 Basım Yeri: İstanbul Basım Tarihi: 1997 Dili: Türkçe Sünnet ve Bidat Ali Çelik Yorumlar (0) Yorum yaz</div>
+      <div class="writer"><a href="/ali-celik">Başka Kitap Yazarı</a></div>`;
+    const card = pageCard("www.beyanyayinlari.com", "https://www.beyanyayinlari.com/kitap/x", html);
+    expect(card.labels.Yazar).toBe("Ali Çelik");
+    expect(field(publisherRecord(card, ""), "language")).toEqual(["Türkçe"]);
+  });
+
   it("WooCommerce ürününden künye çıkarır; açıklama metnini saklamaz", () => {
     const card = wooCard("www.ankaraokulu.com.tr", { name: "Hâkim el-Cüşemî&#8217;nin Kaynakları", permalink: "https://www.ankaraokulu.com.tr/urun/x/",
       short_description: "<p>Uzun tanıtım yazısı…</p>",

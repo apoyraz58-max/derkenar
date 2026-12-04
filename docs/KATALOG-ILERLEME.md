@@ -435,3 +435,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 ### 2026-12-04 — alan çakışması uyarılarında gürültü
 - Eşleşmiş baskıda yayınevi yazım varyantı ("Fecr" / "Fecr Yayınları", "Çizgi Kitabevi" / "Çizgi") ve aynı yılın ay eklenmiş hali ("2016" / "Mayıs 2016") artık `field-conflict` uyarısı vermiyor (karşılaştırma `samePublisher` / `comparableDate` ile). Sayfa sayısı farkları (356/355, 403/51) uyarı olarak kalıyor. Kanıtlar değişmedi; yalnız uyarı.
 - Önceki kurulumda tüm katalogda field-conflict: publisher 793, date 350, edition 366, numPages 232 … ISAM'da publisher 234, date 105. Etki sonraki kurulumda ölçülecek. 285 test.
+
+## 4 Aralık 2026 (gece) — yayınevi siteleri
+
+- Kullanıcı onayıyla yayınevi sitelerinden künye toplama: Ankara Okulu 1.055, IRCICA 320, Ketebe ve Beyan toplanıyor.
+- Resmî ISBN aralıkları (RangeMessage.xml) eklendi; `isbn3` kurulumu otomatik denetimce reddedildi, aşılmadı.
+- K10plus kesin önek taraması: 63.470 kayıt (`work/k10plus-onek-*.xml`), sonraki kurulumda aktarılacak.
+- Ayrıştırıcı: "Baskı Tarihi" etiketi, altbilgi/yorum durdurma, yazar bağlantısı, dil değerinin taşması.

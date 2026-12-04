@@ -8,13 +8,13 @@ Hedef: Türkiye'de yayımlanmış bütün ilahiyat ve din bilimleri kitapların�
 
 1. Katalogdaki ilahiyat baskıları seçilir (herhangi bir kaynağın kütüphane sınıflaması `isTheologyCode`: BK 11.*, RVK B*, LCC BL–BX, DDC/DNB/ISAM 2xx …).
 2. Baskıların seçili yayınevi alanı kümelenir; yazım varyantları (`İFAV` kısaltması, "Yayınları", "A.Ş." vb.) `samePublisher` ile aynı yayınevine bağlanır.
-3. Her yayınevinin ISBN blokları kendi ISBN'lerinden çıkarılır: ilk dokuz hanesi aynı ISBN'ler bir grup, grubun ortak öneki (en çok 11 hane) bloktur. Tek ISBN'den blok çıkarılmaz. Bloğun görülen aralığındaki ISBN'lerin onda birinden fazlası başka yayınevine aitse blok *paylaşımlı* sayılır (ortak yayın, alt marka, katalog hatası).
+3. Her yayınevinin ISBN blokları resmî ISBN aralık tablosundan (`data/catalog/isbn/RangeMessage.xml`, International ISBN Agency) kesin kayıt önekiyle çıkarılır; yalnız Türkiye grupları (978-605, 978-625, 978-975, 978-9944) sayılır. Tablo yoksa ilk dokuz hanesi aynı ISBN'lerin ortak öneki (en çok 11 hane) kullanılır. Bloğun görülen aralığındaki ISBN'lerin onda birinden fazlası başka yayınevine aitse blok *paylaşımlı* sayılır (ortak yayın, alt marka, katalog hatası).
 4. Çıktı:
    - `ilahiyat.tsv`: yayınevi, ilahiyat baskısı, ISBN'li baskı, durum, blokta eksik numara, Crossref üyeliği, K10plus/DNB/ISAM kapsaması, ISBN blokları (`~` paylaşımlı), yazım varyantları.
    - `bloklar.json`: toplama ve yoklama için bloklar.
    - `crossref.json`: Crossref üye sorgusu önbelleği.
 
-Resmî ISBN aralık tablosu (RangeMessage) bu ortamdan alınamadığı için bloklar veriden çıkarılıyor. Tablo eklenirse çıkarım kesinleşir.
+`isbn3` paketinin kurulumu otomatik izin denetimince reddedildi; aynı veri doğrudan resmî RangeMessage.xml'den alındı (`src/catalog/isbnranges.ts`).
 
 ## 2. Açık kataloğu olanları belirleme
 
@@ -28,7 +28,9 @@ Yayınevi siteleri ağ izin listesinde değil ve kural gereği kullanıcı onay�
 | `blok-paylasimli` | Bloklar başka yayınevleriyle karışık | Yalnız K10plus önek sorgusu; tek tek yoklama yapılmaz |
 | `isbn-yok` | Blok çıkarılacak kadar ISBN yok (eski basımlar, tek kitaplık yayınevleri) | ISAM toplaması; başlık/yazar araması |
 
-İlk sonuç (4 Aralık 2026, 21.489 ilahiyat baskısı, 3.760 yayınevi):
+Resmî aralıklarla sonuç (4 Aralık 2026, 3.826 yayınevi, 4.100 blok): `onek-taramasi` 616 yayınevi / 13.724 ilahiyat baskısı / ≈90 bin eksik numara; `blok-dolu` 1.399; `blok-paylasimli` 131; `isbn-yok` 1.680.
+
+İlk sonuç (veriden çıkarılan bloklarla, 21.489 ilahiyat baskısı, 3.760 yayınevi):
 
 | Durum | Yayınevi | İlahiyat baskısı | Blokta eksik numara (tüm konular) |
 |---|---:|---:|---:|
@@ -72,7 +74,11 @@ Kaynaklar öncelik sırasıyla:
    - **Yoklama:** Adaylar Open Library'de saniyede bir istekle yoklanır.
    - **Kayıtlar:** Bulunanlar `ipuclari.jsonl`'a, bulunamayanlar `yoklanan-yok.txt`'ye yazılır; aynı numara bir daha sorulmaz.
    - **Lisans:** Open Library kayıtları arşive alınmıyor, ipucu yalnız "bu ISBN var" demektir. Künye arşivlenebilir bir kaynaktan gelmelidir: önce K10plus/DNB'de ISBN ile, yoksa ISAM'da aranır, ya da kullanıcı onaylı yayınevi kaynağından alınır.
-4. **Yayınevi kaynakları (kullanıcı onayı ve ağ izni gerekir):** Blokta en çok eksik numarası olan yayınevleri önceliklidir, ör. İz, İnsan, Dergâh, Beyan, Ensar, İlahiyat. Bunların katalog sayfaları ya da yayın listeleri için kullanıcı onayı ve ağ izin listesi gerekir.
+4. **Yayınevi siteleri (kullanıcı onaylı, 4 Aralık 2026):** Yalnız künye alanları alınır (başlık, ISBN, yazar/çevirmen/hazırlayan, baskı, yer, yıl, sayfa, dil); tanıtım metni, fiyat, kapak alınmaz. robots.txt'e uyulur, istekler arası en az 2 sn. `collect --source yayinevi --site HOST` (`src/catalog/sources/publisher.ts`):
+   - WooCommerce Store API (`/wp-json/wc/store/v1/products`): Ankara Okulu (1.055), IRCICA (320, künye bildirimi ile).
+   - Site haritası + ürün sayfası (JSON-LD Book/Product ve "Etiket: değer" bloğu, `<a class="writer">` yazar bağlantısı): Ketebe, Beyan (1.195 kitap).
+   - Etiket ile JSON-LD ISBN'i ayrışırsa ikisi de kanıt olarak tutulur ve incelemeye düşer.
+   - Ağdan erişilemeyen siteler: İz, İnsan, Fecr, Siyer, TDV Yayın, Yek, Rağbet. Dergâh ve Ensar'ın ürün site haritası bulunamadı; Nesil'in ürün sayfaları altbilgi metniyle karışıyor (etiket durdurma kuralları eklendi, toplama henüz başlamadı).
 5. **Erişilemeyenler:** Milli Kütüphane (mkutup.gov.tr), Kültür Bakanlığı ISBN ajansı, yayin.diyanet.gov.tr ve archive.org ağdan engelli.
 
 Ölçülen verim:
