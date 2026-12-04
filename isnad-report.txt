@@ -1,4 +1,4 @@
-Toplam 414 karşılaştırma: 281 birebir, 39 yalnız dizgi farkıyla, 94 farklı.
+Toplam 414 karşılaştırma: 281 birebir, 40 yalnız dizgi farkıyla, 93 farklı.
 2.1 Kitap-Yazarsız ve Anonim (s. 68): 5/6
 2.2 Kitap-Tek Yazarlı (s. 68): 6/6
 2.3 Kitap-İki Yazarlı (s. 69): 6/6
@@ -15,7 +15,7 @@ Toplam 414 karşılaştırma: 281 birebir, 39 yalnız dizgi farkıyla, 94 farkl�
 5.1 Kitâb-ı Mukaddes-Basılı (s. 84): 4/6
 5.2 Kitâb-ı Mukaddes-Web (s. 86): 0/0
 6.2 Hadis (“Kitâb Adı”, Hadis No. Sistemi) (s. 88): 0/0
-7.1 Yazma Eser-Müellifi Bilinmeyen (s. 90): 1/3
+7.1 Yazma Eser-Müellifi Bilinmeyen (s. 90): 2/3
 7.2 Yazma Eser-Müellifi Bilinen (s. 91): 7/9
 8 Yunan ve Roma Klasikleri (s. 92): 3/9
 10.1 Kadı Sicili-Matbu (s. 94): 5/6
@@ -125,9 +125,6 @@ Toplam 414 karşılaştırma: 281 birebir, 39 yalnız dizgi farkıyla, 94 farkl�
   ✗ ilk
      kılavuz: Tefsîru suveri'l-Ḳur’ân (Ankara: Milli Kütüphane, Yazmalar, 363/2), 51a.
      derkenar: Tefsîru suveri’l-Kur’ân (Ankara: Milli Kütüphane, Yazmalar, 363/2).
-  ✗ sonraki
-     kılavuz: Tefsîru suveri'l-Kur’ân (Yazmalar, 363/2), 51a.
-     derkenar: (Yazmalar, 363/2), 51a.
   ? eşleşmedi: Kitâbu’z-zekât ve’l-buyûʿ mine’l-fıkh (Bursa: Bursa İnebey Yazma Eser Kütüphanesi, Orhan Camii, 473), 17a.
 ## 7.2 Yazma Eser-Müellifi Bilinen (s. 91)
   ✗ ilk

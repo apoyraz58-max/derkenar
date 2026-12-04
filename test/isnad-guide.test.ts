@@ -144,6 +144,10 @@ describe("İSNAD 2 kılavuzu: Kur’ân ve Kitâb-ı Mukaddes (s. 79-86)", () =>
     expect(citeMode(mk("journalArticle", "Kur’ân Meâllerinde Tercih Sorunu"))).toBe("normal");
     expect(citeMode(mk("thesis", "Kur’an-ı Kerim’de Sabır"))).toBe("normal");
     expect(citeMode(mk("bookSection", "Kur’an ve Tefsir"))).toBe("normal");
+    // A meâl site saved as a book with its address (Kur’ân Yolu) is a meâl; a book about the Kur’ân is not.
+    const online = { ...mk("book", "Kur’ân Yolu"), fields: { title: "Kur’ân Yolu", url: "https://kuran.diyanet.gov.tr" } } as Item;
+    expect(citeMode(online)).toBe("kuran");
+    expect(citeMode(mk("book", "Kur’an ve Bilim"))).toBe("normal");
     expect(citeMode(mk("book", "Kur’an Tarihi"))).toBe("normal");
     expect(citeMode(mk("book", "Kur’ân-ı Kerîm"))).toBe("kuran");
     expect(citeMode(mk("book", "The Qur’an: A New Translation"))).toBe("kuran");
