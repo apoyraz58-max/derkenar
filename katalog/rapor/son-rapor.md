@@ -1,9 +1,9 @@
 # Durum raporu
 
-Zaman: 2026-12-04T10:41:46Z
+Zaman: 2026-12-04T18:13:02Z
 
 - Toplam tekil makale: **1,328,890** / hedef 1,000,000 (%132.89)
-- Hazır İSNAD 2 künyesi: **1,279,445** (eksik alanı olan: 49,445)
+- Hazır İSNAD 2 künyesi: **1,284,441** (eksik alanı olan: 44,449)
 
 ## DOI durumu
 
@@ -33,19 +33,19 @@ Zaman: 2026-12-04T10:41:46Z
 - Birden fazla kaynak bağlantısı olan makale: 476,166
 - Eşleşme yöntemi: doi: 222,233, doi-baslik-uyusmazligi: 2,105, kunye: 156,571, kunye-crossref: 57,400, yeni: 1,423,510
 - Denetim bekleyen belirsiz eşleşme: 20,217
-- Kaynaklar arası farkı işaretli makale: 192,736
+- Kaynaklar arası farkı işaretli makale: 192,766
 - Tarihsel bağlantılar: kayıt yok
-- Eksik alanlar: ISSN 147,959, sayfa/makale no 39,288, yazar 4,711, yıl 4,001, cilt/sayı 3,296, başlık 317
+- Eksik alanlar: ISSN 147,959, sayfa/makale no 34,274, yazar 4,711, yıl 4,001, cilt/sayı 3,296, başlık 317
 
 ## Erişim hataları
 
 - api.crossref.org HTTP None: 3 kez (son: deneme 1: [Errno 104] Connection reset by peer)
 - api.crossref.org HTTP 429: 1969 kez (son: deneme 2: b'')
-- dergipark.org.tr HTTP None: 59 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
-- dergipark.org.tr HTTP 301: 677 kez (son: deneme 1: b'<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="UTF-8" />\n        <meta http-equiv="refresh" co)
+- dergipark.org.tr HTTP None: 61 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
+- dergipark.org.tr HTTP 301: 1031 kez (son: deneme 1: b'<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="UTF-8" />\n        <meta http-equiv="refresh" co)
 - dergipark.org.tr HTTP 404: 3 kez (son: deneme 1: b'<!DOCTYPE html>\n<html lang="tr">\n<!-- begin::Head -->\n<head>\n    <meta charset="utf-8"/>\n    <title>Der)
-- dergipark.org.tr HTTP 429: 64 kez (son: deneme 1: b'<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n<body>\r\n<center><h1>429 Too Many Requests</)
-- dergipark.org.tr HTTP 500: 51 kez (son: sayfa alınamadı: 500 b'<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8" />\n    <meta name="robots" )
+- dergipark.org.tr HTTP 429: 116 kez (son: deneme 2: b'<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n<body>\r\n<center><h1>429 Too Many Requests</)
+- dergipark.org.tr HTTP 500: 52 kez (son: sayfa alınamadı: 500 b'<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8" />\n    <meta name="robots" )
 - dergipark.org.tr HTTP 502: 1 kez (son: deneme 1: b'<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="UTF-8">\n        <title>DergiPark</title>\n     )
 - dergipark.org.tr HTTP 503: 10 kez (son: deneme 2: b'<!DOCTYPE html>\n<html>\n  <head>\n    <title>503 Backend fetch failed</title>\n  </head>\n  <body>\n    <h1)
 - doi.org HTTP 400: 87 kez (son: deneme 1: b'{"responseCode":301,"message":"That prefix doesn\'t live here","handle":"10.2594/auiibbfd.734219"}')
