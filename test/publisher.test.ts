@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { labelPairs, pageCard, publisherRecord, wooCard, PUBLISHER_SITES } from "../src/catalog/sources/publisher.js";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { collectPublisher, labelPairs, pageCard, publisherRecord, wooCard, PUBLISHER_SITES } from "../src/catalog/sources/publisher.js";
 
 const field = (r: ReturnType<typeof publisherRecord>, name: string) => r.fields.filter(f => f.field === name).map(f => f.value);
 const people = (r: ReturnType<typeof publisherRecord>) => r.creators.map(c => `${c.creator.creatorType}:${c.creator.firstName ?? ""} ${c.creator.lastName ?? c.creator.name}`.trim());
@@ -43,6 +46,18 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(field(publisherRecord({ ...kuramer, site: "www.ketebe.com" }, ""), "date")).toEqual([]);
   });
 
+  it("Dergâh: başlık ekini atar, yazarı başlık kutusundan, sonraki baskıyı ve yılını Basım Yılı'ndan alır", () => {
+    const card = pageCard("www.dergah.com.tr", "https://www.dergah.com.tr/kitaplar/tekkeler",
+      `<meta name="og:title" content="Tekkeler ve Zaviyeler - Kitaplar | DERGAH YAYINLARI"><div class="title">
+        Tekkeler ve Zaviyeler
+        <span>Mustafa Kara</span></div><ul><li><b>Seri:</b> Tarih</li><li><b>Sayfa Sayısı:</b> 362</li><li><b>ISBN:</b> 978-975-995-440-6</li>
+        <li><b>Basım Yılı:</b> Mayıs 1977 8. Baskı - Nisan 2019</li></ul>`);
+    expect(card.name).toBe("Tekkeler ve Zaviyeler");
+    const r = publisherRecord(card, "");
+    expect([field(r, "edition"), field(r, "date"), field(r, "numPages")]).toEqual([["8"], ["2019"], ["362"]]);
+    expect(r.creators.map(c => c.creator.lastName)).toEqual(["Kara"]);
+  });
+
   it("WooCommerce ürününden künye çıkarır; açıklama metnini saklamaz", () => {
     const card = wooCard("www.ankaraokulu.com.tr", { name: "Hâkim el-Cüşemî&#8217;nin Kaynakları", permalink: "https://www.ankaraokulu.com.tr/urun/x/",
       short_description: "<p>Uzun tanıtım yazısı…</p>",
@@ -82,4 +97,19 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(field(publisherRecord(card, ""), "date")).toEqual([]);
     expect(field(publisherRecord(card, ""), "edition")).toEqual(["3"]);
   });
+
+  it("liste sayfalarını son sayfaya kadar gezer, yalnız kitap bağlantılarını toplar", async () => {
+    const asked: string[] = [];
+    const fake = (async (url: string) => {
+      asked.push(url);
+      if (url.endsWith("?page=1")) return new Response(`<a href=" /kitaplar/a ">A</a><a href="/blog/x">b</a><a href="https://www.dergah.com.tr/kitaplar?page=2">2</a>`);
+      if (url.endsWith("?page=2")) return new Response(`<a href="https://www.dergah.com.tr/kitaplar/b">B</a><a href="/kitaplar/a">A</a>`);
+      return new Response(`<div class="title">X<span>Y Z</span></div>ISBN: 9789759954406`);
+    }) as typeof fetch;
+    const file = join(mkdtempSync(join(tmpdir(), "yayinevi-")), "d.jsonl");
+    const result = await collectPublisher("www.dergah.com.tr", file, { delayMs: 0 }, fake);
+    expect(result).toMatchObject({ urls: 2, written: 2, failed: 0 });
+    expect(asked.filter(u => !u.includes("page="))).toEqual(["https://www.dergah.com.tr/kitaplar/a", "https://www.dergah.com.tr/kitaplar/b"]);
+    expect(readFileSync(file, "utf8").trim().split("\n")).toHaveLength(2);
+  }, 30_000);
 });

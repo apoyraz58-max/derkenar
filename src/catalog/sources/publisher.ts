@@ -19,11 +19,15 @@ import type { Attribution, Claim, RecordInput } from "../model.js";
 export interface PublisherSite {
   /** Publisher name used when a page names none. */
   publisher: string;
-  mode: "woo" | "sitemap";
+  mode: "woo" | "sitemap" | "listing";
+  /** Paged book list (listing mode): the page number is appended; product links match `urlFilter`. */
+  listing?: string;
+  /** Page-title suffix to drop ("… - Kitaplar | DERGAH YAYINLARI"). */
+  titleSuffix?: RegExp;
   /** Product sitemaps (sitemap mode). */
   sitemaps?: string[];
-  /** Author from the page <title> when the page names it nowhere else ("Kitap / Yazar - Yayınevi"). */
-  titleAuthor?: RegExp;
+  /** Author from the page HTML when no label names it (group 1), e.g. the <title> "Kitap / Yazar - Yayınevi". */
+  authorPattern?: RegExp;
   /** Product URLs within a general sitemap. */
   urlFilter?: RegExp;
   /** JSON-LD datePublished is the printing year shown on the page ("Yayın yılı"), not a web posting date. */
@@ -38,7 +42,9 @@ export const PUBLISHER_SITES: Record<string, PublisherSite> = {
   "www.ankaraokulu.com.tr": { publisher: "Ankara Okulu Yayınları", mode: "woo", imprints: ["Ankara Okulu Yayınları", "Araştırma Yayınları", "Otto Yayınları"] },
   "www.ircica.org": { publisher: "IRCICA", mode: "woo", statement: true },
   "www.beyanyayinlari.com": { publisher: "Beyan Yayınları", mode: "sitemap", sitemaps: ["https://www.beyanyayinlari.com/sitemap.xml"], urlFilter: /\/kitap\// },
-  "www.nesilyayinlari.com": { publisher: "Nesil Yayınları", mode: "sitemap", sitemaps: ["https://www.nesilyayinlari.com/sitemap.xml"], titleAuthor: /^.+? \/ (.+?) - Nesil Yayınları$/ },
+  "www.nesilyayinlari.com": { publisher: "Nesil Yayınları", mode: "sitemap", sitemaps: ["https://www.nesilyayinlari.com/sitemap.xml"], authorPattern: /<title>[^<]*? \/ ([^<]+?) - Nesil Yayınları\s*<\/title>/ },
+  "www.dergah.com.tr": { publisher: "Dergâh Yayınları", mode: "listing", listing: "https://www.dergah.com.tr/kitaplar?page=", urlFilter: /^https:\/\/www\.dergah\.com\.tr\/kitaplar\/[a-z0-9-]+$/,
+    titleSuffix: /\s*-\s*Kitaplar\s*\|\s*DERGAH YAYINLARI$/i, authorPattern: /<div class="title">[^<]*<span>([^<]+)<\/span>/ },
   "www.kuramer.org": { publisher: "KURAMER", mode: "sitemap", sitemaps: ["https://www.kuramer.org/sitemap.xml"], urlFilter: /\/yayinlar\/kitaplar\/./, ldDate: true },
   "www.ketebe.com": { publisher: "Ketebe Yayınları", mode: "sitemap", sitemaps: ["https://www.ketebe.com/xml/sitemap/product.xml"] },
 };
@@ -103,9 +109,11 @@ export function pageCard(site: string, url: string, html: string, fetched = new 
   // Some sites name the author only as a link beside the title (<a class="writer">).
   const writers = [...body.matchAll(/<a[^>]+class=["'](?:writer|author)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => text(m[1]!).trim()).filter(Boolean);
   if (!labels.Yazar && writers.length) labels.Yazar = [...new Set(writers)].join(", ");
-  const fromTitle = PUBLISHER_SITES[site]?.titleAuthor?.exec(text(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").trim())?.[1]?.trim();
-  if (!labels.Yazar && fromTitle) labels.Yazar = fromTitle;
-  return { v: 1, site, url, fetched, name: title ? text(title).trim() : undefined, labels, ...ld ? { ld } : {} };
+  const config = PUBLISHER_SITES[site];
+  const fromPage = config?.authorPattern?.exec(html)?.[1];
+  if (!labels.Yazar && fromPage && text(fromPage).trim()) labels.Yazar = text(fromPage).trim();
+  const name = title ? text(title).trim().replace(config?.titleSuffix ?? /$^/, "").trim() : undefined;
+  return { v: 1, site, url, fetched, name, labels, ...ld ? { ld } : {} };
 }
 
 type WooProduct = { name: string; permalink: string; description?: string; short_description?: string; categories?: { name: string }[] };
@@ -145,6 +153,17 @@ export async function collectPublisher(site: string, file: string, options: { li
     return { site, written, total: have.size };
   }
   const urls: string[] = [];
+  if (config.listing) {
+    for (let page = 1, last = 1; page <= last; page++) {
+      const html = await (await get(config.listing + page)).text();
+      for (const m of html.matchAll(/href="\s*([^"\s]+)\s*"/g)) {
+        const u = new URL(decode(m[1]!), `https://${site}/`).href;
+        if (config.urlFilter?.test(u) && !urls.includes(u)) urls.push(u);
+      }
+      for (const m of html.matchAll(/[?&]page=(\d+)/g)) last = Math.max(last, Number(m[1]));
+      await pause(delay);
+    }
+  }
   for (const sitemap of config.sitemaps ?? []) {
     const xml = await (await get(sitemap)).text();
     urls.push(...[...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map(m => decode(m[1]!)).filter(u => new URL(u).host === site && (!config.urlFilter || config.urlFilter.test(u))));
@@ -197,10 +216,12 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   const placeYear = /^(.*?)[\s,/]*(\d{4})$/.exec(l["Basım Yeri ve Yılı"] ?? "");
   add("place", placeYear?.[1] ?? l["Basım Yeri"], placeYear ? "Basım Yeri ve Yılı" : "Basım Yeri");
   const year = (s?: string) => /\b(1[89]\d\d|20\d\d)\b/.exec(s ?? "")?.[1];
-  const edition = /\d+/.exec(l["Baskı Sayısı"] ?? l.Baskı ?? "")?.[0];
-  add("edition", edition, l["Baskı Sayısı"] ? "Baskı Sayısı" : "Baskı");
+  // "Mayıs 1977 8. Baskı - Nisan 2019": first printing, then this edition and its date.
+  const later = /(\d+)\.\s*Baskı\s*[-–]\s*[^\d]*(\d{4})/u.exec(l["Basım Yılı"] ?? l["Basım Tarihi"] ?? "");
+  const edition = later?.[1] ?? /\d+/.exec(l["Baskı Sayısı"] ?? l.Baskı ?? "")?.[0];
+  add("edition", edition, later ? "Basım Yılı (N. Baskı)" : l["Baskı Sayısı"] ? "Baskı Sayısı" : "Baskı");
   // The first-printing date dates this edition only when it is the first one.
-  const date = year(placeYear?.[2]) ?? year(l["Basım Yılı"]) ?? year(l["Basım Tarihi"]) ?? year(l["Baskı Tarihi"]) ?? year(l["Yayın Tarihi"]) ?? year(l["Yayın Yılı"]) ??
+  const date = later?.[2] ?? year(placeYear?.[2]) ?? year(l["Basım Yılı"]) ?? year(l["Basım Tarihi"]) ?? year(l["Baskı Tarihi"]) ?? year(l["Yayın Tarihi"]) ?? year(l["Yayın Yılı"]) ??
     (edition === "1" ? year(l["İlk Basım Tarihi"]) : undefined) ?? (config?.ldDate ? year(String(card.ld?.datePublished ?? "")) : undefined);
   add("date", date, "basım yılı");
   add("numPages", /\d+/.exec(l["Sayfa Adedi"] ?? l["Sayfa Sayısı"] ?? String(card.ld?.numberOfPages ?? ""))?.[0], "Sayfa");
