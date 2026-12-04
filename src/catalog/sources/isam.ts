@@ -183,7 +183,12 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   for (const g of groups.slice(1)) if (g.length === 2) add("otherPlaces", g[0]!, "künye (yayın yeri)");
   add("date", date, "künye (yayın tarihi)");
   // "240 s.", "[22], 486 s.", "618, 10 s.": the main pagination is the largest unbracketed number of the group.
-  const pages = /^([^;]*?)\s*s\./.exec(card.physical)?.[1]?.replace(/\[[^\]]*\]/g, "").match(/\d+/g)?.map(Number) ?? [];
+  // "2. c. (349 s.)", "[1. c.] (547 s.)", "1-3. c. (1104 s.)": one volume (or a run) of a set. Bound-with forms
+  // ("3. c'de 5. c.") and parts ("2. c. 2. kısım") are left alone.
+  const vol = /^\[?(\d+(?:-\d+)?)\.\s*c\.\]?\s*(?=\(|;|$)/.exec(card.physical);
+  add("volume", vol?.[1] ?? "", "fiziksel tanım (cilt)");
+  const physical = vol ? card.physical.slice(vol[0].length) : card.physical;
+  const pages = /^([^;]*?)\s*s\./.exec(physical)?.[1]?.replace(/\[[^\]]*\]/g, "").match(/\d+/g)?.map(Number) ?? [];
   add("numPages", pages.length ? String(Math.max(...pages)) : "", "fiziksel tanım");
   add("ISBN", card.isbn, "kapak görseli alt metni");
   add("subject", card.classification ? `isam:${card.classification}` : "", "Sınıflama yer bilgisi");

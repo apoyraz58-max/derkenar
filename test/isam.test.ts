@@ -102,4 +102,17 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(s.fields.find(x => x.field === "title")?.value).toBe("Eserleri [Bekir Karlığa bütün eserleri ; 14]");
     expect(s.fields.some(x => x.field === "meetingName")).toBe(false);
   });
+
+  it("ciltli setin cilt numarasını alır, sayfa sayısına karıştırmaz", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", heading: "", imprint: "Ankara : TDV, 2009", isbn: "", classification: "297.1", v: 2, statement: "Tefsir" };
+    const f = (physical: string, n: string) => isamRecord({ ...base, physical }, "").fields.find(x => x.field === n)?.value;
+    expect(f("2. c. (IX, 185, [15] s.) ; 24 cm.", "volume")).toBe("2");
+    expect(f("2. c. (IX, 185, [15] s.) ; 24 cm.", "numPages")).toBe("185");
+    expect(f("16. c. (12 s.) ; 24 cm.", "numPages")).toBe("12");
+    expect(f("[1. c.] (547 s.) ; 20 cm.", "volume")).toBe("1");
+    expect(f("1-3. c. (1104 s.) ; 24 cm.", "volume")).toBe("1-3");
+    expect(f("3. c’de 5. c. (416 s.) ; 24 cm.", "volume")).toBeUndefined();
+    expect(f("2. c. 2. kısım (435-888 s.) ; 24 cm.", "volume")).toBeUndefined();
+    expect(f("240 s. ; 24 cm.", "volume")).toBeUndefined();
+  });
 });
