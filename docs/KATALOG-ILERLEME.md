@@ -407,3 +407,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Katalog: 184.404 baskı (önce 180.015), 171.338 eser; ilahiyat 19.910 (önce 15.467).
 - ISAM: 10.688 Türkiye kartı, 8.575 baskı, 708 eşleşme, 2.004 incelemede. ISAM doğrulama: kimlik çakışması 1.422, olası kopya 681, alan çakışması 336, geçersiz ISBN 312, katkıcı çakışması 69. Toplam geçersiz ISBN 436.
 - Sıradaki: Türkçe dilimleri sürdür (≈318 sayfa kaldı); ISAM kimlik çakışmalarını örnekle.
+
+### 2026-12-04 19:50 UTC — zamanlanmış çalıştırma
+- ISAM Türkçe (v2) toplama sürüyor: ≈260 sayfa, ≈13.000 kart (toplam 26.860, ≈%48); dilimler kesintisiz.
+- ISAM kimlik çakışmaları (1.422) örneklendi: incelenenlerin çoğu aynı ISBN'li farklı basım yılı (ör. Altın Dal 1991/1992; Günümüz Meselelerine Fetvalar 1996 / 2000 7. bs.; Şiddet Karşısında İslam 2014 / 2015 2. bs.). Yayınevleri ISBN'i yeni baskılarda yeniden kullanıyor; İSNAD basım yılını gösterdiği için otomatik birleştirme kanıtsız olur. Kural eklenmedi, incelemede kalıyor. Gelecekte "aynı ISBN + farklı yıl" ayrı baskı olarak açılabilir mi kararı kullanıcıya bırakıldı.
+- Katalog (son kurulum): 184.404 baskı; ilahiyat 19.910; ISAM 2.004 incelemede; geçersiz ISBN 436.
+- Sıradaki: dilimleri sürdür; ≈15.200 Türkçe kartta (≈304. sayfa) yeniden kurulum.
