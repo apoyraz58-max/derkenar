@@ -401,3 +401,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Katalog: 180.015 baskı (önce 177.561), 167.333 eser; ilahiyat 15.467 (önce 12.955).
 - ISAM: 5.201 Türkiye kartı, 3.904 baskı, 374 eşleşme, 1.240 incelemede. ISAM doğrulama: kimlik çakışması 848, olası kopya 458, geçersiz ISBN 162, alan çakışması 148, katkıcı çakışması 33. Toplam geçersiz ISBN 286.
 - Sıradaki: Türkçe dilimleri sürdür; ISAM kimlik çakışmalarını (848) örnekleyip güvenli kanıtlı bir kural olup olmadığına bak.
+
+### 2026-12-04 — tam yeniden kurulum (2)
+- ISAM Türkçe (v2) toplama: 219 sayfa, 10.950 kart (toplam 26.860, ≈%41). Sıradaki dilim (220–242) sürüyor.
+- Katalog: 184.404 baskı (önce 180.015), 171.338 eser; ilahiyat 19.910 (önce 15.467).
+- ISAM: 10.688 Türkiye kartı, 8.575 baskı, 708 eşleşme, 2.004 incelemede. ISAM doğrulama: kimlik çakışması 1.422, olası kopya 681, alan çakışması 336, geçersiz ISBN 312, katkıcı çakışması 69. Toplam geçersiz ISBN 436.
+- Sıradaki: Türkçe dilimleri sürdür (≈318 sayfa kaldı); ISAM kimlik çakışmalarını örnekle.
