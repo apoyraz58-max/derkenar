@@ -431,3 +431,7 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - `samePublisher`: sondaki parantezli kısaltma aynı kurumu gösteriyor ("… Vakfı (İFAV)" / "… Vakfı", "(KURAMER)" / "Kuramer"); "Basım Yayım Pazarlama A.Ş.", "Ltd. Şti.", "Reklamcılık" gibi şirket ekleri genel sözcük sayılıyor. "Türkiye Diyanet Vakfı İSAM" ≠ "Türkiye Diyanet Vakfı", Diyanet İşleri Başkanlığı ≠ Türkiye Diyanet Vakfı korunuyor (test).
 - ISAM: künyedeki "[t.y.]" (tarih yok) artık yayınevi adına yapışmıyor (1.116 satırda geçiyor).
 - Yeniden kurulum: 186.619 baskı, 172.899 eser; ilahiyat 22.184. ISAM: 12.761 kart, 10.953 baskı, eşleşme 722 → 775, incelemede 1.767 (kart sayısı 122 artmasına rağmen sabit). Kimlik çakışması 1.585 → 1.544; alan çakışması 318 → 372 ve olası kopya 282 → 336 (eşleşen yayınevi artınca adaylar alan karşılaştırmasına ulaşıyor). Geçersiz ISBN 487. 284 test.
+
+### 2026-12-04 — alan çakışması uyarılarında gürültü
+- Eşleşmiş baskıda yayınevi yazım varyantı ("Fecr" / "Fecr Yayınları", "Çizgi Kitabevi" / "Çizgi") ve aynı yılın ay eklenmiş hali ("2016" / "Mayıs 2016") artık `field-conflict` uyarısı vermiyor (karşılaştırma `samePublisher` / `comparableDate` ile). Sayfa sayısı farkları (356/355, 403/51) uyarı olarak kalıyor. Kanıtlar değişmedi; yalnız uyarı.
+- Önceki kurulumda tüm katalogda field-conflict: publisher 793, date 350, edition 366, numPages 232 … ISAM'da publisher 234, date 105. Etki sonraki kurulumda ölçülecek. 285 test.

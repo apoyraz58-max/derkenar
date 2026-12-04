@@ -108,6 +108,17 @@ describe("bibliyografik katalog", () => {
     expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "possible-duplicate" }));
   });
 
+  it("eşleşen baskıda yayınevi ve tarih yazım varyantlarını alan çakışması saymaz", () => {
+    const db = catalog();
+    const make = (id: string, extra: Record<string, string>): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`, creators: [],
+      fields: Object.entries({ title: "Fetvalar", ISBN: "9789751604439", place: "Ankara", ...extra }).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "f", "f");
+    db.batch("k10plus", "f", 0, [make("a", { publisher: "Fecr Yayınları", date: "Mayıs 2016", numPages: "100" }),
+      make("b", { publisher: "Fecr", date: "2016", numPages: "105" })], true);
+    const issues = (db.details(1)?.validation ?? []) as { code: string; detail: string }[];
+    expect(issues.filter(i => i.code === "field-conflict").map(i => i.detail)).toEqual(["numPages"]);
+  });
+
   it("yer tutucuları kanıt saymaz, yıl yazım farklarını aynı yıl sayar", () => {
     const cases: [string, string][] = [["Verlag nicht ermittelbar", ""], ["Erscheinungsort nicht ermittelbar", ""], ["[s.n.]", ""], ["s.n", ""],
       ["publisher not identified", ""], ["y.y.", ""], ["Adana [s.n.]", "Adana"], ["[s.n.]: Halk Kitabhanesi", "Halk Kitabhanesi"],

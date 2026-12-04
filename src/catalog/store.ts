@@ -418,8 +418,11 @@ export class Catalog {
         JOIN claims c ON c.id=f.claim_id JOIN raw_records r ON r.id=c.raw_id JOIN sources s ON s.id=r.source
         WHERE f.edition_id=? AND f.field=?`, edition, field);
       // Different landing pages (publisher page, DOI link) for one edition are evidence, not a conflict.
+      // Spelling variants that already passed the match tests ("Fecr" / "Fecr Yayınları", "2016" / "Mayıs 2016") are not conflicts.
       if (current && field !== "url" && different(fresh.value, current.value) &&
-        (field !== "format" || diffFormat(fresh.value, current.value))) this.issue(raw, edition, "field-conflict", field);
+        (field !== "format" || diffFormat(fresh.value, current.value)) &&
+        (field !== "publisher" || !samePublisher(fresh.value, current.value)) &&
+        (field !== "date" || comparableDate(fresh.value, current.value))) this.issue(raw, edition, "field-conflict", field);
       if (!current || (!keepSelected &&
         ((field === "format" && ["Basılı", "Elektronik"].includes(current.value) && !diffFormat(fresh.value, current.value)) ||
         (fresh.priority > current.priority && !(field === "format" && ["Basılı", "Elektronik"].includes(fresh.value) && !diffFormat(fresh.value, current.value)))))) {
