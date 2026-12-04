@@ -376,7 +376,8 @@ export class Catalog {
         if (incomingIsbn && existing && incomingIsbn !== existing) return false;
         const f = this.fields(candidate.id);
         return !comparableDate(effective.date, f.date) && !different(editionNumber(effective.edition), editionNumber(f.edition)) &&
-          !diffFormat(effective.format, f.format) && samePublisher(effective.publisher, f.publisher);
+          !diffFormat(effective.format, f.format) && !different(effective.volume, f.volume) &&
+          samePublisher(effective.publisher, f.publisher);
       });
       // A shared WorldCat number confirms one of the candidates whose title, authors, date,
       // edition and publisher already agree; it does not override any of those checks.

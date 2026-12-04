@@ -95,6 +95,19 @@ describe("bibliyografik katalog", () => {
     expect(review.filter(r => (r as { external_id: string }).external_id === "b")).toEqual([]);
   });
 
+  it("aynı takımın farklı ciltlerini olası kopya saymaz", () => {
+    const db = catalog();
+    const make = (id: string, volume: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: Object.entries({ title: "Tefsir", place: "Ankara", publisher: "TDV", date: "2009", volume })
+        .map(([field, value]) => ({ field, value, path: field })) });
+    db.job("isam", "v", "v");
+    db.batch("isam", "v", 0, [make("a", "1"), make("b", "2"), make("c", "2")], true);
+    const review = db.review(0, 10) as { external_id: string; code: string }[];
+    expect(review.filter(r => r.external_id === "b")).toEqual([]);
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "possible-duplicate" }));
+  });
+
   it("yer tutucuları kanıt saymaz, yıl yazım farklarını aynı yıl sayar", () => {
     const cases: [string, string][] = [["Verlag nicht ermittelbar", ""], ["Erscheinungsort nicht ermittelbar", ""], ["[s.n.]", ""], ["s.n", ""],
       ["publisher not identified", ""], ["y.y.", ""], ["Adana [s.n.]", "Adana"], ["[s.n.]: Halk Kitabhanesi", "Halk Kitabhanesi"],
