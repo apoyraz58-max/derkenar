@@ -909,6 +909,26 @@ def norm_num(x) -> str:
     return str(r) if r else s
 
 
+def issue_set(x) -> set[int]:
+    """Sayının kapsadığı sayılar: "3-4" -> {3, 4}, "7-8-9-10" / "7-10" -> {7..10}, "22 [Bahar 2025]" -> {22},
+    "1-3supl" -> {1, 2, 3}. Sayı biçimi tanınmazsa boş küme."""
+    m = re.match(r"(\d+)((?:[-/–](\d+))*)", norm_num(x))
+    if not m:
+        return set()
+    nums = [int(n) for n in re.findall(r"\d+", m.group(0))]
+    lo, hi = min(nums), max(nums)
+    return set(range(lo, hi + 1)) if hi - lo <= 12 else set(nums)
+
+
+def issue_compat(x, others) -> bool:
+    """Sayı, öteki tarafın sayılarından biriyle aynı ya da kapsamı kesişiyor ("3-4" ile "3")."""
+    n = norm_num(x)
+    if n in others:
+        return True
+    a = issue_set(x)
+    return bool(a) and any(a & issue_set(o) for o in others)
+
+
 def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     titles = rec["titles"] or ([rec["title"]] if rec["title"] else [])
     t = best_title_sim(titles, list(v["titles"]))
@@ -930,7 +950,7 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     veto = []
     if rec["volume"] and v["volumes"] and norm_num(rec["volume"]) not in v["volumes"]:
         veto.append("cilt")
-    if rec["issue"] and v["issues"] and norm_num(rec["issue"]) not in v["issues"]:
+    if rec["issue"] and v["issues"] and not issue_compat(rec["issue"], v["issues"]):
         veto.append("sayı")
     if rec["spage"] and v["spages"] and not pages:
         veto.append("sayfa")
@@ -944,10 +964,11 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     pclose = bool(sp_r and sp_r.isdigit() and any(x and x.isdigit() and abs(int(x) - int(sp_r)) <= 3
                                                   for x in v["spages"]))
     vol_ok = bool(rec["volume"]) and norm_num(rec["volume"]) in v["volumes"]
-    iss_ok = bool(rec["issue"]) and norm_num(rec["issue"]) in v["issues"]
+    iss_ok = bool(rec["issue"]) and issue_compat(rec["issue"], v["issues"])
+    no_vol = not rec["volume"] and not v["volumes"]
     return t, dict(title=round(t, 3), dy=dy, author=author or author_any, venue=venue, pages=pages, endp=endp,
                    veto=veto, same_source=same_source, no_authors=no_authors, vol=vol_ok, iss=iss_ok,
-                   pclose=pclose)
+                   pclose=pclose, no_vol=no_vol)
 
 
 def decide(t: float, f: dict) -> str:
@@ -972,9 +993,23 @@ def decide(t: float, f: dict) -> str:
     if (t >= 0.97 and f["author"] and hard_veto == ["sayfa"] and (f.get("pclose") or f["endp"])
             and (f.get("vol") or f.get("iss")) and (dy or 0) <= 1):
         return "merge"
-    if strong:
-        pass
+    if not f["same_source"] and t >= 0.97 and f["author"] and f.get("iss") and f["pages"] and f["endp"] and not hard_veto:
+        # İlk ve son sayfa, sayı, başlık, ilk yazar birebir: yıl farkı (eski sayının DergiPark'a yükleme tarihi)
+        # ya da derginin ad değiştirmesi (dergi adı tutmuyor) birleştirmeyi engellemez.
+        return "merge"
+    if (not f["same_source"] and t >= 0.99 and f["author"] and f["venue"] and dy == 0 and hard_veto == ["sayfa"]
+            and f.get("iss") and (f.get("vol") or f.get("no_vol"))):
+        # Aynı dergi, yıl, sayı, başlık, yazar; yalnız sayfa farklı: aynı makale, sayfa farkı işaretlenir (PDF'le çözülür)
+        return "merge"
+    # Başlık, ilk yazar, dergi, cilt ve sayı tutuyor, çelişen alan yok (sayfa bir tarafta eksik): aynı makale;
+    # yıl farkı DergiPark'ın arşivle doğrulanmamış (yükleme) tarihidir.
+    if (t >= 0.97 and f["author"] and f["venue"] and not hard_veto and f.get("iss")
+            and (f.get("vol") or (f.get("no_vol") and (dy or 0) <= 1)) and not f["same_source"]):
+        return "merge"
     if f["same_source"]:
+        # Aynı kaynak aynı makaleyi iki kez listelemiş (İSAM'da sık): başlık birebir, yıl, yazar, dergi, sayı aynı
+        if t >= 0.999 and dy == 0 and f["author"] and f["venue"] and f.get("iss") and not f["veto"]:
+            return "merge"
         # Aynı kaynakta farklı kimlikli iki kayıt: yalnız her şey tutuyorsa gerçek tekrar sayılır
         if t >= 0.97 and dy == 0 and f["author"] and f["venue"] and f["pages"] and not f["veto"]:
             return "merge"
@@ -1125,7 +1160,8 @@ def fmt_isnad2(a: dict) -> str:
 
 
 AFFIL_RE = re.compile(r"\b(univ|universit|üniversite|department|faculty|fakülte|hospital|hastane|institute|"
-                      r"enstitü|school|college|klinik|clinic|center|centre|merkez|laborator|ministry|bakanl)", re.I)
+                      r"enstitü|school|college|klinik|clinic|center|centre|merkez|laborator|ministry|bakanl|municipal|belediye|"
+                      r"müdürlüğ|mudurlug|directorate)", re.I)
 
 
 def same_person(a: list, b: list) -> bool:
@@ -1288,7 +1324,14 @@ def rebuild_article(conn, aid: int):
     # yer değiştirmiş ya da kurum adı girilmiş kayıtlar olduğu için DergiPark önde.
     auth_rank = {"dergipark": 0, "crossref": 1, "trdizin": 2, "isam": 3}
     auths = sorted(((r["source"], r["authors"]) for r in ordered if r.get("authors")), key=lambda x: auth_rank[x[0]])
-    a["authors"] = [list(fix_name_case(x[0], x[1] if len(x) > 1 else "")) for x in auths[0][1]] if auths else []
+    auth_list = auths[0][1] if auths else []
+    # Öncelikli kaynak yazarların bir kısmını vermişse (DergiPark'ta çoğu zaman yalnız sorumlu yazar), bütün bu
+    # yazarları içeren daha uzun liste (başka kaynaktan, kurum adı içermeyen) alınır.
+    for _, lst in auths[1:]:
+        if len(auth_list) < len(lst) <= 40 and all(any(same_person(p, q) for q in lst) for p in auth_list) and \
+                not any(AFFIL_RE.search(" ".join(q[:2])) for q in lst):
+            auth_list = lst
+    a["authors"] = [list(fix_name_case(x[0], x[1] if len(x) > 1 else "")) for x in auth_list]
     a["contrib"], unsigned = [], False
     if not a["authors"]:
         a["contrib"] = next((r["_contrib"] for r in ordered if r.get("_contrib")), [])
@@ -1436,9 +1479,15 @@ def rebuild_article(conn, aid: int):
     diff("issn")
     if len({len(r["authors"]) for r in allrecs if r.get("authors")}) > 1:
         conflicts["yazar_sayısı"] = {r["source"]: len(r["authors"]) for r in allrecs if r.get("authors")}
-    firsts = [r["authors"][0] for r in allrecs if r.get("authors")]
-    if any(not same_person(x, y) for i, x in enumerate(firsts) for y in firsts[i + 1:]):
-        conflicts["ilk_yazar"] = {r["source"]: r["authors"][0][0] for r in allrecs if r.get("authors")}
+    # İlk yazar çelişkisi: bir kaynağın ilk yazarı ötekinin yazar listesinde hiç yoksa (yalnız sıra farkı çelişki
+    # değildir; sıra derginin kendi kaydından gelir). Kurum adı yazılmış "yazar" (Crossref) sayılmaz.
+    named = [r for r in allrecs if r.get("authors") and not AFFIL_RE.search(" ".join(r["authors"][0][:2]))]
+
+    def in_list(p, lst):
+        return any(same_person(p, q) for q in lst)
+    if any(not in_list(x["authors"][0], y["authors"]) and not in_list(y["authors"][0], x["authors"])
+           for i, x in enumerate(named) for y in named[i + 1:]):
+        conflicts["ilk_yazar"] = {r["source"]: r["authors"][0][0] for r in named}
     if "year" in conflicts:
         # Arşivle doğrulanmamış DergiPark OAI tarihi (çoğu zaman yükleme tarihi) başka kaynağın yılı varken çelişki sayılmaz
         trusted = {r["year"] for r in recs if r.get("year") and not (r["source"] == "dergipark" and not r.get("_arch"))}
