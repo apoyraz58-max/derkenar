@@ -426,3 +426,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kimlik çakışmaları nedenlerine ayrıldı: başlık farkı 320, yıl farkı 200 (yeniden kullanılmış ISBN), yayınevi yazımı 149, yazar anahtarı 142 … Çoğu gerçek fark; incelemede kalıyor.
 - Yeniden kurulum sonucu: 186.578 baskı (önce 184.404), 172.840 eser; ilahiyat 22.104 (önce 19.910). ISAM: 12.639 Türkiye kartı, 10.839 baskı, 722 eşleşme, 1.767 incelemede (önce 2.324). Olası kopya 860 → 282; "ortak kimlik" bilgisi (aynı takım ISBN'li ciltler, baskıya yerleşmiş) 30 → 467. Geçersiz ISBN toplam 486 (ISAM 362). 283 test.
 - Sıradaki: Türkçe dilimleri sürdür (≈270 sayfa, toplam 26.860).
+
+### 2026-12-04 — yayınevi karşılaştırması
+- `samePublisher`: sondaki parantezli kısaltma aynı kurumu gösteriyor ("… Vakfı (İFAV)" / "… Vakfı", "(KURAMER)" / "Kuramer"); "Basım Yayım Pazarlama A.Ş.", "Ltd. Şti.", "Reklamcılık" gibi şirket ekleri genel sözcük sayılıyor. "Türkiye Diyanet Vakfı İSAM" ≠ "Türkiye Diyanet Vakfı", Diyanet İşleri Başkanlığı ≠ Türkiye Diyanet Vakfı korunuyor (test).
+- ISAM: künyedeki "[t.y.]" (tarih yok) artık yayınevi adına yapışmıyor (1.116 satırda geçiyor).
+- Yeniden kurulum: 186.619 baskı, 172.899 eser; ilahiyat 22.184. ISAM: 12.761 kart, 10.953 baskı, eşleşme 722 → 775, incelemede 1.767 (kart sayısı 122 artmasına rağmen sabit). Kimlik çakışması 1.585 → 1.544; alan çakışması 318 → 372 ve olası kopya 282 → 336 (eşleşen yayınevi artınca adaylar alan karşılaştırmasına ulaşıyor). Geçersiz ISBN 487. 284 test.
