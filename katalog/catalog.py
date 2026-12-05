@@ -1990,7 +1990,7 @@ def verify_page_conflicts(conn, limit: int = 0, gap: float = 1.0, log=print) -> 
                     _, body = http_get(conn, str(pid).replace("/en/", "/tr/"), ok_404=True)
                     pm = re.search(r'<meta name="citation_pdf_url" content="[^"]*/article-file/(\d+)', body.decode("utf-8", "replace"))
                     if not pm:
-                        raise AccessError("PDF bağlantısı yok")
+                        raise AccessError(str(pid), "-", "PDF bağlantısı yok")
                     pid = pm.group(1)
                     time.sleep(gap)
                 _, pdf = http_get(conn, f"https://dergipark.org.tr/tr/download/article-file/{pid}")
