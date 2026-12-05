@@ -1,7 +1,7 @@
-<!-- son yayın 2026-12-05T13:07:32Z: dp_page tamam 25652 (bitti), dp_pdf pdf 379397, pg_verify tamam 7975 -->
+<!-- son yayın 2026-12-05T14:12:33Z: dp_page tamam 25652 (bitti), dp_pdf pdf 406803, pg_verify tamam 8510 -->
 # Durum raporu
 
-Zaman: 2026-12-05T13:07:32Z
+Zaman: 2026-12-05T14:12:33Z
 
 - Toplam tekil makale: **1,320,892** / hedef 1,000,000 (%132.09)
 - Hazır İSNAD 2 künyesi: **1,289,742** (eksik alanı olan: 31,150)
@@ -42,7 +42,7 @@ Zaman: 2026-12-05T13:07:32Z
 
 - api.crossref.org HTTP None: 3 kez (son: deneme 1: [Errno 104] Connection reset by peer)
 - api.crossref.org HTTP 429: 1969 kez (son: deneme 2: b'')
-- dergipark.org.tr HTTP None: 99 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
+- dergipark.org.tr HTTP None: 100 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
 - dergipark.org.tr HTTP 301: 1535 kez (son: deneme 1: b'<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="UTF-8" />\n        <meta http-equiv="refresh" co)
 - dergipark.org.tr HTTP 404: 7 kez (son: deneme 1: b'<!DOCTYPE html>\n<html lang="tr">\n<!-- begin::Head -->\n<head>\n    <meta charset="utf-8"/>\n    <title>Der)
 - dergipark.org.tr HTTP 429: 273 kez (son: deneme 2: b'<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n<body>\r\n<center><h1>429 Too Many Requests</)
