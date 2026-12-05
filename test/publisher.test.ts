@@ -92,6 +92,15 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(people(r)).toEqual(["hazirlayan:Ahmed Mukhtar Adam"]);
   });
 
+  it("IRCICA bildiriminde yurt dışı baskıya Türkiye yazmaz, konferans tarihini yer saymaz", () => {
+    const card = (statement: string) => ({ v: 1 as const, site: "www.ircica.org", url: "u", fetched: "2026-12-04", name: "K", labels: {}, statement });
+    const astana = publisherRecord(card("Dyussenov, B.D. / Edited by A.K. Muminov / Astana: International Scientific Complex “Astana”, 2023, 312 p. / in Arabic"), "");
+    expect([field(astana, "place"), field(astana, "date"), field(astana, "numPages"), field(astana, "country")]).toEqual([["Astana"], ["2023"], ["312"], []]);
+    const ist = publisherRecord(card("June 2023, Kaduna, Nigeria / Editor: Prof. Dr. Cengiz Tomar / Prepared for publication by Dr. Tayyar Altıkulaç / IRCICA, Istanbul, 2015 / 39, 281, 45 pp."), "");
+    expect([field(ist, "place"), field(ist, "date"), field(ist, "numPages"), field(ist, "country")]).toEqual([["Istanbul"], ["2015"], ["39, 281, 45"], ["TR"]]);
+    expect(ist.creators.map(c => `${c.creator.creatorType}:${c.creator.lastName}`)).toEqual(["editor:Tomar", "hazirlayan:Altıkulaç"]);
+  });
+
   it("baskı 1 değilse ilk basım tarihini bu baskının yılı saymaz", () => {
     const card = pageCard("www.ketebe.com", "https://www.ketebe.com/y", "<h1>Kitap</h1><div>İlk Basım Tarihi: 01.10.2015</div><div>Baskı Sayısı: 3</div>", "2026-12-04");
     expect(field(publisherRecord(card, ""), "date")).toEqual([]);

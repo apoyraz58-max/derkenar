@@ -42,7 +42,8 @@ export const PUBLISHER_SITES: Record<string, PublisherSite> = {
   "www.ankaraokulu.com.tr": { publisher: "Ankara Okulu Yayınları", mode: "woo", imprints: ["Ankara Okulu Yayınları", "Araştırma Yayınları", "Otto Yayınları"] },
   "www.ircica.org": { publisher: "IRCICA", mode: "woo", statement: true },
   "www.beyanyayinlari.com": { publisher: "Beyan Yayınları", mode: "sitemap", sitemaps: ["https://www.beyanyayinlari.com/sitemap.xml"], urlFilter: /\/kitap\// },
-  "www.nesilyayinlari.com": { publisher: "Nesil Yayınları", mode: "sitemap", sitemaps: ["https://www.nesilyayinlari.com/sitemap.xml"], authorPattern: /<title>[^<]*? \/ ([^<]+?) - Nesil Yayınları\s*<\/title>/ },
+  "www.nesilyayinlari.com": { publisher: "Nesil Yayınları", mode: "sitemap", sitemaps: ["https://www.nesilyayinlari.com/sitemap.xml"], authorPattern: /<title>[^<]*? \/ ([^<]+?) - Nesil Yayınları\s*<\/title>/,
+    titleSuffix: /\s*(?:\/[^/]*)?-\s*Nesil Yayınları$/ },
   "www.dergah.com.tr": { publisher: "Dergâh Yayınları", mode: "listing", listing: "https://www.dergah.com.tr/kitaplar?page=", urlFilter: /^https:\/\/www\.dergah\.com\.tr\/kitaplar\/[a-z0-9-]+$/,
     titleSuffix: /\s*-\s*Kitaplar\s*\|\s*DERGAH YAYINLARI$/i, authorPattern: /<div class="title">[^<]*<span>([^<]+)<\/span>/ },
   "www.kuramer.org": { publisher: "KURAMER", mode: "sitemap", sitemaps: ["https://www.kuramer.org/sitemap.xml"], urlFilter: /\/yayinlar\/kitaplar\/./, ldDate: true },
@@ -104,7 +105,8 @@ export function bookLd(html: string): Record<string, unknown> | undefined {
 export function pageCard(site: string, url: string, html: string, fetched = new Date().toISOString().slice(0, 10)): PublisherCard {
   const body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
   const ld = bookLd(html);
-  const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] ?? /<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
+  const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] ?? /<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1] ??
+    (PUBLISHER_SITES[site]?.titleSuffix ? /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] : undefined);
   const labels = labelPairs(text(body));
   // Some sites name the author only as a link beside the title (<a class="writer">).
   const writers = [...body.matchAll(/<a[^>]+class=["'](?:writer|author)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => text(m[1]!).trim()).filter(Boolean);
@@ -228,15 +230,25 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   // A language value can run into neighbouring text; keep only a leading language name.
   const ldLanguage = ({ tr: "Türkçe", ar: "Arapça", en: "İngilizce" } as Record<string, string>)[String(card.ld?.inLanguage ?? "")];
   add("language", /^\p{L}+(?:ca|ce|ça|çe)\b/iu.exec(l.Dili ?? l.Dil ?? "")?.[0] ?? ldLanguage, l.Dili ?? l.Dil ? "Dil" : "JSON-LD inLanguage");
-  add("country", "TR", "yayınevi sitesi (Türkiye'deki yayınevi)");
+  // Co-publications printed abroad (IRCICA: Astana, Tashkent) are not Turkish editions; statement sites need a Turkish place.
+  const TR_PLACE = /^(?:[İI]stanbul|Ankara|[İI]zmir|Bursa|Konya|Kayseri|Erzurum|Samsun|Sakarya|Trabzon)$/u;
+  const placeClaim = () => fields.find(f => f.field === "place")?.value;
   add("format", "Basılı", "ürün");
   if (card.statement) {
     add("note", card.statement, "kısa açıklama (künye bildirimi)");
-    // "Istanbul: IRCICA, 2025; 6 volumes"
-    const imprint = /(?:^|\/\s*)([\p{Lu}][\p{L}]+)\s*:\s*[^,/]*?,\s*(\d{4})/u.exec(card.statement);
-    if (imprint && !fields.some(f => f.field === "place")) add("place", imprint[1], "künye bildirimi (yer)");
-    if (imprint && !fields.some(f => f.field === "date")) add("date", imprint[2], "künye bildirimi (yıl)");
+    // Segments: "Istanbul: IRCICA, 2025; 6 volumes" or "IRCICA, Istanbul, 2015" or "… and IRCICA, 2024"; "xix+1287 p." / "39, 281, 45 pp."
+    const parts = card.statement.split(/\s+\/\s+/);
+    // An imprint segment starts with its place ("Istanbul, 2023", "Astana: …, 2023"); a conference date ("June 2023, Kaduna") does not.
+    const MONTH = /^(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/;
+    const placed = parts.map(p => /^([\p{Lu}][\p{L}]+)(?:\s*[:,]\s*[^/]*?)?[,.]?\s*((?:1[89]|20)\d\d)\b/u.exec(p.trim())).find(m => m && !MONTH.test(m[1]!) && !/^(?:IRCICA|Foreword|Preface|Editors?|Edited|Prepared|Translation|Translated|Proceedings|Responsible|Introduction)$/.test(m[1]!));
+    const imprint = parts.find(p => /\bIRCICA\b/.test(p) && /\b(?:1[89]|20)\d\d\b/.test(p));
+    if (!fields.some(f => f.field === "place")) add("place", placed?.[1] ?? (imprint ? /\b(Istanbul|İstanbul)\b/.exec(imprint)?.[1] : undefined), "künye bildirimi (yer)");
+    if (!fields.some(f => f.field === "date")) add("date", placed?.[2] ?? (imprint ? [...imprint.matchAll(/\b((?:1[89]|20)\d\d)\b/g)].at(-1)?.[1] : undefined), "künye bildirimi (yıl)");
+    const pages = parts.map(p => p.replace(/\b(?:1[89]|20)\d\d\s*,\s*(?=\d)/g, "")).map(p => /(?:^|[\s,])([\dxivlc]+(?:\s*[+,]\s*[\dxivlc]+)*)\s*(?:pp?\.|pages\b)(?:\s|,|$)/i.exec(p)?.[1]).find(Boolean);
+    if (pages && !fields.some(f => f.field === "numPages")) add("numPages", pages.replace(/\s+/g, " "), "künye bildirimi (sayfa)");
   }
+  if (!config?.statement || TR_PLACE.test(placeClaim() ?? ""))
+    add("country", "TR", "yayınevi sitesi (Türkiye'deki yayınevi)");
   const creators: Attribution[] = [];
   const seen = new Set<string>();
   const push = (role: string, name: string, path: string) => {
@@ -248,8 +260,11 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   for (const [labels, role] of ROLE_LABELS) for (const label of labels) if (l[label]) for (const n of names(l[label]!)) push(role, n, label);
   if (!creators.some(c => c.creator.creatorType === "author")) for (const n of ldNames(card.ld?.author)) for (const m of names(n)) push("author", m, "JSON-LD author");
   // IRCICA statements: "Prepared by Ahmed Mukhtar Adam / Foreword by …" — forewords are not contributors of the edition.
-  for (const m of (card.statement ?? "").matchAll(/\b(Prepared|Edited|Translated|Compiled) by ([^/;]+)/g))
-    for (const n of names(m[2]!)) push({ Prepared: "hazirlayan", Edited: "editor", Translated: "translator", Compiled: "editor" }[m[1]!]!, n, `künye bildirimi (${m[1]} by)`);
+  const statementRoles: Record<string, string> = { Prepared: "hazirlayan", Edited: "editor", Editor: "editor", Editors: "editor", Translated: "translator", Translator: "translator", Compiled: "editor" };
+  for (const m of (card.statement ?? "").matchAll(/\b(Prepared|Edited|Translated|Compiled)(?: for publication)? by:?\s*([^/;]+)|\b(Editors?|Translator):\s*([^/;]+)/g)) {
+    const key = m[1] ?? m[3]!;
+    for (const n of names((m[2] ?? m[4]!).replace(/\b(?:Prof|Assoc|Asst|Dr)\.\s*/g, ""))) push(statementRoles[key]!, n, `künye bildirimi (${key})`);
+  }
   return { id: card.url, url: card.url, raw, fields, creators };
 }
 
