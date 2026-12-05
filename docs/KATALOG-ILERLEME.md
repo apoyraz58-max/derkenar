@@ -456,3 +456,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Not: arka plan dilimi varsayılan 30 dk sınırına takılıp kesildi; toplayıcı kaldığı sayfadan sürdü (kayıp yok). Dilimler artık timeout 7200000 ile.
 - Kalite: ISAM sorumluluk bildiriminde tanınmayan rol yazımları tarandı. Eklenen eşleşmeler: "tahkîk" → muhakkik, "terceme:" → mütercim, "bask. haz." / "bas. haz." / "baskıya hazırlayan" / "yayıma hazırlayan(lar)" → hazırlayan (≈52 kart). "terceme ve şerheden", "red.", "tashih", "şerh/şrh." (şârih rolü modelde yok), "yayın yönetmeni" bilinçli olarak alınmadı. 312 test.
 - Sıradaki: dilimleri sürdür; v2 ≈20.450'de (≈400. sayfa) yeniden kurulum. Şârih (şrh., 63 kart) rolü için model desteği düşünülebilir.
+
+## 5 Aralık 2026 — kurulum (ISAM v2 20.450 kart)
+- ISAM Türkçe: 409. sayfa tamam (toplam 26.860); v2 kart 20.450, son kurulumdan +5.000 → tam kurulum.
+- Baskı 196.535 (önce 193.729), eser 181.463; ilahiyat 25.901 (önce 23.045).
+- ISAM: 19.388 ham, 14.830 baskı, 1.686 eşleşme, 4.093 inceleme. Yayınevi siteleri değişmedi (7.595 / 6.813 / 376 / 782).
+- Geçersiz ISBN (tüm katalog) 734.
+- Sıradaki: dilimleri sürdür; v2 ≈25.450'de yeniden kurulum.
