@@ -1,4 +1,4 @@
-<!-- son yayın 2026-12-05T17:14:50Z: dp_page tamam 25652 (bitti), dp_pdf pdf 492261, pg_verify tamam 9728 (bitti) -->
+<!-- son yayın 2026-12-05T18:14:02Z: dp_page tamam 25652 (bitti), dp_pdf pdf 521586, pg_verify tamam 9728 (bitti) -->
 # Durum raporu
 
 Zaman: 2026-12-05T15:12:30Z
