@@ -343,9 +343,15 @@ export const PUBLISHER_THEOLOGY = new Set([
 ]);
 
 /**
+ * Publishers whose whole list is counted as theology (user decision, 5 December 2026): the evidence is the house, not a
+ * per-book subject. Only the named imprint counts; Ankara Okulu's other imprints (Araştırma, Otto, Elis, TISs) do not.
+ */
+export const THEOLOGY_HOUSES = new Set(["Ankara Okulu Yayınları", "KURAMER"]);
+
+/**
  * Theology and religious studies (ilahiyat, din bilimleri) by library classification:
  * BK 11.* (Theologie, Religionswissenschaft), RVK B*, SSG 0/1 (Religion, Theologie) and 6,22 (Islam), FID RELBI,
- * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx, ISAM shelf class 2xx; and the publisher-site headings above.
+ * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx, ISAM shelf class 2xx; and the publisher-site headings and houses above.
  */
 export function isTheologyCode(code: string): boolean {
   const [scheme, value = ""] = code.split(/:(.*)/s);
@@ -357,6 +363,7 @@ export function isTheologyCode(code: string): boolean {
     case "lcc": return /^B[L-X]/.test(value);
     case "ddc": case "sdnb": case "isam": return /^2\d\d/.test(value);
     case "yayinevi": return PUBLISHER_THEOLOGY.has(value);
+    case "yayinevi-tum": return THEOLOGY_HOUSES.has(value);
     default: return false;
   }
 }

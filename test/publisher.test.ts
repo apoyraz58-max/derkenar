@@ -104,7 +104,7 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
 
   it("site kategorisini konu kanıtı olarak tutar; yalnız ilahiyat başlıkları ilahiyat sayılır", () => {
     const rec = (labels: Record<string, string>, categories?: string[]) =>
-      field(publisherRecord({ v: 1, site: "www.nesilyayinlari.com", url: "https://x/y", fetched: "2026-12-05", name: "Kitap", labels, ...categories ? { categories } : {} }, ""), "subject");
+      field(publisherRecord({ v: 1, site: "www.nesilyayinlari.com", url: "https://x/y", fetched: "2026-12-05", name: "Kitap", labels, ...categories ? { categories } : {} }, ""), "subject").filter(v => v.startsWith("yayinevi:"));
     expect(rec({ Kategori: "Din ve İlahiyat Seri Adı : İslam Tarihine Damga Vuran Şahsiyetler" })).toEqual(["yayinevi:Din ve İlahiyat"]);
     expect(rec({ "Türü": "Tasavvuf Cilt Bilgisi: Ciltsiz" })).toEqual(["yayinevi:Tasavvuf"]);
     expect(rec({}, ["Ankara Okulu Yayınları", "İslam Klasikleri"])).toEqual(["yayinevi:Ankara Okulu Yayınları", "yayinevi:İslam Klasikleri"]);
@@ -112,6 +112,18 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(isTheologyCode("yayinevi:İslam Klasikleri")).toBe(true);
     for (const no of ["Ankara Okulu Yayınları", "Tarih", "Roman", "History of Islamic Civilization", "7 Yaş ve Üzeri Çocuk Kitapları"])
       expect(isTheologyCode(`yayinevi:${no}`)).toBe(false);
+  });
+
+  it("KURAMER ve Ankara Okulu'nu (yalnız bu marka) yayınevi olarak ilahiyat sayar; Elis ve Araştırma kartlarını saymaz", () => {
+    const houses = (site: string, categories?: string[]) =>
+      field(publisherRecord({ v: 1, site, url: "https://x/y", fetched: "2026-12-05", name: "Kitap", labels: {}, ...categories ? { categories } : {} }, ""), "subject")
+        .filter(v => v.startsWith("yayinevi-tum:"));
+    expect(houses("www.kuramer.org")).toEqual(["yayinevi-tum:KURAMER"]);
+    expect(houses("www.ankaraokulu.com.tr", ["Ankara Okulu Yayınları"]).map(isTheologyCode)).toEqual([true]);
+    expect(houses("www.ankaraokulu.com.tr", ["Elis Yayınları"])).toEqual(["yayinevi-tum:Elis Yayınları"]);
+    expect(isTheologyCode("yayinevi-tum:Elis Yayınları")).toBe(false);
+    expect(isTheologyCode("yayinevi-tum:Araştırma Yayınları")).toBe(false);
+    expect(isTheologyCode("yayinevi-tum:Nesil Yayınları")).toBe(false);
   });
 
   it("baskı 1 değilse ilk basım tarihini bu baskının yılı saymaz", () => {
