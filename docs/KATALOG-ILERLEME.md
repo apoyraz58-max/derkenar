@@ -469,3 +469,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Baskı 200.176 (ilk kez 200 bin), eser 184.390; ilahiyat 29.590 (önce 25.901).
 - ISAM: 24.485 ham, 18.597 baskı, 1.961 eşleşme, 5.274 inceleme. Geçersiz ISBN (tüm katalog) 825.
 - Sıradaki: Türkçe bitince (written 0) `--lang ota`; ardından ISAM incelemelerinin (5.274) neden dağılımı.
+
+## 5 Aralık 2026 19:47 — zamanlanmış çalıştırma
+- ISAM Türkçe: 524. sayfa tamam, son dilim (≈538'e kadar) sürüyor; v2 kart 26.750.
+- İnceleme nedenleri (ISAM, 5.274): kimlik çakışması 3.057, olası kopya 2.518, geçersiz ISBN 104. Olası kopyaların 1.043'ü aynı kitabın başka demirbaşlı nüshası (kart harfi harfine aynı).
+- Kural: aynı kaynakta tüm alanları (tarih dahil, tarih zorunlu) aynı olan kayıt tek aday baskıya `same-record-copy` (bilgi) notuyla bağlanıyor. Tarihsiz ([t.y.]) ve sayfa/cilt farkı olanlar incelemede. 313 test.
+- Kurulum: baskı 200.530, eser 184.694; ilahiyat 29.945. ISAM: 24.944 ham, 18.954 baskı, eşleşme 1.961 → 3.051, inceleme 5.274 → 4.289 (kart 459 artmasına rağmen). same-record-copy 1.107; olası kopya (tüm katalog) 6.676; geçersiz ISBN 831.
+- Sıradaki: Türkçe bitince `--lang ota`; ISAM kimlik çakışmalarının (≈3.000) ISAM içi nüsha payı ölçülecek.
