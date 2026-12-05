@@ -227,6 +227,19 @@ const VOLUME_SUFFIX = /^(.+?)\.\s*(?:(?:cilt|c\.|band|bd\.|vol\.?|volume|kitap|k
  * volume designations ("Masonluk Tarihimizde 1920-1924. Cilt 1" / "… Cilt 3",
  * "Rethinking Mosque Architecture. 01" / "… 02").
  */
+/**
+ * Title keys of one edition under one identifier: equal, or one is the other's main title
+ * ("aziz mahmud hudayi" / "aziz mahmud hudayi hayati siirleri meclisleri"). The short form needs two
+ * words, and the rest must not be a volume or part number, so sets and volumes stay apart.
+ */
+export function sameMainTitle(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  if (!short || short.split(" ").length < 2 || !long.startsWith(short + " ")) return false;
+  const rest = long.slice(short.length + 1);
+  return !/^(?:\d|[ivxlc]+\b|cilt\b|c\b|kitap\b|sayi\b|bolum\b|kisim\b|part\b|vol\b|volume\b|band\b|cuz\b)/.test(rest);
+}
+
 export function otherVolume(a: string, b: string): boolean {
   const x = VOLUME_SUFFIX.exec(a.trim()), y = VOLUME_SUFFIX.exec(b.trim());
   if (!x || !y) return false;

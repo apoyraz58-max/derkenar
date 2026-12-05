@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, isTheologyCode, otherVolume, parseEditionNumber, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, isTheologyCode, otherVolume, parseEditionNumber, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -65,6 +65,12 @@ describe("bibliyografik katalog", () => {
   });
 
   it("ortak ISBN'li takımın farklı ciltlerini ayrı baskı olarak tutar", () => {
+    expect(sameMainTitle("aziz mahmud hudayi", "aziz mahmud hudayi hayati siirleri meclisleri")).toBe(true);
+    expect(sameMainTitle("icimizden gecen irmak mustafa kutlu ile erzincan", "icimizden gecen irmak")).toBe(true);
+    expect(sameMainTitle("mesnevi", "mesnevi serhi")).toBe(false);
+    expect(sameMainTitle("anadolu irfaninin yildizlari", "anadolu irfaninin yildizlari 3")).toBe(false);
+    expect(sameMainTitle("islam tarihi", "islam tarihi cilt 2")).toBe(false);
+    expect(sameMainTitle("din felsefesi", "din felsefesine giris")).toBe(false);
     expect(otherVolume("Masonluk Tarihimizde 1920-1924. Cilt 1", "Masonluk Tarihimizde 1920-1924. Cilt 3")).toBe(true);
     expect(otherVolume("Rethinking Mosque Architecture. 01", "Rethinking Mosque Architecture. 02")).toBe(true);
     expect(otherVolume("Sürgünde Muhalefet. 1 (1868-1869)", "Sürgünde Muhalefet. 2 (1869-1870)")).toBe(true);

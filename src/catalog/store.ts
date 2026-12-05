@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import type { DatabaseSync as SqliteDatabase, StatementSync, SupportedValueType } from "node:sqlite";
 import type { Authority } from "./authority.js";
 import type { BookRec } from "../core/builtin.js";
-import { authorKey, cleanClaim, digest, equivalent, isTheologyCode, otherVolume, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
+import { authorKey, cleanClaim, digest, equivalent, isTheologyCode, otherVolume, sameMainTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
 import { checkItem } from "../core/isnad.js";
 import { emptyItem, type Creator, type Item } from "../core/zotero.js";
 
@@ -344,7 +344,8 @@ export class Catalog {
     const identifierConflict = (id: number) => this.rows<{ scheme: Identity["scheme"]; value: string }>(
       "SELECT scheme,value FROM identifiers WHERE edition_id=?", id).some(existing =>
         !identities.has(existing.value) && [...identities.values()].some(i => i.scheme === existing.scheme));
-    const compatible = hits.filter(({ hit, fields }) => title === hit.title_key && !identifierConflict(hit.id) &&
+    // Hits share an identifier, so a missing subtitle alone does not make another edition.
+    const compatible = hits.filter(({ hit, fields }) => sameMainTitle(title, hit.title_key) && !identifierConflict(hit.id) &&
       !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher) && !imprintConflict(effective, fields));
     const distinct = ({ hit, fields }: typeof hits[number]) => {
       const sameAgent = !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher);

@@ -140,4 +140,11 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect([card.name, card.labels.Yazar]).toEqual(["K", "AHMET YILMAZ"]);
     expect(asked).toContain(`${base}/urun/a-9786257320603`);
   }, 30_000);
+
+  it("ISBN etiketinden yalnız ISBN biçimli parçaları alır (cilt, takım, taşan etiket metni)", () => {
+    const card = (ISBN: string) => ({ v: 1 as const, site: "www.dergah.com.tr", url: "u", fetched: "2026-12-05", name: "K", labels: { ISBN } });
+    expect(field(publisherRecord(card("978-625-7005-67-8 (1. Cilt) 978-625-7005-68-5 (2. Cilt)"), ""), "ISBN")).toEqual(["978-625-7005-67-8", "978-625-7005-68-5"]);
+    expect(field(publisherRecord(card("978-975-2482-18-0 Kapak Bilgisi: Ciltli"), ""), "ISBN")).toEqual(["978-975-2482-18-0"]);
+    expect(field(publisherRecord(card("Laklı Sert Kapak"), ""), "ISBN")).toEqual([]);
+  });
 });

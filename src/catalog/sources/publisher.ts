@@ -63,7 +63,8 @@ const LABELS = ["Ürün No", "ISBN", "Barkod", "Baskı Sayısı", "Baskı", "Bas
   "Yazar", "Yazarı", "Yazarlar", "Çevirmen", "Mütercim", "Tercüme", "Hazırlayan", "Editör", "Derleyen", "Tahkik", "Muhakkik", "Sadeleştiren", "Şerh", "Resimleyen",
   "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Stok Kodu",
   // Not kept; they only end the value before them.
-  "G. Yayın Yönetmeni", "Genel Yayın Yönetmeni", "Yayın Yönetmeni", "Kapak Tasarımı", "Kapak Tasarım", "Sayfa Düzeni", "Kapak", "Kağıt"];
+  "G. Yayın Yönetmeni", "Genel Yayın Yönetmeni", "Yayın Yönetmeni", "Kapak Tasarımı", "Kapak Tasarım", "Sayfa Düzeni", "Boyut Bilgisi", "Kapak Bilgisi", "Cilt Bilgisi", "Kağıt Bilgisi", "Set Bilgisi", "Teması", "Tema", "Yaş Aralığı", "Yaş Grubu",
+  "Kitap Boyutları", "Seri Adı", "Kapak", "Kağıt"];
 const STOP = /(?:%\d+\s*indirim|\d+[.,]\d+\s*TL\b|Sepete Ekle|Kargo|Taksit|Favori|Paylaş|Devamı|Sosyal Medya|Online Satış|İletişim Adresi|Yayın Grubu|Yorumlar\s*\(|Yorum yaz|Yazarın Diğer)/iu;
 
 /** "Etiket : değer" pairs of a flat künye text; the first occurrence of a label wins. */
@@ -214,9 +215,10 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   add("title", (card.ld?.name as string | undefined) ?? card.name, card.ld?.name ? "JSON-LD name" : "ürün adı");
   // The visible block and the JSON-LD can disagree (a copied block); both are kept, and the catalog sends two ISBNs to review.
   const digits = (v?: unknown) => typeof v === "string" || typeof v === "number" ? String(v).replace(/[^\dX]/gi, "") : "";
-  add("ISBN", l.ISBN, "ISBN");
+  // "978-625-7005-67-8 (1. Cilt) 978-625-7005-68-5 (2. Cilt)", "… (Takım)": each ISBN-shaped token is a claim; words are not.
+  for (const isbn of (l.ISBN ?? "").match(/\b97[89][\d-]{10,16}\b|\b\d[\d-]{8,11}[\dX]\b/g) ?? []) add("ISBN", isbn, "ISBN");
   const ldIsbn = (card.ld?.isbn ?? card.ld?.gtin13) as string | undefined;
-  if (ldIsbn && digits(ldIsbn) !== digits(l.ISBN)) add("ISBN", ldIsbn, "JSON-LD isbn");
+  if (ldIsbn && !fields.some(f => f.field === "ISBN" && digits(f.value) === digits(ldIsbn))) add("ISBN", ldIsbn, "JSON-LD isbn");
   const imprint = config?.imprints?.find(i => card.categories?.includes(i));
   add("publisher", l.Yayınevi ?? imprint ?? config?.publisher, l.Yayınevi ? "Yayınevi" : imprint ? "kategori (yayınevi)" : "yayınevi sitesi");
   // "Ankara 2026", "İstanbul, 2019"
