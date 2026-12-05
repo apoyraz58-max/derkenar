@@ -1,10 +1,10 @@
-<!-- son yayın 2026-12-05T05:11:57Z: dp_page tamam 20842, dp_pdf pdf 185816, pg_verify tamam 3976 -->
+<!-- son yayın 2026-12-05T06:12:46Z: dp_page tamam 21337, dp_pdf pdf 211116, pg_verify tamam 4450 -->
 # Durum raporu
 
-Zaman: 2026-12-05T05:11:57Z
+Zaman: 2026-12-05T06:12:46Z
 
 - Toplam tekil makale: **1,320,892** / hedef 1,000,000 (%132.09)
-- Hazır İSNAD 2 künyesi: **1,285,032** (eksik alanı olan: 35,860)
+- Hazır İSNAD 2 künyesi: **1,285,497** (eksik alanı olan: 35,395)
 
 ## DOI durumu
 
@@ -36,16 +36,16 @@ Zaman: 2026-12-05T05:11:57Z
 - Denetim bekleyen belirsiz eşleşme: 11,586
 - Kaynaklar arası farkı işaretli makale: 191,416
 - Tarihsel bağlantılar: kayıt yok
-- Eksik alanlar: ISSN 144,315, sayfa/makale no 25,353, yazar 4,710, yıl 4,001, cilt/sayı 3,296, başlık 317
+- Eksik alanlar: ISSN 144,315, sayfa/makale no 24,870, yazar 4,710, yıl 4,001, cilt/sayı 3,296, başlık 317
 
 ## Erişim hataları
 
 - api.crossref.org HTTP None: 3 kez (son: deneme 1: [Errno 104] Connection reset by peer)
 - api.crossref.org HTTP 429: 1969 kez (son: deneme 2: b'')
-- dergipark.org.tr HTTP None: 89 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
+- dergipark.org.tr HTTP None: 90 kez (son: sayfa alınamadı: not well-formed (invalid token): line 8112, column 172)
 - dergipark.org.tr HTTP 301: 1401 kez (son: deneme 1: b'<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="UTF-8" />\n        <meta http-equiv="refresh" co)
 - dergipark.org.tr HTTP 404: 6 kez (son: deneme 1: b'<!DOCTYPE html>\n<html lang="tr">\n<!-- begin::Head -->\n<head>\n    <meta charset="utf-8"/>\n    <title>Der)
-- dergipark.org.tr HTTP 429: 199 kez (son: deneme 2: b'<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n<body>\r\n<center><h1>429 Too Many Requests</)
+- dergipark.org.tr HTTP 429: 213 kez (son: deneme 2: b'<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n<body>\r\n<center><h1>429 Too Many Requests</)
 - dergipark.org.tr HTTP 500: 62 kez (son: sayfa alınamadı: 500 b'<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8" />\n    <meta name="robots" )
 - dergipark.org.tr HTTP 502: 1 kez (son: deneme 1: b'<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="UTF-8">\n        <title>DergiPark</title>\n     )
 - dergipark.org.tr HTTP 503: 20 kez (son: deneme 5: b'<!DOCTYPE html>\n<html>\n  <head>\n    <title>503 Backend fetch failed</title>\n  </head>\n  <body>\n    <h1)

@@ -691,7 +691,7 @@ try {
   await page.click("#tab-atif");
   await page.fill("#q", "ibn zafer yönetim akman");
   const oldLink = await page.locator("#results li a.r-open").first().getAttribute("href", { timeout: 15000 }).catch(() => null);
-  if (!oldLink?.includes("sobild")) fail(`older library article got no catalog link (${oldLink})`);
+  if (!/sobild|dergipark\.org\.tr\/tr\/download\/article-file\//.test(oldLink ?? "")) fail(`older library article got no catalog link (${oldLink})`);
 
   // Serbest künye: a list copied from another thesis's bibliography and a footnote.
   await page.click("#tab-kutuphane");
