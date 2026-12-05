@@ -463,3 +463,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - ISAM: 19.388 ham, 14.830 baskı, 1.686 eşleşme, 4.093 inceleme. Yayınevi siteleri değişmedi (7.595 / 6.813 / 376 / 782).
 - Geçersiz ISBN (tüm katalog) 734.
 - Sıradaki: dilimleri sürdür; v2 ≈25.450'de yeniden kurulum.
+
+## 5 Aralık 2026 — kurulum (ISAM v2 26.200 kart)
+- ISAM Türkçe: 524. sayfa tamam (toplam 26.860, ≈538 sayfa); son dilim sürüyor.
+- Baskı 200.176 (ilk kez 200 bin), eser 184.390; ilahiyat 29.590 (önce 25.901).
+- ISAM: 24.485 ham, 18.597 baskı, 1.961 eşleşme, 5.274 inceleme. Geçersiz ISBN (tüm katalog) 825.
+- Sıradaki: Türkçe bitince (written 0) `--lang ota`; ardından ISAM incelemelerinin (5.274) neden dağılımı.
