@@ -442,3 +442,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Resmî ISBN aralıkları (RangeMessage.xml) eklendi; `isbn3` kurulumu otomatik denetimce reddedildi, aşılmadı.
 - K10plus kesin önek taraması: 63.470 kayıt (`work/k10plus-onek-*.xml`), sonraki kurulumda aktarılacak.
 - Ayrıştırıcı: "Baskı Tarihi" etiketi, altbilgi/yorum durdurma, yazar bağlantısı, dil değerinin taşması.
+
+## 5 Aralık 2026 — kurulum (yayınevi siteleri + K10plus önek taraması)
+
+- Baskı 193.729, eser 179.383, ilahiyat 23.045 (önceki 22.694).
+- Yayınevi siteleri: 7.595 kart → 6.813 yeni baskı, 376 eşleşme, 782 inceleme (önceki kurulum 935). Geçersiz ISBN 611 → 137 (ISBN etiketinden yalnız ISBN parçaları); alt başlık farkından kimlik çakışması 547 → 450.
+- ISAM: 14.707 ham, 11.889 baskı, 1.208 eşleşme, 2.696 inceleme.
+- Yeni siteler: Ensar (703), Nesil (1.106), Dergâh, KURAMER (70). Erişilemeyen: İz, İnsan, Fecr, Siyer, TDV Yayın, Rağbet, Işık, Çağrı, Beka, Büyüyenay, İşaret, Sufi Kitap. Ötüken/İletişim iki noktasız künye bloğu için ayrıştırıcı bekliyor.
+- Yayınevi kartlarının konu sınıflaması yok; ilahiyat sayısına yalnız başka kaynakla eşleşenler giriyor.
