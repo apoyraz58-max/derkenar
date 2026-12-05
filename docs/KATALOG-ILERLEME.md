@@ -476,3 +476,6 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kural: aynı kaynakta tüm alanları (tarih dahil, tarih zorunlu) aynı olan kayıt tek aday baskıya `same-record-copy` (bilgi) notuyla bağlanıyor. Tarihsiz ([t.y.]) ve sayfa/cilt farkı olanlar incelemede. 313 test.
 - Kurulum: baskı 200.530, eser 184.694; ilahiyat 29.945. ISAM: 24.944 ham, 18.954 baskı, eşleşme 1.961 → 3.051, inceleme 5.274 → 4.289 (kart 459 artmasına rağmen). same-record-copy 1.107; olası kopya (tüm katalog) 6.676; geçersiz ISBN 831.
 - Sıradaki: Türkçe bitince `--lang ota`; ISAM kimlik çakışmalarının (≈3.000) ISAM içi nüsha payı ölçülecek.
+
+## 5 Aralık 2026 — ISAM Türkçe ilahiyat taraması tamam
+- `--lang tur` sorgusu 538. sayfada bitti: 26.862 v2 Türkçe kart (son dilim 662 kart). Rutine göre `--lang ota` (Osmanlıca) dilimleri başladı.
