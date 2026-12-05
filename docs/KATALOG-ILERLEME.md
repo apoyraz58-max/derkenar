@@ -479,3 +479,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 ## 5 Aralık 2026 — ISAM Türkçe ilahiyat taraması tamam
 - `--lang tur` sorgusu 538. sayfada bitti: 26.862 v2 Türkçe kart (son dilim 662 kart). Rutine göre `--lang ota` (Osmanlıca) dilimleri başladı.
+
+## 5 Aralık 2026 — yayınevi kartları ilahiyat sayımında (kullanıcı kararı)
+- Site kategori başlıkları (`PUBLISHER_THEOLOGY`, 16 başlık) ve iki yayınevi bütünüyle (`THEOLOGY_HOUSES`: Ankara Okulu Yayınları markası, KURAMER) ilahiyat kanıtı. Ücretli akademik basım yapan yayınevleri (Araştırma, Hikmetevi ve türevleri, Fecr, Sonçağ vb.) yayınevi olarak sayılmaz. Ankara Okulu sitesindeki Elis/TISs kartları artık kendi markalarıyla.
+- Kurulum: baskı 201.522, eser 185.445; ilahiyat 31.638. Kanıt dağılımı: yalnız kütüphane sınıflaması 30.801; yalnız yayınevi kanıtıyla eklenen 696 (kategori 228, yayınevi bütünü 364, ikisi 104); ikisi birden 141.
+- ISAM: 26.222 ham, 19.951 baskı, 3.225 eşleşme, 4.405 inceleme. Osmanlıca (`--lang ota`, toplam 2.534) dilimleri sürüyor. Geçersiz ISBN 831. 315 test.
