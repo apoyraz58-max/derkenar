@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import type { DatabaseSync as SqliteDatabase, StatementSync, SupportedValueType } from "node:sqlite";
 import type { Authority } from "./authority.js";
 import type { BookRec } from "../core/builtin.js";
-import { authorKey, cleanClaim, digest, equivalent, isTheologyCode, otherVolume, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
+import { authorKey, cleanClaim, digest, equivalent, isTheologyCode, otherVolume, sameMainTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
 import { checkItem } from "../core/isnad.js";
 import { emptyItem, type Creator, type Item } from "../core/zotero.js";
 
@@ -344,7 +344,8 @@ export class Catalog {
     const identifierConflict = (id: number) => this.rows<{ scheme: Identity["scheme"]; value: string }>(
       "SELECT scheme,value FROM identifiers WHERE edition_id=?", id).some(existing =>
         !identities.has(existing.value) && [...identities.values()].some(i => i.scheme === existing.scheme));
-    const compatible = hits.filter(({ hit, fields }) => title === hit.title_key && !identifierConflict(hit.id) &&
+    // Hits share an identifier, so a missing subtitle alone does not make another edition.
+    const compatible = hits.filter(({ hit, fields }) => sameMainTitle(title, hit.title_key) && !identifierConflict(hit.id) &&
       !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher) && !imprintConflict(effective, fields));
     const distinct = ({ hit, fields }: typeof hits[number]) => {
       const sameAgent = !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher);
@@ -376,7 +377,8 @@ export class Catalog {
         if (incomingIsbn && existing && incomingIsbn !== existing) return false;
         const f = this.fields(candidate.id);
         return !comparableDate(effective.date, f.date) && !different(editionNumber(effective.edition), editionNumber(f.edition)) &&
-          !diffFormat(effective.format, f.format) && samePublisher(effective.publisher, f.publisher);
+          !diffFormat(effective.format, f.format) && !different(effective.volume, f.volume) &&
+          samePublisher(effective.publisher, f.publisher);
       });
       // A shared WorldCat number confirms one of the candidates whose title, authors, date,
       // edition and publisher already agree; it does not override any of those checks.
@@ -417,8 +419,11 @@ export class Catalog {
         JOIN claims c ON c.id=f.claim_id JOIN raw_records r ON r.id=c.raw_id JOIN sources s ON s.id=r.source
         WHERE f.edition_id=? AND f.field=?`, edition, field);
       // Different landing pages (publisher page, DOI link) for one edition are evidence, not a conflict.
+      // Spelling variants that already passed the match tests ("Fecr" / "Fecr Yayınları", "2016" / "Mayıs 2016") are not conflicts.
       if (current && field !== "url" && different(fresh.value, current.value) &&
-        (field !== "format" || diffFormat(fresh.value, current.value))) this.issue(raw, edition, "field-conflict", field);
+        (field !== "format" || diffFormat(fresh.value, current.value)) &&
+        (field !== "publisher" || !samePublisher(fresh.value, current.value)) &&
+        (field !== "date" || comparableDate(fresh.value, current.value))) this.issue(raw, edition, "field-conflict", field);
       if (!current || (!keepSelected &&
         ((field === "format" && ["Basılı", "Elektronik"].includes(current.value) && !diffFormat(fresh.value, current.value)) ||
         (fresh.priority > current.priority && !(field === "format" && ["Basılı", "Elektronik"].includes(fresh.value) && !diffFormat(fresh.value, current.value)))))) {
@@ -447,6 +452,11 @@ export class Catalog {
     this.put("UPDATE editions SET author_key=? WHERE id=?", updatedAuthors, edition);
     this.put("DELETE FROM validation WHERE raw_id IS NULL AND edition_id=?", edition);
     for (const issue of checkItem(canonical)) this.issue(null, edition, `isnad:${issue.code}`, issue.message, null, issue.level);
+  }
+
+  /** Every ISBN-13 the catalog holds. */
+  isbns(): string[] {
+    return this.rows<{ value: string }>("SELECT value FROM identifiers WHERE scheme='ISBN'").map(r => r.value);
   }
 
   item(id: number): Item | null {

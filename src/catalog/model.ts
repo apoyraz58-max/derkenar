@@ -53,6 +53,7 @@ export const SOURCES = {
   crossref: { name: "Crossref (Türkiye konumlu üyeler)", license: "Crossref üstverisi, yeniden kullanıma açık", policy: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/", priority: 68 },
   doab: { name: "Directory of Open Access Books", license: "CC0 1.0 (üstveri)", policy: "https://www.doabooks.org/en/librarians/doab-metadata", priority: 70 },
   isam: { name: "ISAM Kütüphanesi", license: "Kullanıcı onayıyla yalnız künye alanları (2 Aralık 2026); robots.txt Crawl-delay 300 sn", policy: "https://katalog.isam.org.tr/robots.txt", priority: 72 },
+  yayinevi: { name: "Yayınevi siteleri", license: "Kullanıcı onayıyla yalnız künye alanları (4 Aralık 2026); robots.txt, istekler arası en az 2 sn", policy: "docs/ILAHIYAT-KATALOG-ALGORITMASI.md", priority: 66 },
   openlibrary: { name: "Open Library", license: "Internet Archive yeni hak ileri sürmez, mevcut katkı hakları saklıdır", policy: "https://openlibrary.org/developers/licensing", priority: 45 },
   exchange: { name: "Kullanıcı dosyası", license: "Kullanıcının sağladığı dosya", policy: "https://www.zotero.org/support/dev/data_formats", priority: 35 },
 } satisfies Record<string, Source>;
@@ -226,6 +227,19 @@ const VOLUME_SUFFIX = /^(.+?)\.\s*(?:(?:cilt|c\.|band|bd\.|vol\.?|volume|kitap|k
  * volume designations ("Masonluk Tarihimizde 1920-1924. Cilt 1" / "… Cilt 3",
  * "Rethinking Mosque Architecture. 01" / "… 02").
  */
+/**
+ * Title keys of one edition under one identifier: equal, or one is the other's main title
+ * ("aziz mahmud hudayi" / "aziz mahmud hudayi hayati siirleri meclisleri"). The short form needs two
+ * words, and the rest must not be a volume or part number, so sets and volumes stay apart.
+ */
+export function sameMainTitle(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  if (!short || short.split(" ").length < 2 || !long.startsWith(short + " ")) return false;
+  const rest = long.slice(short.length + 1);
+  return !/^(?:\d|[ivxlc]+\b|cilt\b|c\b|kitap\b|sayi\b|bolum\b|kisim\b|part\b|vol\b|volume\b|band\b|cuz\b)/.test(rest);
+}
+
 export function otherVolume(a: string, b: string): boolean {
   const x = VOLUME_SUFFIX.exec(a.trim()), y = VOLUME_SUFFIX.exec(b.trim());
   if (!x || !y) return false;
@@ -253,9 +267,12 @@ export function mayBeTurkish(input: RecordInput): boolean {
 const GENERIC_PUBLISHER = new Set(["yayinlari", "yayinevi", "yayincilik", "yayin", "yayinlar", "yay", "yayinevleri", "neşriyat", "nesriyat",
   "kitabevi", "kitabevleri", "kitap", "kitaplari", "kitaplar", "basimevi", "matbaasi", "matbaa", "publishing", "publications", "publication",
   "publisher", "publishers", "press", "verlag", "ltd", "sti", "as", "tic", "san", "ve", "ltd sti", "a s", "co", "inc",
+  // Company-form words: "Akçağ Basım Yayım Pazarlama A.Ş.", "Oğlak Yayıncılık ve Reklamcılık Ltd. Şti.".
+  "basim", "yayim", "yayimcilik", "basin", "pazarlama", "dagitim", "reklamcilik", "matbaacilik", "limited", "sirketi",
   // State prefixes: "Türkiye İş Bankası" / "İş Bankası", "T.C. Kültür Bakanlığı" / "Kültür Bakanlığı".
   "turkiye", "tc"]);
-const publisherWords = (value: string) => foldText(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);
+const publisherWords = (value: string) => foldText(value.replace(/\bA\.\s*Ş\.?(?=\s|$)/gu, " "))
+  .replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);
 
 /**
  * Whether two publisher statements name the same publisher once generic
@@ -264,6 +281,17 @@ const publisherWords = (value: string) => foldText(value).replace(/[^\p{L}\p{N}]
  */
 export function samePublisher(a?: string, b?: string): boolean {
   if (!a || !b) return true;
+  // A parenthesised initialism names the same body: "Marmara Üniversitesi İlahiyat Fakültesi Vakfı (İFAV)", "… (KURAMER)" / "Kuramer".
+  const paren = /\s*\(([^()]*)\)\s*$/u;
+  const pa = paren.exec(a), pb = paren.exec(b);
+  if (pa && samePublisherPlain(a.replace(paren, ""), b)) return true;
+  if (pb && samePublisherPlain(a, b.replace(paren, ""))) return true;
+  if (pa && /^\p{Lu}{2,}$/u.test(pa[1]!) && samePublisherPlain(pa[1]!, b)) return true;
+  if (pb && /^\p{Lu}{2,}$/u.test(pb[1]!) && samePublisherPlain(a, pb[1]!)) return true;
+  return samePublisherPlain(a, b);
+}
+
+function samePublisherPlain(a: string, b: string): boolean {
   const wa = publisherWords(a), wb = publisherWords(b);
   if (wa.join(" ") === wb.join(" ")) return true;
   const ka = wa.filter(w => !GENERIC_PUBLISHER.has(w)).join(" "), kb = wb.filter(w => !GENERIC_PUBLISHER.has(w)).join(" ");

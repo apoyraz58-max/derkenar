@@ -37,7 +37,8 @@ const unescape = (s: string) => s
   .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
   .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
   .replace(/&([a-z]+);/gi, (m, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", ouml: "ö", Ouml: "Ö",
-    uuml: "ü", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", ucirc: "û", Ucirc: "Û" } as Record<string, string>)[name] ?? m);
+    uuml: "ü", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", ucirc: "û", Ucirc: "Û",
+    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…" } as Record<string, string>)[name] ?? m);
 const text = (s: string) => unescape(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 
 /** The result cards of one Yordam list page. */
@@ -150,21 +151,38 @@ function statementRoles(statement: string): { role: string; name: string }[] {
   return out;
 }
 
-const personName = (name: string): Omit<Creator, "creatorType"> => {
+// Heading dates: "1913-1998", "ö. 1932", "1366/1946", "40/661", "820/1417 ?", "870/1466'dan sonra".
+const HEADING_DATE = /(?:^|,)\s*(?:(?:ö|d)\.\s*)?(?:[hHmM]\.\s*)?\d{1,4}(?:\s*[-/–]\s*(?:[hHmM]\.\s*)?\d{0,4})*(?:['’](?:dan|den|tan|ten)\s+(?:sonra|önce))?\s*\??\.?$/u;
+
+const personName = (heading: string): Omit<Creator, "creatorType"> => {
+  // Parenthesised qualifiers are epithets or see-also forms, not part of the name: "(Rifai)", "(Hacı)", "(Akyavaş, A. Ragıp)".
+  let name = heading;
+  for (let prev = ""; prev !== name;) { prev = name; name = name.replace(/\s*,?\s*\([^()]*\)/g, ""); }
   const comma = name.indexOf(",");
-  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(/,?\s*(?:ö\.\s*)?\d{3,4}(?:[-/]\d{0,4})?\.?$/, "").trim() };
+  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(HEADING_DATE, "").trim() };
   const parts = name.trim().split(/\s+/);
   return parts.length > 1 ? { lastName: parts.pop()!, firstName: parts.join(" ") } : { name: name.trim() };
 };
 
+// A bracketed segment that ends with a meeting's number/year/place, "(VI. : 2009 : Bursa)" or "(2007 : Çorum)".
+const MEETING = /\s*\[[^\[\]]*\([^()]*\b\d{4}\b[^()]*\)?\s*\]/gu;
+
 export function isamRecord(card: IsamCard, raw: string): RecordInput {
   const fields: Claim[] = [];
   const add = (field: string, value: string, path: string) => { if (value?.trim()) fields.push({ field, value: value.trim(), path }); };
-  add("title", card.statement.split(" / ")[0]!.replace(/\s+:\s+/g, ": ").replace(/[\s.:;/]+$/, ""), "data-eseradi (başlık)");
+  // Cataloguers add the meeting heading in brackets: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI: 2008: Samsun)]".
+  // It is the meeting's name (MARC 111), not part of the title proper.
+  let title = card.statement.split(" / ")[0]!;
+  for (const m of title.match(MEETING) ?? []) {
+    add("meetingName", m.replace(/^\s*\[|\]\s*$/g, "").split(/\s+=\s+/)[0]!.replace(/\s+:\s+/g, " : ").trim(), "data-eseradi (toplantı adı)");
+    title = title.replace(m, " ");
+  }
+  add("title", title.replace(/\s+/g, " ").replace(/\s+:\s+/g, ": ").replace(/[\s.:;/]+$/, ""), "data-eseradi (başlık)");
   // "İstanbul : İletişim Yayınları, 2004" — several places or publishers are joined by " ; ".
-  const imprint = /^(.*?)\s*,\s*(\[?[\d?]{3,4}[^,]*?)$/.exec(card.imprint);
+  // "[t.y.]" (tarih yok) marks a missing date; it is not part of the publisher.
+  const imprint = /^(.*?)\s*,\s*(\[t\.\s*y\.\]|\[?[\d?]{3,4}[^,]*?)$/.exec(card.imprint);
   const head = imprint ? imprint[1]! : card.imprint;
-  const date = imprint ? imprint[2]! : "";
+  const date = imprint && !/^\[t/.test(imprint[2]!) ? imprint[2]! : "";
   const groups = head.split(/\s+;\s+/).map(g => g.split(/\s+:\s+/));
   add("place", groups[0]?.length === 2 ? groups[0][0]! : "", "künye (yayın yeri)");
   const publishers = groups.filter(g => g.length === 2).map(g => g[1]!).join(" ; ");
@@ -172,7 +190,12 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   for (const g of groups.slice(1)) if (g.length === 2) add("otherPlaces", g[0]!, "künye (yayın yeri)");
   add("date", date, "künye (yayın tarihi)");
   // "240 s.", "[22], 486 s.", "618, 10 s.": the main pagination is the largest unbracketed number of the group.
-  const pages = /^([^;]*?)\s*s\./.exec(card.physical)?.[1]?.replace(/\[[^\]]*\]/g, "").match(/\d+/g)?.map(Number) ?? [];
+  // "2. c. (349 s.)", "[1. c.] (547 s.)", "1-3. c. (1104 s.)": one volume (or a run) of a set. Bound-with forms
+  // ("3. c'de 5. c.") and parts ("2. c. 2. kısım") are left alone.
+  const vol = /^\[?(\d+(?:-\d+)?)\.\s*c\.\]?\s*(?=\(|;|$)/.exec(card.physical);
+  add("volume", vol?.[1] ?? "", "fiziksel tanım (cilt)");
+  const physical = vol ? card.physical.slice(vol[0].length) : card.physical;
+  const pages = /^([^;]*?)\s*s\./.exec(physical)?.[1]?.replace(/\[[^\]]*\]/g, "").match(/\d+/g)?.map(Number) ?? [];
   add("numPages", pages.length ? String(Math.max(...pages)) : "", "fiziksel tanım");
   add("ISBN", card.isbn, "kapak görseli alt metni");
   add("subject", card.classification ? `isam:${card.classification}` : "", "Sınıflama yer bilgisi");

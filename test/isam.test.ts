@@ -91,4 +91,51 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(() => isamFilters("tur\" OR x")).toThrow();
     expect(isamListUrl(ISAM_THEOLOGY, 7)).toBe("https://katalog.isam.org.tr/?p=1&dil=0&q=*&fq[]=kunyeAnaTurKN_str%3A%220100%22&fq[]=kunyeSiniflamaHarf_str%3A%222%22&gorunum=liste&adet=50&sno=7");
   });
+
+  it("köşeli parantezli toplantı adını başlıktan ayırır", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", heading: "", imprint: "Ankara : Fecr Yayınları, 2009", physical: "520 s.", isbn: "", classification: "297.1" };
+    const r = isamRecord({ ...base, v: 2, statement: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI : 2008 : Samsun)] / yay. haz.: Ali Kaya" }, "");
+    const f = (n: string) => r.fields.filter(x => x.field === n).map(x => x.value);
+    expect(f("title")).toEqual(["XI. Kur'an Sempozyumu"]);
+    expect(f("meetingName")).toEqual(["Kur'an Sempozyumu (XI : 2008 : Samsun)"]);
+    const s = isamRecord({ ...base, v: 2, statement: "Eserleri [Bekir Karlığa bütün eserleri ; 14] / Bekir Karlığa" }, "");
+    expect(s.fields.find(x => x.field === "title")?.value).toBe("Eserleri [Bekir Karlığa bütün eserleri ; 14]");
+    expect(s.fields.some(x => x.field === "meetingName")).toBe(false);
+  });
+
+  it("ciltli setin cilt numarasını alır, sayfa sayısına karıştırmaz", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", heading: "", imprint: "Ankara : TDV, 2009", isbn: "", classification: "297.1", v: 2, statement: "Tefsir" };
+    const f = (physical: string, n: string) => isamRecord({ ...base, physical }, "").fields.find(x => x.field === n)?.value;
+    expect(f("2. c. (IX, 185, [15] s.) ; 24 cm.", "volume")).toBe("2");
+    expect(f("2. c. (IX, 185, [15] s.) ; 24 cm.", "numPages")).toBe("185");
+    expect(f("16. c. (12 s.) ; 24 cm.", "numPages")).toBe("12");
+    expect(f("[1. c.] (547 s.) ; 20 cm.", "volume")).toBe("1");
+    expect(f("1-3. c. (1104 s.) ; 24 cm.", "volume")).toBe("1-3");
+    expect(f("3. c’de 5. c. (416 s.) ; 24 cm.", "volume")).toBeUndefined();
+    expect(f("2. c. 2. kısım (435-888 s.) ; 24 cm.", "volume")).toBeUndefined();
+    expect(f("240 s. ; 24 cm.", "volume")).toBeUndefined();
+  });
+
+  it("ana girişteki tarih eklerini ve parantezli lakapları addan ayıklar", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", imprint: "İstanbul : İz, 2000", physical: "200 s.", isbn: "", classification: "297.7", v: 2, statement: "Kitap" };
+    const head = (heading: string) => isamRecord({ ...base, heading }, "").creators[0]?.creator;
+    expect(head("Ahmed Bican, 870/1466'dan sonra")).toMatchObject({ lastName: "Ahmed Bican", firstName: "" });
+    expect(head("Nesimi, 820/1417 ?")).toMatchObject({ lastName: "Nesimi", firstName: "" });
+    expect(head("Ali, Ebü'l-Hasan Ali b. Ebî Talib, 40/661")).toMatchObject({ lastName: "Ali", firstName: "Ebü'l-Hasan Ali b. Ebî Talib" });
+    expect(head("Mustafa Kabuli Efendi, (Rifai), 1828")).toMatchObject({ lastName: "Mustafa Kabuli Efendi", firstName: "" });
+    expect(head("Sayılır, Şakir, (Hacı)")).toMatchObject({ lastName: "Sayılır", firstName: "Şakir" });
+    expect(head("Akyavaş, Ahmet Ragıp, 1890-1969, (Akyavaş, A. Ragıp)")).toMatchObject({ lastName: "Akyavaş", firstName: "Ahmet Ragıp" });
+    expect(head("Ebu Mihnef, Lut b. Yahya, 157/773-74")).toMatchObject({ lastName: "Ebu Mihnef", firstName: "Lut b. Yahya" });
+    expect(head("İbn İsa, İlyas b. İsa, 902/1496-967/1560")).toMatchObject({ firstName: "İlyas b. İsa" });
+    expect(head("Öğütçü, Abdülkadir Kemali, 1889–1949")).toMatchObject({ firstName: "Abdülkadir Kemali" });
+    expect(head("Ratzinger, Joseph, (Pope Benedict XVI (Papa XVI. Benedikt))")).toMatchObject({ lastName: "Ratzinger", firstName: "Joseph" });
+    expect(head("Köksal, M. Asım, 1913-1998")).toMatchObject({ lastName: "Köksal", firstName: "M. Asım" });
+  });
+
+  it("'[t.y.]' tarih yok işaretini yayınevinden ayırır", () => {
+    const base = { query: "q", page: 1, recordId: "1", demirbas: "1", heading: "", physical: "200 s.", isbn: "", classification: "297.7", v: 2, statement: "Kitap" };
+    const r = isamRecord({ ...base, imprint: "İstanbul : Hikmet Neşriyat, [t.y.]" }, "");
+    expect(r.fields.find(f => f.field === "publisher")?.value).toBe("Hikmet Neşriyat");
+    expect(r.fields.some(f => f.field === "date")).toBe(false);
+  });
 });

@@ -33,6 +33,8 @@ fi
 [ -f work/doab.xml ] || cat collect --source doab --file work/doab.xml
 [ -f work/crossref-tr.jsonl ] || cat collect --source crossref --file work/crossref-tr.jsonl
 [ -f work/crossref-bolum.jsonl ] || cat collect --source crossref --parts --file work/crossref-bolum.jsonl
+# Eksik ISBN bloğu dosyaları K10plus'tan tamamlanır (var olanlar atlanır).
+if [ -f data/catalog/yayinevleri/bloklar.json ]; then cat harvest-prefixes > /dev/null; fi
 rm -f "$tmp" "$tmp-shm" "$tmp-wal"
 
 # Özgür: KBART ilk 200, PDF künyeleri, MARC ilk 200 ve başlık kararları (docs/BIBLIYOGRAFIK-KATALOG.md tablosu).
@@ -58,6 +60,8 @@ cat ingest --db "$tmp" --source k10plus --file work/k10plus-tr-e.xml
 cat ingest --db "$tmp" --source k10plus --file work/k10plus-yer-e.xml
 cat ingest --db "$tmp" --source k10plus --file work/k10plus-tur.xml --only-tr
 cat ingest --db "$tmp" --source k10plus --file work/k10plus-isb.xml --only-tr
+# İlahiyat yayınevlerinin ISBN blokları (catalog publishers + harvest-prefixes; docs/ILAHIYAT-KATALOG-ALGORITMASI.md).
+for f in work/k10plus-onek-*.xml; do [ -f "$f" ] && cat ingest --db "$tmp" --source k10plus --file "$f" --only-tr; done
 cat recheck --db "$tmp" --source k10plus --limit 10000
 cat ingest --db "$tmp" --source crossref --file work/crossref-tr.jsonl
 cat recheck --db "$tmp" --source crossref --limit 10000
@@ -66,8 +70,16 @@ cat ingest --db "$tmp" --source doab --file work/doab.xml --only-tr
 cat parts --db "$tmp" --file work/crossref-bolum.jsonl
 # ISAM Kütüphanesi (kullanıcı onayı, 2 Aralık 2026): din sınıfı kitap künyeleri, yalnız Türkiye'de basılanlar.
 # Dosya toplama sürerken büyür; içe aktarma anlık bir kopyadan yapılır.
+# Yayınevi siteleri (kullanıcı onaylı, yalnız künye alanları).
+# Toplama sürerken dosyalar büyür: yalnız satır sonuyla bitmiş kartlardan anlık kopya alınır.
+snapshot() { local n; n=$(wc -l < "$1"); mkdir -p "$(dirname "$2")"; head -n "$n" "$1" > "$2"; }
+for f in data/catalog/yayinevi/*.jsonl; do
+  [ -s "$f" ] || continue
+  snapshot "$f" "work/yayinevi/$(basename "$f")"
+  cat ingest --db "$tmp" --source yayinevi --file "work/yayinevi/$(basename "$f")"
+done
 if [ -s data/catalog/isam/din.jsonl ]; then
-  cp data/catalog/isam/din.jsonl work/isam-din.jsonl
+  snapshot data/catalog/isam/din.jsonl work/isam-din.jsonl
   cat ingest --db "$tmp" --source isam --file work/isam-din.jsonl --only-tr
 fi
 

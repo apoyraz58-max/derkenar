@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, isTheologyCode, otherVolume, parseEditionNumber, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, isTheologyCode, otherVolume, parseEditionNumber, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -65,6 +65,12 @@ describe("bibliyografik katalog", () => {
   });
 
   it("ortak ISBN'li takımın farklı ciltlerini ayrı baskı olarak tutar", () => {
+    expect(sameMainTitle("aziz mahmud hudayi", "aziz mahmud hudayi hayati siirleri meclisleri")).toBe(true);
+    expect(sameMainTitle("icimizden gecen irmak mustafa kutlu ile erzincan", "icimizden gecen irmak")).toBe(true);
+    expect(sameMainTitle("mesnevi", "mesnevi serhi")).toBe(false);
+    expect(sameMainTitle("anadolu irfaninin yildizlari", "anadolu irfaninin yildizlari 3")).toBe(false);
+    expect(sameMainTitle("islam tarihi", "islam tarihi cilt 2")).toBe(false);
+    expect(sameMainTitle("din felsefesi", "din felsefesine giris")).toBe(false);
     expect(otherVolume("Masonluk Tarihimizde 1920-1924. Cilt 1", "Masonluk Tarihimizde 1920-1924. Cilt 3")).toBe(true);
     expect(otherVolume("Rethinking Mosque Architecture. 01", "Rethinking Mosque Architecture. 02")).toBe(true);
     expect(otherVolume("Sürgünde Muhalefet. 1 (1868-1869)", "Sürgünde Muhalefet. 2 (1869-1870)")).toBe(true);
@@ -95,6 +101,30 @@ describe("bibliyografik katalog", () => {
     expect(review.filter(r => (r as { external_id: string }).external_id === "b")).toEqual([]);
   });
 
+  it("aynı takımın farklı ciltlerini olası kopya saymaz", () => {
+    const db = catalog();
+    const make = (id: string, volume: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: Object.entries({ title: "Tefsir", place: "Ankara", publisher: "TDV", date: "2009", volume })
+        .map(([field, value]) => ({ field, value, path: field })) });
+    db.job("isam", "v", "v");
+    db.batch("isam", "v", 0, [make("a", "1"), make("b", "2"), make("c", "2")], true);
+    const review = db.review(0, 10) as { external_id: string; code: string }[];
+    expect(review.filter(r => r.external_id === "b")).toEqual([]);
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "possible-duplicate" }));
+  });
+
+  it("eşleşen baskıda yayınevi ve tarih yazım varyantlarını alan çakışması saymaz", () => {
+    const db = catalog();
+    const make = (id: string, extra: Record<string, string>): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`, creators: [],
+      fields: Object.entries({ title: "Fetvalar", ISBN: "9789751604439", place: "Ankara", ...extra }).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "f", "f");
+    db.batch("k10plus", "f", 0, [make("a", { publisher: "Fecr Yayınları", date: "Mayıs 2016", numPages: "100" }),
+      make("b", { publisher: "Fecr", date: "2016", numPages: "105" })], true);
+    const issues = (db.details(1)?.validation ?? []) as { code: string; detail: string }[];
+    expect(issues.filter(i => i.code === "field-conflict").map(i => i.detail)).toEqual(["numPages"]);
+  });
+
   it("yer tutucuları kanıt saymaz, yıl yazım farklarını aynı yıl sayar", () => {
     const cases: [string, string][] = [["Verlag nicht ermittelbar", ""], ["Erscheinungsort nicht ermittelbar", ""], ["[s.n.]", ""], ["s.n", ""],
       ["publisher not identified", ""], ["y.y.", ""], ["Adana [s.n.]", "Adana"], ["[s.n.]: Halk Kitabhanesi", "Halk Kitabhanesi"],
@@ -115,10 +145,13 @@ describe("bibliyografik katalog", () => {
   it("yayınevi adlarını genel ekler, harf farkları ve baş harf kısaltmalarından bağımsız karşılaştırır", () => {
     const same: [string, string][] = [["İletişim", "İletişim Yayınları"], ["Ayrıntı", "Ayrinti"], ["İletişim yay.", "İletişim Yayınları"],
       ["YKY", "Yapı Kredi Yayınları"], ["Yetkin Hukuk Yayınları", "Yetkin Hukuk"], ["Kolektif Kitap", "Kolektif"], ["Timaş", "Timas"], ["Yayınevi", "Yayınevi"], ["İş Bankası Kültür Yayınları", "Türkiye İş Bankası Kültür Yayınları"],
-      ["T.C. Kültür Bakanlığı", "Kültür Bakanlığı"]];
+      ["T.C. Kültür Bakanlığı", "Kültür Bakanlığı"], ["Akçağ Basım Yayım Pazarlama A.Ş.", "Akçağ"], ["Oğlak Yayıncılık", "Oğlak Yayıncılık ve Reklamcılık Ltd. Şti."],
+      ["Marmara Üniversitesi İlahiyat Fakültesi Vakfı (İFAV)", "Marmara Üniversitesi İlâhiyat Fakültesi Vakfı"], ["İstanbul 29 Mayıs Üniversitesi Kur'an Araştırmaları Merkezi (KURAMER)", "Kuramer"],
+      ["Akademi Titiz Yayınları (ATİ)", "Akademi Titiz Yayınları"], ["Nesil Basım-Yayın", "Nesil"]];
     for (const [a, b] of same) expect(samePublisher(a, b), `${a} / ${b}`).toBe(true);
     const differentPublishers: [string, string][] = [["İletişim", "Ayrıntı"], ["Nobel Akademik", "Nobel Tıp"], ["YKY", "İletişim Yayınları"],
-      ["Türk Tarih Kurumu", "Türk Dil Kurumu"], ["Yayınevi", "Kitabevi"], ["Türkiye Yayınevi", "Kültür Yayınevi"]];
+      ["Türk Tarih Kurumu", "Türk Dil Kurumu"], ["Yayınevi", "Kitabevi"], ["Türkiye Yayınevi", "Kültür Yayınevi"],
+      ["Türkiye Diyanet Vakfı İslâm Araştırmaları Merkezi (İSAM)", "Türkiye Diyanet Vakfı"], ["Basım Yayım", "Pazarlama"], ["Nobel (NB)", "Nobel Tıp"]];
     for (const [a, b] of differentPublishers) expect(samePublisher(a, b), `${a} / ${b}`).toBe(false);
     const db = catalog();
     const make = (id: string, publisher: string, edition: string, date: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`, creators: [],

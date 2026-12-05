@@ -401,3 +401,44 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Katalog: 180.015 baskı (önce 177.561), 167.333 eser; ilahiyat 15.467 (önce 12.955).
 - ISAM: 5.201 Türkiye kartı, 3.904 baskı, 374 eşleşme, 1.240 incelemede. ISAM doğrulama: kimlik çakışması 848, olası kopya 458, geçersiz ISBN 162, alan çakışması 148, katkıcı çakışması 33. Toplam geçersiz ISBN 286.
 - Sıradaki: Türkçe dilimleri sürdür; ISAM kimlik çakışmalarını (848) örnekleyip güvenli kanıtlı bir kural olup olmadığına bak.
+
+### 2026-12-04 — tam yeniden kurulum (2)
+- ISAM Türkçe (v2) toplama: 219 sayfa, 10.950 kart (toplam 26.860, ≈%41). Sıradaki dilim (220–242) sürüyor.
+- Katalog: 184.404 baskı (önce 180.015), 171.338 eser; ilahiyat 19.910 (önce 15.467).
+- ISAM: 10.688 Türkiye kartı, 8.575 baskı, 708 eşleşme, 2.004 incelemede. ISAM doğrulama: kimlik çakışması 1.422, olası kopya 681, alan çakışması 336, geçersiz ISBN 312, katkıcı çakışması 69. Toplam geçersiz ISBN 436.
+- Sıradaki: Türkçe dilimleri sürdür (≈318 sayfa kaldı); ISAM kimlik çakışmalarını örnekle.
+
+### 2026-12-04 19:50 UTC — zamanlanmış çalıştırma
+- ISAM Türkçe (v2) toplama sürüyor: ≈260 sayfa, ≈13.000 kart (toplam 26.860, ≈%48); dilimler kesintisiz.
+- ISAM kimlik çakışmaları (1.422) örneklendi: incelenenlerin çoğu aynı ISBN'li farklı basım yılı (ör. Altın Dal 1991/1992; Günümüz Meselelerine Fetvalar 1996 / 2000 7. bs.; Şiddet Karşısında İslam 2014 / 2015 2. bs.). Yayınevleri ISBN'i yeni baskılarda yeniden kullanıyor; İSNAD basım yılını gösterdiği için otomatik birleştirme kanıtsız olur. Kural eklenmedi, incelemede kalıyor. Gelecekte "aynı ISBN + farklı yıl" ayrı baskı olarak açılabilir mi kararı kullanıcıya bırakıldı.
+- Katalog (son kurulum): 184.404 baskı; ilahiyat 19.910; ISAM 2.004 incelemede; geçersiz ISBN 436.
+- Sıradaki: dilimleri sürdür; ≈15.200 Türkçe kartta (≈304. sayfa) yeniden kurulum.
+
+### 2026-12-04 — ISAM toplantı adları başlıktan ayrıldı
+- ISAM kataloğu bildiri kitaplarında toplantı başlığını köşeli parantezle başlığa ekliyor: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI : 2008 : Samsun)]". Bu artık `meetingName` (MARC 111 karşılığı) alanına gidiyor; başlık yalnız asıl başlık. Ölçüt: parantez içinde sayı/yıl/yer bölümü olan köşeli parantez. v2 kartlarda 423 eşleşme, hepsi toplantı adı (elle tarandı). Dizi parantezleri ("[… bütün eserleri ; 14]") dokunulmadı.
+- `&lsquo; &rsquo; &ldquo; &rdquo; &ndash; &mdash; &hellip;` varlıkları çözülüyor (önce başlıkta ham kalıyordu).
+- 280 test. Etki bir sonraki tam kurulumda görülecek (K10plus bildiri kitaplarıyla başlık eşleşmesi artmalı).
+
+### 2026-12-04 — ISAM cilt numarası, olası kopya ölçütü, ana giriş adları
+- Cilt: ISAM fiziksel tanımındaki "2. c. (349 s.)", "[1. c.]", "1-3. c." artık `volume`; cilt numarası sayfa sayısına karışmıyor ("16. c. (12 s.)" önce 16 sayfa sayılıyordu). "3. c'de 5. c." (birlikte ciltli) ve "kısım" biçimlerine dokunulmadı. Kartların ≈%18'i bir takımın tek cildi.
+- Olası kopya denetimi cilt numarasını karşılaştırıyor (önce hiç bakmıyordu; aynı takımın ciltleri kopya sayılıyordu). Test düzeltmesiz kalıyor, düzeltmeyle geçiyor.
+- Ana giriş adı: "870/1466'dan sonra", "820/1417 ?", "40/661", "157/773-74", "902/1496-967/1560", "H. 80-150" gibi tarihler ve "(Rifai)", "(Hacı)", "(Üstad)" gibi parantezli lakaplar addan ayıklanıyor (önce yazar anahtarına giriyordu).
+- Kimlik çakışmaları nedenlerine ayrıldı: başlık farkı 320, yıl farkı 200 (yeniden kullanılmış ISBN), yayınevi yazımı 149, yazar anahtarı 142 … Çoğu gerçek fark; incelemede kalıyor.
+- Yeniden kurulum sonucu: 186.578 baskı (önce 184.404), 172.840 eser; ilahiyat 22.104 (önce 19.910). ISAM: 12.639 Türkiye kartı, 10.839 baskı, 722 eşleşme, 1.767 incelemede (önce 2.324). Olası kopya 860 → 282; "ortak kimlik" bilgisi (aynı takım ISBN'li ciltler, baskıya yerleşmiş) 30 → 467. Geçersiz ISBN toplam 486 (ISAM 362). 283 test.
+- Sıradaki: Türkçe dilimleri sürdür (≈270 sayfa, toplam 26.860).
+
+### 2026-12-04 — yayınevi karşılaştırması
+- `samePublisher`: sondaki parantezli kısaltma aynı kurumu gösteriyor ("… Vakfı (İFAV)" / "… Vakfı", "(KURAMER)" / "Kuramer"); "Basım Yayım Pazarlama A.Ş.", "Ltd. Şti.", "Reklamcılık" gibi şirket ekleri genel sözcük sayılıyor. "Türkiye Diyanet Vakfı İSAM" ≠ "Türkiye Diyanet Vakfı", Diyanet İşleri Başkanlığı ≠ Türkiye Diyanet Vakfı korunuyor (test).
+- ISAM: künyedeki "[t.y.]" (tarih yok) artık yayınevi adına yapışmıyor (1.116 satırda geçiyor).
+- Yeniden kurulum: 186.619 baskı, 172.899 eser; ilahiyat 22.184. ISAM: 12.761 kart, 10.953 baskı, eşleşme 722 → 775, incelemede 1.767 (kart sayısı 122 artmasına rağmen sabit). Kimlik çakışması 1.585 → 1.544; alan çakışması 318 → 372 ve olası kopya 282 → 336 (eşleşen yayınevi artınca adaylar alan karşılaştırmasına ulaşıyor). Geçersiz ISBN 487. 284 test.
+
+### 2026-12-04 — alan çakışması uyarılarında gürültü
+- Eşleşmiş baskıda yayınevi yazım varyantı ("Fecr" / "Fecr Yayınları", "Çizgi Kitabevi" / "Çizgi") ve aynı yılın ay eklenmiş hali ("2016" / "Mayıs 2016") artık `field-conflict` uyarısı vermiyor (karşılaştırma `samePublisher` / `comparableDate` ile). Sayfa sayısı farkları (356/355, 403/51) uyarı olarak kalıyor. Kanıtlar değişmedi; yalnız uyarı.
+- Önceki kurulumda tüm katalogda field-conflict: publisher 793, date 350, edition 366, numPages 232 … ISAM'da publisher 234, date 105. Etki sonraki kurulumda ölçülecek. 285 test.
+
+## 4 Aralık 2026 (gece) — yayınevi siteleri
+
+- Kullanıcı onayıyla yayınevi sitelerinden künye toplama: Ankara Okulu 1.055, IRCICA 320, Ketebe ve Beyan toplanıyor.
+- Resmî ISBN aralıkları (RangeMessage.xml) eklendi; `isbn3` kurulumu otomatik denetimce reddedildi, aşılmadı.
+- K10plus kesin önek taraması: 63.470 kayıt (`work/k10plus-onek-*.xml`), sonraki kurulumda aktarılacak.
+- Ayrıştırıcı: "Baskı Tarihi" etiketi, altbilgi/yorum durdurma, yazar bağlantısı, dil değerinin taşması.
