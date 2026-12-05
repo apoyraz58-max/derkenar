@@ -47,6 +47,8 @@ export const PUBLISHER_SITES: Record<string, PublisherSite> = {
   "www.dergah.com.tr": { publisher: "Dergâh Yayınları", mode: "listing", listing: "https://www.dergah.com.tr/kitaplar?page=", urlFilter: /^https:\/\/www\.dergah\.com\.tr\/kitaplar\/[a-z0-9-]+$/,
     titleSuffix: /\s*-\s*Kitaplar\s*\|\s*DERGAH YAYINLARI$/i, authorPattern: /<div class="title">[^<]*<span>([^<]+)<\/span>/ },
   "www.kuramer.org": { publisher: "KURAMER", mode: "sitemap", sitemaps: ["https://www.kuramer.org/sitemap.xml"], urlFilter: /\/yayinlar\/kitaplar\/./, ldDate: true },
+  "www.ensarnesriyat.com.tr": { publisher: "Ensar Neşriyat", mode: "listing", listing: "https://www.ensarnesriyat.com.tr/uretici/ensar-nesriyat?page=",
+    urlFilter: /^https:\/\/www\.ensarnesriyat\.com\.tr\/urun\/[a-z0-9-]+$/, authorPattern: /<title>[^<]*? - ([^<\-]+?) - \d{13} - /, titleSuffix: /\s+-\s+[^-]+?\s+-\s+\d{13}\s+-\s+KİTAP\s*\|.*$/ },
   "www.ketebe.com": { publisher: "Ketebe Yayınları", mode: "sitemap", sitemaps: ["https://www.ketebe.com/xml/sitemap/product.xml"] },
 };
 
@@ -61,7 +63,7 @@ const LABELS = ["Ürün No", "ISBN", "Barkod", "Baskı Sayısı", "Baskı", "Bas
   "Yazar", "Yazarı", "Yazarlar", "Çevirmen", "Mütercim", "Tercüme", "Hazırlayan", "Editör", "Derleyen", "Tahkik", "Muhakkik", "Sadeleştiren", "Şerh", "Resimleyen",
   "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Stok Kodu",
   // Not kept; they only end the value before them.
-  "G. Yayın Yönetmeni", "Genel Yayın Yönetmeni", "Yayın Yönetmeni", "Kapak Tasarımı", "Kapak Tasarım", "Sayfa Düzeni"];
+  "G. Yayın Yönetmeni", "Genel Yayın Yönetmeni", "Yayın Yönetmeni", "Kapak Tasarımı", "Kapak Tasarım", "Sayfa Düzeni", "Kapak", "Kağıt"];
 const STOP = /(?:%\d+\s*indirim|\d+[.,]\d+\s*TL\b|Sepete Ekle|Kargo|Taksit|Favori|Paylaş|Devamı|Sosyal Medya|Online Satış|İletişim Adresi|Yayın Grubu|Yorumlar\s*\(|Yorum yaz|Yazarın Diğer)/iu;
 
 /** "Etiket : değer" pairs of a flat künye text; the first occurrence of a label wins. */
@@ -158,11 +160,14 @@ export async function collectPublisher(site: string, file: string, options: { li
   if (config.listing) {
     for (let page = 1, last = 1; page <= last; page++) {
       const html = await (await get(config.listing + page)).text();
+      const before = urls.length;
       for (const m of html.matchAll(/href="\s*([^"\s]+)\s*"/g)) {
         const u = new URL(decode(m[1]!), `https://${site}/`).href;
         if (config.urlFilter?.test(u) && !urls.includes(u)) urls.push(u);
       }
       for (const m of html.matchAll(/[?&]page=(\d+)/g)) last = Math.max(last, Number(m[1]));
+      // Pages without page links (client-rendered pagers) are read until one adds no new book.
+      if (urls.length > before && page === last && !/[?&]page=\d/.test(html)) last = page + 1;
       await pause(delay);
     }
   }

@@ -121,4 +121,23 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(asked.filter(u => !u.includes("page="))).toEqual(["https://www.dergah.com.tr/kitaplar/a", "https://www.dergah.com.tr/kitaplar/b"]);
     expect(readFileSync(file, "utf8").trim().split("\n")).toHaveLength(2);
   }, 30_000);
+
+  it("sayfa bağlantısı olmayan listeyi yeni kitap çıkmayana kadar okur", async () => {
+    const asked: string[] = [];
+    const base = "https://www.ensarnesriyat.com.tr";
+    const fake = (async (url: string) => {
+      asked.push(url);
+      if (url.endsWith("?page=1")) return new Response(`<a href="/urun/a-9786257320603">A</a>`);
+      if (url.endsWith("?page=2")) return new Response(`<a href="/urun/b-9786257320604">B</a>`);
+      if (url.includes("page=")) return new Response(`<a href="/urun/b-9786257320604">B</a>`);
+      return new Response(`<title>K - AHMET YILMAZ - 9786257320603 - KİTAP | www.ensarnesriyat.com.tr</title>ISBN: 9786257320603`);
+    }) as typeof fetch;
+    const file = join(mkdtempSync(join(tmpdir(), "yayinevi-")), "e.jsonl");
+    const result = await collectPublisher("www.ensarnesriyat.com.tr", file, { delayMs: 0 }, fake);
+    expect(result).toMatchObject({ urls: 2, written: 2 });
+    expect(asked.filter(u => u.includes("page="))).toHaveLength(3);
+    const card = JSON.parse(readFileSync(file, "utf8").split("\n")[0]!);
+    expect([card.name, card.labels.Yazar]).toEqual(["K", "AHMET YILMAZ"]);
+    expect(asked).toContain(`${base}/urun/a-9786257320603`);
+  }, 30_000);
 });
