@@ -34,6 +34,15 @@ DergiPark, TR Dizin ve İSAM Makaleler Veritabanı'ndaki makaleleri tek kayıtta
      İki tarafta da bilinen ama farklı cilt, sayı, ilk sayfa ya da ilk yazar otomatik birleştirmeyi engeller.
   3. Aynı kaynaktaki iki farklı kayıt yalnız bütün alanlar tutuyorsa birleşir (kaynağın kendi tekrarı).
   4. Belirsiz eşleşmeler `match_review` tablosuna, makaleye `olasi-tekrar` işareti olarak yazılır.
+  5. Sayılar kapsamca karşılaştırılır ("3-4" ile "3", "7-10" ile "7-8-9-10", "22 [Bahar 2025]" ile "22").
+     Başlık, ilk yazar, sayı ve ilk/son sayfa birebir tutuyorsa yıl farkı (eski sayının DergiPark'a yükleme
+     tarihi) ve dergi adı değişikliği birleştirmeyi engellemez.
+  6. Makaleye ait olamayacak DOI'ler ("10.12739/10.12739", rakamsız dergi kodu) eşleştirmede kullanılmaz
+     (`fix-bad-dois` eskiden bu yüzden birleşmiş makaleleri ayırır).
+- **Kaynak farkları**: cilt/sayı farkında derginin DergiPark sayı arşivinde tarihiyle bulunan değer kesindir;
+  sayfa farkında DergiPark PDF'indeki basılı sayfa numaralarının doğruladığı kaynak seçilir (`verify-pages`).
+  İlk yazar çelişkisi yalnız bir kaynağın ilk yazarı ötekinin listesinde hiç yoksa sayılır (sıra farkı değil);
+  öncelikli kaynak yazarların bir kısmını veriyorsa hepsini içeren daha uzun liste alınır.
 - **DOI durumu**
   - *Doğrulandı*: DOI makalenin kendi yayın kaydında (DergiPark) geçiyor ya da kayıt ajansında var ve başlık tutuyor.
   - *Doğrulama bekliyor*: DOI yalnız dizinde (TR Dizin/İSAM) geçiyor, ajans denetimi henüz yapılmadı;
@@ -66,5 +75,8 @@ python3 catalog.py init
 ./toplu.sh                       # toplu aktarım, kesintiden sonra yeniden çalıştırmak yeterli
 python3 catalog.py report        # anlık durum
 python3 catalog.py export        # CSV'yi yeniden yaz
+python3 catalog.py resolve-reviews  # açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir
+python3 catalog.py fix-bad-dois     # bozuk DOI'leri sil, bu yüzden birleşmiş makaleleri ayır
+./dogrula.sh                        # sayfa farklarını PDF'teki basılı sayfa numaralarıyla çöz (verify-pages)
 python3 catalog.py builtin-export   # eklentinin yerleşik veritabanı: ../data/builtin/makale-N.jsonl.gz (yalnız kesin makaleler)
 ```

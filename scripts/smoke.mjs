@@ -285,12 +285,15 @@ try {
   await page.click("#ed-back");
   await page.selectOption("#lib-view", "all");
   await page.click("#lib-list li.item-row:has-text('Müstasfâ')");
-  const roles = await page.locator("#ed-fields .creator select").evaluateAll((els) => els.map((e) => e.value));
+  const roles = await page.locator('#ed-fields .creator .pick[data-f="role"]').evaluateAll((els) => els.map((e) => e.value));
   if (JSON.stringify(roles) !== JSON.stringify(["author", "muhakkik", "nasir"])) fail(`roles: ${roles}`);
   if (!(await page.textContent("#ed-notes .rich")).includes("Önemli nüsha")) fail("note missing");
   // Add a hazırlayan and a date, save by typing.
   await page.click("#ed-fields button:has-text('+ Kişi ekle')");
-  await page.locator("#ed-fields .creator select").last().selectOption("hazirlayan");
+  await page.locator("#ed-fields .creator .pick-btn").last().click();
+  if (shots) await page.screenshot({ path: `${shots}/rol.png` });
+  await page.click('#ed-fields .pick-list li[data-v="hazirlayan"]');
+  if (await page.isVisible("#ed-fields .pick-pop")) fail("role list stayed open");
   await page.locator("#ed-fields .creator input").nth(-2).fill("Hazır");
   await page.locator("#ed-fields .creator input").last().fill("Veli");
   await page.fill('[data-field="date"]', "1413/1993");
@@ -645,11 +648,15 @@ try {
   await page.fill("#q", "gazzali");
   await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().waitFor();
   // Makaleyi/maddeyi aç: satırda basılı nüshanın PDF bağlantısı
-  const pdfHref = await page.locator("#outside-offer a", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
+  const pdfHref = await page.locator("#outside-offer .outside-row", { has: page.locator("button", { hasText: "DİA 13/489-505" }) }).locator("a", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
   if (!pdfHref?.startsWith("https://cdn2.islamansiklopedisi.org.tr/dosya/13/")) fail(`built-in DİA row has no PDF link (${pdfHref})`);
   await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).first().click();
   await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
   if (!(await page.textContent("#basket"))?.includes("Gazzâlî")) fail("built-in DİA madde not in the citation");
+  // Kütüphaneye alınan kayıtta da PDF bağlantısı (sonuç satırında)
+  await page.fill("#q", "gazzali");
+  const libPdf = await page.locator("#results li a.r-open", { hasText: "PDF" }).first().getAttribute("href").catch(() => null);
+  if (!libPdf?.startsWith("https://cdn2.islamansiklopedisi.org.tr/dosya/13/")) fail(`library record has no PDF link (${libPdf})`);
   await page.fill("#q", "gazzali");
   await page.waitForTimeout(300);
   if (await page.locator("#outside-offer button", { hasText: "DİA 13/489-505" }).count()) fail("built-in DİA madde offered again after it was added");
@@ -675,6 +682,16 @@ try {
   await page.click("#new-paste-form button[type=submit]");
   await page.waitForSelector("#message:has-text('Çağrıcı, Gazzâlî')");
   if ((await page.inputValue('[data-field="pages"]')) !== "489-505") fail("DİA pages");
+  // Bağlantısız eklenmiş eski bir makale: yerleşik katalogdaki karşılığının PDF/sayfa bağlantısı getirilir.
+  await page.click("#tab-kutuphane");
+  await page.selectOption("#lib-new", "__ways");
+  await page.fill("#new-paste", "TY  - JOUR\nAU  - Akman, Kaan\nTI  - İstikrar ve Adalet Arayışında İbn Zafer'in Yönetim Düşüncesi\nT2  - Ankara Üniversitesi Sosyal Bilimler Dergisi\nPY  - 2021\nER  - \n");
+  await page.click("#new-paste-form button[type=submit]");
+  await page.waitForSelector("#message:has-text('1 kaynak eklendi')");
+  await page.click("#tab-atif");
+  await page.fill("#q", "ibn zafer yönetim akman");
+  const oldLink = await page.locator("#results li a.r-open").first().getAttribute("href", { timeout: 15000 }).catch(() => null);
+  if (!oldLink?.includes("sobild")) fail(`older library article got no catalog link (${oldLink})`);
 
   // Serbest künye: a list copied from another thesis's bibliography and a footnote.
   await page.click("#tab-kutuphane");

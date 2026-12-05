@@ -3,8 +3,8 @@
  * insert it or update the citation under the cursor.
  */
 import { catalogHits } from "./catalog.js";
-import { builtinHits, onBuiltinReady } from "./builtin.js";
-import { type ArticleLink, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem } from "../../core/builtin.js";
+import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
+import { type ArticleLink, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
 import { newCitationId, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
@@ -17,7 +17,7 @@ import { picker } from "./picker.js";
 import { citeMode } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
-import { $, S, doc, getRenderer, h, run, serial, setMessage, showView, work } from "./core.js";
+import { $, S, doc, getRenderer, h, run, saveItem, serial, setMessage, showView, work } from "./core.js";
 import { getMeta, setMeta } from "../store.js";
 import { cleanDoi, cleanIsbn } from "../../core/importers.js";
 import { checkItem } from "../../core/isnad.js";
@@ -71,13 +71,41 @@ function recent(): Item[] {
   return [...cited, ...newest].slice(0, 40);
 }
 
+/** Zotero kayıtları için yerleşik katalogdan bulunan bağlantı (Zotero kaydı değiştirilmez, yalnız gösterilir). */
+const foundLinks = new Map<string, ArticleLink>();
+
+function openerFor(link: ArticleLink): HTMLElement {
+  const a = h("a", { class: "r-open", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `${link.title} — ${link.url}` }, link.pdf ? "PDF" : "Aç");
+  a.onclick = (e) => e.stopPropagation();
+  return a;
+}
+
 export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTMLLIElement {
+  // Makaleyi aç: PDF eki, bağlantı eki, DOI ya da URL (satıra tıklamak eskisi gibi kaydı açar / atıfa ekler)
+  let link = itemOpenLink(item);
+  if (!link?.pdf) link = foundLinks.get(item.key) ?? link;
+  const opener = link ? openerFor(link) : null;
+  const more = h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
+  // Eski kayıtlar: PDF'i yoksa yerleşik makale kataloğundaki karşılığının bağlantıları getirilir.
+  if (!link?.pdf && item.itemType === "journalArticle") {
+    void builtinArticleFor(item).then((r) => {
+      const next = r && withArticleLinks(item, r);
+      const l = next && itemOpenLink(next);
+      if (!next || !l || l.url === link?.url) return;
+      if (item.source.startsWith("zotero:")) foundLinks.set(item.key, l);
+      else void saveItem(next).catch(() => undefined);
+      if (more.isConnected) {
+        more.querySelector(".r-open")?.remove();
+        more.append(" ", openerFor(l));
+      }
+    });
+  }
   return h(
     "li",
     extra,
     h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, itemTypeLabel(item.itemType))),
     h("div", { class: "r-title" }, titleOf(item) || "(başlıksız)"),
-    h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · ")),
+    more,
   );
 }
 

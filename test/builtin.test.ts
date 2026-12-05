@@ -9,12 +9,16 @@ import {
   articleItem,
   articleLinks,
   articleWords,
+  itemOpenLink,
+  matchArticle,
+  withArticleLinks,
   rankArticles,
   builtinSource,
   decodePostings,
   diaItem,
   encodePostings,
   foldKey,
+  initialMatch,
   intersect,
   postingsFor,
   searchDia,
@@ -159,6 +163,33 @@ describe("yerleşik veritabanı: makale kataloğu", () => {
     expect(rankArticles("poyraz", [a, b, c]).map((r) => r[1])).toEqual(["Poyraz|Abdurrahman", "Kaya|Veli;Poyraz|Ufuk", "Poyrazoğlu|Şükran"]);
     expect(rankArticles("Abdurrahman Poyraz", [a, b, c])[0]![1]).toBe("Poyraz|Abdurrahman");
   });
+  it("an older library article is matched to the catalog and gets its links", () => {
+    const r: ArticleRec = [...rec];
+    r[15] = "p:79100;d:gida/92812";
+    const old = articleItem([...rec]);
+    delete old.attachments;
+    old.fields.extra = "";
+    old.fields.DOI = "";
+    expect(matchArticle(old, [r])).toBe(r); // başlık + yıl
+    old.fields.date = "2015";
+    expect(matchArticle(old, [r])).toBeNull();
+    old.fields.DOI = "https://doi.org/10.5152/JAREM.2011.15";
+    expect(matchArticle(old, [r])).toBe(r); // DOI
+    const next = withArticleLinks(old, r)!;
+    expect(next.attachments?.map((a) => a.url)).toEqual([
+      "https://dergipark.org.tr/tr/download/article-file/79100",
+      "https://dergipark.org.tr/tr/pub/gida/article/92812",
+    ]);
+    expect(itemOpenLink(next)?.pdf).toBe(true);
+    expect(withArticleLinks(next, r)).toBeNull();
+  });
+  it("an author written with initials is found by the full given name", () => {
+    const r: ArticleRec = [...rec];
+    r[1] = "Erturhan|S.;Kaya|Ali";
+    expect(initialMatch(r, "sabri", ["erturhan"])).toBe(true);
+    expect(initialMatch(r, "mehmet", ["erturhan"])).toBe(false);
+    expect(initialMatch(r, "ali", ["kaya"])).toBe(false);
+  });
   it("an article opens its PDF first, then the DergiPark page, the publisher (DOI), TR Dizin and İSAM", () => {
     const r: ArticleRec = [...rec];
     r[15] = "p:79100;d:gida/92812;t:12345;i:10000";
@@ -179,6 +210,18 @@ describe("yerleşik veritabanı: makale kataloğu", () => {
     const pub: ArticleRec = [...rec];
     pub[15] = "u:https://www.turkiyeklinikleri.com/pdf/?pdf=1f0e;t:777";
     expect(articleLinks(pub).map((l) => l.title)).toEqual(["Tam metin (yayıncı PDF'i)", "Yayıncı sayfası (DOI)", "TR Dizin kaydı"]);
+  });
+  it("a library record opens its PDF attachment first, else a link, the DOI or the URL", () => {
+    const r: ArticleRec = [...rec];
+    r[15] = "p:79100;d:gida/92812";
+    expect(itemOpenLink(articleItem(r))).toMatchObject({ url: "https://dergipark.org.tr/tr/download/article-file/79100", pdf: true });
+    const noLinks = articleItem(rec);
+    noLinks.attachments = [];
+    expect(itemOpenLink(noLinks)).toMatchObject({ url: "https://doi.org/10.5152/jarem.2011.15" });
+    noLinks.fields.DOI = "";
+    expect(itemOpenLink(noLinks)).toBeNull();
+    noLinks.fields.url = "https://example.org/a.pdf";
+    expect(itemOpenLink(noLinks)).toMatchObject({ pdf: true });
   });
   it("postings round-trip, folding ignores marks and dotted/dotless i", () => {
     expect(decodePostings(encodePostings([3, 10, 47, 1000]))).toEqual([3, 10, 47, 1000]);
@@ -223,6 +266,8 @@ describe("ilahiyat önceliği", () => {
     const kur = art("A3", "Yılmaz|Can", "Kur’an’da sabır kavramı", "Sosyal Bilimler Dergisi");
     expect([med, ilh, kur].map(theologyArticle)).toEqual([false, true, true]);
     expect(rankArticles("yilmaz", [med, ilh, kur]).map((r) => r[0])).toEqual(["A2", "A3", "A1"]);
+    // Ad ve soyadıyla aranan yazarın tıp makalesi, adı yalnız kısmen tutan ilahiyat makalesinin altında kalmaz.
+    expect(rankArticles("ali yilmaz", [ilh, med]).map((r) => r[0])).toEqual(["A1", "A2"]);
     const book = (id: string, t: string, p: string) => [id, "Yılmaz|Ali|e", t, p, "İstanbul", "2020", "", "", "", "", "", "tr", "iki", ""] as never;
     const eco = book("K1", "Makroekonomik analizler", "Özgür Yayınları");
     const tas = book("K2", "Anahatlarıyla Tasavvuf ve Tarikatlar", "Ensar Neşriyat");

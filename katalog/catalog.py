@@ -200,6 +200,10 @@ CREATE TABLE IF NOT EXISTS dp_pdf (
 -- Yayıncının PDF adresi (Crossref kaydındaki link alanı)
 CREATE TABLE IF NOT EXISTS cr_link (doi TEXT PRIMARY KEY, url TEXT, kind TEXT);
 CREATE TABLE IF NOT EXISTS cr_link_prefix (prefix TEXT PRIMARY KEY, fetched INTEGER, found INTEGER, done INTEGER, updated_at TEXT);
+-- Kaynaklar arası sayfa farkının PDF'teki basılı sayfa numaralarıyla çözümü
+CREATE TABLE IF NOT EXISTS pg_verify (
+    article_id INTEGER PRIMARY KEY, status TEXT, spage TEXT, epage TEXT, method TEXT, note TEXT, fetched_at TEXT
+);
 -- Tüm makalelerin yeniden üretimi (kaldığı yerden)
 CREATE TABLE IF NOT EXISTS rebuild_state (
     name TEXT PRIMARY KEY, last_id INTEGER, done INTEGER DEFAULT 0, started_at TEXT, updated_at TEXT
@@ -244,7 +248,14 @@ def norm_doi(s: str | None) -> str | None:
     if not m:
         return None
     d = m.group(0).rstrip(".,;)]}>\"'").lower()
-    return d
+    return None if doi_suspect(d) else d
+
+
+def doi_suspect(d: str) -> bool:
+    """Makaleye ait olamayacak DOI: son eki önekin tekrarı ("10.12739/10.12739") ya da rakamsız dergi kodu
+    ("10.18596/jotcsa"). Bunlar yüzlerce makalede aynı yazılır; eşleştirmede kullanılırsa makaleleri birleştirir."""
+    pre, _, suf = d.partition("/")
+    return not suf or suf == pre or suf.startswith("10.") or not re.search(r"\d", suf)
 
 
 def fold(s: str | None) -> str:
@@ -898,6 +909,26 @@ def norm_num(x) -> str:
     return str(r) if r else s
 
 
+def issue_set(x) -> set[int]:
+    """Sayının kapsadığı sayılar: "3-4" -> {3, 4}, "7-8-9-10" / "7-10" -> {7..10}, "22 [Bahar 2025]" -> {22},
+    "1-3supl" -> {1, 2, 3}. Sayı biçimi tanınmazsa boş küme."""
+    m = re.match(r"(\d+)((?:[-/–](\d+))*)", norm_num(x))
+    if not m:
+        return set()
+    nums = [int(n) for n in re.findall(r"\d+", m.group(0))]
+    lo, hi = min(nums), max(nums)
+    return set(range(lo, hi + 1)) if hi - lo <= 12 else set(nums)
+
+
+def issue_compat(x, others) -> bool:
+    """Sayı, öteki tarafın sayılarından biriyle aynı ya da kapsamı kesişiyor ("3-4" ile "3")."""
+    n = norm_num(x)
+    if n in others:
+        return True
+    a = issue_set(x)
+    return bool(a) and any(a & issue_set(o) for o in others)
+
+
 def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     titles = rec["titles"] or ([rec["title"]] if rec["title"] else [])
     t = best_title_sim(titles, list(v["titles"]))
@@ -919,7 +950,7 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     veto = []
     if rec["volume"] and v["volumes"] and norm_num(rec["volume"]) not in v["volumes"]:
         veto.append("cilt")
-    if rec["issue"] and v["issues"] and norm_num(rec["issue"]) not in v["issues"]:
+    if rec["issue"] and v["issues"] and not issue_compat(rec["issue"], v["issues"]):
         veto.append("sayı")
     if rec["spage"] and v["spages"] and not pages:
         veto.append("sayfa")
@@ -933,10 +964,11 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     pclose = bool(sp_r and sp_r.isdigit() and any(x and x.isdigit() and abs(int(x) - int(sp_r)) <= 3
                                                   for x in v["spages"]))
     vol_ok = bool(rec["volume"]) and norm_num(rec["volume"]) in v["volumes"]
-    iss_ok = bool(rec["issue"]) and norm_num(rec["issue"]) in v["issues"]
+    iss_ok = bool(rec["issue"]) and issue_compat(rec["issue"], v["issues"])
+    no_vol = not rec["volume"] and not v["volumes"]
     return t, dict(title=round(t, 3), dy=dy, author=author or author_any, venue=venue, pages=pages, endp=endp,
                    veto=veto, same_source=same_source, no_authors=no_authors, vol=vol_ok, iss=iss_ok,
-                   pclose=pclose)
+                   pclose=pclose, no_vol=no_vol)
 
 
 def decide(t: float, f: dict) -> str:
@@ -961,9 +993,23 @@ def decide(t: float, f: dict) -> str:
     if (t >= 0.97 and f["author"] and hard_veto == ["sayfa"] and (f.get("pclose") or f["endp"])
             and (f.get("vol") or f.get("iss")) and (dy or 0) <= 1):
         return "merge"
-    if strong:
-        pass
+    if not f["same_source"] and t >= 0.97 and f["author"] and f.get("iss") and f["pages"] and f["endp"] and not hard_veto:
+        # İlk ve son sayfa, sayı, başlık, ilk yazar birebir: yıl farkı (eski sayının DergiPark'a yükleme tarihi)
+        # ya da derginin ad değiştirmesi (dergi adı tutmuyor) birleştirmeyi engellemez.
+        return "merge"
+    if (not f["same_source"] and t >= 0.99 and f["author"] and f["venue"] and dy == 0 and hard_veto == ["sayfa"]
+            and f.get("iss") and (f.get("vol") or f.get("no_vol"))):
+        # Aynı dergi, yıl, sayı, başlık, yazar; yalnız sayfa farklı: aynı makale, sayfa farkı işaretlenir (PDF'le çözülür)
+        return "merge"
+    # Başlık, ilk yazar, dergi, cilt ve sayı tutuyor, çelişen alan yok (sayfa bir tarafta eksik): aynı makale;
+    # yıl farkı DergiPark'ın arşivle doğrulanmamış (yükleme) tarihidir.
+    if (t >= 0.97 and f["author"] and f["venue"] and not hard_veto and f.get("iss")
+            and (f.get("vol") or (f.get("no_vol") and (dy or 0) <= 1)) and not f["same_source"]):
+        return "merge"
     if f["same_source"]:
+        # Aynı kaynak aynı makaleyi iki kez listelemiş (İSAM'da sık): başlık birebir, yıl, yazar, dergi, sayı aynı
+        if t >= 0.999 and dy == 0 and f["author"] and f["venue"] and f.get("iss") and not f["veto"]:
+            return "merge"
         # Aynı kaynakta farklı kimlikli iki kayıt: yalnız her şey tutuyorsa gerçek tekrar sayılır
         if t >= 0.97 and dy == 0 and f["author"] and f["venue"] and f["pages"] and not f["veto"]:
             return "merge"
@@ -1114,7 +1160,8 @@ def fmt_isnad2(a: dict) -> str:
 
 
 AFFIL_RE = re.compile(r"\b(univ|universit|üniversite|department|faculty|fakülte|hospital|hastane|institute|"
-                      r"enstitü|school|college|klinik|clinic|center|centre|merkez|laborator|ministry|bakanl)", re.I)
+                      r"enstitü|school|college|klinik|clinic|center|centre|merkez|laborator|ministry|bakanl|municipal|belediye|"
+                      r"müdürlüğ|mudurlug|directorate)", re.I)
 
 
 def same_person(a: list, b: list) -> bool:
@@ -1277,7 +1324,14 @@ def rebuild_article(conn, aid: int):
     # yer değiştirmiş ya da kurum adı girilmiş kayıtlar olduğu için DergiPark önde.
     auth_rank = {"dergipark": 0, "crossref": 1, "trdizin": 2, "isam": 3}
     auths = sorted(((r["source"], r["authors"]) for r in ordered if r.get("authors")), key=lambda x: auth_rank[x[0]])
-    a["authors"] = [list(fix_name_case(x[0], x[1] if len(x) > 1 else "")) for x in auths[0][1]] if auths else []
+    auth_list = auths[0][1] if auths else []
+    # Öncelikli kaynak yazarların bir kısmını vermişse (DergiPark'ta çoğu zaman yalnız sorumlu yazar), bütün bu
+    # yazarları içeren daha uzun liste (başka kaynaktan, kurum adı içermeyen) alınır.
+    for _, lst in auths[1:]:
+        if len(auth_list) < len(lst) <= 40 and all(any(same_person(p, q) for q in lst) for p in auth_list) and \
+                not any(AFFIL_RE.search(" ".join(q[:2])) for q in lst):
+            auth_list = lst
+    a["authors"] = [list(fix_name_case(x[0], x[1] if len(x) > 1 else "")) for x in auth_list]
     a["contrib"], unsigned = [], False
     if not a["authors"]:
         a["contrib"] = next((r["_contrib"] for r in ordered if r.get("_contrib")), [])
@@ -1347,12 +1401,25 @@ def rebuild_article(conn, aid: int):
             continue
         ranked = sorted(by.values(), key=lambda e: -len(e[0]))  # sıralama kararlı: eşitlikte öncelikli kaynak
         a[k] = ranked[0][1]
+        if k in ("volume", "issue"):
+            # Derginin kendi sayı arşivinde (tarihiyle) bulunan cilt/sayı: DergiPark kaydının değeri kesin
+            arch = {norm_num(v): v for r in ordered if r["source"] == "dergipark" and r.get("_arch")
+                    for v in [cleanv(k, r.get(k))] if v}
+            if len(arch) == 1:
+                a[k] = next(iter(arch.values()))
+                continue
         if len(ranked) == 1 or (len(ranked[0][0]) >= 2 and len(ranked[0][0]) > len(ranked[1][0])):
             continue
         if k in ("spage", "epage") and all(e[1].isdigit() for e in ranked) and \
                 max(int(e[1]) for e in ranked) - min(int(e[1]) for e in ranked) <= 1:
             continue
         field_notes.append(k)
+    # PDF'teki basılı sayfa numaralarıyla çözülmüş sayfa farkı
+    if "spage" in field_notes or "epage" in field_notes:
+        pv = conn.execute("SELECT spage, epage FROM pg_verify WHERE article_id=? AND status='tamam'", (aid,)).fetchone()
+        if pv:
+            a["spage"], a["epage"] = pv[0], pv[1] or a["epage"]
+            field_notes = [k for k in field_notes if k not in ("spage", "epage")]
     if a["issue"] and is_all_caps(a["issue"], 3):
         a["issue"] = title_case(a["issue"])
     # Sayfa ve cilt/sayı biçimi: "0" sayfa yer tutucusu boş; baştaki sıfırlar atılır ("044" -> "44");
@@ -1412,9 +1479,15 @@ def rebuild_article(conn, aid: int):
     diff("issn")
     if len({len(r["authors"]) for r in allrecs if r.get("authors")}) > 1:
         conflicts["yazar_sayısı"] = {r["source"]: len(r["authors"]) for r in allrecs if r.get("authors")}
-    firsts = [r["authors"][0] for r in allrecs if r.get("authors")]
-    if any(not same_person(x, y) for i, x in enumerate(firsts) for y in firsts[i + 1:]):
-        conflicts["ilk_yazar"] = {r["source"]: r["authors"][0][0] for r in allrecs if r.get("authors")}
+    # İlk yazar çelişkisi: bir kaynağın ilk yazarı ötekinin yazar listesinde hiç yoksa (yalnız sıra farkı çelişki
+    # değildir; sıra derginin kendi kaydından gelir). Kurum adı yazılmış "yazar" (Crossref) sayılmaz.
+    named = [r for r in allrecs if r.get("authors") and not AFFIL_RE.search(" ".join(r["authors"][0][:2]))]
+
+    def in_list(p, lst):
+        return any(same_person(p, q) for q in lst)
+    if any(not in_list(x["authors"][0], y["authors"]) and not in_list(y["authors"][0], x["authors"])
+           for i, x in enumerate(named) for y in named[i + 1:]):
+        conflicts["ilk_yazar"] = {r["source"]: r["authors"][0][0] for r in named}
     if "year" in conflicts:
         # Arşivle doğrulanmamış DergiPark OAI tarihi (çoğu zaman yükleme tarihi) başka kaynağın yılı varken çelişki sayılmaz
         trusted = {r["year"] for r in recs if r.get("year") and not (r["source"] == "dergipark" and not r.get("_arch"))}
@@ -1851,6 +1924,102 @@ def _pdf_page_texts(pdf: bytes, tmpdir: str) -> tuple[int, str, str, str]:
     return n, t[0] + "\n" + t[1], t[2] + "\n" + t[3], "ocr"
 
 
+def pdf_page_choice(cands: list[tuple[str, str]], t1: str, t2: str, n: int) -> tuple[str, str, str] | None:
+    """Kaynakların söylediği (ilk, son) sayfa çiftlerinden PDF'in basılı sayfa numaralarıyla tutanı.
+    t1/t2: ilk iki PDF sayfasının metni, n: PDF'in sayfa sayısı. Tek aday tutmuyorsa None."""
+    def edge(t):
+        lines = [l.strip() for l in t.splitlines() if l.strip()]
+        return {int(x) for l in lines[:3] + lines[-3:] for x in re.findall(r"(?<![\d.,/])(\d{1,4})(?![\d.,/%])", l)}
+    e1, e2 = edge(t1), edge(t2)
+    found = pages_from_text(t1, t2, n) if n else None
+    score = {}
+    for sp, ep in cands:
+        if not sp.isdigit():
+            continue
+        a = int(sp)
+        s = 0
+        if found and found[0] == sp:
+            s += 2
+        if a in e1:
+            s += 1
+        if a + 1 in e2 and a + 1 not in e1:
+            s += 1
+        if ep and ep.isdigit() and n and int(ep) - a + 1 in (n, n - 1, 2 * n, 2 * n - 1):
+            s += 1
+        score[(sp, ep)] = s
+    if not score:
+        return None
+    best = max(score.values())
+    top = [c for c, v in score.items() if v == best]
+    if best >= 2 and len(top) == 1:
+        sp, ep = top[0]
+        # Son sayfa adaylardan değil PDF'ten: ilk sayfa + PDF sayfa sayısı tutuyorsa o
+        if found and found[0] == sp:
+            ep = found[1]
+        return sp, ep, f"pdf-dogrulama ({best})"
+    return None
+
+
+def verify_page_conflicts(conn, limit: int = 0, gap: float = 1.0, log=print) -> dict:
+    """Sayfa farkıyla işaretli makaleler: DergiPark PDF'inin basılı sayfa numaraları hangi kaynağı doğruluyorsa o."""
+    import tempfile, collections as _c
+    pdfs = {sid: pid for sid, pid in conn.execute("SELECT source_id, pdf FROM dp_pdf WHERE pdf IS NOT NULL")}
+    pdfs.update({sid: pid for sid, pid in conn.execute("SELECT source_id, pdf FROM dp_page WHERE pdf IS NOT NULL")})
+    todo = []
+    for aid, in conn.execute("""SELECT id FROM article WHERE n_sources>0 AND isnad_ready=1
+            AND (review LIKE '%kaynak-farki-ilk-sayfa%' OR review LIKE '%kaynak-farki-son-sayfa%')
+            AND id NOT IN (SELECT article_id FROM pg_verify) ORDER BY id"""):
+        sids = conn.execute("SELECT source_id, url FROM source_record WHERE article_id=? AND source='dergipark' "
+                            "AND in_scope=1", (aid,)).fetchall()
+        pid = next((pdfs[x] for x, _ in sids if x in pdfs), None)
+        if pid or sids:
+            todo.append((aid, pid or sids[0][1]))
+        if limit and len(todo) >= limit:
+            break
+    log(f"sayfa farkı doğrulama: {len(todo):,} makale")
+    n = _c.Counter()
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, (aid, pid) in enumerate(todo, 1):
+            status, sp, ep, method, note = "tutmadı", None, None, None, None
+            cands = sorted({(str(r[0]).strip(), str(r[1] or "").strip()) for r in conn.execute(
+                "SELECT spage, epage FROM source_record WHERE article_id=? AND in_scope=1 AND spage IS NOT NULL AND spage!=''",
+                (aid,))})
+            try:
+                time.sleep(gap)
+                if not str(pid).isdigit():  # PDF numarası bilinmiyor: makale sayfasından
+                    _, body = http_get(conn, str(pid).replace("/en/", "/tr/"), ok_404=True)
+                    pm = re.search(r'<meta name="citation_pdf_url" content="[^"]*/article-file/(\d+)', body.decode("utf-8", "replace"))
+                    if not pm:
+                        raise AccessError("PDF bağlantısı yok")
+                    pid = pm.group(1)
+                    time.sleep(gap)
+                _, pdf = http_get(conn, f"https://dergipark.org.tr/tr/download/article-file/{pid}")
+                if not pdf.startswith(b"%PDF"):
+                    status, note = "hata", "PDF değil"
+                else:
+                    npg, t1, t2, how = _pdf_page_texts(pdf, tmp)
+                    r = pdf_page_choice(cands, t1, t2, npg)
+                    if r:
+                        status, sp, ep, method = "tamam", r[0], r[1], f"{r[2]} {how}"
+                    else:
+                        note = f"adaylar {cands}, {npg} sayfa, {how}"[:200]
+            except AccessError as e:
+                status, note = "hata", str(e)[:200]
+            except Exception as e:
+                status, note = "hata", f"{type(e).__name__}: {str(e)[:150]}"
+            conn.execute("INSERT OR REPLACE INTO pg_verify(article_id,status,spage,epage,method,note,fetched_at) "
+                         "VALUES (?,?,?,?,?,?,?)", (aid, status, sp, ep, method, note, now()))
+            n[status] += 1
+            if status == "tamam":
+                conn.execute("BEGIN IMMEDIATE")
+                rebuild_article(conn, aid)
+                conn.execute("COMMIT")
+            if k % 100 == 0:
+                log(f"{now()} sayfa farkı doğrulama: {k:,}/{len(todo):,} — {dict(n)}")
+    log(f"sayfa farkı doğrulama bitti: {dict(n)}")
+    return n
+
+
 def harvest_dp_pages(conn, limit: int = 0, log=print) -> dict:
     import tempfile
     todo = conn.execute("""SELECT s.source_id, s.url FROM source_record s JOIN article a ON a.id=s.article_id
@@ -1948,6 +2117,53 @@ def harvest_dp_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
         if k % 500 == 0:
             log(f"{now()} PDF bağlantıları: {k:,}/{len(todo):,} — {dict(n)}")
     log(f"PDF bağlantıları bitti: {dict(n)}")
+    return n
+
+
+def harvest_dp_issue_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
+    """PDF bağlantıları sayı sayfalarından: bir sayı sayfası o sayıdaki bütün makalelerin PDF dosya numarasını verir
+    (makale bağlantısından sonraki ilk article-file bağlantısı). Yeni sayılar önce; kaldığı yerden sürer."""
+    import collections as _c
+    conn.execute("CREATE TABLE IF NOT EXISTS dp_issue_pdf (slug TEXT, issue_id TEXT, n INTEGER, status TEXT, "
+                 "fetched_at TEXT, PRIMARY KEY (slug, issue_id))")
+    todo = conn.execute("""SELECT slug, issue_id FROM dp_issue i WHERE NOT EXISTS (SELECT 1 FROM dp_issue_pdf d
+        WHERE d.slug=i.slug AND d.issue_id=i.issue_id) ORDER BY CAST(issue_id AS INTEGER) DESC""").fetchall()
+    if limit:
+        todo = todo[:limit]
+    log(f"Sayı sayfalarından PDF: {len(todo):,} sayı")
+    n = _c.Counter()
+    last = 0.0
+    for k, (slug, iid) in enumerate(todo, 1):
+        wait = last + gap - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        last = time.monotonic()
+        found = 0
+        try:
+            code, body = http_get(conn, f"https://dergipark.org.tr/tr/pub/{slug}/issue/{iid}", ok_404=True)
+            t = body.decode("utf-8", errors="replace")
+            arts = [(m.start(), m.group(1)) for m in re.finditer(r'href="/\w+/pub/[\w.-]+/article/(\d+)"', t)]
+            pairs = {}
+            ai = 0
+            for m in re.finditer(r'href="/\w+/download/article-file/(\d+)"', t):
+                while ai + 1 < len(arts) and arts[ai + 1][0] < m.start():
+                    ai += 1
+                if arts and arts[ai][0] < m.start() and arts[ai][1] not in pairs:
+                    pairs[arts[ai][1]] = m.group(1)
+            rows = [(sid, pdf, None, None, "tamam", now()) for sid, pdf in pairs.items()]
+            if rows:
+                conn.executemany("INSERT OR IGNORE INTO dp_pdf(source_id,pdf,spage,epage,status,fetched_at) "
+                                 "VALUES (?,?,?,?,?,?)", rows)
+            found = len(rows)
+            status = "tamam" if code == 200 else f"http-{code}"
+        except AccessError:
+            status = "hata"
+        conn.execute("INSERT OR REPLACE INTO dp_issue_pdf VALUES (?,?,?,?,?)", (slug, iid, found, status, now()))
+        n[status] += 1
+        n["pdf"] += found
+        if k % 200 == 0:
+            log(f"{now()} sayı sayfalarından PDF: {k:,}/{len(todo):,} — {dict(n)}")
+    log(f"Sayı sayfalarından PDF bitti: {dict(n)}")
     return n
 
 
@@ -2111,6 +2327,50 @@ def load_rec(conn, source: str, sid: str) -> dict | None:
     for k in ("titles", "authors", "journals", "extra"):
         d[k] = json.loads(d[k] or ("{}" if k == "extra" else "[]"))
     return d
+
+
+def fix_bad_dois(conn, log=print) -> dict:
+    """Bozuk DOI'leri (doi_suspect) kaynak kayıtlarından siler; bu DOI yüzünden birleşmiş makaleleri ayırıp
+    kayıtları yeniden eşleştirir."""
+    bad = [d for d, in conn.execute("SELECT DISTINCT doi FROM source_record WHERE doi IS NOT NULL AND doi!=''")
+           if doi_suspect(d)]
+    log(f"bozuk DOI: {len(bad):,}")
+    out = {"doi": len(bad), "kayıt": 0, "ayrılan_makale": 0, "yeniden_eşleşen": 0}
+    for d in bad:
+        conn.execute("BEGIN IMMEDIATE")
+        rows = conn.execute("SELECT source, source_id, article_id FROM source_record WHERE doi=?", (d,)).fetchall()
+        conn.execute("UPDATE source_record SET doi=NULL WHERE doi=?", (d,))
+        conn.execute("DELETE FROM match_key WHERE kind='doi' AND key=?", (d,))
+        out["kayıt"] += len(rows)
+        touched = set()
+        for aid in {r[2] for r in rows if r[2]}:
+            recs = conn.execute("SELECT source, source_id FROM source_record WHERE article_id=? AND in_scope=1 "
+                                "ORDER BY source_id", (aid,)).fetchall()
+            if len(recs) < 2 or sum(1 for r in rows if r[2] == aid) < 2:
+                touched.add(aid)
+                continue
+            # Bu DOI'yi taşıyan birden çok kayıt aynı makalede: makale dağıtılır, kayıtlar baştan eşleştirilir
+            out["ayrılan_makale"] += 1
+            conn.execute("UPDATE source_record SET article_id=NULL WHERE article_id=?", (aid,))
+            conn.execute("DELETE FROM match_key WHERE article_id=?", (aid,))
+            reuse = aid
+            for src, sid in recs:
+                rec = load_rec(conn, src, sid)
+                m, method, score, _ = find_match(conn, rec)
+                if m is None:
+                    m, reuse = (reuse, None) if reuse else (new_article(conn), None)
+                    method = "yeniden"
+                conn.execute("UPDATE source_record SET article_id=?, match_method=?, match_score=? "
+                             "WHERE source=? AND source_id=?", (m, method, round(score, 3), src, sid))
+                add_keys(conn, m, rec)
+                touched.add(m)
+                out["yeniden_eşleşen"] += 1
+            touched.add(aid)
+        for a in touched:
+            rebuild_article(conn, a)
+        conn.execute("COMMIT")
+    log(f"bozuk DOI onarımı: {out}")
+    return out
 
 
 def merge_articles(conn, keep: int, drop: int):
@@ -2611,10 +2871,17 @@ def main(argv=None):
     sub.add_parser("dp-archive", help="DergiPark dergi arşivleri: sayı tarihleri ve ISSN")
     dpp = sub.add_parser("dp-pages", help="sayfası olmayan DergiPark makalelerinin sayfalarını makale sayfasından/PDF'ten topla")
     dpp.add_argument("--limit", type=int, default=0)
+    sub.add_parser("fix-bad-dois", help="bozuk DOI'leri sil, bu yüzden birleşmiş makaleleri ayır")
+    vpc = sub.add_parser("verify-pages", help="sayfa farkıyla işaretli makaleleri PDF'teki basılı sayfa numaralarıyla çöz")
+    vpc.add_argument("--limit", type=int, default=0)
+    vpc.add_argument("--gap", type=float, default=1.0)
     dpf = sub.add_parser("dp-pdf", help="bütün DergiPark makalelerinin PDF bağlantıları (yeni makaleler önce)")
     dpf.add_argument("--limit", type=int, default=0)
     dpf.add_argument("--gap", type=float, default=1.5)
     sub.add_parser("crossref-links", help="Crossref'ten yayıncının PDF/tam metin adresleri")
+    dip = sub.add_parser("dp-issue-pdf", help="PDF bağlantıları DergiPark sayı sayfalarından (sayı başına bir istek)")
+    dip.add_argument("--limit", type=int, default=0)
+    dip.add_argument("--gap", type=float, default=1.5)
     sub.add_parser("resolve-reviews", help="açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir")
     sub.add_parser("builtin-export", help="eklentinin yerleşik veritabanı için kesin makaleler (data/builtin/makale.jsonl.gz)")
     cb = sub.add_parser("crossref-bulk", help="Crossref önek bazında toplu DOI doğrulama ve DOI bulma")
@@ -2649,6 +2916,12 @@ def main(argv=None):
     if a.cmd == "rebuild-all":
         rebuild_all(conn, a.name, log=lambda m: print(m, flush=True))
         return
+    if a.cmd == "fix-bad-dois":
+        fix_bad_dois(conn, log=lambda m: print(m, flush=True))
+        return
+    if a.cmd == "verify-pages":
+        verify_page_conflicts(conn, a.limit, a.gap, log=lambda m: print(m, flush=True))
+        return
     if a.cmd == "dp-pages":
         harvest_dp_pages(conn, a.limit, log=lambda m: print(m, flush=True))
         return
@@ -2657,6 +2930,9 @@ def main(argv=None):
         return
     if a.cmd == "crossref-links":
         crossref_links(conn, log=lambda m: print(m, flush=True))
+        return
+    if a.cmd == "dp-issue-pdf":
+        harvest_dp_issue_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "resolve-reviews":
         resolve_reviews(conn, log=lambda m: print(m, flush=True))

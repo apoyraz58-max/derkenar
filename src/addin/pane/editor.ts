@@ -4,6 +4,7 @@
  * related items, collections. Saves as you type, like Zotero; a cited work's
  * citations in the document follow at once.
  */
+import { picker } from "./picker.js";
 import { AUTO, LEVEL_LABEL, applyFix, checkItem } from "../../core/isnad.js";
 import { collectionTree, tagCounts } from "../../core/library.js";
 import {
@@ -281,8 +282,12 @@ function renderFields(): void {
   box.append(fieldInput("title"));
   {
     const auto = citeMode({ ...item, citeMode: undefined });
-    const sel = h("select", { "data-field": "citeMode" }, h("option", { value: "" }, `Otomatik (${CITE_MODES.find(([m]) => m === auto)![1].split(" (")[0]})`), ...CITE_MODES.map(([m, l]) => h("option", { value: m, selected: item.citeMode === m }, l)));
-    sel.onchange = () => update((it) => ({ ...it, citeMode: sel.value || undefined }));
+    const sel = picker(
+      [{ value: "", label: `Otomatik (${CITE_MODES.find(([m]) => m === auto)![1].split(" (")[0]})` }, ...CITE_MODES.map(([value, label]) => ({ value, label }))],
+      item.citeMode ?? "",
+      (v) => update((it) => ({ ...it, citeMode: v || undefined })),
+      { label: "İSNAD atıf biçimi", f: "citeMode", filter: false },
+    );
     box.append(h("label", { class: "field" }, "İSNAD atıf biçimi", sel));
   }
   const caseFix = (fn: (s: string) => string) => () => {
@@ -333,7 +338,7 @@ function renderCreators(): HTMLElement {
         else creators[i] = { ...creators[i]!, ...patch } as Creator;
         return { ...it, creators };
       }, rerender);
-    const type = h("select", { "aria-label": "Rol", onchange: () => set({ creatorType: type.value }) }, ...[...new Set([...types, c.creatorType])].map((t) => h("option", { value: t, selected: t === c.creatorType }, creatorTypeLabel(t))));
+    const type = picker([...new Set([...types, c.creatorType])].map((t) => ({ value: t, label: creatorTypeLabel(t) })), c.creatorType, (v) => set({ creatorType: v }), { label: "Rol", f: "role" });
     const single = c.name !== undefined;
     nameSuggestions();
     const last = h("input", { value: single ? c.name : (c.lastName ?? ""), placeholder: single ? "Tam ad / kurum" : "Soyad / şöhret", "aria-label": "Soyad", list: "dl-last", autocomplete: "off" });

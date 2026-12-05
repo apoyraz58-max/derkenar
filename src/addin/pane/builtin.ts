@@ -11,6 +11,8 @@ import {
   type DiaData,
   type DiaEntry,
   decodePostings,
+  initialMatch,
+  matchArticle,
   intersect,
   postingsFor,
   queryWords,
@@ -19,6 +21,7 @@ import {
   searchDia,
   shardOf,
 } from "../../core/builtin.js";
+import type { Item } from "../../core/zotero.js";
 
 declare const __VERSION__: string;
 
@@ -86,7 +89,14 @@ export function onBuiltinReady(fn: () => void): void {
   onReady = fn;
 }
 
-async function shardedSearch<R>(cat: Sharded<R>, rank: (q: string, recs: readonly R[]) => R[], q: string, limit: number): Promise<{ recs: R[]; total: number }> {
+async function shardedSearch<R>(
+  cat: Sharded<R>,
+  rank: (q: string, recs: readonly R[]) => R[],
+  q: string,
+  limit: number,
+  /** Az sonuçta: bir sözcük çıkarılarak bulunan kayıtlardan hangisi o sözcükle de tutar (ör. baş harfle yazılmış ad). */
+  loose?: (r: R, word: string, rest: string[]) => boolean,
+): Promise<{ recs: R[]; total: number }> {
   const words = queryWords(q).filter((w) => w.length >= 3);
   if (!words.length) return { recs: [], total: 0 };
   const m = await cat.loadMeta();
@@ -105,14 +115,35 @@ async function shardedSearch<R>(cat: Sharded<R>, rank: (q: string, recs: readonl
   const ordered = [...exact, ...ids.filter((id) => !ex.has(id))];
   // Sıralama için ilk 40 aday indirilir (aynı parçadakiler tek istekte), tam tutan yazar/başlık öne alınır.
   const top = ordered.slice(0, 40);
-  const recs = (await Promise.all(top.map(async (id) => (await cat.chunk(Math.floor(id / m.per)))[id % m.per]!))).filter(Boolean);
-  return { recs: rank(q, recs).slice(0, limit), total: ordered.length };
+  const get = async (id: number) => (await cat.chunk(Math.floor(id / m.per)))[id % m.per]!;
+  const recs = (await Promise.all(top.map(get))).filter(Boolean);
+  const ranked = rank(q, recs);
+  // Az sonuç: yazar adı kaynakta baş harfle yazılmış olabilir ("sabri erturhan" -> "Erturhan, S.").
+  // Bir sözcük çıkarılıp aranır; yalnız o sözcükle de tutan (loose) kayıtlar eklenir.
+  let extra = 0;
+  if (loose && ordered.length < limit && words.length >= 2) {
+    const seen = new Set(ordered);
+    for (let i = 0; i < words.length; i++) {
+      const rest = words.filter((_, j) => j !== i);
+      const cand = inter(words.map((w, j) => (j === i ? null : postingsFor(w, shards[j]!))).filter((x): x is number[] => !!x))
+        .filter((id) => !seen.has(id))
+        .slice(0, 40);
+      cand.forEach((id) => seen.add(id));
+      for (const r of (await Promise.all(cand.map(get))).filter(Boolean)) {
+        if (loose(r, words[i]!, rest)) {
+          ranked.push(r);
+          extra++;
+        }
+      }
+    }
+  }
+  return { recs: ranked.slice(0, limit), total: ordered.length + extra };
 }
 
 async function searchAll(q: string): Promise<void> {
   const [d, a, b] = await Promise.all([
     loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
-    shardedSearch(articleCatalog, rankArticles, q, 15),
+    shardedSearch(articleCatalog, rankArticles, q, 15, initialMatch),
     shardedSearch(bookCatalog, rankBooks, q, 15),
   ]);
   if (pending !== q) return; // kullanıcı bu arada başka bir şey yazdı
@@ -130,4 +161,22 @@ export function builtinHits(q: string): BuiltinHits {
     void searchAll(query).catch(() => undefined);
   }
   return empty(query);
+}
+
+const linkLookups = new Map<string, Promise<ArticleRec | null>>();
+
+/**
+ * Kütüphanedeki bir makalenin yerleşik katalogdaki karşılığı (bağlantılarını getirmek için).
+ * Başlığın en ayırt edici sözcükleriyle aranır; aynı kayıt bir oturumda bir kez sorulur.
+ */
+export function builtinArticleFor(item: Item): Promise<ArticleRec | null> {
+  let p = linkLookups.get(item.key);
+  if (!p) {
+    const words = [...new Set(queryWords(item.fields.title ?? "").filter((w) => w.length >= 4))].sort((a, b) => b.length - a.length).slice(0, 4);
+    p = words.length < 2
+      ? Promise.resolve(null)
+      : shardedSearch(articleCatalog, rankArticles, words.join(" "), 40).then((x) => matchArticle(item, x.recs)).catch(() => null);
+    linkLookups.set(item.key, p);
+  }
+  return p;
 }

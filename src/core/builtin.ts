@@ -253,7 +253,24 @@ export function rankArticles(q: string, recs: readonly ArticleRec[]): ArticleRec
     const title = new Set(foldKey(r[2]).split(" "));
     return words.reduce((s, w) => s + (first.has(w) ? 4 : all.has(w) ? 2 : title.has(w) ? 1 : 0), 0);
   };
-  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyArticle(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
+  const named = (r: ArticleRec) => words.length >= 2 && words.every((w) => new Set(foldKey(articleAuthors(r).map((a) => `${a[1]} ${a[0]}`).join(" ")).split(" ")).has(w));
+  // İlahiyat yayınları önce; ad ve soyadıyla aranan yazarın (her sözcük yazar adında) öteki alanlardaki yayınları da onlarla birlikte.
+  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyArticle(r) || named(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
+}
+
+/**
+ * Yazarın adı kaynakta yalnız baş harfle yazılmışsa ("Erturhan, S.") sorgudaki ad sözcüğüyle ("sabri") tutar mı:
+ * aynı yazarın soyadı sorgunun öbür sözcüklerinden biriyle başlamalı, adı baş harf(ler)den oluşmalı.
+ */
+export function initialMatch(r: ArticleRec, word: string, others: readonly string[]): boolean {
+  const w = foldKey(word);
+  return articleAuthors(r).some(([last, first]) => {
+    const f = first.trim();
+    if (!/^(\p{L}\.\s*)+$/u.test(f)) return false;
+    const initials = f.split(/[.\s]+/).filter(Boolean).map((x) => foldKey(x));
+    const lastKey = foldKey(last).split(" ");
+    return initials.some((i) => i && w.startsWith(i)) && others.some((o) => lastKey.some((l) => l.startsWith(o)));
+  });
 }
 
 /** Makale kataloğunun parçalama bilgisi (`makale/meta.json`). */
@@ -305,6 +322,58 @@ export function postingsFor(word: string, shard: Record<string, string>): number
   for (const [tok, enc] of Object.entries(shard)) if (tok.startsWith(word)) lists.push(decodePostings(enc));
   if (lists.length === 1) return lists[0]!;
   return [...new Set(lists.flat())].sort((x, y) => x - y);
+}
+
+/**
+ * Kütüphanedeki bir kaydın açılabilir bağlantısı: önce PDF eki, sonra ilk bağlantı eki, sonra DOI, sonra URL alanı.
+ * (Yerleşik veritabanından eklenen kayıtlar bağlantılarını ek olarak taşır; öbür kayıtlarda DOI/URL kullanılır.)
+ */
+export function itemOpenLink(item: Item): ArticleLink | null {
+  const links = (item.attachments ?? []).filter((a) => a.kind === "link" && a.url && /^https?:\/\//.test(a.url));
+  const pdf = links.find((a) => /pdf/i.test(a.title) || /\.pdf($|\?)|\/download\/article-file\//i.test(a.url!));
+  if (pdf) return { title: pdf.title, url: pdf.url!, pdf: true };
+  if (links[0]) return { title: links[0].title, url: links[0].url! };
+  const doi = (item.fields.DOI ?? "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+  if (/^10\.\d{4,9}\//.test(doi)) return { title: "Yayıncı sayfası (DOI)", url: `https://doi.org/${doi}` };
+  const url = (item.fields.url ?? "").trim();
+  if (/^https?:\/\//.test(url)) return { title: "Web sayfası", url, pdf: /\.pdf($|\?)/i.test(url) };
+  return null;
+}
+
+const bareDoi = (d: string) => d.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, "");
+const titleKey = (t: string) => foldKey(t).replace(/[^\p{L}\p{N}]+/gu, "");
+
+/**
+ * Kütüphanedeki bir makalenin yerleşik katalogdaki karşılığı: katalog numarası, DOI ya da
+ * başlık + yıl (±1) tutan kayıt. Eski kayıtlara bağlantı (PDF, makale sayfası) getirmek için.
+ */
+export function matchArticle(item: Item, recs: readonly ArticleRec[]): ArticleRec | null {
+  const src = builtinSource(item);
+  const cid = src?.startsWith(`${ARTICLE_CATALOG}#`) ? src.slice(ARTICLE_CATALOG.length + 1) : "";
+  if (cid) {
+    const r = recs.find((x) => x[0] === cid);
+    if (r) return r;
+  }
+  const doi = bareDoi(item.fields.DOI ?? "");
+  if (doi) {
+    const r = recs.find((x) => x[11] && bareDoi(x[11]) === doi);
+    if (r) return r;
+  }
+  const t = titleKey(item.fields.title ?? "");
+  const y = Number(/\d{4}/.exec(item.fields.date ?? "")?.[0] ?? 0);
+  if (t.length < 12) return null;
+  return recs.find((x) => titleKey(x[2]) === t && (!y || !x[4] || Math.abs(x[4] - y) <= 1)) ?? null;
+}
+
+/** Kayda katalogdaki bağlantılardan eksik olanları ekler; yeni bağlantı yoksa null. */
+export function withArticleLinks(item: Item, r: ArticleRec): Item | null {
+  const have = new Set((item.attachments ?? []).map((a) => a.url).filter(Boolean));
+  const doi = bareDoi(item.fields.DOI ?? "");
+  const t = now();
+  const add = articleLinks(r)
+    .filter((l) => !have.has(l.url) && !(doi && l.url === `https://doi.org/${doi}`))
+    .map((l) => ({ key: newKey(), kind: "link" as const, title: l.title, url: l.url, dateAdded: t }));
+  return add.length ? { ...item, attachments: [...(item.attachments ?? []), ...add] } : null;
 }
 
 /** Bir kaydın yerleşik veritabanındaki yeri ("TDV İslâm Ansiklopedisi#2525", "Künye makale kataloğu#DKR0000001"). */
@@ -377,5 +446,7 @@ export function rankBooks(q: string, recs: readonly BookRec[]): BookRec[] {
     const title = new Set(foldKey(r[2]).split(" "));
     return words.reduce((s, w) => s + (first.has(w) ? 4 : all.has(w) ? 2 : title.has(w) ? 1 : 0), 0);
   };
-  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyBook(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
+  const named = (r: BookRec) => words.length >= 2 && words.every((w) => new Set(foldKey(bookCreators(r).map((c) => `${c.firstName ?? ""} ${c.lastName ?? ""}`).join(" ")).split(" ")).has(w));
+  // İlahiyat yayınları önce; ad ve soyadıyla aranan yazarın (her sözcük yazar adında) öteki alanlardaki yayınları da onlarla birlikte.
+  return recs.map((r, i) => ({ r, i, s: score(r), t: theologyBook(r) || named(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
 }

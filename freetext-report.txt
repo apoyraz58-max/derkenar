@@ -1,10 +1,10 @@
-Serbest künye: 150 metinden 148 tanesi okundu.
-  title: 148/148
-  author: 112/114
+Serbest künye: 150 metinden 149 tanesi okundu.
+  title: 149/149
+  author: 113/115
   container: 43/43
-  date: 132/132
-  place: 106/107
-  publisher: 104/105
+  date: 133/133
+  place: 108/108
+  publisher: 106/106
   volume: 28/32
   issue: 16/19
 
@@ -13,10 +13,6 @@ Serbest künye: 150 metinden 148 tanesi okundu.
 ✗ dipnot, journalArticle: İbrahim el-Halebî, Risâle fi hakkı ebeveyi’r-Resûl, “Ebeveyn-i Resûl Meselesine Özgün Yaklaşımlar: İbrahim el-Halebî’ye (ö. 956/1549) Nispet Edilen Bir Risalenin Neşri ve Analizi”, nşr. Kadir Gömbeyaz, Bilimname 38 (2019), 57-81.
      author: "Halebî" ≠ "İbrahim el-Halebî"
      issue: "" ≠ "38"
-✗ dipnot, book: Türk Standardları Enstitüsü (TSE), Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz (Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1).
-     place: "" ≠ "Türkiye"
-     publisher: "" ≠ "Türk Standardları Enstitüsü"
-     tür: report ≠ book
 ✗ dipnot, book: Ebü’l-Hüseyn Müslim b. el-Haccâc, el-Câmiʿu’ṣ-ṣaḥîḥ, nşr. Muhammed Fuâd Abdülbâkī (Kahire: y.y., 1374-75/1955-56).
      author: "Haccâc" ≠ "Müslim"
 ✗ kaynakça, book: el-Fihrisü’ş-şâmil li’t-türâsi’l-Arabiyyi’l-İslâmiyyi’l-mahtût: el-fıkh ve usûluhû. 12 Cilt. Amman: Müessesetü Âli’l-Beyt li’l-Fikri’l-İslâmî, 1999-2014.
@@ -28,6 +24,5 @@ Serbest künye: 150 metinden 148 tanesi okundu.
 ✗ kaynakça, book: Sezgin, Fuat. Geschichte des arabischen Schrifttums. 17 Cilt. Leiden: Brill, 1967-2015.
      volume: "17" ≠ "1"
 ✗ okunamadı (kaynakça, journalArticle): İbrahim el-Halebî. Risâle fi hakkı ebeveyi’r-Resûl. “Ebeveyn-i Resûl Meselesine Özgün Yaklaşımlar: İbrahim el-Halebî’ye (ö. 956/1549) Nispet Edilen Bir Risalenin Neşri ve Analizi”. nşr. Kadir Gömbeyaz. Bilimname 38 (2019), 57-81. https://doi.org/10.28949/bilimname.592278
-✗ okunamadı (kaynakça, book): TSE, Türk Standardları Enstitüsü. Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz. Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1.
 ✗ kaynakça, book: Resāʾilü İḫvāni’ṣ-Ṣafā ve ḫullāni’l-vefāʾ. nşr. Butrus el-Bustânî. 4 Cilt. Beyrut: y.y., 1376-1377/1957.
      volume: "4" ≠ "1"
