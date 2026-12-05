@@ -55,6 +55,15 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName])).toEqual([["translator", "Cücük"], ["translator", "Akyüz"], ["hazirlayan", "Erdoğan"]]);
   });
 
+  it("'tahkîk', 'terceme', 'bask. haz.', 'yayıma hazırlayan' yazımlarını tanır; 'terceme ve şerheden' tahmin edilmez", () => {
+    const roles = (statement: string) => isamRecord(isamCards(card("8", statement, "", "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
+      .creators.map(x => [x.creator.creatorType, x.creator.lastName]);
+    expect(roles("Kitab / Ebû Bekir; tahkîk: Mehmet Taha Boyalık")).toEqual([["muhakkik", "Boyalık"]]);
+    expect(roles("Kitab / Ebû Bekir; terceme: Ali Kaya; bask. haz.: Veysel Karaköse")).toEqual([["translator", "Kaya"], ["hazirlayan", "Karaköse"]]);
+    expect(roles("Kitab / Ebû Bekir; yayıma hazırlayan: Turhan Yörükan")).toEqual([["hazirlayan", "Yörükan"]]);
+    expect(roles("Kitab / Ebû Bekir; terceme ve şerheden: Haydar Hatipoğlu")).toEqual([]);
+  });
+
   it("virgülle bağlı rol cümlelerini ayırır, ortak yazarı yalnız ana girişle birlikte alır, belirsiz rolü tahmin etmez", () => {
     const rec = (statement: string, heading: string) =>
       isamRecord(isamCards(card("9", statement, heading, "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
