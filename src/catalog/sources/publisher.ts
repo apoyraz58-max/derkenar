@@ -241,6 +241,11 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   const TR_PLACE = /^(?:[İI]stanbul|Ankara|[İI]zmir|Bursa|Konya|Kayseri|Erzurum|Samsun|Sakarya|Trabzon)$/u;
   const placeClaim = () => fields.find(f => f.field === "place")?.value;
   add("format", "Basılı", "ürün");
+  // The site's own subject headings (WooCommerce categories, "Kategori", "Türü", "Seri"): kept as evidence; model.ts
+  // decides which of them are theology. Trailing labels the page runs into ("Seri Adı : …", "Cilt Bilgisi: …") are cut.
+  const headings = [...card.categories ?? [], ...["Kategori", "Türü", "Seri", "Dizi"].map(k => l[k])]
+    .map(h => h?.split(/\s+(?:Seri Adı|Kapak Bilgisi|Cilt Bilgisi|Kağıt Bilgisi|Çizer|Yayın Danışmanı)(?![\p{L}])/u)[0]!.trim()).filter(Boolean);
+  for (const h of new Set(headings)) add("subject", `yayinevi:${h}`, "site kategorisi");
   if (card.statement) {
     add("note", card.statement, "kısa açıklama (künye bildirimi)");
     // Segments: "Istanbul: IRCICA, 2025; 6 volumes" or "IRCICA, Istanbul, 2015" or "… and IRCICA, 2024"; "xix+1287 p." / "39, 281, 45 pp."

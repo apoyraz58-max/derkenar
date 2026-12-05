@@ -331,9 +331,21 @@ export function authorKey(creators: readonly Creator[]): string {
 }
 
 /**
+ * Publisher-site subject headings that name a theology field (user decision, 5 December 2026). Only headings whose
+ * whole subject is religion are listed; children's books, general history ("Tarih", "History of Islamic Civilization")
+ * and publisher-wide imprints ("Ankara Okulu Yayınları") are not, even when the publisher is a theology house.
+ * Islamic philosophy and Islamic history are in, as fields of the ilahiyat faculties.
+ */
+export const PUBLISHER_THEOLOGY = new Set([
+  "Din ve İlahiyat", "Din ve Toplum", "Dini Temel Eserler", "Kuran-ı Kerim ve Mealleri", "Risale-i Nur Külliyatı",
+  "Bediüzzaman Araştırmaları", "Cevşen - Tesbihat", "Tasavvuf", "İslam Tarihi", "İslam Düşüncesi", "İslam Felsefesi",
+  "İslam Klasikleri", "Kelam Klasikleri", "Oryantalist Klasikler", "Çağdaş İslam Düşüncesi", "Studies on the Holy Quran",
+]);
+
+/**
  * Theology and religious studies (ilahiyat, din bilimleri) by library classification:
  * BK 11.* (Theologie, Religionswissenschaft), RVK B*, SSG 0/1 (Religion, Theologie) and 6,22 (Islam), FID RELBI,
- * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx, ISAM shelf class 2xx.
+ * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx, ISAM shelf class 2xx; and the publisher-site headings above.
  */
 export function isTheologyCode(code: string): boolean {
   const [scheme, value = ""] = code.split(/:(.*)/s);
@@ -344,6 +356,7 @@ export function isTheologyCode(code: string): boolean {
     case "fid": return /^RELBI/i.test(value);
     case "lcc": return /^B[L-X]/.test(value);
     case "ddc": case "sdnb": case "isam": return /^2\d\d/.test(value);
+    case "yayinevi": return PUBLISHER_THEOLOGY.has(value);
     default: return false;
   }
 }
