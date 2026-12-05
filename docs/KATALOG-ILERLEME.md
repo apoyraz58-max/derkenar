@@ -452,7 +452,7 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Yayınevi kartlarının konu sınıflaması yok; ilahiyat sayısına yalnız başka kaynakla eşleşenler giriyor.
 
 ## 5 Aralık 2026 07:47 — zamanlanmış çalıştırma
-- ISAM Türkçe (`--lang tur`, toplam 26.860): 386. sayfa tamam, dilim 409'a doğru sürüyor; din.jsonl 29.150 satır, v2 kart ≈19.550. Son kurulumdan beri v2 artışı ≈4.100 (<5.000) → yeniden kurulum yok. Katalog (son kurulum): 193.729 baskı, ilahiyat 23.045; ISAM 2.696 incelemede; geçersiz ISBN 137 (yayınevi) / toplam son ölçüm.
+- ISAM Türkçe (`--lang tur`, toplam 26.860): 386. sayfa tamam, dilim 409'a doğru sürüyor; din.jsonl 28.950 satır, v2 kart ≈19.550. Son kurulumdan beri v2 artışı ≈4.100 (<5.000) → yeniden kurulum yok. Katalog (son kurulum): 193.729 baskı, ilahiyat 23.045; ISAM 2.696 incelemede; geçersiz ISBN 137 (yayınevi) / toplam son ölçüm.
 - Not: arka plan dilimi varsayılan 30 dk sınırına takılıp kesildi; toplayıcı kaldığı sayfadan sürdü (kayıp yok). Dilimler artık timeout 7200000 ile.
 - Kalite: ISAM sorumluluk bildiriminde tanınmayan rol yazımları tarandı. Eklenen eşleşmeler: "tahkîk" → muhakkik, "terceme:" → mütercim, "bask. haz." / "bas. haz." / "baskıya hazırlayan" / "yayıma hazırlayan(lar)" → hazırlayan (≈52 kart). "terceme ve şerheden", "red.", "tashih", "şerh/şrh." (şârih rolü modelde yok), "yayın yönetmeni" bilinçli olarak alınmadı. 312 test.
 - Sıradaki: dilimleri sürdür; v2 ≈20.450'de (≈400. sayfa) yeniden kurulum. Şârih (şrh., 63 kart) rolü için model desteği düşünülebilir.
