@@ -122,7 +122,8 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(houses("www.ankaraokulu.com.tr", ["Ankara Okulu Yayınları"]).map(isTheologyCode)).toEqual([true]);
     expect(houses("www.ankaraokulu.com.tr", ["Elis Yayınları"])).toEqual(["yayinevi-tum:Elis Yayınları"]);
     expect(isTheologyCode("yayinevi-tum:Elis Yayınları")).toBe(false);
-    expect(isTheologyCode("yayinevi-tum:Araştırma Yayınları")).toBe(false);
+    for (const paid of ["Araştırma Yayınları", "Hikmetevi Yayınları", "Fecr Yayınları", "Sonçağ Yayınları"])
+      expect(isTheologyCode(`yayinevi-tum:${paid}`)).toBe(false);
     expect(isTheologyCode("yayinevi-tum:Nesil Yayınları")).toBe(false);
   });
 

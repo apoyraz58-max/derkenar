@@ -345,6 +345,8 @@ export const PUBLISHER_THEOLOGY = new Set([
 /**
  * Publishers whose whole list is counted as theology (user decision, 5 December 2026): the evidence is the house, not a
  * per-book subject. Only the named imprint counts; Ankara Okulu's other imprints (Araştırma, Otto, Elis, TISs) do not.
+ * Presses that print academic books for a fee (Araştırma Yayınları, Hikmetevi and its imprints, Fecr, Sonçağ and the
+ * like) publish every field, so they are never listed here (user decision): their books count only by per-book evidence.
  */
 export const THEOLOGY_HOUSES = new Set(["Ankara Okulu Yayınları", "KURAMER"]);
 
