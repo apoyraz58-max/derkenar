@@ -86,6 +86,23 @@ describe("bibliyografik katalog", () => {
     expect(db.review(0, 10)).not.toContainEqual(expect.objectContaining({ code: "identifier-conflict" }));
   });
 
+  it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {
+    const db = catalog();
+    const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: Object.entries({ title: "Nüshalı Kitap", place: "İstanbul", publisher: "Yayınevi", date: "1976", numPages: "200", ...extra })
+        .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("isam", "n", "n");
+    db.batch("isam", "n", 0, [make("a"), make("b"), make("c", { numPages: "201" }),
+      make("t1", { title: "Tarihsiz Kitap", date: "" }), make("t2", { title: "Tarihsiz Kitap", date: "" })], true);
+    expect(db.stats().counts.editions).toBe(2);
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "same-record-copy" }));
+    const review = db.review(0, 10).map(r => r.external_id);
+    expect(review).toContain("c");
+    expect(review).toContain("t2");
+    expect(review).not.toContain("b");
+  });
+
   it("ISBN'siz çift kaydı yalnız ortak OCLC numarası ve uyuşan künyeyle birleştirir", () => {
     const db = catalog();
     const make = (id: string, oclc: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
@@ -103,12 +120,12 @@ describe("bibliyografik katalog", () => {
 
   it("aynı takımın farklı ciltlerini olası kopya saymaz", () => {
     const db = catalog();
-    const make = (id: string, volume: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+    const make = (id: string, volume: string, numPages = "300"): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
       creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
-      fields: Object.entries({ title: "Tefsir", place: "Ankara", publisher: "TDV", date: "2009", volume })
+      fields: Object.entries({ title: "Tefsir", place: "Ankara", publisher: "TDV", date: "2009", volume, numPages })
         .map(([field, value]) => ({ field, value, path: field })) });
     db.job("isam", "v", "v");
-    db.batch("isam", "v", 0, [make("a", "1"), make("b", "2"), make("c", "2")], true);
+    db.batch("isam", "v", 0, [make("a", "1"), make("b", "2"), make("c", "2", "310")], true);
     const review = db.review(0, 10) as { external_id: string; code: string }[];
     expect(review.filter(r => r.external_id === "b")).toEqual([]);
     expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "possible-duplicate" }));

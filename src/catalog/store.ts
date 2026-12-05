@@ -393,6 +393,20 @@ export class Catalog {
           return;
         }
       }
+      // A library that holds several copies describes each with the same record (ISAM: one card per demirbaş). When
+      // every claim of the incoming record, the date included, is word for word that of a record of the same source
+      // already on one candidate, it is another copy of that edition, not another edition.
+      if (possible.length && candidates.length <= 50 && claims.some(c => c.field === "date")) {
+        const signature = (rows: readonly { field: string; value: string }[]) => rows.map(c => `${c.field}\u0000${c.value}`).sort().join("\u0001");
+        const mine = signature(claims);
+        const copies = possible.filter(candidate => this.rows<{ id: number }>("SELECT id FROM raw_records WHERE edition_id=? AND source=?", candidate.id, source)
+          .some(r => signature(this.rows<{ field: string; value: string }>("SELECT field,value FROM claims WHERE raw_id=?", r.id)) === mine));
+        if (copies.length === 1) {
+          this.attach(raw, copies[0]!.id, claims, identities, "matched");
+          this.issue(raw, copies[0]!.id, "same-record-copy", "Aynı kaynakta harfi harfine aynı künyeli başka nüsha.", null, "info");
+          return;
+        }
+      }
       if (possible.length || candidates.length > 50) {
         for (const candidate of possible) this.issue(raw, null, "possible-duplicate", "Başlık ve baskı ipuçları aynı, ortak güvenilir kimlik yok.", candidate.id);
         if (candidates.length > 50) this.issue(raw, null, "too-many-candidates", "Aynı başlık için ayrıntılı inceleme gerekli.");
