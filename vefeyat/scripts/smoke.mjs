@@ -191,9 +191,19 @@ const FAKE_OFFICE = String.raw`
           refreshAsync: (cb) => cb({ status: "succeeded" }),
         },
         addHandlerAsync: (_type, handler) => { window.__select = (s, e) => { doc.sel = [s, e]; handler(); }; window.__fireSelection = () => handler(); },
+        // The document as a .docx (File API): doc.docx holds its bytes (Künye's import of old Vefeyât data).
+        getFileAsync: (_type, options, cb) => {
+          const data = doc.docx || [];
+          const size = options.sliceSize;
+          doc.fileReads = (doc.fileReads || 0) + 1;
+          cb({ status: "succeeded", value: { sliceCount: Math.max(1, Math.ceil(data.length / size)), getSliceAsync: (i, done) => done({ status: "succeeded", value: { data: data.slice(i * size, (i + 1) * size) } }), closeAsync: (done) => done && done({ status: "succeeded" }) } });
+        },
       },
     },
+    FileType: { Compressed: "compressed" },
   };
+  // Content controls already in the document: [start, end, tag].
+  for (const [s, e, tag] of doc.initControls || []) new R(s, e, doc).insertContentControl().tag = tag;
 })();
 `;
 
@@ -216,6 +226,7 @@ const openTab = async (tab) => {
 };
 const embedded = (tab) => new Proxy(tab, {
   get(target, name) {
+    if (name === "raw") return target;
     const value = Reflect.get(target, name);
     if (typeof value !== "function") return value;
     if (SELECTOR_METHODS.has(name)) return (selector, ...rest) => value.call(target, typeof selector === "string" ? `#vefeyat-host >> ${selector}` : selector, ...rest);
@@ -241,6 +252,8 @@ try {
       fields: options.fields ?? [],
       notes: options.notes ?? [],
       api: options.api ?? [],
+      docx: options.docx ?? null,
+      initControls: options.controls ?? [],
     });
     // In Künye a Vefeyât ribbon button opens taskpane.html?vefeyat=1&<query>: the pane shows the Vefeyât tab itself.
     const embedQuery = EMBED && query ? `?vefeyat=1&${query.slice(1)}` : query;
@@ -999,6 +1012,34 @@ try {
     }
     console.log("views written");
   }
+  // Künye: the old Vefeyât add-in's data in this document (its webextension part in the .docx) is taken over.
+  if (EMBED) {
+    const { strToU8, zipSync } = require("fflate");
+    const esc = (v) => JSON.stringify(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const part = (props) => `<we:webextension xmlns:we="http://schemas.microsoft.com/office/webextensions/webextension/2010/11" id="{1}"><we:reference id="{6F3C2A4E-8B1D-4C7A-9E52-0D9A7B3E5F21}" version="0.4.1.0" store="x" storeType="Filesystem"/><we:properties>${Object.entries(props).map(([k, v]) => `<we:property name="${k}" value="${esc(v)}"/>`).join("")}</we:properties></we:webextension>`;
+    const docx = [...zipSync({ "word/document.xml": strToU8("<w:document/>"), "word/webextensions/webextension1.xml": strToU8(part({ "vefeyat.persons": JSON.stringify([{ shortName: "Asım Köksal", fullName: "Mustafa Asım Köksal", originalName: "", date: "(1913-1998)", description: "Tarihçi" }]), "vefeyat.prefix": "v" })) })];
+    const text = "Gazzâlî (ö. 505/1111) der. Asım Köksal da yazar.";
+    // A document with a Vefeyât date: the data comes over by itself when the tab opens.
+    let vf = await open("", text, "Asım Köksal", { docx, controls: [[8, 22, "vefeyat:date:gazzali"]] });
+    await vf.waitForTimeout(500);
+    const settings = await vf.raw.evaluate(() => window.__doc.settings);
+    check("Künye takes over the old Vefeyât data by itself", (settings["vefeyat.persons"] || "").includes("Asım Köksal") && settings["vefeyat.prefix"] === "v" && /^\d{4}-/.test(settings["vefeyat.imported"] || ""), JSON.stringify(settings));
+    check("and says so in Künye's message line", (await vf.raw.textContent("#message")).includes("1 kendi şahsınız"), await vf.raw.textContent("#message"));
+    check("the person taken over is found at the selection", (await vf.textContent("#candidates")).includes("Asım Köksal"), await vf.textContent("#candidates"));
+    await vf.raw.close();
+    // Without Vefeyât dates the file is not read; Eski Vefeyât verilerini al reads it.
+    vf = await open("", "Asım Köksal yazar.", "Asım Köksal", { docx });
+    const reads = await vf.raw.evaluate(() => window.__doc.fileReads || 0);
+    await vf.raw.click("#vefeyat-import");
+    await vf.waitForTimeout(600);
+    check("no file read without Vefeyât dates; the button takes the data over", reads === 0 && (await vf.raw.evaluate(() => window.__doc.settings["vefeyat.persons"] || "")).includes("Asım Köksal") && (await vf.raw.textContent("#message")).includes("Eski Vefeyât"), `${reads} | ${await vf.raw.textContent("#message")}`);
+    check("the button's person is in the working catalog at once", (await vf.textContent("#candidates")).includes("Asım Köksal"), await vf.textContent("#candidates"));
+    await vf.raw.click("#vefeyat-import");
+    await vf.waitForTimeout(400);
+    check("a second time there is nothing new", (await vf.raw.textContent("#message")).includes("zaten var"), await vf.raw.textContent("#message"));
+    await vf.raw.close();
+  }
+
   // Without a published catalog the window asks for a CSV.
   serveCatalog = false;
   const fresh = await browser.newContext({ viewport: { width: 360, height: 900 } });

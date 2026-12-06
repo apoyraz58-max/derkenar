@@ -53,7 +53,7 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 | --- | --- | --- |
 | DİA kataloğu (7.934 şahıs) ve Wikidata ek katalogları yayında | Tamam: `dist/addin/vefeyat/` | G-smoke |
 | Aylık Wikidata yenilemesi | **Açık**: Vefeyât deposunda sürüyor, subtree ile çekilir; Vefeyât silinmeden önce iş akışı bu depoya taşınacak | — |
-| Eski belgelerdeki Vefeyât verisi (belge ayarları ayrı eklenti kimliğinde) | **Açık**: 2. aşama, customXml ile aktarma | — |
+| Eski belgelerdeki Vefeyât verisi (belge ayarları ayrı eklenti kimliğinde) | Tamam: Künye belgenin .docx dosyasını okuyup (getFileAsync) eski eklentinin bölümünden şahısları, yazım tercihlerini, istisnaları, onayları, denetim yerini ve ayarları alır; belgede Vefeyât tarihi varsa kendiliğinden ve bir kez, yoksa "Eski Vefeyât eklentisinin bu belgedeki verilerini al" ile. Eski eklenti değiştirilmedi. Gerçek Word'de denenmeli | test/vefeyat-import.test.ts, G-smoke (3 senaryo) |
 | Tarayıcıda saklanan katalog ve tercihler (IndexedDB "vefeyat", localStorage) | Aynı adres, aynı veritabanı adı; gerçek Word'de denenmeli | — |
 | Beta kanalı, Windows kurulum dosyaları | Gerek yok: Künye'nin GitHub Pages yayını tek kanal | — |
 | VBA 0.3.41 | Taşınmıyor; öz-testleri `vefeyat/test/vba-selfchecks.test.ts` içinde | birim |

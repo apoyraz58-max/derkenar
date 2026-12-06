@@ -4,7 +4,8 @@
  * birbirinden ayırır. Kod sekme ilk açıldığında ayrı bir parça olarak yüklenir;
  * Office'i Künye başlatır, sürüm denetimini de Künye yapar.
  */
-import { $, onShow } from "./core.js";
+import { $, onShow, setMessage } from "./core.js";
+import { importOldVefeyat } from "./vefeyat-import.js";
 
 declare const __VERSION__: string;
 
@@ -43,12 +44,33 @@ export function mountVefeyat(): Promise<void> {
     shadow.append(css, body);
     await styled;
     Object.assign(host, { root: shadow, base: "vefeyat/", embedded: true, visible: vefeyatVisible });
+    // Before Vefeyât reads the document's settings: the old add-in's data, once per document.
+    const note = await importOldVefeyat(true).catch(() => "");
     const { initialise } = await import("../../../vefeyat/src/addin/taskpane.js");
     initialise();
+    if (note) await say(note, "success");
   })();
   return mounted;
 }
 
+/** In Künye's message line: Vefeyât clears its own whenever the selection moves to another name. */
+async function say(text: string, kind: "success" | "info" | "warning"): Promise<void> {
+  setMessage(text, kind);
+}
+
+/** Eski Vefeyât verilerini al: reads the document file whatever the automatic check found. */
+async function importByHand(): Promise<void> {
+  await mountVefeyat();
+  const note = await importOldVefeyat(false).catch((e: unknown) => `Eski Vefeyât verileri okunamadı: ${e instanceof Error ? e.message : String(e)}`);
+  await say(note, note.startsWith("Eski Vefeyât eklentisinin") ? "success" : "info");
+  const [{ applyLocalPersons }, { refresh }] = await Promise.all([import("../../../vefeyat/src/addin/pane/catalog.js"), import("../../../vefeyat/src/addin/pane/selected.js")]);
+  const { state } = await import("../../../vefeyat/src/addin/pane/core.js");
+  applyLocalPersons();
+  state.alias = null; // look the selected name up again, in the catalog with the people taken over
+  await refresh(true).catch(() => undefined);
+}
+
 export function wireVefeyat(): void {
   onShow("vefeyat", () => void mountVefeyat());
+  $("vefeyat-import").onclick = () => void importByHand();
 }
