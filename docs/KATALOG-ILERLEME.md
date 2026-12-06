@@ -6,6 +6,16 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 
 
+
+## 2026-12-06 — ISAM hukuk sınıfındaki İslam hukuku (kullanıcı kararı)
+
+- Sorun (kullanıcı örneği: Sabri Erturhan): ISAM'da İslam hukuku kitaplarının bir kısmı 3xx sınıfında ("347.22 ERT.İ 2008" İslam ceza hukuku etrafındaki tartışmalar; "347.22 ERT.İ 2003" İslam ceza hukukunda içtima). Toplama sorgusu yalnız 2xx'i alıyordu. "Zina" ve "Temel Fıkıh Bilgileri" ISAM, K10plus ve DNB'de yok (yayınevi sitesi ya da Millî Kütüphane gerekir; Millî Kütüphane engelli).
+- Kullanıcı kararı: "evet, başlık kuralıyla İslam hukuku kitaplarını say". Kural: ISAM 3xx kartı, başlığı İslam hukukunu adlandırıyorsa (İslam … hukuku, fıkıh/fıkh, şer'i/şeriat, mecelle, fetva, muamelat, vakıf hukuku, Islamic law) `isam-islam-hukuku:<sınıf>` konusu alır ve ilahiyat sayılır. Sınıf tek başına saydırmaz.
+- Toplayıcı: `--shelf 3` (ISAM sınıfı) ve `--words` (kelime araması) eklendi; kelime araması kendi sorgu anahtarıyla kaldığı yerden sürer.
+- Ölçüm: `--shelf 3 --words islam` toplam 10.010 kitap (≈201 sayfa, ≈17 saat). İlk sayfada 347.22 (fıkıh), 330.297 (İslam iktisadı), 320.297 (İslam siyaseti), 396.297 (İslam'da kadın), 332.8297 (İslami bankacılık), 377.8 (din eğitimi) sınıfları görüldü. Bu sorgu öncelikli toplanıyor; kalan diller (`--lang=-tur,-ota`, 185. sayfaya doğru) ondan sonra sürecek.
+- Komut: `collect --source isam --file data/catalog/isam/din.jsonl --shelf 3 --words islam --limit 23`.
+- typecheck, 319 test, build geçti.
+
 ## 2026-12-06 — Aynı ISBN'li yeni basımlar ayrı baskı; ilahiyat 34.057
 
 - ISAM kimlik çakışmaları (3.082) teşhis edildi: başlık farkı 709, yalnız yıl farkı 589, hiçbiri tek başına değil (yazar/ikinci ISBN) 389, yayınevi 196 … Yıl farkı: aynı ISBN'le başka yılda yapılan basım (ör. "Din Üzerine", Sol 1995/2008; "Der Islam", TDV 1996/2010).
