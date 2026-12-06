@@ -146,7 +146,7 @@ export function cleanClaim(claim: Claim): Claim {
 /** Historical and foreign-language names of places inside today's Türkiye, used only as scope evidence. */
 const HISTORICAL_TR_PLACES = new Set([
   "konstantinopel", "constantinopel", "constantinople", "konstantinopolis", "constantinopolis", "costantinopoli",
-  "stambul", "istanbol", "dersaadet", "derseadet", "der i saadet", "der saadet", "dersaadet istanbul", "asitane", "dar ul hilafe",
+  "stambul", "istanbol", "dersaadet", "derseadet", "der i saadet", "der saadet", "dersaadet istanbul", "asitane", "dar ul hilafe", "darulhilafe", "darulhilafetilaliyye", "darulhilafetil aliyye", "dar ul hilafeti aliyye",
   "kostantiniyye", "kustantiniyye", "konstantiniyye", "galata", "pera", "uskudar", "kadikoy", "beyoglu",
   "smyrna", "smyrne", "angora", "adrianopel", "adrianople", "trapezunt", "trebizond", "brussa", "brousse",
   "turkiye", "turkey", "turkei", "turquie", "turchia", "turkiya", "turkiyä",

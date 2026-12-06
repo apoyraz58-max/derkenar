@@ -599,11 +599,23 @@ export class Catalog {
   }
 
   /** Editions that a library classifies as theology or religious studies (any source's subject code). */
-  theologyCount(): number {
-    const ids = new Set<number>();
+  /**
+   * Theology editions: those with a theology subject from any source (direct), and the other editions of the same work
+   * (same identity key: one text in another year, printing or publisher), which inherit the work's classification.
+   */
+  theologyEditions(): { direct: Set<number>; byWork: Set<number> } {
+    const direct = new Set<number>();
     for (const r of this.rows<{ e: number; v: string }>(`SELECT r.edition_id AS e, c.value AS v FROM claims c JOIN raw_records r ON r.id=c.raw_id
-      WHERE c.field='subject' AND r.edition_id IS NOT NULL`)) if (isTheologyCode(r.v)) ids.add(r.e);
-    return ids.size;
+      WHERE c.field='subject' AND r.edition_id IS NOT NULL`)) if (isTheologyCode(r.v)) direct.add(r.e);
+    const works = new Set<number>(), byWork = new Set<number>(), editions = this.rows<{ id: number; w: number }>("SELECT id, work_id AS w FROM editions");
+    for (const e of editions) if (direct.has(e.id)) works.add(e.w);
+    for (const e of editions) if (works.has(e.w) && !direct.has(e.id)) byWork.add(e.id);
+    return { direct, byWork };
+  }
+
+  theologyCount(): number {
+    const { direct, byWork } = this.theologyEditions();
+    return direct.size + byWork.size;
   }
 
   stats() {
@@ -617,7 +629,7 @@ export class Catalog {
     missing.push({ field: "ISBN", count: counts.editions - this.row<{n:number}>("SELECT count(DISTINCT edition_id) AS n FROM identifiers WHERE scheme='ISBN'")!.n });
     return {
       counts,
-      theology: this.theologyCount(),
+      ...(({ direct, byWork }) => ({ theology: direct.size + byWork.size, theologyDirect: direct.size, theologyByWork: byWork.size }))(this.theologyEditions()),
       sources: this.rows(`SELECT s.id,s.name,s.license,s.policy,count(r.id) AS raw,count(DISTINCT r.edition_id) AS editions,
         count(*) FILTER(WHERE r.state='matched') AS matched,
         count(*) FILTER(WHERE r.state='review') AS review,

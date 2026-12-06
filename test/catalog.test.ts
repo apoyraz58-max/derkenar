@@ -212,7 +212,7 @@ describe("bibliyografik katalog", () => {
       "Ankara ; Berlin", "Istanbul : Selbstverl.", "Eskişehir", "Istanbul, Turkiye", "Sarıyer/Istanbul", "Kadıköy-Istanbul",
       "Kızılay, Ankara", "Istanbul - Türkiyä", "Imak, Istanbul", "İst[anbul]", "Dersaʿādet (=Der-i Saʿādet) [=İstanbul]",
       "Dersaadet [d.i. İstanbul]", "(Ankara [usw.]", "[Ḳosṭanṭinīye", "Qusṭanṭinīye", "Qośṭandina [Konstantinopel]", "En Smyrnē", "Derseadet",
-      "Ist'anpowl", "En Kōnstantinupolei", "K. Polis", "Qusṭanṭīnīyah", "Stenbol", "Gebze", "Beyoğlu İstanbul", "Anakara", "Cağaloğlu, İst."]) expect(turkeyPlace(place), place).toBe(true);
+      "Ist'anpowl", "En Kōnstantinupolei", "K. Polis", "Qusṭanṭīnīyah", "Stenbol", "Gebze", "Beyoğlu İstanbul", "Anakara", "Cağaloğlu, İst.", "Dârülhilâfetilaliyye"]) expect(turkeyPlace(place), place).toBe(true);
     for (const place of ["Berlin", "Wien [u.a.]", "London ; New York", "Kahire", "Paris", "Frankfurt am Main", "Barcelona, Spain", "Garmisch-Partenkirchen", "Van Nuys, Calif.",
       "Nea Smyrnē", "[Chicago:] Field Mus. of Natural History", "Los Angeles", "Lefkoşa", "Gazimağusa", "Üsküp"]) expect(turkeyPlace(place), place).toBe(false);
     expect(publicationScope({ place: "Konstantinopel" })).toBe("TR");
@@ -634,6 +634,23 @@ describe("bibliyografik katalog", () => {
     const review = db.review(0, 25);
     expect(review).toContainEqual(expect.objectContaining({ external_id: "different-isbn", code: "identifier-conflict" }));
     expect(review.filter(r => (r as { code: string }).code === "invalid-isbn")).toHaveLength(1);
+  });
+
+  it("ilahiyat sınıflı eserin sınıfsız diğer baskılarını eser kanıtıyla sayar", () => {
+    const db = catalog();
+    const make = (id: string, title: string, fields: Record<string, string>): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", firstName: "Ahmet", lastName: "Yazar" }, path: "100", kind: "person" as const }],
+      fields: Object.entries({ title, place: "İstanbul", ...fields }).map(([field, value]) => ({ field, value, path: field })),
+    });
+    db.job("k10plus", "a", "a");
+    db.batch("k10plus", "a", 0, [
+      make("2007", "Makâlât", { date: "2007", publisher: "Türkiye Diyanet Vakfı", ISBN: "9789751604439", subject: "bkl:11.83" }),
+      make("2013", "Makâlât", { date: "2013", publisher: "Türkiye Diyanet Vakfı", ISBN: "9786054791712" }),
+      make("roman", "Başka Bir Kitap", { date: "2013", publisher: "Türkiye Diyanet Vakfı" }),
+    ], true);
+    expect(db.stats().counts).toMatchObject({ editions: 3, works: 2 });
+    expect(db.stats()).toMatchObject({ theology: 2, theologyDirect: 1, theologyByWork: 1 });
   });
 
   it("katkı adlarını alan sırasından bağımsız karşılaştırır, ad farkını incelemeye bırakır", () => {

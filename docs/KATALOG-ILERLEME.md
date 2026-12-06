@@ -4,6 +4,16 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 
 
+
+## 2026-12-06 — Eser kanıtıyla ilahiyat 33.326
+
+- Kullanıcı: "geliştirmeye devam et, hedef tüm ilahiyat kitaplarını kataloglamak".
+- Ölçüm 1 (ISAM kapsamı): Türkiye baskısı sayılmayan 10.304 v2 kartın yer dağılımı çıkarıldı. Neredeyse tamamı gerçekten yurt dışı (Beyrut 2.031, Riyad 672, Kahire 648, London 442 …) ya da yeri ve yayınevi yazılmamış ("[y.y.] : [y.y.]", 2.133). Kaçak tek Türkiye yazımı "Dârülhilâfetilaliyye" (38 kart; İstanbul): tanıma listesine eklendi, sonraki kurulumda uygulanır.
+- Ölçüm 2 (eser düzeyi): ilahiyat sınıflı baskısı olan 28.248 eserde 1.089 sınıfsız ya da başka sınıflı baskı vardı (ör. Makâlât'ın 2009 ve 2013 TDV baskıları; Yunus Emre 1955). Örnekler elle incelendi: aynı metnin başka yıl/yayınevi baskıları. Bu baskılar artık eser kanıtıyla sayılıyor.
+- Sonuç (aynı katalog, yeniden kurulum gerekmedi): ilahiyat 33.326 = doğrudan 32.237 + eser kanıtı 1.089. `catalog stats` iki sayıyı ayrı veriyor.
+- typecheck, 316 test, build geçti.
+- ISAM kalan diller dilimi (140–162) sürüyor.
+
 ## 2026-12-06 08:20 — Tam kurulum (kalan diller 93. sayfa)
 
 - ISAM kalan diller (`--lang=-tur,-ota`, toplam 54.781): 93. sayfa tamam (4.650 kart), 94–116 dilimi sürüyor; din.jsonl 43.396 satır. v2 artışı ≥5.000 → tam kurulum yapıldı (yeni rol yazımları dahil).
