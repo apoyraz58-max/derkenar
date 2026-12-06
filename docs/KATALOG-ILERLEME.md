@@ -552,3 +552,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - "Temel Fıkıh Bilgileri" doğrulandı: Hikmetevi, 2. bs., İstanbul 2018, 302 s., ISBN 978-605-351-344-5 (Mehmet Ergün'ün tanıtımı, Uluslararası Sosyal Araştırmalar Dergisi 16/98, 2023, DOI 10.17719/jisr.2023.91588). sosyalarastirmalar.com kullanıcı isteğiyle izin listesine eklendi.
 - Yeni kaynak `dergipark` (kullanıcı onayı): `collect --source dergipark --file data/catalog/dergipark/tanitim.jsonl` 142 ilahiyat dergisinin OAI-PMH kayıtlarını okur, başlığı künye olan tanıtımları saklar (metin yok); biten dergi `{"done": set}` satırıyla atlanır. `ingest --source dergipark --only-tr`; rebuild betiğine eklendi.
 - İslam Hukuku Araştırmaları Dergisi'nde 71 tanıtım; Erturhan'ın "İslam Ceza Hukuku" (Hikmetevi 2020), "Fıkhî Açıdan Zina ve Cezası" (2021), "İslâm Ceza Hukukunda İçtima" (Rağbet 2003), "İslâm Ceza Hukuku Etrafındaki Tartışmalar" (2008) tanıtım başlıklarından okunuyor.
+
+## 6 Aralık 2026 — Yerleşik kitap veritabanı yenilendi ve yayımlandı
+- Kullanıcı eklentide "Sabri Erturhan" aramasında kitapların çıkmadığını bildirdi. Sebep: `data/builtin/kitap-*.jsonl.gz` 27 Kasım'dan beri yeniden üretilmemişti; ISAM, yayınevi siteleri, DergiPark ve elle tanıtım künyeleri eklentiye hiç aktarılmamıştı.
+- DergiPark toplaması bitti: 147 dergi, 678 tanıtım. Katalog yeniden kuruldu: 204.214 baskı, 186.654 eser, ilahiyat 34.647 (doğrudan 33.349, eserden 1.298).
+- `builtin-export`: 201.980 baskı (önce 174.880), 3 parça; çelişkili 2.234 baskı alınmadı. Erturhan: İbnü'l-Hümâm'ın ictihad ve taklid anlayışı (2022), Fıkhî Açıdan Zina ve Cezası (2021), İslam Ceza Hukuku (2020), Temel Fıkıh Bilgileri (2018, 2. bs.), İslâm Ceza Hukuku Etrafındaki Tartışmalar (2008), İslâm Ceza Hukukunda İçtima (2003).
+- Kural: katalog yeniden kurulduğunda `builtin-export` da çalıştırılıp commit edilmeli; eklentiye yansıması için `main`'e alınmalı.
