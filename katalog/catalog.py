@@ -313,8 +313,8 @@ def parse_pages(s: str | None) -> tuple[str | None, str | None]:
 def norm_page(p: str | None) -> str | None:
     if not p:
         return None
-    p = p.strip().lstrip("0") or "0"
-    return p.lower()
+    p = p.strip().lstrip("0")
+    return p.lower() or None  # "0": DergiPark'ın boş sayfa yer tutucusu
 
 
 def split_name(full: str) -> tuple[str, str]:
@@ -858,11 +858,11 @@ def load_article_view(conn, aid: int) -> dict:
              volumes=set(), issues=set(), epages=set(), sources=set(), first_names=[], all_names=set())
     for titles, title, authors, journals, issn, eissn, year, spage, doi, volume, issue, epage, src in rows:
         v["sources"].add(src)
-        if volume:
-            v["volumes"].add(norm_num(volume))
-        if issue:
+        if volume and norm_vol(volume):  # "0": yer tutucu
+            v["volumes"].add(norm_vol(volume))
+        if issue and norm_num(issue):
             v["issues"].add(norm_num(issue))
-        if epage:
+        if norm_page(epage):
             v["epages"].add(norm_page(epage))
         for t in json.loads(titles or "[]") + ([title] if title else []):
             v["titles"].add(t)
@@ -877,7 +877,7 @@ def load_article_view(conn, aid: int) -> dict:
         v["issns"].update(x for x in (issn, eissn) if x)
         if year:
             v["years"].add(year)
-        if spage:
+        if norm_page(spage):
             v["spages"].add(norm_page(spage))
         if doi:
             v["dois"].add(doi)
@@ -906,7 +906,20 @@ def norm_num(x) -> str:
     """Cilt/sayı karşılaştırması: boşluksuz, baştaki sıfırsız, Romen rakamı sayıya çevrilmiş ("XXI" = "21")."""
     s = re.sub(r"\s+", "", str(x)).lstrip("0").lower()
     r = roman_to_int(s)
+    if not r:
+        # "XXI/Güz", "VIII(Özel)": baştaki Romen rakamı
+        m = re.match(r"([ivxlcdm]+)(?![a-zçğıöşü])", s)
+        r = roman_to_int(m.group(1)) if m else None
+        if r:
+            return str(r) + s[m.end():]
     return str(r) if r else s
+
+
+def norm_vol(x) -> str:
+    """Cilt karşılaştırması: içindeki ilk sayı ("21/güz" -> "21", "cilt5" -> "5"); sayı yoksa norm_num."""
+    n = norm_num(x)
+    m = re.search(r"\d+", n)
+    return m.group(0) if m else n
 
 
 def issue_set(x) -> set[int]:
@@ -939,20 +952,30 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
     first_tokens = {w for w in fold_words(" ".join(re.sub(r"[-.]", " ", y or "") for y in rec["authors"][0][:2]))
                     if len(w) >= 3} if rec["authors"] else set()
     author_any = bool(first_tokens & v["all_names"])
+    if not author_any and rec["authors"]:
+        # Ters yön: adayın ilk yazarı bu kaydın yazar listesinde (kaynaklardan biri ilk yazarı atlamış)
+        mine = {fold(a[0]) for a in rec["authors"] if a and a[0]}
+        author_any = bool(v["surnames"] & mine)
     issn_hit = bool({rec["issn"], rec["eissn"]} - {None} & v["issns"])
     jk = {journal_key(j) for j in rec["journals"] or []}
     j_hit = any(a and b and (a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.85)
                 for a in jk for b in v["journals"])
     venue = issn_hit or j_hit
-    pages = bool(rec["spage"]) and norm_page(rec["spage"]) in v["spages"]
-    endp = bool(rec["epage"]) and norm_page(rec["epage"]) in v["epages"]
+    sp_r, ep_r = norm_page(rec["spage"]), norm_page(rec["epage"])
+    pages = bool(sp_r) and sp_r in v["spages"]
+    endp = bool(ep_r) and ep_r in v["epages"]
     # Çelişen kanıt: iki tarafta da bilinen ve farklı olan alanlar
     veto = []
-    if rec["volume"] and v["volumes"] and norm_num(rec["volume"]) not in v["volumes"]:
+    rvol = norm_vol(rec["volume"]) if rec["volume"] else ""
+    riss = norm_num(rec["issue"]) if rec["issue"] else ""
+    # Cilt yerine yıl yazılmışsa ("2003") öteki taraftaki cilt numarasıyla karşılaştırılamaz
+    yearish = lambda n: n.isdigit() and 1900 <= int(n) <= 2100
+    vols_cmp = {x for x in v["volumes"] if not yearish(x)}
+    if rvol and not yearish(rvol) and vols_cmp and rvol not in vols_cmp:
         veto.append("cilt")
-    if rec["issue"] and v["issues"] and not issue_compat(rec["issue"], v["issues"]):
+    if riss and v["issues"] and not issue_compat(rec["issue"], v["issues"]):
         veto.append("sayı")
-    if rec["spage"] and v["spages"] and not pages:
+    if sp_r and v["spages"] and not pages:
         veto.append("sayfa")
     if rec["authors"] and v["surnames"] and not author and not author_any:
         veto.append("yazar")
@@ -960,13 +983,19 @@ def score_candidate(rec: dict, v: dict) -> tuple[float, dict]:
         veto.append("yazar-bir-tarafta-yok")
     same_source = rec["source"] in v["sources"]
     no_authors = not rec["authors"] and not v["surnames"]
-    sp_r = norm_page(rec["spage"]) if rec["spage"] else None
     pclose = bool(sp_r and sp_r.isdigit() and any(x and x.isdigit() and abs(int(x) - int(sp_r)) <= 3
                                                   for x in v["spages"]))
-    vol_ok = bool(rec["volume"]) and norm_num(rec["volume"]) in v["volumes"]
-    iss_ok = bool(rec["issue"]) and issue_compat(rec["issue"], v["issues"])
-    no_vol = not rec["volume"] and not v["volumes"]
-    return t, dict(title=round(t, 3), dy=dy, author=author or author_any, venue=venue, pages=pages, endp=endp,
+    vol_ok = bool(rvol) and rvol in v["volumes"]
+    iss_ok = bool(riss) and issue_compat(rec["issue"], v["issues"])
+    no_vol = not rvol and not v["volumes"]
+    # Yıl farkı DergiPark'ın yükleme tarihinden: DergiPark tarafının yılı ötekinden sonra (eski sayılar sonradan yüklenir)
+    dp_late = bool(y and v["years"]) and (
+        (rec["source"] == "dergipark" and "dergipark" not in v["sources"] and y > max(v["years"])) or
+        (rec["source"] != "dergipark" and v["sources"] == {"dergipark"} and y < min(v["years"])))
+    # Özel sayı / ek: sayı adı numara değil ("Özel Sayı", "ek", "ICOAEF Özel Sayı", "-")
+    special = lambda n: not re.search(r"\d", n or "") or bool(re.search(r"özel|ozel|special|suppl|ek\b|ek$", n or ""))
+    iss_special = bool(riss and v["issues"]) and (special(riss) or any(special(x) for x in v["issues"]))
+    return t, dict(dp_late=dp_late, iss_special=iss_special, title=round(t, 3), dy=dy, author=author or author_any, venue=venue, pages=pages, endp=endp,
                    veto=veto, same_source=same_source, no_authors=no_authors, vol=vol_ok, iss=iss_ok,
                    pclose=pclose, no_vol=no_vol)
 
@@ -980,9 +1009,13 @@ def decide(t: float, f: dict) -> str:
     # (yalnız cilt ya da yalnız sayı; öteki tutuyor) ya da en çok iki yıllık fark (cilt ve sayı tutuyorsa) birleştirir.
     strong = t >= 0.97 and f["author"] and f["pages"] and f["endp"]
     if strong:
-        if hard_veto == ["cilt"] and f.get("iss") and (dy or 0) <= 1:
+        if hard_veto == ["cilt"] and f.get("iss") and ((dy or 0) <= 1 or f.get("dp_late")):
             return "merge"
-        if hard_veto == ["sayı"] and f.get("vol") and (dy or 0) <= 1:
+        if hard_veto == ["sayı"] and f.get("vol") and ((dy or 0) <= 1 or f.get("dp_late")):
+            return "merge"
+        # Yalnız sayı adı farklı ve biri özel sayı / ek: aynı makale (sayı farkı işaretlenir)
+        if (hard_veto == ["sayı"] and f.get("iss_special") and f["venue"] and (f.get("vol") or f.get("no_vol"))
+                and (dy or 0) <= 1):
             return "merge"
         if not hard_veto and dy is not None and dy <= 2 and (f.get("vol") or f.get("iss") or f["venue"]):
             return "merge"
@@ -1005,6 +1038,11 @@ def decide(t: float, f: dict) -> str:
     # yıl farkı DergiPark'ın arşivle doğrulanmamış (yükleme) tarihidir.
     if (t >= 0.97 and f["author"] and f["venue"] and not hard_veto and f.get("iss")
             and (f.get("vol") or (f.get("no_vol") and (dy or 0) <= 1)) and not f["same_source"]):
+        return "merge"
+    # Başlık, ilk yazar, dergi ve sayı tutuyor, çelişen alan yok; yalnız DergiPark'ın yılı sonra (yükleme tarihi):
+    # aynı makale, yıl öteki kaynaktan gelir (arşivle doğrulanmamış DergiPark yılı rebuild_article'da sayılmaz).
+    if (not f["same_source"] and t >= 0.99 and f["author"] and f["venue"] and f.get("iss") and not hard_veto
+            and f.get("dp_late")):
         return "merge"
     if f["same_source"]:
         # Aynı kaynak aynı makaleyi iki kez listelemiş (İSAM'da sık): başlık birebir, yıl, yazar, dergi, sayı aynı
@@ -1380,22 +1418,28 @@ def rebuild_article(conn, aid: int):
         if v in (None, ""):
             return None
         v = squash(str(v))
+        if re.fullmatch(r"0+", v):
+            return None  # "0": yer tutucu (TR Dizin cilt/sayı, DergiPark sayfa)
         if k == "volume":
             m = re.fullmatch(r"(?i)vol(?:ume)?\.?\s*-?(\d+)(?:\s*-?\s*(?:issue|no|sayı)\.?\s*-?\s*\w+)?", v)
             v = m.group(1) if m else v
         elif k == "issue":
             m = re.fullmatch(r"(?i)(?:\d{4}\s*-\s*|vol(?:ume)?\.?\s*-?\d+\s*-?\s*)?(?:issue|no|sayı)?\.?\s*-?\s*(\d+)", v)
             v = m.group(1) if m else v
-        elif re.fullmatch(r"0+", v):
-            return None
         return v
+    yearish = lambda x: bool(re.fullmatch(r"(19|20)\d\d", x))
     for k in ("volume", "issue", "spage", "epage"):
         by: dict[str, list] = {}
-        for r in sorted(ordered, key=lambda r: field_rank[r["source"]]):
-            v = cleanv(k, r.get(k))
+        vals = [(r, cleanv(k, r.get(k))) for r in sorted(ordered, key=lambda r: field_rank[r["source"]])]
+        if k == "volume" and any(v and not yearish(v) for _, v in vals):
+            vals = [(r, None if v and yearish(v) else v) for r, v in vals]  # cilt yerine yıl yazılmış
+        for r, v in vals:
             if not v:
                 continue
-            e = by.setdefault(norm_num(v) if k in ("volume", "issue") else norm_page(v), [set(), v])
+            key = norm_vol(v) if k == "volume" else norm_num(v) if k == "issue" else norm_page(v)
+            if not key:
+                continue
+            e = by.setdefault(key, [set(), v])
             e[0].add(r["source"])
         if not by:
             continue

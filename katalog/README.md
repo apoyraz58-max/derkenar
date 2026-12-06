@@ -39,6 +39,12 @@ DergiPark, TR Dizin ve İSAM Makaleler Veritabanı'ndaki makaleleri tek kayıtta
      tarihi) ve dergi adı değişikliği birleştirmeyi engellemez.
   6. Makaleye ait olamayacak DOI'ler ("10.12739/10.12739", rakamsız dergi kodu) eşleştirmede kullanılmaz
      (`fix-bad-dois` eskiden bu yüzden birleşmiş makaleleri ayırır).
+  7. Yer tutucu ve biçim farkları çelişki sayılmaz: "0" sayfa/cilt/sayı boştur; Romen rakamlı cilt sayıyla
+     karşılaştırılır ("XXI / Güz" = 21); cilt yerine yazılmış yıl ("2003") öteki kaynağın cilt numarasıyla
+     karşılaştırılmaz; bir kaynağın atladığı ilk yazar öteki kaynağın yazar listesinde varsa yazar tutar.
+  8. DergiPark'ın yılı öteki kaynaktan sonraysa (eski sayının yükleme tarihi) başlık, ilk yazar, dergi ve sayı
+     tutup çelişen alan yoksa birleşir; yıl öteki kaynaktan gelir. Yalnız sayı adı farklı ve biri özel sayı / ek
+     ise (ilk ve son sayfa birebir) aynı makale sayılır, sayı farkı işaretlenir.
 - **Kaynak farkları**: cilt/sayı farkında derginin DergiPark sayı arşivinde tarihiyle bulunan değer kesindir;
   sayfa farkında DergiPark PDF'indeki basılı sayfa numaralarının doğruladığı kaynak seçilir (`verify-pages`).
   İlk yazar çelişkisi yalnız bir kaynağın ilk yazarı ötekinin listesinde hiç yoksa sayılır (sıra farkı değil);
