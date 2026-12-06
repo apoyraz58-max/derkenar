@@ -124,12 +124,12 @@ export async function collectIsam(file: string, options: { pages: number; filter
 // "thk." and "nşr." apart from "ed."). Clauses that join two roles ("der. ve çev.", "haz.drl. çev.", "tercüme ve
 // şerheden") or name an uncertain one ("red.", "tashih") are not guessed.
 const ROLE: [RegExp, string][] = [
-  [/^(?:çev(?:iren|irenler)?\.?|terc[üe]me(?:\s+eden)?|terc\.|trc\.|mütercim|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
+  [/^(?:çev(?:iren|irenler|iri)?\.?|terc[üe]me(?:\s+eden)?|terc\.|trc\.|mütercim(?:i|ler)?|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
   [/^(?:tahk[iî]k(?:\s+eden)?|tahk\.|thk\.|muhakkik)\s*:?\s+/iu, "muhakkik"],
   [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|nşr\.)\s*:?\s+/iu, "nasir"],
   [/^(?:sadeleştiren|sad\.|sdl\.)\s*:?\s+/iu, "sadelestiren"],
-  [/^(?:yay\.\s*lar|yayı[nm]a\s+hazırlayan(?:lar)?|baskıya\s+hazırlayan(?:lar)?|(?:(?:yay|bask?)\.\s*)?haz(?:ırlayan|ırlayanlar|\.)?)\s*:?\s+/iu, "hazirlayan"],
-  [/^(?:ed(?:itör|itörler|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
+  [/^(?:yay\.\s*lar|yayı[nm]a\s+hazırlayan(?:lar)?|baskıya\s+hazırlayan(?:lar)?|(?:(?:yay|bask?)\.\s*)?haz(?:ırlayan|ırlayanlar|\.\s*lar|\.)?)\s*:?\s+/iu, "hazirlayan"],
+  [/^(?:ed(?:itör|itörler|it\.|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
 ];
 const UNSURE = /^(?:\S+\s+ve\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
 

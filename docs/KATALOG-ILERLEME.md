@@ -2,6 +2,15 @@
 
 Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam eder. Yeni girdiler en üste eklenir. Yöntem ve kaynak ayrıntıları `docs/BIBLIYOGRAFIK-KATALOG.md` dosyasında, anlık görüntü özetleri `data/catalog/snapshots/` altındadır.
 
+
+## 2026-12-06 07:50 — Zamanlanmış çalışma: ISAM rol yazımları
+
+- ISAM kalan diller (`--lang=-tur,-ota`, toplam 54.781): 70. sayfa tamam, 71–93 dilimi sürüyor; din.jsonl 42.246 satır. Son kurulumdan beri v2 artışı ≈4.900 (<5.000) → bu dilim bitince tam kurulum.
+- Katalog (son kurulum): 201.522 baskı, ilahiyat 31.638; ISAM 4.405 incelemede; geçersiz ISBN 831.
+- Kalite işi: v2 ISAM sorumluluk cümlelerindeki rol önekleri sayıldı. Tanınmayan sık yazımlar eklendi: "çeviri" (366), "mütercimi" (122), "mütercimler" (42), "edit." (40), "haz.lar" (56) → ≈620 katkı cümlesi artık rol alıyor (sonraki kurulumda uygulanır). Belirsiz olanlar bilerek dışarıda: "red." (172), "tashih" (137), "i'dad" (102), "yay." (36), "şerh/şrh." (≈106; sistemde şârih rolü yok).
+- typecheck, 315 test, build geçti.
+- Sıradaki: dilim bitince commit + tam kurulum; ardından şârih rolü için çekirdek (zotero.ts) desteği değerlendirilebilir.
+
 ## 2026-12-06 — Osmanlıca bitti, kalan diller dışlamayla
 
 - ISAM Osmanlıca (`--lang ota`) 51. sayfada bitti: 2.534 v2 kart. din.jsonl 38.796 satır.
