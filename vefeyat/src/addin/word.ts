@@ -50,11 +50,34 @@ async function selectedName(context: Word.RequestContext): Promise<Word.Range> {
 }
 
 /**
+ * Künye's citations, bibliography and abbreviation list are content controls
+ * tagged DERKENAR:…; Künye writes them from its library and writes them again on
+ * every update. A death date never goes into a citation, and a change of
+ * spelling there would only be undone: Vefeyât writes nothing inside them.
+ */
+export const isKunyeTag = (tag: string | null | undefined): boolean => Boolean(tag?.startsWith("DERKENAR:"));
+
+export class InKunyeCitation extends Error {
+  constructor() {
+    super("Bu ad bir Künye atıfının içinde. Atıfları Künye kütüphaneden yazar: vefat tarihi atıfa girmez, yazım değişikliği de atıfa yapılmaz (kaynağın kaydını Künye'de düzeltin).");
+    this.name = "InKunyeCitation";
+  }
+}
+
+async function inKunyeControl(context: Word.RequestContext, range: Word.Range): Promise<boolean> {
+  const owner = range.parentContentControlOrNullObject;
+  owner.load("tag");
+  await context.sync();
+  return !owner.isNullObject && isKunyeTag(owner.tag);
+}
+
+/**
  * Writes " <date>" as a hidden, tagged Vefeyât control right after `name`,
  * keeps a space between the date and a following word ("(ö. 646/1249) farklı")
  * and puts the caret after it.
  */
 async function writeDateAfter(context: Word.RequestContext, name: Word.Range, dateText: string, tag: string, title: string): Promise<number> {
+  if (await inKunyeControl(context, name)) throw new InKunyeCitation();
   // The name stops being underlined as a misspelling: its right-click menu then carries Vefeyât.
   if (Office.context.requirements.isSetSupported("WordApiDesktop", "1.3")) name.hasNoProofing = true;
   const inserted = name.getRange("End").insertText(` ${dateText}`, "After");
@@ -94,6 +117,7 @@ export async function replaceNameInSelection(name: string, text: string): Promis
     await context.sync();
     const target = hits.items[0];
     if (!target) return false;
+    if (await inKunyeControl(context, target)) throw new InKunyeCitation();
     const replaced = target.insertText(text, "Replace");
     replaced.select("Select");
     await context.sync();
@@ -104,6 +128,7 @@ export async function replaceNameInSelection(name: string, text: string): Promis
 /** Replaces the selected text and keeps the new text selected. */
 export async function replaceSelection(text: string): Promise<void> {
   await Word.run(async (context) => {
+    if (await inKunyeControl(context, context.document.getSelection())) throw new InKunyeCitation();
     const replaced = context.document.getSelection().insertText(text, "Replace");
     replaced.select("Select");
     await context.sync();
@@ -431,9 +456,17 @@ export async function replaceMentions(items: ReadonlyArray<{ segment: Segment; s
         return results;
       });
       await context.sync();
-      for (const item of [...list].sort((a, b) => b.start - a.start)) {
+      const targets = [...list].sort((a, b) => b.start - a.start).map((item) => {
         const target = found[literals.indexOf(item.literal)]?.items[occurrenceBefore(segment.text, item.literal, item.start)];
+        const owner = target?.parentContentControlOrNullObject;
+        owner?.load("tag");
+        return { item, target, owner };
+      });
+      await context.sync();
+      for (const { item, target, owner } of targets) {
         if (!target) continue;
+        // A Künye citation keeps its spelling: Künye writes it from the library.
+        if (owner && !owner.isNullObject && isKunyeTag(owner.tag)) continue;
         target.insertText(item.text, "Replace");
         done++;
       }

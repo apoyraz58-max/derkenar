@@ -37,6 +37,13 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 | Kılavuz ve Sorun bildir | Tamam | G-smoke |
 | Açılışta yeni sürüm denetimi | Tamam (Künye'nin kendi denetimi) | Künye smoke |
 
+## Birlikte çalışma kuralları
+
+| Kural | Durum | Doğrulama |
+| --- | --- | --- |
+| Vefat tarihi Künye atıfına asla girmez; Vefeyât Künye'nin atıflarına, kaynakçasına ve kısaltma listesine (DERKENAR: etiketli içerik denetimleri) yazmaz, yazım da değiştirmez | Tamam (tek tek ekleme, Tümünü değiştir, Toplu düzeltme) | G-smoke ve Vefeyât smoke: "no death date inside a Künye citation" |
+| Denetim ve döküm Künye atıflarındaki adları sayar ama oraya tarih önermez | Kısmen: atıf içindeki ad seçilince uyarı çıkar; döküm satırları henüz işaretlenmiyor | — |
+
 ## Şerit ve Word tümleşmesi
 
 | Özellik | Künye'de | Doğrulama |

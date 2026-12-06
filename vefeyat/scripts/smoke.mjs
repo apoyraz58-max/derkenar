@@ -709,6 +709,8 @@ try {
   const bulkItems = await tab.locator("#bulk-list li").count();
   await tab.click("#bulk-apply");
   await tab.waitForFunction(() => window.__doc.text.includes("(ö. 505/1111)"));
+  // The history is written when the whole run is over.
+  await tab.waitForFunction(() => (document.getElementById("message")?.textContent ?? "").includes("öneri uygulandı"), null, { timeout: 5000 }).catch(() => {});
   check("Toplu düzeltme adds only the first-mention date", bulkItems === 1 && (await docText(tab)) === "Gazzâlî (ö. 505/1111) der ki.\rSonra Gazzâlî yine der.", JSON.stringify(await docText(tab)));
   await tab.evaluate(() => { history.replaceState(null, "", "?view=gecmis"); });
   await tab.reload();
@@ -1012,6 +1014,16 @@ try {
     }
     console.log("views written");
   }
+  // A name inside a Künye citation (a content control tagged DERKENAR:C:…): no date, no new spelling there.
+  {
+    const text = "Gazzâlî, el-Mustasfâ, 45.";
+    const cite = await open("", text, "Gazzâlî", { controls: [[0, text.length, "DERKENAR:C:abc"]] });
+    await cite.click("#insert");
+    await cite.waitForTimeout(300);
+    check("no death date inside a Künye citation", (await docText(cite)) === text && (await cite.textContent("#message")).includes("Künye atıfının içinde"), `${await docText(cite)} | ${await cite.textContent("#message")}`);
+    await (cite.raw ?? cite).close();
+  }
+
   // Künye: the old Vefeyât add-in's data in this document (its webextension part in the .docx) is taken over.
   if (EMBED) {
     const { strToU8, zipSync } = require("fflate");

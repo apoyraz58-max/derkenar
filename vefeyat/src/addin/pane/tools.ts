@@ -4,7 +4,7 @@ import { type SettingName, listConfirmations, dateTag } from "../logic.js";
 import { type InventoryRow, buildInventoryAsync } from "../inventory.js";
 import { HISTORY_LABEL, type Suggestion, applyOrder, bulkSuggestions, describeSuggestion, firstUseSuggestions } from "../bulk.js";
 import { exportPrefs, mergePrefs, parsePrefs } from "../prefs.js";
-import { writeSetting, readSpellings, writeSpellings, toggleDateFrames, readCoverage, readExclusions, writeExclusions, selectDateControl, replaceDateAfterSelection, canSkipProofing, skipProofing, insertDate, readConfirmations, readDocument, documentVersion, replaceSelection, selectMention, writeConfirmations, readLocalPersons, writeLocalPersons, removeDateAfter, hasPendingChanges, documentRead, watchDocument } from "../word.js";
+import { writeSetting, readSpellings, writeSpellings, toggleDateFrames, readCoverage, readExclusions, writeExclusions, selectDateControl, replaceDateAfterSelection, canSkipProofing, skipProofing, insertDate, InKunyeCitation, readConfirmations, readDocument, documentVersion, replaceSelection, selectMention, writeConfirmations, readLocalPersons, writeLocalPersons, removeDateAfter, hasPendingChanges, documentRead, watchDocument } from "../word.js";
 
 import { applyLocalPersons } from "./catalog.js";
 import { $, documentRows, history, loadSettings, logHistory, markSelected, placeOfRow, progress, run, setMessage, state, versions, ensureIndex } from "./core.js";
@@ -121,48 +121,57 @@ export async function applyBulk(): Promise<void> {
   const chosen = applyOrder(suggestions.filter((s) => bulkChosen.has(s.id)));
   let done = 0;
   let missed = 0;
+  let citations = 0;
   for (const s of chosen) {
-    const segment = state.segments[s.row.segment];
-    if (!segment || !(await selectMention(segment, s.row.start, s.row.text))) {
-      missed++;
-      continue;
-    }
-    if (s.kind === "date") {
-      const control = await insertDate(s.value, dateTag(s.person), `Vefeyât: ${textName(s.person.shortName)}`);
-      logHistory("date", `${s.row.text} ${s.value}`, control);
-    } else if (s.kind === "move" || s.kind === "drop") {
-      // Selecting the receiving mention above found it; take the date off the later one first (it stands after).
-      const from = s.from as InventoryRow;
-      const fromSegment = state.segments[from.segment];
-      if (!fromSegment || !(await removeDateAfter(fromSegment, from.start, from.text, s.old ?? ""))) {
+    try {
+      const segment = state.segments[s.row.segment];
+      if (!segment || !(await selectMention(segment, s.row.start, s.row.text))) {
         missed++;
         continue;
       }
-      if (s.kind === "move") {
-        if (!(await selectMention(segment, s.row.start, s.row.text))) {
+      if (s.kind === "date") {
+        const control = await insertDate(s.value, dateTag(s.person), `Vefeyât: ${textName(s.person.shortName)}`);
+        logHistory("date", `${s.row.text} ${s.value}`, control);
+      } else if (s.kind === "move" || s.kind === "drop") {
+        // Selecting the receiving mention above found it; take the date off the later one first (it stands after).
+        const from = s.from as InventoryRow;
+        const fromSegment = state.segments[from.segment];
+        if (!fromSegment || !(await removeDateAfter(fromSegment, from.start, from.text, s.old ?? ""))) {
           missed++;
           continue;
         }
-        const control = await insertDate(s.value, dateTag(s.person), `Vefeyât: ${textName(s.person.shortName)}`);
-        logHistory("date", `${s.row.text} ${s.value} (ilk geçişe taşındı)`, control);
+        if (s.kind === "move") {
+          if (!(await selectMention(segment, s.row.start, s.row.text))) {
+            missed++;
+            continue;
+          }
+          const control = await insertDate(s.value, dateTag(s.person), `Vefeyât: ${textName(s.person.shortName)}`);
+          logHistory("date", `${s.row.text} ${s.value} (ilk geçişe taşındı)`, control);
+        } else {
+          logHistory("repair", `${from.text} ${s.old} kaldırıldı (ilk geçişte tarih var)`);
+        }
+      } else if (s.kind === "fixdate") {
+        if (!(await replaceDateAfterSelection(s.old ?? "", s.value))) {
+          missed++;
+          continue;
+        }
+        logHistory("repair", `${s.row.text} ${s.old} → ${s.value}`);
       } else {
-        logHistory("repair", `${from.text} ${s.old} kaldırıldı (ilk geçişte tarih var)`);
+        await replaceSelection(s.value);
+        logHistory("spelling", `${s.row.text} → ${s.value}`);
       }
-    } else if (s.kind === "fixdate") {
-      if (!(await replaceDateAfterSelection(s.old ?? "", s.value))) {
-        missed++;
-        continue;
-      }
-      logHistory("repair", `${s.row.text} ${s.old} → ${s.value}`);
-    } else {
-      await replaceSelection(s.value);
-      logHistory("spelling", `${s.row.text} → ${s.value}`);
+      done++;
+    } catch (error) {
+      if (!(error instanceof InKunyeCitation)) throw error;
+      citations++;
     }
-    done++;
   }
   logHistory("bulk", `${done} öneri uygulandı`);
   await prepareBulk();
-  setMessage(`${done} öneri uygulandı.` + (missed ? ` ${missed} geçiş metinde bulunamadı.` : ""), missed ? "warning" : "success");
+  setMessage(
+    `${done} öneri uygulandı.` + (missed ? ` ${missed} geçiş metinde bulunamadı.` : "") + (citations ? ` ${citations} geçiş Künye atıfının içinde olduğu için atlandı.` : ""),
+    missed || citations ? "warning" : "success",
+  );
 }
 
 export function renderExclusions(): void {

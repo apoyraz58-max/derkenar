@@ -4,7 +4,7 @@ import { Catalog, NameIndex, type Person } from "../../core/index.js";
 import { DEFAULT_SETTINGS, type Lookup, type Settings, type View, settingsSummary } from "../logic.js";
 import { type InventoryFilter, type InventoryRow, type Segment, buildInventoryAsync, placeOf } from "../inventory.js";
 import { type HistoryEntry, type HistoryKind, addHistory, parseHistory } from "../bulk.js";
-import { readSpellings, readExclusions, readConfirmations, readDocument, documentVersion, readSettings, refreshSettings } from "../word.js";
+import { readSpellings, readExclusions, readConfirmations, readDocument, documentVersion, readSettings, refreshSettings, InKunyeCitation } from "../word.js";
 
 import { renderDetails } from "./selected.js";
 import { renderHistory } from "./tools.js";
@@ -161,6 +161,10 @@ export async function run(task: () => Promise<void>, label = ""): Promise<void> 
   } catch (error) {
     if (error instanceof Cancelled || (error as { cause?: unknown }).cause instanceof Cancelled) {
       setMessage("İptal edildi. Yarım kalan işin izlerini ilgili komutla temizleyebilirsiniz (ör. Dizini tamamen kaldır).", "warning");
+      return;
+    }
+    if (error instanceof InKunyeCitation) {
+      setMessage(error.message, "warning");
       return;
     }
     const office = ((error as { cause?: unknown }).cause ?? error) as { code?: string; debugInfo?: { errorLocation?: string; statement?: string } };
