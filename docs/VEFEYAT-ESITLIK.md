@@ -64,3 +64,14 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 | Tarayıcıda saklanan katalog ve tercihler (IndexedDB "vefeyat", localStorage) | Aynı adres, aynı veritabanı adı; gerçek Word'de denenmeli | — |
 | Beta kanalı, Windows kurulum dosyaları | Gerek yok: Künye'nin GitHub Pages yayını tek kanal | — |
 | VBA 0.3.41 | Taşınmıyor; öz-testleri `vefeyat/test/vba-selfchecks.test.ts` içinde | birim |
+
+## Birleşme (3. aşama)
+
+Eşitlikten sonra iki eklentinin aynı işi iki kez yapmaması için.
+
+| Adım | Durum | Doğrulama |
+| --- | --- | --- |
+| Künye'nin Şahıslar tablosu Vefeyât sekmesinde ek katalog: DİA kataloğunda (ve açık ek kataloglarda) aynı adla bulunmayan, ölüm tarihi olan kişiler; tablo yüklenince, değişince ya da kaldırılınca hemen. Tablo yalnız kullanıcının bilgisayarında kalır | Tamam | birim (persons: "Künye's Şahıslar table as a catalog"), G-smoke: "Künye's Şahıslar table gives the Vefeyât tab its persons" |
+| Vefeyât Künye atıflarını tanır (yazmaz, dökümde işaretler) | Tamam | yukarıda, "Birlikte çalışma kuralları" |
+| Tek harf çevirici (Künye `src/core/transcription.ts`, Vefeyât `vefeyat/src/core`) | Açık | — |
+| Kendi şahıslarım ile Şahıslar tablosunun tek listede yönetilmesi | Açık | — |

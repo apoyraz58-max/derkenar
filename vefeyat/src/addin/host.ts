@@ -5,6 +5,8 @@
  * Künye's vefeyat/ folder, and work that follows the Word selection waits
  * while the tab is hidden.
  */
+import type { TableRow } from "./persons.js";
+
 export interface Host {
   /** Künye's tab sets this; null means the page itself. */
   root: Document | ShadowRoot | null;
@@ -14,9 +16,11 @@ export interface Host {
   embedded: boolean;
   /** Whether the pane can be seen (Künye: its tab is open). */
   visible: () => boolean;
+  /** Künye's Şahıslar table (the user's own), used as one more catalog. */
+  table: readonly TableRow[];
 }
 
-export const host: Host = { root: null, base: "", embedded: false, visible: () => true };
+export const host: Host = { root: null, base: "", embedded: false, visible: () => true, table: [] };
 
 /** The document or shadow root the pane's elements are in. */
 export const paneRoot = (): Document | ShadowRoot => host.root ?? document;

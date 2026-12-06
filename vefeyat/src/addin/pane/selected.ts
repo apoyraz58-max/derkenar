@@ -1,6 +1,6 @@
 /** Vefeyât pane — the selected-name window: candidates, dates, spellings, earlier mentions, Şahıs değil. */
 import { paneRoot } from "../host.js";
-import { isLocal } from "../persons.js";
+import { TABLE_LABEL, isLocal, isTable } from "../persons.js";
 import { applyLocalPersons, fillLocalForm, renderLocals } from "./catalog.js";
 import { type WikidataHit, searchWikidata } from "../wikidata-live.js";
 import { addLocals, localFromHit, standardLabel } from "./wikidata.js";
@@ -147,7 +147,7 @@ export function renderCandidates(): void {
         : contextNote && chosenHere
           ? contextNote
           : matchHint(found.scores.get(personKey(person)) ?? 0);
-    const own = isLocal(person) ? "kendi kaydınız" : sourceLabel(person.source) === "Wikidata" ? "Wikidata" : "";
+    const own = isLocal(person) ? "kendi kaydınız" : isTable(person) ? TABLE_LABEL : sourceLabel(person.source) === "Wikidata" ? "Wikidata" : "";
     if (note || own) {
       const hint = document.createElement("span");
       hint.className = "hint";

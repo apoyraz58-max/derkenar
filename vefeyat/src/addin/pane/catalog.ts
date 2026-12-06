@@ -1,5 +1,6 @@
 /** Vefeyât pane — the catalog (embedded or the user's CSV) and Şahıs ara. */
-import { type LocalPerson, upsertLocal, validateLocal, withLocal } from "../persons.js";
+import { type LocalPerson, tablePeople, upsertLocal, validateLocal, withLocal } from "../persons.js";
+import { host } from "../host.js";
 import { readLocalPersons, writeLocalPersons } from "../word.js";
 import { Catalog, CatalogError } from "../../core/index.js";
 import { candidateLabel, sourceLabel } from "../logic.js";
@@ -147,7 +148,10 @@ export async function showExtras(): Promise<void> {
 /** Rebuilds the working catalog: the CSV plus the document's own people. */
 export function applyLocalPersons(): void {
   if (!state.baseCatalog) return;
-  const base = state.extraCatalogs.length ? Catalog.combine([state.baseCatalog, ...state.extraCatalogs]) : state.baseCatalog;
+  let base = state.extraCatalogs.length ? Catalog.combine([state.baseCatalog, ...state.extraCatalogs]) : state.baseCatalog;
+  // Künye's Şahıslar table: its persons the catalogs lack, with their death dates.
+  const table = tablePeople(host.table, base);
+  if (table.length) base = Catalog.combine([base], table);
   state.catalog = withLocal(base, readLocalPersons());
   versions.identity++;
   resetTags();

@@ -1065,6 +1065,19 @@ try {
     await vf.raw.close();
   }
 
+  // Künye: the Şahıslar table (Künye's own, the user's file) is one more catalog for the Vefeyât tab.
+  if (EMBED) {
+    const vf = await open("", "Ebû Deneme Örnekî bunu yazar.", "Ebû Deneme Örnekî");
+    await vf.waitForTimeout(400);
+    const before = await vf.textContent("#candidates");
+    const csv = 'Kısa Ad (DİA),Tam Ad (DİA),Vefat,EI3 Transliterasyonu (Kısa Ad),Grup\n"Örnekî, Ebû Deneme",Ebû Deneme Örnekî,(ö. 600/1203),Örnekī,Arap\n';
+    await vf.raw.setInputFiles("#persons-file", { name: "sahislar.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await vf.waitForTimeout(800);
+    const after = await vf.textContent("#candidates");
+    check("Künye's Şahıslar table gives the Vefeyât tab its persons and dates", !before.includes("600/1203") && after.includes("(ö. 600/1203)") && after.includes("Şahıslar tablosu"), `${before} | ${after}`);
+    await vf.raw.close();
+  }
+
   // Without a published catalog the window asks for a CSV.
   serveCatalog = false;
   const fresh = await browser.newContext({ viewport: { width: 360, height: 900 } });

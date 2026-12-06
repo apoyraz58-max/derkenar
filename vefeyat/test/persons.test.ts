@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildInventory } from "../src/addin/inventory.js";
-import { isLocal, normalizeDate, parseLocalPersons, upsertLocal, validateLocal, withLocal } from "../src/addin/persons.js";
+import { isLocal, isTable, normalizeDate, ownOrigin, parseLocalPersons, tablePeople, upsertLocal, validateLocal, withLocal } from "../src/addin/persons.js";
 import { Catalog } from "../src/core/index.js";
 
 describe("own people", () => {
@@ -25,5 +25,37 @@ describe("own people", () => {
     const catalog = withLocal(new Catalog([]), [{ shortName: "Asım Köksal", fullName: "", deathDate: "(1913-1998)", description: "" }]);
     const rows = buildInventory([{ part: "main", anchor: 0, order: 0, text: "Asım Köksal bu konuyu inceler." }], catalog);
     expect(rows.map((r) => [r.text, r.person && isLocal(r.person)])).toEqual([["Asım Köksal", true]]);
+  });
+});
+
+describe("Künye's Şahıslar table as a catalog", () => {
+  const base = new Catalog([
+    { shortName: "Gazzâlî", fullName: "Ebû Hâmid Muhammed b. Muhammed el-Gazzâlî", originalName: "", deathDate: "(ö. 505/1111)", description: "", source: "https://islamansiklopedisi.org.tr/gazzali" },
+  ]);
+  const rows = [
+    { dia: "Gazzâlî", death: "505/1111", group: "Arap" }, // the catalog has him: left out
+    { dia: "Örnekî, Ebû Deneme", diaFull: "Ebû Deneme Örnekî", death: "600/1203", group: "Arap" },
+    { dia: "Tarihsiz Kişi", group: "Batılı" }, // no date: nothing to give
+    { dia: "Bağlantılı Yazar", death: "1900-1980", link: "https://islamansiklopedisi.org.tr/baglantili-yazar" },
+    { dia: "Örnekî, Ebû Deneme", death: "600/1203" }, // twice in the table
+  ];
+  const people = tablePeople(rows, base);
+
+  it("takes the persons with a date that the catalog lacks", () => {
+    expect(people.map((p) => [p.shortName, p.deathDate])).toEqual([
+      ["Örnekî, Ebû Deneme", "(ö. 600/1203)"],
+      ["Bağlantılı Yazar", "(1900-1980)"],
+    ]);
+  });
+  it("says where they come from and keeps a link", () => {
+    expect(people[0]!.description).toBe("Şahıslar tablosu · Arap");
+    expect(isTable(people[0]!)).toBe(true);
+    expect(ownOrigin(people[0]!)).toBe("Şahıslar tablosu");
+    expect(people[1]!.source).toBe("https://islamansiklopedisi.org.tr/baglantili-yazar");
+  });
+  it("a table person is found in the combined catalog", () => {
+    const combined = Catalog.combine([base], people);
+    expect(combined.find("Ebû Deneme Örnekî")[0]?.deathDate).toBe("(ö. 600/1203)");
+    expect(combined.find("Gazzâlî")).toHaveLength(1);
   });
 });

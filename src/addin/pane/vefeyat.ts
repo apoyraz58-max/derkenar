@@ -6,6 +6,7 @@
  */
 import { $, onShow, setMessage } from "./core.js";
 import { importOldVefeyat } from "./vefeyat-import.js";
+import { onPersonTable, personTable } from "./persons.js";
 
 declare const __VERSION__: string;
 
@@ -43,7 +44,12 @@ export function mountVefeyat(): Promise<void> {
     body.innerHTML = vefeyatBody(page.default, __VERSION__);
     shadow.append(css, body);
     await styled;
-    Object.assign(host, { root: shadow, base: "vefeyat/", embedded: true, visible: vefeyatVisible });
+    // Künye's Şahıslar table is one more catalog for Vefeyât: its persons the DİA catalog lacks, with their death dates.
+    Object.assign(host, { root: shadow, base: "vefeyat/", embedded: true, visible: vefeyatVisible, table: personTable()?.persons ?? [] });
+    onPersonTable((table) => {
+      host.table = table?.persons ?? [];
+      void reloadCatalog();
+    });
     // Before Vefeyât reads the document's settings: the old add-in's data, once per document.
     const note = await importOldVefeyat(true).catch(() => "");
     const { initialise } = await import("../../../vefeyat/src/addin/taskpane.js");
@@ -63,11 +69,19 @@ async function importByHand(): Promise<void> {
   await mountVefeyat();
   const note = await importOldVefeyat(false).catch((e: unknown) => `Eski Vefeyât verileri okunamadı: ${e instanceof Error ? e.message : String(e)}`);
   await say(note, note.startsWith("Eski Vefeyât eklentisinin") ? "success" : "info");
-  const [{ applyLocalPersons }, { refresh }] = await Promise.all([import("../../../vefeyat/src/addin/pane/catalog.js"), import("../../../vefeyat/src/addin/pane/selected.js")]);
-  const { state } = await import("../../../vefeyat/src/addin/pane/core.js");
+  await reloadCatalog();
+}
+
+/** Vefeyât's working catalog again (persons taken over, the Şahıslar table changed), and the selected name looked up in it. */
+async function reloadCatalog(): Promise<void> {
+  const [{ applyLocalPersons }, { refresh }, { state }] = await Promise.all([
+    import("../../../vefeyat/src/addin/pane/catalog.js"),
+    import("../../../vefeyat/src/addin/pane/selected.js"),
+    import("../../../vefeyat/src/addin/pane/core.js"),
+  ]);
   applyLocalPersons();
-  state.alias = null; // look the selected name up again, in the catalog with the people taken over
-  await refresh(true).catch(() => undefined);
+  state.alias = null; // look the selected name up again
+  if (vefeyatVisible()) await refresh(true).catch(() => undefined);
 }
 
 export function wireVefeyat(): void {

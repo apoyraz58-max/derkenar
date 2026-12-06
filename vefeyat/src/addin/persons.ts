@@ -18,6 +18,58 @@ export function isLocal(person: Pick<Person, "source">): boolean {
   return person.source.startsWith(LOCAL_SOURCE);
 }
 
+/** Source of a person taken from Künye's Şahıslar table that has no link of its own. */
+export const TABLE_SOURCE = "kunye:sahislar:";
+export const TABLE_LABEL = "Şahıslar tablosu";
+
+export function isTable(person: Pick<Person, "source">): boolean {
+  return person.source.startsWith(TABLE_SOURCE);
+}
+
+/** Where an entry comes from when it is not a catalog link: "kendi kaydı", "Şahıslar tablosu" or null. */
+export function ownOrigin(person: Pick<Person, "source">): string | null {
+  return isLocal(person) ? "kendi kaydı" : isTable(person) ? TABLE_LABEL : null;
+}
+
+/** A row of Künye's Şahıslar table (src/core/persons.ts), as much as Vefeyât needs. */
+export interface TableRow {
+  readonly dia: string;
+  readonly diaFull?: string;
+  readonly death?: string;
+  readonly group?: string;
+  readonly link?: string;
+}
+
+/**
+ * Künye's Şahıslar table as catalog entries: only persons with a death date the
+ * catalog does not already have under the same name (a second "Gazzâlî" would
+ * make every mention ambiguous).
+ */
+export function tablePeople(rows: readonly TableRow[], base: Catalog): Person[] {
+  if (rows.length === 0) return [];
+  const known = new Set<string>();
+  for (const p of base.people) {
+    known.add(normalize(p.shortName));
+    if (p.fullName) known.add(normalize(p.fullName));
+  }
+  const out: Person[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const shortName = (row.dia ?? "").trim().replace(/\s+/g, " ");
+    if (!isValidAlias(shortName) || shortName.length < 2) continue;
+    const deathDate = normalizeDate(row.death ?? "");
+    if (!deathDate) continue;
+    const key = normalize(shortName);
+    const full = (row.diaFull ?? "").trim().replace(/\s+/g, " ");
+    if (known.has(key) || (full && known.has(normalize(full))) || seen.has(key)) continue;
+    seen.add(key);
+    // A row with its DİA (or other) link keeps it, for "DİA maddesini aç".
+    const link = row.link && /^https:\/\//.test(row.link) ? row.link : TABLE_SOURCE + key.replace(/ /g, "-");
+    out.push({ shortName, fullName: full, originalName: "", deathDate, description: [TABLE_LABEL, row.group].filter(Boolean).join(" · "), source: link });
+  }
+  return out;
+}
+
 /** A stable source for the record: its normalized short name. */
 export function localSource(shortName: string): string {
   return LOCAL_SOURCE + normalize(shortName).replace(/ /g, "-");
