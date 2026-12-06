@@ -1,7 +1,7 @@
 // Generates manifest/manifest.template.xml (the Künye ribbon tab and context menu).
 // Run after changing the ribbon:  node scripts/manifest.mjs
 // build.mjs fills in {{BASE_URL}} and {{VERSION}}.
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
 const B = "{{BASE_URL}}";
 
@@ -62,6 +62,54 @@ const contextMenu = [
   button("Ctx.Insert", "Atıf ekle", "Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler.", "brand-add", "insert", " ".repeat(16), "Control"),
 ];
 
+// Vefeyât (vefeyat/ alt ağacı). An add-in has one custom tab, so Vefeyât's commands become four
+// groups (six controls at most each) on the Künye tab, and its context menu sits beside Künye's.
+// Controls, strings and icons are taken from Vefeyât's compatible manifest (no shared runtime):
+// resource ids get a "V." prefix, icons come from vefeyat/assets/icons, and every pane address
+// carries vefeyat=1 so the pane opens its Vefeyât tab. Vefeyât's "Veri bilgisi" button is left
+// out: it opens the same window as "CSV seç".
+const vSrc = await readFile(new URL("../vefeyat/manifest/manifest-uyumlu.template.xml", import.meta.url), "utf8");
+const vDefs = new Map();
+for (const [section, kind] of [["Images", "Image"], ["Urls", "Url"], ["ShortStrings", "Short"], ["LongStrings", "Long"]]) {
+  const body = new RegExp(`<bt:${section}>([\\s\\S]*?)</bt:${section}>`).exec(vSrc)[1];
+  for (const m of body.matchAll(/<bt:(?:Image|Url|String) id="([^"]+)" DefaultValue="([^"]*)"\/>/g)) vDefs.set(m[1], { kind, value: m[2] });
+}
+const vRes = new Map();
+const vUse = (xml) =>
+  xml
+    .replace(/resid="([^"]+)"/g, (_, id) => {
+      const def = vDefs.get(id);
+      if (!def) throw new Error(`Vefeyât resource ${id} is not defined`);
+      const vid = `V.${id}`;
+      if (vid.length > 32) throw new Error(`resource id too long: ${vid}`);
+      let value = def.value;
+      if (def.kind === "Url") value = value.replace(`${B}taskpane.html?`, `${B}taskpane.html?vefeyat=1&amp;`);
+      if (def.kind === "Image") value = value.replace(`${B}assets/`, `${B}vefeyat/assets/`).replace(/\.png$/, ".png?v={{VERSION}}");
+      vRes.set(vid, { kind: def.kind, value });
+      return `resid="${vid}"`;
+    })
+    .replaceAll("<TaskpaneId>VefeyatPane</TaskpaneId>", "<TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>");
+const indent = (xml, by) => xml.split("\n").map((l) => (!l ? l : by >= 0 ? " ".repeat(by) + l : l.slice(-by))).join("\n");
+function vControl(id, ind) {
+  const m = new RegExp(`^( *)<Control xsi:type="\\w+" id="Vefeyat\\.${id.replace(/\./g, "\\.")}">\\n[\\s\\S]*?^\\1</Control>\\n`, "m").exec(vSrc);
+  if (!m) throw new Error(`Vefeyât control ${id} not found`);
+  return vUse(indent(m[0], ind.length - m[1].length));
+}
+function vGroup(id, label, ic, ids) {
+  if (ids.length > 6) throw new Error(`group ${id}: more than six controls`);
+  const ind = " ".repeat(14);
+  const icon = `${ind}  <Icon>\n${[16, 32, 80].map((n) => `${ind}    <bt:Image size="${n}" resid="Ic.${ic}.${n}"/>\n`).join("")}${ind}  </Icon>\n`;
+  return `${ind}<Group id="Derkenar.G.${id}">\n${ind}  <Label resid="${S(`G.${id}`, label)}"/>\n${vUse(icon)}${ids.map((c) => vControl(c, " ".repeat(16))).join("")}${ind}</Group>\n`;
+}
+tab.push(
+  vGroup("VAdd", "Vefeyât", "brand", ["Insert", "Spelling", "Audit", "Resume", "Bulk", "Search"]),
+  vGroup("VSource", "Şahıs ve belge", "inventory", ["Dia", "SourceInfo", "Inventory", "Health", "History", "More"]),
+  vGroup("VSubmit", "Teslim ve dizin", "finalize", ["Consistency", "Report", "Index", "Finalize", "Csv", "Help"]),
+  vGroup("VSettings", "Vefeyât tercihleri", "settings", ["S.scope", "S.auditMode", "S.nameForm", "S.prefix", "S.dateForm", "Prefs"]),
+);
+const vContext = vControl("Context", " ".repeat(14));
+const vLines = (kind) => [...vRes].filter(([, r]) => r.kind === kind).map(([k, r]) => `        <bt:${kind === "Image" || kind === "Url" ? kind : "String"} id="${k}" DefaultValue="${r.value}"/>`);
+
 const resources = () => {
   const imgs = [...icons].flatMap((n) => [16, 32, 80].map((s) => `        <bt:Image id="Ic.${n}.${s}" DefaultValue="${B}assets/icons/${n}-${s}.png?v={{VERSION}}"/>`));
   const u = [...urls].map(([k, v]) => `        <bt:Url id="${k}" DefaultValue="${esc(v)}"/>`);
@@ -70,20 +118,20 @@ const resources = () => {
   for (const [k, v] of long) if (v.length > 250) throw new Error(`long string too long: ${k}`);
   return `    <Resources>
       <bt:Images>
-${imgs.join("\n")}
+${[...imgs, ...vLines("Image")].join("\n")}
       </bt:Images>
       <bt:Urls>
-${u.join("\n")}
+${[...u, ...vLines("Url")].join("\n")}
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="Künye hazır"/>
         <bt:String id="Tab" DefaultValue="Künye"/>
         <bt:String id="Ctx" DefaultValue="Künye"/>
-${[...short].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`).join("\n")}
+${[...[...short].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`), ...vLines("Short")].join("\n")}
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="GetStarted.Description" DefaultValue="Üstteki Künye sekmesinde önce İçe Aktar ile kütüphanenizi alın ya da Yeni Kaynak ile girin; sonra Atıf Ekle/Düzenle."/>
-${[...long].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`).join("\n")}
+${[...[...long].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`), ...vLines("Long")].join("\n")}
       </bt:LongStrings>
     </Resources>
 `;
@@ -157,7 +205,7 @@ ${tabXml}              <Label resid="Tab"/>
                 <Items>
 ${ctxXml.replace('<Control xsi:type="Button" id="Derkenar.Ctx.Insert">', '<Item id="Derkenar.Ctx.Insert">').replace(/<\/Control>\n$/, "</Item>\n").replace(/^/gm, "  ")}                </Items>
               </Control>
-            </OfficeMenu>
+${vContext}            </OfficeMenu>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>

@@ -91,6 +91,7 @@ await cp(new URL("data/catalog/", root), new URL("catalog/", out), { recursive: 
   css += "\n.vf-body { padding: 0; background: transparent; }\n";
   await writeFile(new URL("taskpane.css", vout), css);
   await cp(new URL("assets/logo/", vf), new URL("assets/logo/", vout), { recursive: true });
+  await cp(new URL("assets/icons/", vf), new URL("assets/icons/", vout), { recursive: true });
   await cp(new URL("data/catalog.csv", vf), new URL("catalog.csv", vout));
   await cp(new URL("manifest/shortcuts.json", vf), new URL("shortcuts.json", vout));
   const extrasIndex = new URL("data/wikidata/index.json", vf);

@@ -242,10 +242,13 @@ try {
       notes: options.notes ?? [],
       api: options.api ?? [],
     });
-    await tab.goto(`${base}${options.page ?? "taskpane.html"}${query}`);
+    // In Künye a Vefeyât ribbon button opens taskpane.html?vefeyat=1&<query>: the pane shows the Vefeyât tab itself.
+    const embedQuery = EMBED && query ? `?vefeyat=1&${query.slice(1)}` : query;
+    await tab.goto(`${base}${options.page ?? "taskpane.html"}${embedQuery}`);
     await tab.waitForTimeout(600);
-    if (EMBED) {
-      await openTab(tab);
+    if (EMBED && !options.page) {
+      if (query) await tab.waitForTimeout(600);
+      else await openTab(tab);
       return embedded(tab);
     }
     return tab;
@@ -358,7 +361,7 @@ try {
   check("spelling replaced with ending kept", (await docText(page)).includes("Gazzâlî'nin eseri"), await docText(page));
 
   // Ribbon Tercihler menus write document settings through the function file.
-  if (!EMBED) {
+  {
   const commands = await open("", "", "", { page: "commands.html" });
   await commands.waitForFunction(() => typeof window.set_prefix_v === "function");
   const done = await commands.evaluate(() => new Promise((resolve) => window.set_prefix_v({ completed: () => resolve(window.__doc.settings["vefeyat.prefix"]) })));

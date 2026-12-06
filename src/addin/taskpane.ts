@@ -14,7 +14,7 @@ import { wireHandNotes } from "./pane/handnotes.js";
 import { loadPersons, wirePersons } from "./pane/persons.js";
 import { loadCatalog, wireCatalog } from "./pane/catalog.js";
 import { renderInfo, wireInfo } from "./pane/info.js";
-import { wireVefeyat } from "./pane/vefeyat.js";
+import { vefeyatVisible, wireVefeyat } from "./pane/vefeyat.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
 
@@ -148,14 +148,19 @@ Office.onReady(async () => {
   word.onSelectionChanged(() => {
     // the pane's drop-down is open: reading the citation at the cursor would close it (see choosing)
     if (choosing()) return;
+    // The Vefeyât tab follows the selection itself; Künye reads it again when one of its tabs opens.
+    if (vefeyatVisible()) return;
     window.clearTimeout(selTimer);
     selTimer = window.setTimeout(() => void onSelection(), 150);
     nudge();
   });
-  const action = new URLSearchParams(location.search).get("action") ?? "insert";
-  await launch(action);
+  // A Vefeyât ribbon button: taskpane.html?vefeyat=1&<Vefeyât's own query>, read by Vefeyât's pane.
+  const params = new URLSearchParams(location.search);
+  const action = params.has("vefeyat") ? "vefeyat" : (params.get("action") ?? "insert");
+  if (action === "vefeyat") showView("vefeyat");
+  else await launch(action);
   search();
   startWatcher();
-  void onSelection(action === "insert");
+  if (action !== "vefeyat") void onSelection(action === "insert");
 });
 let selTimer = 0;
