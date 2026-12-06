@@ -22,10 +22,17 @@
       <button type="button" role="tab" data-view="belge" id="tab-belge" title="Belge (Alt+3)">Belge</button>
       <button type="button" role="tab" data-view="denetim" id="tab-denetim" title="Denetim (Alt+4)">Denetim</button>
       <button type="button" role="tab" data-view="aktar" id="tab-aktar" title="Aktar (Alt+5)">Aktar</button>
+      <button type="button" role="tab" data-view="vefeyat" id="tab-vefeyat" title="Vefeyât: şahıs adları ve vefat tarihleri (Alt+6)">Vefeyât</button>
     </nav>
 
     <p id="message" class="message" hidden role="status"></p>
     <div id="busy" class="busy" hidden role="status"><span id="busy-text">Çalışıyor…</span></div>
+
+    <!-- ============================== Vefeyât (vefeyat/ alt ağacı, gölge kökte) -->
+    <div id="view-vefeyat" class="view" role="tabpanel" hidden>
+      <div id="vefeyat-host"></div>
+      <p class="hint"><button id="vefeyat-import" type="button" class="link">Eski Vefeyât eklentisinin bu belgedeki verilerini al</button></p>
+    </div>
 
     <!-- ============================== Atıf -->
     <div id="view-atif" class="view" role="tabpanel">

@@ -9,6 +9,7 @@
  * pasted, or moved, the order changes and the citations are re-rendered: the
  * first citation of a work becomes the full form, later ones the short form.
  */
+import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
 import { type FoundCitation, commitPlan, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
 import type { CiteRef, CslItem } from "../../core/types.js";
@@ -115,7 +116,8 @@ export function choosing(): boolean {
 }
 
 async function tick(): Promise<void> {
-  if (ticking || document.hidden || doc().auto === false || choosing()) return schedule();
+  // The Vefeyât tab reads the document itself; Künye looks again once one of its own tabs is open.
+  if (ticking || document.hidden || doc().auto === false || choosing() || vefeyatVisible()) return schedule();
   ticking = true;
   try {
     const started = performance.now();

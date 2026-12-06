@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vefeyât</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <link rel="stylesheet" href="taskpane.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1 id="view-title-row"><img src="assets/logo/vefeyat-mark.svg" alt="" class="brand" width="22" height="22"><span id="view-title">Vefeyât</span></h1>
+        <p id="settings-summary" class="summary"></p>
+      </div>
+      <button id="back" type="button" class="link" hidden>← Seçili ad</button>
+    </header>
+
+    <p id="message" class="message" hidden role="status"></p>
+    <div id="prefix-offer" class="message info" hidden>
+      <p id="prefix-offer-text"></p>
+      <div class="actions">
+        <button id="prefix-convert" type="button" class="primary">Çevir</button>
+        <button id="prefix-keep" type="button">Hayır, yalnız ayar</button>
+      </div>
+    </div>
+    <div id="busy" class="busy" hidden role="status">
+      <span id="busy-text">Çalışıyor…</span> <span id="busy-time" class="muted"></span>
+      <button id="busy-cancel" type="button" class="link">İptal</button>
+    </div>
+
+    <div id="view-secili" class="view" data-title="Ölüm tarihi ve isim yazımı">
+      <section id="firstuse-notice" class="notice" hidden>
+        <p id="firstuse-text"></p>
+        <button id="firstuse-review" type="button" class="primary">Gözden geçir</button>
+      </section>
+      <section id="audit-bar" class="audit" hidden>
+        <span id="audit-position"></span>
+        <div class="actions">
+          <button id="audit-prev" type="button">◀ Önceki</button>
+          <button id="audit-next" type="button" class="primary">Sonraki ▶</button>
+          <button id="audit-stop" type="button" class="link">Denetimi bitir</button>
+        </div>
+      </section>
+      <section id="no-catalog" class="notice" hidden>
+        <p>Katalog yüklenemedi. Bilgisayarınızdaki DİA CSV dosyasını seçin.</p>
+        <button id="choose-catalog-inline" type="button" class="primary">CSV seç</button>
+      </section>
+
+      <section aria-labelledby="selection-heading">
+        <h2 id="selection-heading">Seçili ad</h2>
+        <p id="selected-name" class="selected">Metinde bir şahıs adı seçin.</p>
+        <div id="candidates" role="radiogroup" aria-label="Katalogdaki adaylar"></div>
+        <button id="apply-all" type="button" hidden>Bu yazımın bütün belirsiz geçişlerine uygula</button>
+        <p id="excluded-note" class="muted" hidden>Bu ifade bu belgede "Şahıs değil" olarak işaretli; dökümde ve denetimde atlanır.</p>
+        <button id="not-person" type="button" class="link" hidden>Şahıs değil olarak işaretle</button>
+      </section>
+
+      <section id="details" hidden aria-labelledby="details-heading">
+        <h2 id="details-heading">Şahıs</h2>
+        <dl>
+          <dt>Tam ad</dt>
+          <dd id="detail-full"></dd>
+          <dt>Orijinal ad</dt>
+          <dd id="detail-original" dir="auto"></dd>
+          <dt>Ölüm tarihi</dt>
+          <dd id="detail-date"></dd>
+        </dl>
+        <a id="detail-link" href="#" target="_blank" rel="noopener noreferrer">DİA maddesini aç</a>
+
+        <div class="actions">
+          <button id="insert" type="button" class="primary" disabled>Ölüm tarihi ekle</button>
+        </div>
+
+        <div id="earlier" class="message warning" hidden>
+          <p>Bu şahsın adı metinde daha önce geçiyor. İlk geçiş kuralına göre tarih ilk geçişe eklenir.</p>
+          <div class="actions">
+            <button id="go-earlier" type="button">Önceki geçişe git</button>
+            <button id="insert-anyway" type="button">Yine de ekle</button>
+          </div>
+        </div>
+
+        <div id="extra-date" class="message warning" hidden>
+          <p id="extra-date-text"></p>
+          <div class="actions">
+            <button id="drop-date" type="button" class="primary">Buradaki tarihi kaldır</button>
+          </div>
+        </div>
+
+        <div id="dated" class="message warning" hidden>
+          <p id="dated-text"></p>
+          <div class="actions">
+            <button id="goto-dated" type="button">Tarihe git</button>
+            <button id="move-date" type="button" class="primary">Tarihi buraya taşı</button>
+          </div>
+        </div>
+
+        <div id="existing" class="message info" hidden>
+          <p id="existing-text"></p>
+          <div class="actions">
+            <button id="update-date" type="button" class="primary">Güncelle</button>
+          </div>
+        </div>
+
+        <label for="spelling">İsim yazımı</label>
+        <select id="spelling" class="wide"></select>
+        <div class="actions">
+          <button id="respell" type="button" disabled>Değiştir</button>
+          <button id="respell-all" type="button" disabled>Tümünü değiştir</button>
+        </div>
+        <p id="spelling-preview" class="muted" hidden></p>
+        <div id="respell-confirm" class="message warning" hidden>
+          <p id="respell-confirm-text"></p>
+          <div class="actions">
+            <button id="respell-all-go" type="button" class="primary">Onayla</button>
+            <button id="respell-all-cancel" type="button">Vazgeç</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-ara" class="view" data-title="Şahıs ara" hidden>
+      <section>
+        <form id="search-form" class="row" role="search">
+          <input id="search-query" type="search" placeholder="Ad yazın (ör. Râzî)" aria-label="Aranacak ad" />
+          <button type="submit" class="primary">Ara</button>
+        </form>
+        <p id="search-status" class="muted"></p>
+        <ul id="search-results" class="results"></ul>
+      </section>
+    </div>
+
+    <div id="view-toplu" class="view" data-title="Toplu düzeltme" hidden>
+      <section>
+        <p id="bulk-summary" class="muted">Öneriler hazırlanıyor…</p>
+        <div class="actions">
+          <button id="bulk-refresh" type="button">Yenile</button>
+          <button id="bulk-apply" type="button" class="primary" disabled>Seçilenleri uygula</button>
+        </div>
+        <ol id="bulk-list" class="inventory" aria-label="Toplu düzeltme önerileri"></ol>
+      </section>
+    </div>
+
+    <div id="view-gecmis" class="view" data-title="İşlem geçmişi" hidden>
+      <section>
+        <p id="history-summary" class="muted"></p>
+        <ol id="history-list" class="inventory" aria-label="İşlem geçmişi"></ol>
+        <div class="actions"><button id="history-clear" type="button" class="link">Geçmişi temizle</button></div>
+      </section>
+    </div>
+
+    <div id="view-tercihler" class="view" data-title="Tercihler" hidden>
+      <section id="shortcuts" hidden>
+        <h2>Klavye kısayolları</h2>
+        <p id="shortcuts-summary" class="muted"></p>
+        <ol id="shortcuts-list" class="inventory" aria-label="Klavye kısayolları"></ol>
+        <div class="actions"><button id="shortcuts-save" type="button" class="primary">Kaydet</button><button id="shortcuts-reset" type="button">Hepsini varsayılana döndür</button></div>
+      </section>
+      <section>
+        <h2>Yazım tercihleri</h2>
+        <p id="spellings-summary" class="muted"></p>
+        <ol id="spellings-list" class="inventory" aria-label="Yazım tercihleri"></ol>
+        <div class="actions"><button id="spellings-clear" type="button" class="link" hidden>Yazım tercihlerini temizle</button></div>
+      </section>
+      <section id="prefs-export">
+        <h2>Dışa aktar</h2>
+        <p class="muted">Ayarlar, yazım tercihleri, belge istisnaları ve kimlik onayları. Başka bir belgede Tercihleri al ile uygulayabilirsiniz.</p>
+        <div class="actions">
+          <button id="prefs-download" type="button" class="primary">Dosyaya kaydet</button>
+          <button id="prefs-copy" type="button">Panoya kopyala</button>
+        </div>
+      </section>
+      <section id="prefs-import">
+        <h2>Tercihleri al</h2>
+        <p class="muted">Dosya seçin ya da dışa aktarılmış metni aşağıya yapıştırın. Listeler bu belgedekilerle birleştirilir; ayarlar dosyadakiyle değişir.</p>
+        <input id="prefs-file" type="file" accept=".json,application/json" hidden>
+        <textarea id="prefs-text" rows="4" aria-label="Tercih metni"></textarea>
+        <div class="actions">
+          <button id="prefs-choose" type="button">Dosya seç</button>
+          <button id="prefs-apply" type="button" class="primary">Uygula</button>
+        </div>
+      </section>
+      <section>
+        <h2>Tarih alanları</h2>
+        <p class="muted">Vefeyât tarihleri görünmez denetimlerin içindedir. Çerçeveyle görünür yapıp nereye tarih eklendiğini görebilir, sonra yeniden gizleyebilirsiniz.</p>
+        <div class="actions"><button id="frames-toggle" type="button">Tarih alanlarını göster / gizle</button></div>
+      </section>
+      <section>
+        <h2>Yazım denetimi ve sağ tık</h2>
+        <p class="muted">Word, kırmızı çizgili (yazım hatası sanılan) bir kelimeye sağ tıklanınca kendi yazım menüsünü açar; eklentiler o menüye komut ekleyemez. Şahıs adlarını yazım denetiminden çıkarınca sağ tıkta Vefeyât menüsü görünür. Tarih eklediğiniz adlar zaten çıkarılır.</p>
+        <div class="actions"><button id="noproof-run" type="button">Şahıs adlarını yazım denetiminden çıkar</button></div>
+      </section>
+    </div>
+
+    <div id="view-kimlik" class="view" data-title="Kimlik eşleşmeleri" hidden>
+      <section>
+        <p id="identity-summary" class="muted"></p>
+        <ol id="identity-list" class="inventory" aria-label="Kimlik onayları"></ol>
+        <div class="actions"><button id="identity-clear" type="button" class="link" hidden>Tüm onayları sil</button></div>
+      </section>
+    </div>
+
+    <div id="view-istisna" class="view" data-title="Belge istisnaları" hidden>
+      <section>
+        <p id="exclusion-summary" class="muted"></p>
+        <ol id="exclusion-list" class="inventory" aria-label="Şahıs değil olarak işaretlenen ifadeler"></ol>
+      </section>
+    </div>
+
+    <div id="view-kapsam" class="view" data-title="Denetim kapsamı" hidden>
+      <section>
+        <ul id="coverage-list" class="tools"><li class="muted">Okunuyor…</li></ul>
+      </section>
+    </div>
+
+    <div id="view-saglik" class="view" data-title="Belge sağlığı" hidden>
+      <section>
+        <div id="legacy" class="message warning" hidden>
+          <p id="legacy-text"></p>
+          <button id="legacy-convert" type="button" class="primary">VBA tarihlerini dönüştür</button>
+        </div>
+        <div id="spacing" class="message warning" hidden>
+          <p id="spacing-text"></p>
+          <button id="spacing-fix" type="button" class="primary">Boşlukları düzelt</button>
+        </div>
+        <p id="health-summary" class="muted">Denetleniyor…</p>
+        <div class="actions">
+          <button id="health-refresh" type="button">Yeniden denetle</button>
+          <button id="health-repair" type="button" class="primary" disabled>Seçilenleri onar</button>
+        </div>
+        <ol id="health-list" class="inventory" aria-label="Vefeyât tarihleri"></ol>
+      </section>
+    </div>
+
+    <div id="view-kaynak" class="view" data-title="Tarihin kaynağı" hidden>
+      <section>
+        <p id="source-summary" class="muted">İmleci belgedeki bir Vefeyât tarihinin içine koyun.</p>
+        <dl id="source-details" class="details" hidden>
+          <dt>Şahıs</dt><dd id="source-person"></dd>
+          <dt>Belgedeki tarih</dt><dd id="source-text"></dd>
+          <dt>Katalogdaki tarih</dt><dd id="source-catalog"></dd>
+          <dt>Durum</dt><dd id="source-health"></dd>
+          <dt>Kaynak</dt><dd><a id="source-link" target="_blank" rel="noopener"></a></dd>
+        </dl>
+        <div class="actions"><button id="source-repair" type="button" class="primary" hidden>Bu tarihi onar</button></div>
+      </section>
+    </div>
+
+    <div id="view-dokum" class="view" data-title="Şahıs dökümü" hidden>
+      <section>
+        <p id="inventory-summary" class="muted">Döküm hazırlanıyor…</p>
+        <div class="actions">
+          <button id="inventory-refresh" type="button">Dökümü yenile</button>
+          <button id="inventory-act" type="button" class="primary" disabled>Seçili satırda işlem yap</button>
+        </div>
+        <div class="actions">
+          <button id="inventory-xlsx" type="button">Excel'e aktar</button>
+          <button id="inventory-copy" type="button">Panoya kopyala</button>
+        </div>
+        <div class="row filter-row">
+          <select id="inventory-filter" aria-label="Süzgeç"></select>
+          <input id="inventory-search" type="search" placeholder="Ada göre ara" aria-label="Ada göre ara">
+        </div>
+        <ol id="inventory-list" class="inventory" aria-label="Belgedeki şahıs geçişleri"></ol>
+        <div id="inventory-pages" class="actions" hidden>
+          <button id="inventory-prev" type="button">Önceki sayfa</button>
+          <button id="inventory-next" type="button">Sonraki sayfa</button>
+          <span id="inventory-page" class="muted"></span>
+        </div>
+      </section>
+      <section id="wikidata-bulk" hidden aria-labelledby="wikidata-bulk-heading">
+        <h2 id="wikidata-bulk-heading">Katalogda yok</h2>
+        <p id="wikidata-bulk-summary" class="muted"></p>
+        <div class="actions">
+          <button id="wikidata-bulk-search" type="button">Wikidata'da toplu ara</button>
+        </div>
+        <ol id="wikidata-bulk-list" class="inventory" aria-label="Wikidata önerileri"></ol>
+        <div class="actions">
+          <button id="wikidata-bulk-add" type="button" class="primary" hidden>Seçilenleri kendi şahıslarıma ekle</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-teslim" class="view" data-title="Teslim araçları" hidden>
+      <section>
+        <ul class="tools">
+          <li id="tool-tutarlilik"><strong>Tutarlılık raporu</strong>: ö./öl./v. ve tarih biçimlerinin karışık kullanıldığı yerler.
+            <button id="run-tutarlilik" type="button">Raporu göster</button><div id="consistency-out" class="report" hidden></div></li>
+          <li id="tool-rapor"><strong>Şahıs raporu ve kronoloji</strong>: ilk geçiş sırası, eksik tarih ve kısa ad notları; milâdî yıla göre sıralı liste. Yeni bir Word belgesi olarak açılır.
+            <button id="run-rapor" type="button">Raporu oluştur</button></li>
+          <li id="tool-dizin"><strong>Şahıslar dizini</strong>: kimliği kesin geçişlerden Word dizini.
+            Her kesin geçişin önüne dizin işareti konur, dizin belgenin sonuna (ya da önceki dizinin yerine) eklenir. Yeniden çalıştırmak dizini günceller.
+            <label class="muted"><input id="index-notes" type="checkbox" checked> Dipnotlardaki geçişleri de dizine kat</label>
+            <div id="index-pages" class="muted" hidden>
+              <label>1 numaralı sayfa, belgenin <input id="index-first" type="number" min="1" value="1" style="width:4em"> . sayfası</label>
+              <button id="index-here" type="button" class="link">İmlecin olduğu sayfa</button>
+              <p>Bu Word sayfa bilgisini okuyabiliyor: dizin belgeye işaret konmadan, hızlıca hazırlanır. Öncesindeki sayfalar Roma rakamıyla (i, ii…) yazılır. Sayfa numaraları sabittir; metin değişince dizini yeniden oluşturun.</p>
+            </div>
+            <button id="run-dizin" type="button">Dizini oluştur / güncelle</button>
+            <button id="run-dizinkaldir" type="button" class="secondary">İşaretleri kaldır, dizin kalsın</button>
+            <button id="run-dizinsil" type="button" class="secondary">Dizini tamamen kaldır</button>
+            <span class="muted">İşaretler kalkınca dizin sabit metne döner; sonraki değişikliklerde sayfa numaraları güncellenmez. Güncellemek için dizini yeniden oluşturun.</span></li>
+          <li id="tool-temizlik"><strong>Teslim öncesi temizle</strong>: tarihler ve şahıslar dizini metin olarak kalır; gizli dizin işaretleri, Vefeyât denetimleri, onaylar ve ayarlar belgeden kaldırılır. Teslim kopyasında kullanın.
+            <button id="run-temizlik" type="button">Temizle</button></li>
+        </ul>
+      </section>
+    </div>
+
+    <div id="view-katalog" class="view" data-title="Katalog" hidden>
+      <section>
+        <p id="catalog-status" class="muted">Yükleniyor…</p>
+        <div class="actions">
+          <button id="choose-catalog" type="button">Başka bir CSV seç</button>
+          <button id="reset-catalog" type="button" hidden>Eklentinin kataloğuna dön</button>
+        </div>
+        <input id="catalog-file" type="file" accept=".csv,text/csv" hidden />
+      </section>
+      <section id="extras" hidden>
+        <h2>Ek kataloglar</h2>
+        <p class="muted">DİA'nın yanında bu alan katalogları da kullanılır (hepsi baştan açık). Kaynak: Wikidata (CC0). Bir kişi DİA'da da varsa DİA kaydı esas alınır. İstemediğiniz alanın işaretini kaldırın; seçiminiz bu bilgisayarda hatırlanır.</p>
+        <div id="extras-list" class="checks"></div>
+      </section>
+      <section id="locals">
+        <h2>Kendi şahıslarım</h2>
+        <p id="locals-summary" class="muted"></p>
+        <ol id="locals-list" class="inventory" aria-label="Kendi şahıslarım"></ol>
+        <label for="local-short">Kısa ad (metinde nasıl geçiyorsa)</label>
+        <input id="local-short" type="text" class="field" placeholder="Asım Köksal">
+        <label for="local-date">Ölüm tarihi</label>
+        <input id="local-date" type="text" class="field" placeholder="1998 · ö. 505/1111 · 1913-1998">
+        <label for="local-full">Tam ad (isteğe bağlı)</label>
+        <input id="local-full" type="text" class="field">
+        <label for="local-description">Açıklama (isteğe bağlı)</label>
+        <input id="local-description" type="text" class="field" placeholder="Tarihçi, Ankara Üniversitesi">
+        <div class="actions"><button id="local-add" type="button" class="primary">Ekle / güncelle</button></div>
+      </section>
+    </div>
+
+    <div id="view-yardim" class="view" data-title="Kılavuz" hidden>
+      <section>
+        <h2>Başlarken</h2>
+        <ol class="guide">
+          <li>Metinde bir şahıs adını seçin, <strong>Ölüm tarihi ekle</strong>'ye basın. Tek ve kesin eşleşmede, ilk geçişte ve
+            arkasında tarih yoksa tarih hemen eklenir; değilse bu pencere seçim ya da onay ister.</li>
+          <li>Bütün belge için <strong>Şahıs dökümü</strong> ya da <strong>Tüm belgeyi denetle</strong>. Dipnot ve sonnotlar da okunur.</li>
+          <li>Geçerli ayarlar bu pencerenin üstünde yazar; değiştirmek için şeritteki <strong>Tercihler</strong> menüleri.</li>
+        </ol>
+      </section>
+      <section>
+        <h2>Eş adlılar</h2>
+        <p>Aday listesinde seçili olan renkli ve "seçili" etiketlidir. Vefeyât yazılı ölüm tarihine, belgedeki diğer
+          geçişlere ve cümlenin konusuna (tefsir, tıp …) bakar; nereden bildiğini yazar. "Doğrulayın" yazanlar tahmindir.</p>
+      </section>
+      <section>
+        <h2>Şahıs sayılmayanlar</h2>
+        <p>Mezhep ve tarikat sıfatları, sıfat olarak kullanılan adlar ("Usûlî açıdan"), atıflar ve kaynakça atlanır.
+          Yanlış sayılan bir ifade için seçili ad penceresinde <strong>Şahıs değil olarak işaretle</strong>.</p>
+      </section>
+      <section>
+        <h2>Klavye kısayolları</h2>
+        <ul class="guide">
+          <li><strong>Alt+Shift+V</strong> Ölüm tarihi ekle · <strong>Alt+Shift+W</strong> İsim yazımı · <strong>Alt+Shift+B</strong> Tüm belgeyi denetle</li>
+          <li><strong>Alt+Shift+G</strong> Şahıs dökümü · <strong>Alt+Shift+U</strong> Toplu düzeltme · <strong>Alt+Shift+J</strong> Şahıs ara</li>
+          <li>Başka şey yapan bir kısayolu <strong>Ayarlar → Klavye kısayolları</strong>'ndan boştaki bir tuşa alın.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Tarihler</h2>
+        <ul class="guide">
+          <li>Bir kişiye tek tarih: tarihi olan bir kişinin başka geçişine tarih eklenmez; daha önceki bir geçişteyseniz <strong>Tarihi buraya taşı</strong>.</li>
+          <li>Arkasında tarih olan ada Ölüm tarihi ekle: tarih katalogdan farklıysa <strong>Güncelle</strong> çıkar; elle yazılmış tarih de Vefeyât tarihine dönüşür.</li>
+          <li><strong>Kısaltma</strong> değişince belgedeki Vefeyât tarihlerinin de çevrilmesi önerilir; elle yazılmışlar değişmez.</li>
+          <li>Bir tarihi silince boş kalan alan kendiliğinden kaldırılır. Tarihlerin çevresindeki bozuk boşluklar: <strong>Belge sağlığı → Boşlukları düzelt</strong>.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>İpuçları</h2>
+        <ul class="guide">
+          <li>Sağ tık menüsü kırmızı çizgili kelimede çıkmaz: <strong>Ayarlar → Şahıs adlarını yazım denetiminden çıkar</strong>.</li>
+          <li>Sosyal bilimler: <strong>Veri bilgisi → Ek kataloglar</strong> (sosyoloji-felsefe, Osmanlı-Türk tarihi, edebiyat, iktisat-siyaset; Wikidata). Çakışmada DİA esas alınır. Tarih biçimi: <strong>Tercihler → Tarih biçimi</strong>.</li>
+          <li>Katalogda olmayan kişiler: <strong>Veri bilgisi → Kendi şahıslarım</strong>.</li>
+          <li>Yanlış yazılmış bir adın bütün geçişleri: <strong>İsim yazımı → Tümünü değiştir</strong> (atıf ve kaynakça dahil).</li>
+          <li>Uzun dökümde <strong>süzgeç</strong> ve ada göre arama; Excel'e aktar ve Panoya kopyala görünen satırları verir.</li>
+          <li>Eş adlılarda seçiminizi bir kez yapın: <strong>Bu yazımın bütün belirsiz geçişlerine uygula</strong>.</li>
+          <li>Elle yazılmış yanlış tarihler dökümde uyarı verir; <strong>Toplu düzeltme</strong> düzeltmeyi önerir.</li>
+          <li>VBA ile çalışılmış belge: <strong>Belge sağlığı → VBA tarihlerini dönüştür</strong>.</li>
+          <li>Teslimden önce, bir kopyada: <strong>Teslim öncesi temizle</strong>.</li>
+        </ul>
+        <p><a href="https://github.com/apoyraz58-max/vefeyat/blob/main/docs/WORD-DENEME.md" target="_blank" rel="noopener noreferrer">Ayrıntılı kılavuz</a>
+          · <a href="vefeyat-deneme.docx" target="_blank" rel="noopener noreferrer">Deneme tezi</a></p>
+      </section>
+      <section id="report">
+        <h2>Sorun bildir</h2>
+        <p class="muted">Ne yaptığınızı ve ne beklediğinizi kısaca yazın. Bildirime sürüm, Word sürümü, ayarlar ve bu oturumdaki son mesajlar eklenir; belge metni eklenmez.</p>
+        <textarea id="report-note" rows="3" aria-label="Ne oldu?" placeholder="Örn. 3. sayfadaki adı seçip Ölüm tarihi ekle dedim, tarih eklenmedi."></textarea>
+        <textarea id="report-text" rows="8" readonly aria-label="Bildirim metni"></textarea>
+        <div class="actions">
+          <button id="report-copy" type="button" class="primary">Panoya kopyala</button>
+          <a id="report-mail" class="button" href="mailto:apoyraz@cumhuriyet.edu.tr" target="_blank" rel="noopener noreferrer">E-postayla gönder</a>
+        </div>
+        <p class="muted">Adres: apoyraz@cumhuriyet.edu.tr</p>
+      </section>
+      <section id="about">
+        <h2>Hakkında</h2>
+        <picture>
+          <source srcset="assets/logo/vefeyat-logo-dark.svg" media="(prefers-color-scheme: dark)">
+          <img src="assets/logo/vefeyat-logo.svg" alt="Vefeyât — biyografik referans yöneticisi" class="about-logo">
+        </picture>
+        <p>Sürüm <span id="about-version"></span></p>
+        <p>Geliştiren: <strong>Abdurrahman Poyraz</strong><br>
+          Sivas Cumhuriyet Üniversitesi İlahiyat Fakültesi</p>
+        <p class="muted">Şahıs bilgileri ve ölüm tarihleri TDV İslâm Ansiklopedisi (DİA) kataloğundan alınır.
+          Simgeler: Fluent UI System Icons (MIT).</p>
+      </section>
+    </div>
+
+    <footer>
+      <span>Vefeyât <span id="version"></span></span>
+      <span>Belge metni bilgisayarınızdan çıkmaz. <a id="report-link" href="#report">Sorun bildir</a></span>
+    </footer>
+    <script src="taskpane.js"></script>
+  </body>
+</html>

@@ -10,9 +10,10 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p vefeyat/tsconfig.json --noEmit",
     "test": "vitest run",
-    "smoke": "node scripts/smoke.mjs",
+    "smoke": "node scripts/smoke.mjs && npm run smoke:vefeyat",
+    "smoke:vefeyat": "EMBED=1 node vefeyat/scripts/smoke.mjs",
     "report:isnad": "vitest run --config vitest.report.config.ts",
     "catalog": "node scripts/catalog.mjs"
   },

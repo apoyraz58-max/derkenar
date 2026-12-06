@@ -1,7 +1,8 @@
 // Generates manifest/manifest.template.xml (the Künye ribbon tab and context menu).
 // Run after changing the ribbon:  node scripts/manifest.mjs
 // build.mjs fills in {{BASE_URL}} and {{VERSION}}.
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { fitRibbon, groupWidth } from "./ribbon-fit.mjs";
 
 const B = "{{BASE_URL}}";
 
@@ -23,12 +24,19 @@ const icon = (name, ind) => {
 const head = (label, tip, ind) => `${ind}<Label resid="${label}"/>\n${ind}<Supertip>\n${ind}  <Title resid="${label}"/>\n${ind}  <Description resid="${tip}"/>\n${ind}</Supertip>\n`;
 const pane = (url, ind) => `${ind}<Action xsi:type="ShowTaskpane">\n${ind}  <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>\n${ind}  <SourceLocation resid="${url}"/>\n${ind}</Action>\n`;
 
+// Künye's groups as the ribbon model sees them (scripts/ribbon-fit.mjs).
+const kunyeGroups = [];
+let pendingLabels = [];
+
 function button(id, label, tip, ic, action, ind = " ".repeat(16), tag = "Control") {
+  if (tag === "Control") pendingLabels.push({ label });
   const kind = tag === "Control" ? ' xsi:type="Button"' : "";
   return `${ind}<${tag}${kind} id="Derkenar.${id}">\n${head(S(id, label), L(`${id}.Tip`, tip), ind + "  ")}${icon(ic, ind + "  ")}${pane(U(`U.${id}`, action), ind + "  ")}${ind}</${tag}>\n`;
 }
 
 function group(id, label, ic, controls) {
+  kunyeGroups.push({ label, commands: pendingLabels });
+  pendingLabels = [];
   const ind = " ".repeat(14);
   return `${ind}<Group id="Derkenar.G.${id}">\n${ind}  <Label resid="${S(`G.${id}`, label)}"/>\n${icon(ic, ind + "  ")}${controls.join("")}${ind}</Group>\n`;
 }
@@ -62,6 +70,96 @@ const contextMenu = [
   button("Ctx.Insert", "Atıf ekle", "Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler.", "brand-add", "insert", " ".repeat(16), "Control"),
 ];
 
+// Vefeyât (vefeyat/ alt ağacı). An add-in has one custom tab, so Vefeyât's commands become four
+// groups (six controls at most each) on the Künye tab, and its context menu sits beside Künye's.
+// Controls, strings and icons are taken from Vefeyât's compatible manifest (no shared runtime):
+// resource ids get a "V." prefix, icons come from vefeyat/assets/icons, and every pane address
+// carries vefeyat=1 so the pane opens its Vefeyât tab. Vefeyât's "Veri bilgisi" button is left
+// out: it opens the same window as "CSV seç".
+const vSrc = await readFile(new URL("../vefeyat/manifest/manifest-uyumlu.template.xml", import.meta.url), "utf8");
+const vDefs = new Map();
+for (const [section, kind] of [["Images", "Image"], ["Urls", "Url"], ["ShortStrings", "Short"], ["LongStrings", "Long"]]) {
+  const body = new RegExp(`<bt:${section}>([\\s\\S]*?)</bt:${section}>`).exec(vSrc)[1];
+  for (const m of body.matchAll(/<bt:(?:Image|Url|String) id="([^"]+)" DefaultValue="([^"]*)"\/>/g)) vDefs.set(m[1], { kind, value: m[2] });
+}
+const vRes = new Map();
+const vUse = (xml) =>
+  xml
+    .replace(/resid="([^"]+)"/g, (_, id) => {
+      const def = vDefs.get(id);
+      if (!def) throw new Error(`Vefeyât resource ${id} is not defined`);
+      const vid = `V.${id}`;
+      if (vid.length > 32) throw new Error(`resource id too long: ${vid}`);
+      let value = def.value;
+      if (def.kind === "Url") value = value.replace(`${B}taskpane.html?`, `${B}taskpane.html?vefeyat=1&amp;`);
+      if (def.kind === "Image") value = value.replace(`${B}assets/`, `${B}vefeyat/assets/`).replace(/\.png$/, ".png?v={{VERSION}}");
+      vRes.set(vid, { kind: def.kind, value });
+      return `resid="${vid}"`;
+    })
+    .replaceAll("<TaskpaneId>VefeyatPane</TaskpaneId>", "<TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>");
+const indent = (xml, by) => xml.split("\n").map((l) => (!l ? l : by >= 0 ? " ".repeat(by) + l : l.slice(-by))).join("\n");
+function vControl(id, ind) {
+  const m = new RegExp(`^( *)<Control xsi:type="\\w+" id="Vefeyat\\.${id.replace(/\./g, "\\.")}">\\n[\\s\\S]*?^\\1</Control>\\n`, "m").exec(vSrc);
+  if (!m) throw new Error(`Vefeyât control ${id} not found`);
+  return vUse(indent(m[0], ind.length - m[1].length));
+}
+const unxml = (t) => t.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const reId = (id) => id.replace(/\./g, "\\.");
+const vLabel = (id) => unxml(vDefs.get(new RegExp(`id="Vefeyat\\.${reId(id)}">\\n\\s*<Label resid="([^"]+)"`).exec(vSrc)[1]).value);
+const vIsMenu = (id) => vSrc.includes(`<Control xsi:type="Menu" id="Vefeyat.${id}">`);
+const cmd = (id, priority, keep = false) => ({ id, label: vLabel(id), menu: vIsMenu(id), priority, keep });
+
+// Vefeyât's commands in ribbon order, most used first in each group (Word makes the first ones
+// large buttons). The ribbon model (scripts/ribbon-fit.mjs) fits them into the space Künye's
+// groups leave on a RIBBON_WIDTH-pixel ribbon: what does not fit goes, lowest priority first,
+// into a menu that stays on the ribbon: buttons and the Şahıslar dizini menu into Diğer araçlar,
+// the setting menus (as "Kısaltma: ö." items) into Ayarlar. RIBBON_WIDTH is the Word window of the
+// user's screenshot (1811 px, minus the ribbon's collapse button).
+const RIBBON_WIDTH = Number(process.env.RIBBON_WIDTH ?? 1780);
+const vefeyatGroups = [
+  { id: "VAdd", label: "Vefeyât", icon: "brand", commands: [cmd("Insert", 100), cmd("Audit", 95), cmd("Spelling", 90), cmd("Search", 85), cmd("Resume", 75), cmd("Bulk", 70)] },
+  { id: "VSource", label: "Şahıs ve belge", icon: "inventory", commands: [cmd("Inventory", 80), cmd("Dia", 60), cmd("Health", 55), cmd("SourceInfo", 35), cmd("History", 30), cmd("More", 0, true)] },
+  { id: "VSubmit", label: "Teslim ve dizin", labelWithNext: "Teslim ve ayarlar", icon: "finalize", commands: [cmd("Consistency", 50), cmd("Report", 45), cmd("Index", 40), cmd("Finalize", 38), cmd("Csv", 25), cmd("Help", 20)] },
+  { id: "VSettings", label: "Vefeyât tercihleri", icon: "settings", commands: [cmd("S.prefix", 18), cmd("S.nameForm", 17), cmd("S.scope", 16), cmd("S.dateForm", 15), cmd("S.auditMode", 14), cmd("Prefs", 0, true)] },
+];
+const kunyeWidth = kunyeGroups.reduce((sum, g) => sum + groupWidth(g.label, g.commands), 0);
+// A quarter to spare: with 3% (three groups, 778 px) Word still drew the last two groups as
+// unlabelled small icons on the user's screen, so the model is not trusted to the pixel.
+const fit = fitRibbon(vefeyatGroups, Math.floor(0.75 * (RIBBON_WIDTH - kunyeWidth)));
+export const ribbonFit = { ribbonWidth: RIBBON_WIDTH, kunyeWidth, ...fit };
+
+const ITEM = " ".repeat(20);
+/** A ribbon button as a menu item. */
+const asItem = (id) => vControl(id, ITEM).replace(/^( *)<Control xsi:type="Button" (id="[^"]+">)/, "$1<Item $2").replace(/<\/Control>\n$/, "</Item>\n");
+/** The items of one of Vefeyât's menus; setting menus get their menu's name before each item. */
+function menuItems(id) {
+  const xml = vControl(id, " ".repeat(16));
+  const items = [...xml.matchAll(/^ {20}<Item [\s\S]*?^ {20}<\/Item>\n/gm)].map((m) => m[0]);
+  if (!id.startsWith("S.")) return items;
+  const menu = vLabel(id);
+  return items.map((item) => {
+    const itemId = /id="Vefeyat\.([^"]+)"/.exec(item)[1];
+    const label = unxml(vDefs.get(/<Label resid="V\.([^"]+)"/.exec(item)[1]).value);
+    const resid = S(`VS.${itemId.slice(2)}`, `${menu}: ${label}`);
+    return item.replace(/(<Label|<Title) resid="[^"]+"/g, `$1 resid="${resid}"`);
+  });
+}
+const toMore = fit.overflow.filter((c) => !c.id.startsWith("S.")).flatMap((c) => (c.menu ? menuItems(c.id) : [asItem(c.id)]));
+const toPrefs = fit.overflow.filter((c) => c.id.startsWith("S.")).flatMap((c) => menuItems(c.id));
+const withItems = (xml, items) => (items.length ? xml.replace(/^( {18}<\/Items>\n)(?![\s\S]*^ {18}<\/Items>)/m, `${items.join("")}$1`) : xml);
+
+for (const g of fit.groups) {
+  const ind = " ".repeat(14);
+  const icon = `${ind}  <Icon>\n${[16, 32, 80].map((n) => `${ind}    <bt:Image size="${n}" resid="Ic.${g.icon}.${n}"/>\n`).join("")}${ind}  </Icon>\n`;
+  const controls = g.commands.map((c) => {
+    const xml = vControl(c.id, " ".repeat(16));
+    return c.id === "More" ? withItems(xml, toMore) : c.id === "Prefs" ? withItems(xml, toPrefs) : xml;
+  });
+  tab.push(`${ind}<Group id="Derkenar.G.${g.id}">\n${ind}  <Label resid="${S(`G.${g.id}`, g.label)}"/>\n${vUse(icon)}${controls.join("")}${ind}</Group>\n`);
+}
+const vContext = vControl("Context", " ".repeat(14));
+const vLines = (kind) => [...vRes].filter(([, r]) => r.kind === kind).map(([k, r]) => `        <bt:${kind === "Image" || kind === "Url" ? kind : "String"} id="${k}" DefaultValue="${r.value}"/>`);
+
 const resources = () => {
   const imgs = [...icons].flatMap((n) => [16, 32, 80].map((s) => `        <bt:Image id="Ic.${n}.${s}" DefaultValue="${B}assets/icons/${n}-${s}.png?v={{VERSION}}"/>`));
   const u = [...urls].map(([k, v]) => `        <bt:Url id="${k}" DefaultValue="${esc(v)}"/>`);
@@ -70,20 +168,20 @@ const resources = () => {
   for (const [k, v] of long) if (v.length > 250) throw new Error(`long string too long: ${k}`);
   return `    <Resources>
       <bt:Images>
-${imgs.join("\n")}
+${[...imgs, ...vLines("Image")].join("\n")}
       </bt:Images>
       <bt:Urls>
-${u.join("\n")}
+${[...u, ...vLines("Url")].join("\n")}
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="Künye hazır"/>
         <bt:String id="Tab" DefaultValue="Künye"/>
         <bt:String id="Ctx" DefaultValue="Künye"/>
-${[...short].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`).join("\n")}
+${[...[...short].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`), ...vLines("Short")].join("\n")}
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="GetStarted.Description" DefaultValue="Üstteki Künye sekmesinde önce İçe Aktar ile kütüphanenizi alın ya da Yeni Kaynak ile girin; sonra Atıf Ekle/Düzenle."/>
-${[...long].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`).join("\n")}
+${[...[...long].map(([k, v]) => `        <bt:String id="${k}" DefaultValue="${esc(v)}"/>`), ...vLines("Long")].join("\n")}
       </bt:LongStrings>
     </Resources>
 `;
@@ -157,7 +255,7 @@ ${tabXml}              <Label resid="Tab"/>
                 <Items>
 ${ctxXml.replace('<Control xsi:type="Button" id="Derkenar.Ctx.Insert">', '<Item id="Derkenar.Ctx.Insert">').replace(/<\/Control>\n$/, "</Item>\n").replace(/^/gm, "  ")}                </Items>
               </Control>
-            </OfficeMenu>
+${vContext}            </OfficeMenu>
           </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
@@ -167,3 +265,5 @@ ${resources()}  </VersionOverrides>
 `;
 await writeFile(new URL("../manifest/manifest.template.xml", import.meta.url), xml);
 console.log("manifest/manifest.template.xml written");
+console.log(`Şerit: Künye ${kunyeWidth} px + Vefeyât ${fit.width} px / ${RIBBON_WIDTH} px; ${fit.groups.map((g) => `${g.label}: ${g.commands.map((c) => c.label).join(", ")}`).join(" | ")}`);
+if (fit.overflow.length) console.log(`Menülere giren: ${fit.overflow.map((c) => c.label).join(", ")}`);
