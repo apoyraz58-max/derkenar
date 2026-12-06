@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY } from "../src/catalog/sources/isam.js";
+import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY, ISLAMIC_LAW_TITLE } from "../src/catalog/sources/isam.js";
+import { isTheologyCode } from "../src/catalog/model.js";
 import { isTheologyCode } from "../src/catalog/model.js";
 
 const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
@@ -94,6 +95,22 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     const out = [];
     for await (const r of isamFile(file)) out.push(r.fields.find(f => f.field === "title")?.value);
     expect(out).toEqual(["Atatürk'ün dini"]);
+  });
+
+  it("hukuk sınıfındaki İslam hukuku kitabını başlığıyla ilahiyat sayar; genel hukuk kitabını saymaz", () => {
+    const subjects = (statement: string, cls: string) => isamRecord(isamCards(card("7", statement, "", "İstanbul : Rağbet Yayınları, 2008", "200 s.", "", cls), "q", 1)[0]!, "{}")
+      .fields.filter(f => f.field === "subject").map(f => f.value);
+    const theology = (statement: string, cls: string) => subjects(statement, cls).some(isTheologyCode);
+    expect(subjects("İslam ceza hukuku etrafındaki tartışmalar / Sabri Erturhan", "347.22 ERT.İ 2008"))
+      .toEqual(["isam:347.22 ERT.İ 2008", "isam-islam-hukuku:347.22 ERT.İ 2008"]);
+    expect(theology("İslâm hukukunda içtima / Sabri Erturhan", "347.22 ERT.İ 2003")).toBe(true);
+    expect(theology("Mecelle-i Ahkâm-ı Adliyye / haz. Ali Can", "346.01 MEC")).toBe(true);
+    expect(theology("Türk ceza hukuku genel hükümler / Ali Can", "345.01 CAN.T")).toBe(false);
+    expect(theology("Şerif Mardin'in hukuk anlayışı / Ali Can", "340.1 CAN.Ş")).toBe(false);
+    expect(ISLAMIC_LAW_TITLE.test("Fıkıh usulü")).toBe(true);
+    expect(ISLAMIC_LAW_TITLE.test("Fıkra kitabı")).toBe(false);
+    expect(isamFilters(undefined, "3")).toEqual(['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"3"']);
+    expect(isamListUrl(isamFilters(undefined, "3"), 2, 50, "islam hukuku")).toContain("q=islam%20hukuku&fq[]=");
   });
 
   it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {

@@ -23,7 +23,7 @@ const HELP = `Künye bibliyografik katalog • Node.js 22.13+
   npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|yayinevi|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
   npm run catalog -- collect   --source doab|crossref|dnb|k10plus|isam|yayinevi|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
              (yayinevi: --site HOST, onaylı yayınevi sitesi; yalnız künye alanları, istekler arası ≥2 sn)
-             (isam: --limit = istenecek liste sayfası; her istek arası 300 sn, robots.txt; --lang tur|ota|… = yalnız o dildeki kitaplar; --lang=-tur,-ota = bu diller dışındakiler)
+             (isam: --limit = istenecek liste sayfası; her istek arası 300 sn, robots.txt; --lang tur|ota|… = yalnız o dildeki kitaplar; --lang=-tur,-ota = bu diller dışındakiler; --shelf 3 = ISAM sınıfı; --words "islam hukuku" = kelime araması)
   npm run catalog -- parts     --db DB --file CROSSREF-BOLUM.jsonl   (kitap bölümleri; collect --source crossref --parts ile)
   npm run catalog -- builtin-export --db DB [--file data/builtin]   (yerleşik veritabanı: kitap-N.jsonl.gz)
   npm run catalog -- recheck  --db DB --source KAYNAK [--limit N] [--after N]
@@ -45,7 +45,7 @@ async function main() {
       db: { type: "string" }, source: { type: "string" }, file: { type: "string" }, vefeyat: { type: "string" },
       limit: { type: "string" }, after: { type: "string" }, format: { type: "string" }, id: { type: "string" },
       "raw-id": { type: "string" }, reason: { type: "string" }, isbn: { type: "string" }, query: { type: "string" }, first: { type: "string" }, later: { type: "string" }, volume: { type: "string" },
-      port: { type: "string" }, help: { type: "boolean" }, parts: { type: "boolean" }, "only-tr": { type: "boolean" }, lang: { type: "string" }, dir: { type: "string" }, site: { type: "string" },
+      port: { type: "string" }, help: { type: "boolean" }, parts: { type: "boolean" }, "only-tr": { type: "boolean" }, lang: { type: "string" }, shelf: { type: "string" }, words: { type: "string" }, dir: { type: "string" }, site: { type: "string" },
     },
   });
   if (o.help || !command) { console.log(HELP); return; }
@@ -75,7 +75,7 @@ async function main() {
       if (!o.site) throw new Error(`--site gerekli: ${Object.keys(PUBLISHER_SITES).join(", ")}`);
       output(await collectPublisher(o.site, required("file"), { limit: o.limit ? integer(o.limit) : undefined }));
     }
-    else if (o.source === "isam") output(await collectIsam(required("file"), { pages: o.limit ? integer(o.limit) : 1, filters: isamFilters(o.lang) }));
+    else if (o.source === "isam") output(await collectIsam(required("file"), { pages: o.limit ? integer(o.limit) : 1, filters: isamFilters(o.lang, o.shelf), words: o.words }));
     else throw new Error("Toplama kaynağı doab, crossref, dnb, k10plus, ozgur veya ozgur-kbart olmalı.");
     return;
   }
