@@ -544,3 +544,4 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 ## 6 Aralık 2026 — ISAM İslam'a özgü sınıflar
 - Kullanıcı onayıyla ISAM'ın 3xx rafındaki `.297` ekli numaraları (320.297, 330.297, 332.8297, 396.297 …) ve 347.22 (fıkıh) başlıktan bağımsız ilahiyat kanıtı sayılıyor: `isam-islam-sinif:<yer numarası>`. 347.21 ve 336.2971 gibi numaralar sayılmaz.
 - Eldeki kartlarda bu numaralardan ~880 kart var; etki bir sonraki yeniden kurulumda görünecek.
+- Kullanıcı Sabri Erturhan'ın "Zina" ve "Temel Fıkıh Bilgileri" kitaplarının yayınevini Hikmetevi Yayınları olarak bildirdi. hikmetevi.com.tr ve hikmetevi.com ağ izin listesinde yok (vekil 403), bu yüzden veri alınmadı; erişim için ortam ağ ayarına alan adının eklenmesi gerekir.
