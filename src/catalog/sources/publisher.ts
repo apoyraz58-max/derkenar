@@ -34,6 +34,8 @@ export interface PublisherSite {
   ldDate?: boolean;
   /** Keep the short description as a bibliographic statement (IRCICA: "Prepared by …; Istanbul: IRCICA, 2025"). */
   statement?: boolean;
+  /** "Yayın Tarihi" is the first printing's date (Timaş): it dates the edition only when that is the first one. */
+  firstDate?: boolean;
   /** Category names that name the imprint (Ankara Okulu also sells Araştırma, Otto, Elis and TISs). */
   imprints?: string[];
 }
@@ -49,6 +51,10 @@ export const PUBLISHER_SITES: Record<string, PublisherSite> = {
   "www.kuramer.org": { publisher: "KURAMER", mode: "sitemap", sitemaps: ["https://www.kuramer.org/sitemap.xml"], urlFilter: /\/yayinlar\/kitaplar\/./, ldDate: true },
   "www.ensarnesriyat.com.tr": { publisher: "Ensar Neşriyat", mode: "listing", listing: "https://www.ensarnesriyat.com.tr/uretici/ensar-nesriyat?page=",
     urlFilter: /^https:\/\/www\.ensarnesriyat\.com\.tr\/urun\/[a-z0-9-]+$/, authorPattern: /<title>[^<]*? - ([^<\-]+?) - \d{13} - /, titleSuffix: /\s+-\s+[^-]+?\s+-\s+\d{13}\s+-\s+KİTAP\s*\|.*$/ },
+  "www.klasikyayinlari.com": { publisher: "Klasik Yayınları", mode: "listing", listing: "https://www.klasikyayinlari.com/Kitaplar?tab=0&PageSize=20&page=",
+    urlFilter: /^https:\/\/www\.klasikyayinlari\.com\/Kitap\/\d+\/[^/?#]+$/, titleSuffix: /\s*-\s*Klasik Yayınları$/ },
+  "timas.com.tr": { publisher: "Timaş Yayınları", mode: "sitemap", sitemaps: ["https://timas.com.tr/xml/sitemap/product.xml"], firstDate: true },
+  "erkamyayinlari.com": { publisher: "Erkam Yayınları", mode: "sitemap", sitemaps: ["https://erkamyayinlari.com/sitemap/products/0.xml", "https://erkamyayinlari.com/sitemap/products/1.xml"] },
   "www.ketebe.com": { publisher: "Ketebe Yayınları", mode: "sitemap", sitemaps: ["https://www.ketebe.com/xml/sitemap/product.xml"] },
 };
 
@@ -59,13 +65,13 @@ export interface PublisherCard {
 
 // Labels of a Turkish künye block; a value runs to the next label.
 const LABELS = ["Ürün No", "ISBN", "Barkod", "Baskı Sayısı", "Baskı", "Basım Yeri ve Yılı", "Basım Yeri", "Basım Yılı", "Basım Tarihi", "İlk Basım Tarihi",
-  "Yayın Tarihi", "Yayın Yılı", "Baskı Tarihi", "Kağıt Kalite", "Kağıt Türü", "Kağıt Cinsi", "Cilt Tipi", "Kapak Türü", "Sayfa Adedi", "Sayfa Sayısı", "Boyut", "Ebat", "Dili", "Dil",
+  "Yayın Tarihi", "Yayın Yılı", "İlk Baskı Tarihi", "Baskı Tarihi", "Kağıt Kalite", "Kağıt Türü", "Kağıt Cinsi", "Cilt Tipi", "Kapak Türü", "Kağıt Tipi", "Sayfa Adedi", "Sayfa Sayısı", "Boyut", "Ebat", "Eser Dili", "Orijinal Dili", "Dili", "Dil",
   "Yazar", "Yazarı", "Yazarlar", "Çevirmen", "Mütercim", "Tercüme", "Hazırlayan", "Editör", "Derleyen", "Tahkik", "Muhakkik", "Sadeleştiren", "Şerh", "Resimleyen",
-  "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Stok Kodu",
+  "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Özgün Adı", "Stok Kodu", "Sayfa", "Kitaplık", "Etiket & Anahtar Kelime", "Tüm Kitap Bilgileri",
   // Not kept; they only end the value before them.
   "G. Yayın Yönetmeni", "Genel Yayın Yönetmeni", "Yayın Yönetmeni", "Kapak Tasarımı", "Kapak Tasarım", "Sayfa Düzeni", "Boyut Bilgisi", "Kapak Bilgisi", "Cilt Bilgisi", "Kağıt Bilgisi", "Set Bilgisi", "Teması", "Tema", "Yaş Aralığı", "Yaş Grubu",
-  "Kitap Boyutları", "Seri Adı", "Kapak", "Kağıt"];
-const STOP = /(?:%\d+\s*indirim|\d+[.,]\d+\s*TL\b|Sepete Ekle|Kargo|Taksit|Favori|Paylaş|Devamı|Sosyal Medya|Online Satış|İletişim Adresi|Yayın Grubu|Yorumlar\s*\(|Yorum yaz|Yazarın Diğer)/iu;
+  "Kitap Boyutları", "Seri Adı", "Kapak", "Kağıt", "Ölçü", "Fiyatı", "Fiyat"];
+const STOP = /(?:%\d+\s*indirim|\d+[.,]\d+\s*TL\b|Sepete Ekle|Kargo|Taksit|Favori|Paylaş|Devamı|Sosyal Medya|Online Satış|İletişim Adresi|Yayın Grubu|Yorumlar\s*\(|Yorum yaz|Yazarın Diğer|₺\s*\d|Nereden alabilirim)/iu;
 
 /** "Etiket : değer" pairs of a flat künye text; the first occurrence of a label wins. */
 export function labelPairs(text: string): Record<string, string> {
@@ -111,13 +117,22 @@ export function pageCard(site: string, url: string, html: string, fetched = new 
   const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1] ?? /<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1] ??
     (PUBLISHER_SITES[site]?.titleSuffix ? /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] : undefined);
   const labels = labelPairs(text(body));
+  // Ticimax storefronts (Erkam) keep the künye as product features in embedded JSON: {"tanim":"268",…,"ozellikTanim":"Sayfa Sayısı"}.
+  const TICIMAX: Record<string, string> = { "Yazar": "Yazar", "Çevirmen": "Çevirmen", "Hazırlayan": "Hazırlayan", "Editör": "Editör", "Sayfa Sayısı": "Sayfa Sayısı",
+    "ISBN No": "ISBN", "ISBN": "ISBN", "Baskı Tarihi": "Baskı Tarihi", "Basım Yılı": "Basım Yılı", "Baskı": "Baskı", "Yayın No": "Yayın No", "Marka": "Yayınevi", "Dil": "Dil" };
+  for (const m of html.matchAll(/"tanim":"([^"]*)","kod":"[^"]*","sira":\d+,"ozellikID":\d+,"pid":\d+,"resim":[^,]*,"resimYolu":[^,]*,"renkKodu":[^,]*,"ozellikTanim":"([^"]*)"/g)) {
+    const label = TICIMAX[m[2]!];
+    if (label && m[1]!.trim() && !(label in labels)) labels[label] = decode(m[1]!).trim();
+  }
   // Some sites name the author only as a link beside the title (<a class="writer">).
   const writers = [...body.matchAll(/<a[^>]+class=["'](?:writer|author)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => text(m[1]!).trim()).filter(Boolean);
   if (!labels.Yazar && writers.length) labels.Yazar = [...new Set(writers)].join(", ");
   const config = PUBLISHER_SITES[site];
   const fromPage = config?.authorPattern?.exec(html)?.[1];
   if (!labels.Yazar && fromPage && text(fromPage).trim()) labels.Yazar = text(fromPage).trim();
-  const name = title ? text(title).trim().replace(config?.titleSuffix ?? /$^/, "").trim() : undefined;
+  let name = title ? text(title).trim().replace(config?.titleSuffix ?? /$^/, "").trim() : undefined;
+  // "Alimlerimiz - 1 - Y. Selman Tan": a product name that ends with the author named in the künye.
+  if (name && labels.Yazar && name.endsWith(` - ${labels.Yazar}`)) name = name.slice(0, -(` - ${labels.Yazar}`).length).trim();
   return { v: 1, site, url, fetched, name, labels, ...ld ? { ld } : {} };
 }
 
@@ -212,7 +227,10 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   const fields: Claim[] = [];
   const add = (field: string, value: unknown, path: string) => { const v = typeof value === "string" || typeof value === "number" ? String(value).trim() : ""; if (v) fields.push({ field, value: v, path }); };
   const l = card.labels;
-  add("title", (card.ld?.name as string | undefined) ?? card.name, card.ld?.name ? "JSON-LD name" : "ürün adı");
+  const rawTitle = (card.ld?.name as string | undefined) ?? card.name;
+  // "Alimlerimiz - 1 - Y. Selman Tan": the author named in the künye is not part of the title.
+  const authorTail = l.Yazar ? ` - ${l.Yazar}` : "";
+  add("title", authorTail && rawTitle?.endsWith(authorTail) ? rawTitle.slice(0, -authorTail.length) : rawTitle, card.ld?.name ? "JSON-LD name" : "ürün adı");
   // The visible block and the JSON-LD can disagree (a copied block); both are kept, and the catalog sends two ISBNs to review.
   const digits = (v?: unknown) => typeof v === "string" || typeof v === "number" ? String(v).replace(/[^\dX]/gi, "") : "";
   // "978-625-7005-67-8 (1. Cilt) 978-625-7005-68-5 (2. Cilt)", "… (Takım)": each ISBN-shaped token is a claim; words are not.
@@ -220,10 +238,13 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   const ldIsbn = (card.ld?.isbn ?? card.ld?.gtin13) as string | undefined;
   if (ldIsbn && !fields.some(f => f.field === "ISBN" && digits(f.value) === digits(ldIsbn))) add("ISBN", ldIsbn, "JSON-LD isbn");
   const imprint = config?.imprints?.find(i => card.categories?.includes(i));
-  add("publisher", l.Yayınevi ?? imprint ?? config?.publisher, l.Yayınevi ? "Yayınevi" : imprint ? "kategori (yayınevi)" : "yayınevi sitesi");
+  // A group store (Timaş) names each book's own imprint in its JSON-LD publisher ("Timaş Tarih", "Kapı Yayınları").
+  const ldPublisher = typeof (card.ld?.publisher as { name?: unknown } | undefined)?.name === "string" ? ((card.ld!.publisher as { name: string }).name).trim() : undefined;
+  const house = l.Yayınevi ?? ldPublisher ?? imprint ?? config?.publisher;
+  const housePath = l.Yayınevi ? "Yayınevi" : ldPublisher ? "JSON-LD publisher" : imprint ? "kategori (yayınevi)" : "yayınevi sitesi";
+  add("publisher", house, housePath);
   // The publisher itself as subject evidence: model.ts counts a whole house as theology only by user decision.
-  const house = l.Yayınevi ?? imprint ?? config?.publisher;
-  if (house) add("subject", `yayinevi-tum:${house}`, l.Yayınevi ? "Yayınevi" : imprint ? "kategori (yayınevi)" : "yayınevi sitesi");
+  if (house) add("subject", `yayinevi-tum:${house}`, housePath);
   // "Ankara 2026", "İstanbul, 2019"
   const placeYear = /^(.*?)[\s,/]*(\d{4})$/.exec(l["Basım Yeri ve Yılı"] ?? "");
   add("place", placeYear?.[1] ?? l["Basım Yeri"], placeYear ? "Basım Yeri ve Yılı" : "Basım Yeri");
@@ -233,13 +254,14 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   const edition = later?.[1] ?? /\d+/.exec(l["Baskı Sayısı"] ?? l.Baskı ?? "")?.[0];
   add("edition", edition, later ? "Basım Yılı (N. Baskı)" : l["Baskı Sayısı"] ? "Baskı Sayısı" : "Baskı");
   // The first-printing date dates this edition only when it is the first one.
-  const date = later?.[2] ?? year(placeYear?.[2]) ?? year(l["Basım Yılı"]) ?? year(l["Basım Tarihi"]) ?? year(l["Baskı Tarihi"]) ?? year(l["Yayın Tarihi"]) ?? year(l["Yayın Yılı"]) ??
-    (edition === "1" ? year(l["İlk Basım Tarihi"]) : undefined) ?? (config?.ldDate ? year(String(card.ld?.datePublished ?? "")) : undefined);
+  const firstOnly = config?.firstDate && edition !== "1";
+  const date = later?.[2] ?? year(placeYear?.[2]) ?? year(l["Basım Yılı"]) ?? year(l["Basım Tarihi"]) ?? year(l["Baskı Tarihi"]) ?? (firstOnly ? undefined : year(l["Yayın Tarihi"])) ?? year(l["Yayın Yılı"]) ??
+    (edition === "1" ? year(l["İlk Basım Tarihi"]) ?? year(l["İlk Baskı Tarihi"]) : undefined) ?? (config?.ldDate ? year(String(card.ld?.datePublished ?? "")) : undefined);
   add("date", date, "basım yılı");
-  add("numPages", /\d+/.exec(l["Sayfa Adedi"] ?? l["Sayfa Sayısı"] ?? String(card.ld?.numberOfPages ?? ""))?.[0], "Sayfa");
+  add("numPages", /\d+/.exec(l["Sayfa Adedi"] ?? l["Sayfa Sayısı"] ?? l.Sayfa ?? String(card.ld?.numberOfPages ?? ""))?.[0], "Sayfa");
   // A language value can run into neighbouring text; keep only a leading language name.
   const ldLanguage = ({ tr: "Türkçe", ar: "Arapça", en: "İngilizce" } as Record<string, string>)[String(card.ld?.inLanguage ?? "")];
-  add("language", /^\p{L}+(?:ca|ce|ça|çe)\b/iu.exec(l.Dili ?? l.Dil ?? "")?.[0] ?? ldLanguage, l.Dili ?? l.Dil ? "Dil" : "JSON-LD inLanguage");
+  add("language", /^\p{L}+(?:ca|ce|ça|çe)\b/iu.exec(l["Eser Dili"] ?? l.Dili ?? l.Dil ?? "")?.[0] ?? ldLanguage, l["Eser Dili"] ?? l.Dili ?? l.Dil ? "Dil" : "JSON-LD inLanguage");
   // Co-publications printed abroad (IRCICA: Astana, Tashkent) are not Turkish editions; statement sites need a Turkish place.
   const TR_PLACE = /^(?:[İI]stanbul|Ankara|[İI]zmir|Bursa|Konya|Kayseri|Erzurum|Samsun|Sakarya|Trabzon)$/u;
   const placeClaim = () => fields.find(f => f.field === "place")?.value;

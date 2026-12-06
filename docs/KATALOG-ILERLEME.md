@@ -558,3 +558,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - DergiPark toplaması bitti: 147 dergi, 678 tanıtım. Katalog yeniden kuruldu: 204.214 baskı, 186.654 eser, ilahiyat 34.647 (doğrudan 33.349, eserden 1.298).
 - `builtin-export`: 201.980 baskı (önce 174.880), 3 parça; çelişkili 2.234 baskı alınmadı. Erturhan: İbnü'l-Hümâm'ın ictihad ve taklid anlayışı (2022), Fıkhî Açıdan Zina ve Cezası (2021), İslam Ceza Hukuku (2020), Temel Fıkıh Bilgileri (2018, 2. bs.), İslâm Ceza Hukuku Etrafındaki Tartışmalar (2008), İslâm Ceza Hukukunda İçtima (2003).
 - Kural: katalog yeniden kurulduğunda `builtin-export` da çalıştırılıp commit edilmeli; eklentiye yansıması için `main`'e alınmalı.
+
+## 6 Aralık 2026 — büyük yayınevleri (kullanıcı isteği: "Ensar, Siyer gibi büyük yayınevlerini katalogla")
+- Ensar: kendi "Ensar Neşriyat" listesindeki 703 kitabın hepsi zaten toplanmış; yeni kitap yok.
+- Yeni siteler (izin listesinde, robots.txt kısıtlamasız, istekler arası ≥2 sn, yalnız künye): Klasik Yayınları (liste sayfaları), Erkam Yayınları (Ticimax ürün özellikleri, 1.247 ürün), Timaş (site haritası, 5.703 ürün; kitabın kendi markası JSON-LD publisher'dan; "Yayın Tarihi" ilk baskı tarihi olduğundan yalnız 1. baskıya yazılır).
+- Erişilemeyenler (6 Aralık yeniden denendi): Siyer (www.siyer.com.tr sertifika uyuşmuyor; resmî alan adı bulunamadı), İz, İnsan, Fecr, TDV Yayın, Işık, Çağrı (bağlantı yok/kesiliyor), Rağbet (Cloudflare 522), Semerkand (semerkandpazarlama.com'a yönleniyor; izin listesinde değil), Eskiyeni (alan adı satılık). Ötüken ve İletişim yönlendiriyor; ayrıştırıcı bekliyor.

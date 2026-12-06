@@ -174,3 +174,38 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     expect(field(publisherRecord(card("Laklı Sert Kapak"), ""), "ISBN")).toEqual([]);
   });
 });
+
+describe("yeni yayınevi siteleri (6 Aralık 2026)", () => {
+  const fields = (site: string, url: string, html: string) => {
+    const r = publisherRecord(pageCard(site, url, html, "2026-12-06"), "{}");
+    return { f: Object.fromEntries(r.fields.filter(x => x.field !== "subject").map(x => [x.field, x.value])), creators: r.creators.map(c => [c.creator.creatorType, c.creator.lastName ?? c.creator.name]) };
+  };
+
+  it("Klasik: künye bloğunu, ilk baskı tarihini ve fiyatı ayırır", () => {
+    const html = `<title>Tefsire Giriş - Klasik Yayınları</title><div>Yazar: Râgıb el-İsfahânî</div><div>Çevirmen: Celalettin Divlekci</div><div>Özgün Adı: Mukaddime</div>
+      <div>Dizi: İslami İlimler</div><div>İlk Baskı Tarihi: 2021 Mart</div><div>Baskı: 1</div><div>ISBN: 9789752484627</div><div>Sayfa: 234</div><div>Ölçü: 16,5 X 24</div><div>Fiyatı: ₺445,00</div>`;
+    const { f, creators } = fields("www.klasikyayinlari.com", "https://www.klasikyayinlari.com/Kitap/5199/tefsire_giris", html);
+    expect(f).toMatchObject({ title: "Tefsire Giriş", publisher: "Klasik Yayınları", edition: "1", date: "2021", numPages: "234", ISBN: "9789752484627" });
+    expect(creators).toEqual([["author", "el-İsfahânî"], ["translator", "Divlekci"]]);
+  });
+
+  it("Erkam (Ticimax): gömülü ürün özelliklerini okur, adın sonundaki yazarı başlıktan atar", () => {
+    const feat = (v: string, k: string) => `{"id":0,"tanim":"${v}","kod":"${v}","sira":0,"ozellikID":0,"pid":0,"resim":null,"resimYolu":null,"renkKodu":null,"ozellikTanim":"${k}"}`;
+    const html = `<script type="application/ld+json">{"@type":"Product","name":"Alimlerimiz - 1 - Y. Selman Tan"}</script><script>var d=[${feat("Y. Selman Tan", "Yazar")},${feat("268", "Sayfa Sayısı")},${feat("9789944831611", "ISBN No")},${feat("2021", "Baskı Tarihi")},${feat("Erkam Yayınları", "Marka")}];</script>`;
+    const { f, creators } = fields("erkamyayinlari.com", "https://erkamyayinlari.com/alimlerimiz-1-y.-selman-tan", html);
+    expect(f).toMatchObject({ title: "Alimlerimiz - 1", publisher: "Erkam Yayınları", date: "2021", numPages: "268", ISBN: "9789944831611" });
+    expect(creators).toEqual([["author", "Tan"]]);
+  });
+
+  it("Timaş: kitabın kendi markasını alır; ilk yayın tarihini sonraki baskıya yazmaz", () => {
+    const html = `<script type="application/ld+json">{"@graph":[{"@type":"Book","name":"Valide Sultanlar ve Harem","author":{"@type":"Person","name":"Ahmet Şimşirgil"},"publisher":{"@type":"Organization","name":"Timaş Tarih"}}]}</script>
+      <h1>Valide Sultanlar ve Harem</h1><div class="tag-list__item"><strong>Yayın Tarihi: </strong> 2014-03-31</div><div class="tag-list__item"><strong>Dizi: </strong> Osmanlı Tarihi</div>
+      <div class="tag-list__item"><strong>Kitaplık: </strong> Tarih Kitaplığı</div><div class="tag-list__item"><strong>Sayfa Sayısı: </strong> 240</div>
+      <div class="tag-list__item"><strong>Baskı Sayısı: </strong> 9</div><div class="tag-list__item"><strong>Eser Dili: </strong> Türkçe</div><div class="tag-list__item"><strong>ISBN: </strong> 978-605-08-1616-7</div>`;
+    const { f } = fields("timas.com.tr", "https://timas.com.tr/valide-sultanlar-ve-harem", html);
+    expect(f).toMatchObject({ title: "Valide Sultanlar ve Harem", publisher: "Timaş Tarih", edition: "9", numPages: "240", language: "Türkçe" });
+    expect(f.date).toBeUndefined();
+    const first = fields("timas.com.tr", "https://timas.com.tr/x", html.replace("> 9<", "> 1<"));
+    expect(first.f.date).toBe("2014");
+  });
+});
