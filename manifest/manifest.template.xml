@@ -324,22 +324,6 @@
                     <SourceLocation resid="V.U.Insert"/>
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="Vefeyat.Spelling">
-                  <Label resid="V.Spelling"/>
-                  <Supertip>
-                    <Title resid="V.Spelling"/>
-                    <Description resid="V.Spelling.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.spelling.16"/>
-                    <bt:Image size="32" resid="V.Ic.spelling.32"/>
-                    <bt:Image size="80" resid="V.Ic.spelling.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Spelling"/>
-                  </Action>
-                </Control>
                 <Control xsi:type="Button" id="Vefeyat.Audit">
                   <Label resid="V.Audit"/>
                   <Supertip>
@@ -356,36 +340,20 @@
                     <SourceLocation resid="V.U.Audit"/>
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="Vefeyat.Resume">
-                  <Label resid="V.Resume"/>
+                <Control xsi:type="Button" id="Vefeyat.Spelling">
+                  <Label resid="V.Spelling"/>
                   <Supertip>
-                    <Title resid="V.Resume"/>
-                    <Description resid="V.Resume.Tip"/>
+                    <Title resid="V.Spelling"/>
+                    <Description resid="V.Spelling.Tip"/>
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="V.Ic.resume.16"/>
-                    <bt:Image size="32" resid="V.Ic.resume.32"/>
-                    <bt:Image size="80" resid="V.Ic.resume.80"/>
+                    <bt:Image size="16" resid="V.Ic.spelling.16"/>
+                    <bt:Image size="32" resid="V.Ic.spelling.32"/>
+                    <bt:Image size="80" resid="V.Ic.spelling.80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Resume"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Vefeyat.Bulk">
-                  <Label resid="V.Bulk"/>
-                  <Supertip>
-                    <Title resid="V.Bulk"/>
-                    <Description resid="V.Bulk.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.bulk.16"/>
-                    <bt:Image size="32" resid="V.Ic.bulk.32"/>
-                    <bt:Image size="80" resid="V.Ic.bulk.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Bulk"/>
+                    <SourceLocation resid="V.U.Spelling"/>
                   </Action>
                 </Control>
                 <Control xsi:type="Button" id="Vefeyat.Search">
@@ -404,6 +372,22 @@
                     <SourceLocation resid="V.U.Search"/>
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="Vefeyat.Resume">
+                  <Label resid="V.Resume"/>
+                  <Supertip>
+                    <Title resid="V.Resume"/>
+                    <Description resid="V.Resume.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="V.Ic.resume.16"/>
+                    <bt:Image size="32" resid="V.Ic.resume.32"/>
+                    <bt:Image size="80" resid="V.Ic.resume.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                    <SourceLocation resid="V.U.Resume"/>
+                  </Action>
+                </Control>
               </Group>
               <Group id="Derkenar.G.VSource">
                 <Label resid="G.VSource"/>
@@ -412,38 +396,6 @@
                   <bt:Image size="32" resid="V.Ic.inventory.32"/>
                   <bt:Image size="80" resid="V.Ic.inventory.80"/>
                 </Icon>
-                <Control xsi:type="Button" id="Vefeyat.Dia">
-                  <Label resid="V.Dia"/>
-                  <Supertip>
-                    <Title resid="V.Dia"/>
-                    <Description resid="V.Dia.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.dia.16"/>
-                    <bt:Image size="32" resid="V.Ic.dia.32"/>
-                    <bt:Image size="80" resid="V.Ic.dia.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Dia"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Vefeyat.SourceInfo">
-                  <Label resid="V.SourceInfo"/>
-                  <Supertip>
-                    <Title resid="V.SourceInfo"/>
-                    <Description resid="V.SourceInfo.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.source.16"/>
-                    <bt:Image size="32" resid="V.Ic.source.32"/>
-                    <bt:Image size="80" resid="V.Ic.source.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.SourceInfo"/>
-                  </Action>
-                </Control>
                 <Control xsi:type="Button" id="Vefeyat.Inventory">
                   <Label resid="V.Inventory"/>
                   <Supertip>
@@ -460,6 +412,22 @@
                     <SourceLocation resid="V.U.Inventory"/>
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="Vefeyat.Dia">
+                  <Label resid="V.Dia"/>
+                  <Supertip>
+                    <Title resid="V.Dia"/>
+                    <Description resid="V.Dia.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="V.Ic.dia.16"/>
+                    <bt:Image size="32" resid="V.Ic.dia.32"/>
+                    <bt:Image size="80" resid="V.Ic.dia.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                    <SourceLocation resid="V.U.Dia"/>
+                  </Action>
+                </Control>
                 <Control xsi:type="Button" id="Vefeyat.Health">
                   <Label resid="V.Health"/>
                   <Supertip>
@@ -474,22 +442,6 @@
                   <Action xsi:type="ShowTaskpane">
                     <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
                     <SourceLocation resid="V.U.Health"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Vefeyat.History">
-                  <Label resid="V.History"/>
-                  <Supertip>
-                    <Title resid="V.History"/>
-                    <Description resid="V.History.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.history.16"/>
-                    <bt:Image size="32" resid="V.Ic.history.32"/>
-                    <bt:Image size="80" resid="V.Ic.history.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.History"/>
                   </Action>
                 </Control>
                 <Control xsi:type="Menu" id="Vefeyat.More">
@@ -600,6 +552,102 @@
                         <SourceLocation resid="V.U.Exclusions"/>
                       </Action>
                     </Item>
+                    <Item id="Vefeyat.Bulk">
+                      <Label resid="V.Bulk"/>
+                      <Supertip>
+                        <Title resid="V.Bulk"/>
+                        <Description resid="V.Bulk.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.bulk.16"/>
+                        <bt:Image size="32" resid="V.Ic.bulk.32"/>
+                        <bt:Image size="80" resid="V.Ic.bulk.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.Bulk"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.Finalize">
+                      <Label resid="V.Finalize"/>
+                      <Supertip>
+                        <Title resid="V.Finalize"/>
+                        <Description resid="V.Finalize.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.finalize.16"/>
+                        <bt:Image size="32" resid="V.Ic.finalize.32"/>
+                        <bt:Image size="80" resid="V.Ic.finalize.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.Finalize"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.SourceInfo">
+                      <Label resid="V.SourceInfo"/>
+                      <Supertip>
+                        <Title resid="V.SourceInfo"/>
+                        <Description resid="V.SourceInfo.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.source.16"/>
+                        <bt:Image size="32" resid="V.Ic.source.32"/>
+                        <bt:Image size="80" resid="V.Ic.source.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.SourceInfo"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.History">
+                      <Label resid="V.History"/>
+                      <Supertip>
+                        <Title resid="V.History"/>
+                        <Description resid="V.History.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.history.16"/>
+                        <bt:Image size="32" resid="V.Ic.history.32"/>
+                        <bt:Image size="80" resid="V.Ic.history.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.History"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.Csv">
+                      <Label resid="V.Csv"/>
+                      <Supertip>
+                        <Title resid="V.Csv"/>
+                        <Description resid="V.Csv.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.csv.16"/>
+                        <bt:Image size="32" resid="V.Ic.csv.32"/>
+                        <bt:Image size="80" resid="V.Ic.csv.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.Csv"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.Help">
+                      <Label resid="V.Help"/>
+                      <Supertip>
+                        <Title resid="V.Help"/>
+                        <Description resid="V.Help.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.brand.16"/>
+                        <bt:Image size="32" resid="V.Ic.brand.32"/>
+                        <bt:Image size="80" resid="V.Ic.brand.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.Help"/>
+                      </Action>
+                    </Item>
                   </Items>
                 </Control>
               </Group>
@@ -700,417 +748,6 @@
                       <Action xsi:type="ShowTaskpane">
                         <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
                         <SourceLocation resid="V.U.IndexDelete"/>
-                      </Action>
-                    </Item>
-                  </Items>
-                </Control>
-                <Control xsi:type="Button" id="Vefeyat.Finalize">
-                  <Label resid="V.Finalize"/>
-                  <Supertip>
-                    <Title resid="V.Finalize"/>
-                    <Description resid="V.Finalize.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.finalize.16"/>
-                    <bt:Image size="32" resid="V.Ic.finalize.32"/>
-                    <bt:Image size="80" resid="V.Ic.finalize.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Finalize"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Vefeyat.Csv">
-                  <Label resid="V.Csv"/>
-                  <Supertip>
-                    <Title resid="V.Csv"/>
-                    <Description resid="V.Csv.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.csv.16"/>
-                    <bt:Image size="32" resid="V.Ic.csv.32"/>
-                    <bt:Image size="80" resid="V.Ic.csv.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Csv"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Vefeyat.Help">
-                  <Label resid="V.Help"/>
-                  <Supertip>
-                    <Title resid="V.Help"/>
-                    <Description resid="V.Help.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.brand.16"/>
-                    <bt:Image size="32" resid="V.Ic.brand.32"/>
-                    <bt:Image size="80" resid="V.Ic.brand.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Help"/>
-                  </Action>
-                </Control>
-              </Group>
-              <Group id="Derkenar.G.VSettings">
-                <Label resid="G.VSettings"/>
-                <Icon>
-                  <bt:Image size="16" resid="V.Ic.settings.16"/>
-                  <bt:Image size="32" resid="V.Ic.settings.32"/>
-                  <bt:Image size="80" resid="V.Ic.settings.80"/>
-                </Icon>
-                <Control xsi:type="Menu" id="Vefeyat.S.scope">
-                  <Label resid="V.S.scope"/>
-                  <Supertip>
-                    <Title resid="V.S.scope"/>
-                    <Description resid="V.S.scope.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.scope.16"/>
-                    <bt:Image size="32" resid="V.Ic.scope.32"/>
-                    <bt:Image size="80" resid="V.Ic.scope.80"/>
-                  </Icon>
-                  <Items>
-                    <Item id="Vefeyat.S.scope.first">
-                      <Label resid="V.S.scope.first"/>
-                      <Supertip>
-                        <Title resid="V.S.scope.first"/>
-                        <Description resid="V.S.scope.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.scope.16"/>
-                        <bt:Image size="32" resid="V.Ic.scope.32"/>
-                        <bt:Image size="80" resid="V.Ic.scope.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_scope_first</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.scope.chapter">
-                      <Label resid="V.S.scope.chapter"/>
-                      <Supertip>
-                        <Title resid="V.S.scope.chapter"/>
-                        <Description resid="V.S.scope.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.scope.16"/>
-                        <bt:Image size="32" resid="V.Ic.scope.32"/>
-                        <bt:Image size="80" resid="V.Ic.scope.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_scope_chapter</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.scope.all">
-                      <Label resid="V.S.scope.all"/>
-                      <Supertip>
-                        <Title resid="V.S.scope.all"/>
-                        <Description resid="V.S.scope.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.scope.16"/>
-                        <bt:Image size="32" resid="V.Ic.scope.32"/>
-                        <bt:Image size="80" resid="V.Ic.scope.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_scope_all</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.scope.none">
-                      <Label resid="V.S.scope.none"/>
-                      <Supertip>
-                        <Title resid="V.S.scope.none"/>
-                        <Description resid="V.S.scope.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.scope.16"/>
-                        <bt:Image size="32" resid="V.Ic.scope.32"/>
-                        <bt:Image size="80" resid="V.Ic.scope.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_scope_none</FunctionName>
-                      </Action>
-                    </Item>
-                  </Items>
-                </Control>
-                <Control xsi:type="Menu" id="Vefeyat.S.auditMode">
-                  <Label resid="V.S.auditMode"/>
-                  <Supertip>
-                    <Title resid="V.S.auditMode"/>
-                    <Description resid="V.S.auditMode.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.auditmode.16"/>
-                    <bt:Image size="32" resid="V.Ic.auditmode.32"/>
-                    <bt:Image size="80" resid="V.Ic.auditmode.80"/>
-                  </Icon>
-                  <Items>
-                    <Item id="Vefeyat.S.auditMode.all">
-                      <Label resid="V.S.auditMode.all"/>
-                      <Supertip>
-                        <Title resid="V.S.auditMode.all"/>
-                        <Description resid="V.S.auditMode.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.auditmode.16"/>
-                        <bt:Image size="32" resid="V.Ic.auditmode.32"/>
-                        <bt:Image size="80" resid="V.Ic.auditmode.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_auditMode_all</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.auditMode.undated">
-                      <Label resid="V.S.auditMode.undated"/>
-                      <Supertip>
-                        <Title resid="V.S.auditMode.undated"/>
-                        <Description resid="V.S.auditMode.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.auditmode.16"/>
-                        <bt:Image size="32" resid="V.Ic.auditmode.32"/>
-                        <bt:Image size="80" resid="V.Ic.auditmode.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_auditMode_undated</FunctionName>
-                      </Action>
-                    </Item>
-                  </Items>
-                </Control>
-                <Control xsi:type="Menu" id="Vefeyat.S.nameForm">
-                  <Label resid="V.S.nameForm"/>
-                  <Supertip>
-                    <Title resid="V.S.nameForm"/>
-                    <Description resid="V.S.nameForm.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.nameform.16"/>
-                    <bt:Image size="32" resid="V.Ic.nameform.32"/>
-                    <bt:Image size="80" resid="V.Ic.nameform.80"/>
-                  </Icon>
-                  <Items>
-                    <Item id="Vefeyat.S.nameForm.ask">
-                      <Label resid="V.S.nameForm.ask"/>
-                      <Supertip>
-                        <Title resid="V.S.nameForm.ask"/>
-                        <Description resid="V.S.nameForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
-                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
-                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_nameForm_ask</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.nameForm.near">
-                      <Label resid="V.S.nameForm.near"/>
-                      <Supertip>
-                        <Title resid="V.S.nameForm.near"/>
-                        <Description resid="V.S.nameForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
-                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
-                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_nameForm_near</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.nameForm.short">
-                      <Label resid="V.S.nameForm.short"/>
-                      <Supertip>
-                        <Title resid="V.S.nameForm.short"/>
-                        <Description resid="V.S.nameForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
-                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
-                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_nameForm_short</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.nameForm.full">
-                      <Label resid="V.S.nameForm.full"/>
-                      <Supertip>
-                        <Title resid="V.S.nameForm.full"/>
-                        <Description resid="V.S.nameForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
-                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
-                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_nameForm_full</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.nameForm.original">
-                      <Label resid="V.S.nameForm.original"/>
-                      <Supertip>
-                        <Title resid="V.S.nameForm.original"/>
-                        <Description resid="V.S.nameForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
-                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
-                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_nameForm_original</FunctionName>
-                      </Action>
-                    </Item>
-                  </Items>
-                </Control>
-                <Control xsi:type="Menu" id="Vefeyat.S.prefix">
-                  <Label resid="V.S.prefix"/>
-                  <Supertip>
-                    <Title resid="V.S.prefix"/>
-                    <Description resid="V.S.prefix.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                    <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                    <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                  </Icon>
-                  <Items>
-                    <Item id="Vefeyat.S.prefix.original">
-                      <Label resid="V.S.prefix.original"/>
-                      <Supertip>
-                        <Title resid="V.S.prefix.original"/>
-                        <Description resid="V.S.prefix.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_prefix_original</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.prefix.o">
-                      <Label resid="V.S.prefix.o"/>
-                      <Supertip>
-                        <Title resid="V.S.prefix.o"/>
-                        <Description resid="V.S.prefix.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_prefix_o</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.prefix.ol">
-                      <Label resid="V.S.prefix.ol"/>
-                      <Supertip>
-                        <Title resid="V.S.prefix.ol"/>
-                        <Description resid="V.S.prefix.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_prefix_ol</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.prefix.v">
-                      <Label resid="V.S.prefix.v"/>
-                      <Supertip>
-                        <Title resid="V.S.prefix.v"/>
-                        <Description resid="V.S.prefix.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_prefix_v</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.prefix.d">
-                      <Label resid="V.S.prefix.d"/>
-                      <Supertip>
-                        <Title resid="V.S.prefix.d"/>
-                        <Description resid="V.S.prefix.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_prefix_d</FunctionName>
-                      </Action>
-                    </Item>
-                  </Items>
-                </Control>
-                <Control xsi:type="Menu" id="Vefeyat.S.dateForm">
-                  <Label resid="V.S.dateForm"/>
-                  <Supertip>
-                    <Title resid="V.S.dateForm"/>
-                    <Description resid="V.S.dateForm.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                    <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                    <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                  </Icon>
-                  <Items>
-                    <Item id="Vefeyat.S.dateForm.source">
-                      <Label resid="V.S.dateForm.source"/>
-                      <Supertip>
-                        <Title resid="V.S.dateForm.source"/>
-                        <Description resid="V.S.dateForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_dateForm_source</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.dateForm.gregorian">
-                      <Label resid="V.S.dateForm.gregorian"/>
-                      <Supertip>
-                        <Title resid="V.S.dateForm.gregorian"/>
-                        <Description resid="V.S.dateForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_dateForm_gregorian</FunctionName>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.S.dateForm.death">
-                      <Label resid="V.S.dateForm.death"/>
-                      <Supertip>
-                        <Title resid="V.S.dateForm.death"/>
-                        <Description resid="V.S.dateForm.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
-                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
-                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction">
-                        <FunctionName>set_dateForm_death</FunctionName>
                       </Action>
                     </Item>
                   </Items>
@@ -1221,6 +858,291 @@
                       <Action xsi:type="ShowTaskpane">
                         <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
                         <SourceLocation resid="V.U.NoProof"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.prefix.original">
+                      <Label resid="VS.prefix.original"/>
+                      <Supertip>
+                        <Title resid="VS.prefix.original"/>
+                        <Description resid="V.S.prefix.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_prefix_original</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.prefix.o">
+                      <Label resid="VS.prefix.o"/>
+                      <Supertip>
+                        <Title resid="VS.prefix.o"/>
+                        <Description resid="V.S.prefix.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_prefix_o</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.prefix.ol">
+                      <Label resid="VS.prefix.ol"/>
+                      <Supertip>
+                        <Title resid="VS.prefix.ol"/>
+                        <Description resid="V.S.prefix.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_prefix_ol</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.prefix.v">
+                      <Label resid="VS.prefix.v"/>
+                      <Supertip>
+                        <Title resid="VS.prefix.v"/>
+                        <Description resid="V.S.prefix.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_prefix_v</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.prefix.d">
+                      <Label resid="VS.prefix.d"/>
+                      <Supertip>
+                        <Title resid="VS.prefix.d"/>
+                        <Description resid="V.S.prefix.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_prefix_d</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.nameForm.ask">
+                      <Label resid="VS.nameForm.ask"/>
+                      <Supertip>
+                        <Title resid="VS.nameForm.ask"/>
+                        <Description resid="V.S.nameForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
+                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
+                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_nameForm_ask</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.nameForm.near">
+                      <Label resid="VS.nameForm.near"/>
+                      <Supertip>
+                        <Title resid="VS.nameForm.near"/>
+                        <Description resid="V.S.nameForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
+                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
+                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_nameForm_near</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.nameForm.short">
+                      <Label resid="VS.nameForm.short"/>
+                      <Supertip>
+                        <Title resid="VS.nameForm.short"/>
+                        <Description resid="V.S.nameForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
+                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
+                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_nameForm_short</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.nameForm.full">
+                      <Label resid="VS.nameForm.full"/>
+                      <Supertip>
+                        <Title resid="VS.nameForm.full"/>
+                        <Description resid="V.S.nameForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
+                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
+                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_nameForm_full</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.nameForm.original">
+                      <Label resid="VS.nameForm.original"/>
+                      <Supertip>
+                        <Title resid="VS.nameForm.original"/>
+                        <Description resid="V.S.nameForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.nameform.16"/>
+                        <bt:Image size="32" resid="V.Ic.nameform.32"/>
+                        <bt:Image size="80" resid="V.Ic.nameform.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_nameForm_original</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.scope.first">
+                      <Label resid="VS.scope.first"/>
+                      <Supertip>
+                        <Title resid="VS.scope.first"/>
+                        <Description resid="V.S.scope.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.scope.16"/>
+                        <bt:Image size="32" resid="V.Ic.scope.32"/>
+                        <bt:Image size="80" resid="V.Ic.scope.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_scope_first</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.scope.chapter">
+                      <Label resid="VS.scope.chapter"/>
+                      <Supertip>
+                        <Title resid="VS.scope.chapter"/>
+                        <Description resid="V.S.scope.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.scope.16"/>
+                        <bt:Image size="32" resid="V.Ic.scope.32"/>
+                        <bt:Image size="80" resid="V.Ic.scope.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_scope_chapter</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.scope.all">
+                      <Label resid="VS.scope.all"/>
+                      <Supertip>
+                        <Title resid="VS.scope.all"/>
+                        <Description resid="V.S.scope.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.scope.16"/>
+                        <bt:Image size="32" resid="V.Ic.scope.32"/>
+                        <bt:Image size="80" resid="V.Ic.scope.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_scope_all</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.scope.none">
+                      <Label resid="VS.scope.none"/>
+                      <Supertip>
+                        <Title resid="VS.scope.none"/>
+                        <Description resid="V.S.scope.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.scope.16"/>
+                        <bt:Image size="32" resid="V.Ic.scope.32"/>
+                        <bt:Image size="80" resid="V.Ic.scope.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_scope_none</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.dateForm.source">
+                      <Label resid="VS.dateForm.source"/>
+                      <Supertip>
+                        <Title resid="VS.dateForm.source"/>
+                        <Description resid="V.S.dateForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_dateForm_source</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.dateForm.gregorian">
+                      <Label resid="VS.dateForm.gregorian"/>
+                      <Supertip>
+                        <Title resid="VS.dateForm.gregorian"/>
+                        <Description resid="V.S.dateForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_dateForm_gregorian</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.dateForm.death">
+                      <Label resid="VS.dateForm.death"/>
+                      <Supertip>
+                        <Title resid="VS.dateForm.death"/>
+                        <Description resid="V.S.dateForm.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.prefix.16"/>
+                        <bt:Image size="32" resid="V.Ic.prefix.32"/>
+                        <bt:Image size="80" resid="V.Ic.prefix.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_dateForm_death</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.auditMode.all">
+                      <Label resid="VS.auditMode.all"/>
+                      <Supertip>
+                        <Title resid="VS.auditMode.all"/>
+                        <Description resid="V.S.auditMode.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.auditmode.16"/>
+                        <bt:Image size="32" resid="V.Ic.auditmode.32"/>
+                        <bt:Image size="80" resid="V.Ic.auditmode.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_auditMode_all</FunctionName>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.S.auditMode.undated">
+                      <Label resid="VS.auditMode.undated"/>
+                      <Supertip>
+                        <Title resid="VS.auditMode.undated"/>
+                        <Description resid="V.S.auditMode.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.auditmode.16"/>
+                        <bt:Image size="32" resid="V.Ic.auditmode.32"/>
+                        <bt:Image size="80" resid="V.Ic.auditmode.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>set_auditMode_undated</FunctionName>
                       </Action>
                     </Item>
                   </Items>
@@ -1391,48 +1313,63 @@
         <bt:Image id="Ic.brand.16" DefaultValue="{{BASE_URL}}assets/icons/brand-16.png?v={{VERSION}}"/>
         <bt:Image id="Ic.brand.32" DefaultValue="{{BASE_URL}}assets/icons/brand-32.png?v={{VERSION}}"/>
         <bt:Image id="Ic.brand.80" DefaultValue="{{BASE_URL}}assets/icons/brand-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.brand.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/brand-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.brand.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/brand-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.brand.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/brand-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.insertbrand.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/insertbrand-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.insertbrand.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/insertbrand-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.insertbrand.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/insertbrand-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.spelling.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/spelling-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.spelling.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/spelling-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.spelling.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/spelling-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.audit.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/audit-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.audit.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/audit-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.audit.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/audit-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.resume.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/resume-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.resume.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/resume-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.resume.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/resume-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.bulk.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/bulk-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.bulk.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/bulk-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.bulk.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/bulk-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.finalize.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.finalize.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.finalize.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.source.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/source-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.source.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/source-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.source.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/source-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.history.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/history-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.history.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/history-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.history.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/history-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.csv.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/csv-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.csv.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/csv-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.csv.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/csv-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.brand.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/brand-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.brand.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/brand-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.brand.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/brand-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.prefix.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/prefix-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.prefix.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/prefix-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.prefix.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/prefix-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.nameform.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/nameform-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.nameform.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/nameform-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.nameform.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/nameform-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.scope.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/scope-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.scope.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/scope-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.scope.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/scope-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.auditmode.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/auditmode-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.auditmode.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/auditmode-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.auditmode.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/auditmode-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.insertbrand.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/insertbrand-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.insertbrand.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/insertbrand-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.insertbrand.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/insertbrand-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.audit.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/audit-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.audit.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/audit-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.audit.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/audit-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.spelling.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/spelling-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.spelling.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/spelling-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.spelling.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/spelling-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.search.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/search-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.search.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/search-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.search.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/search-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.resume.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/resume-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.resume.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/resume-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.resume.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/resume-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.inventory.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/inventory-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.inventory.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/inventory-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.inventory.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/inventory-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.dia.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/dia-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.dia.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/dia-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.dia.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/dia-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.source.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/source-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.source.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/source-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.source.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/source-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.health.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/health-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.health.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/health-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.health.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/health-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.history.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/history-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.history.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/history-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.history.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/history-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.more.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/more-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.more.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/more-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.more.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/more-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.finalize.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.finalize.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.finalize.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.consistency.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.consistency.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.consistency.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-80.png?v={{VERSION}}"/>
@@ -1442,24 +1379,9 @@
         <bt:Image id="V.Ic.index.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.index.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.index.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.csv.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/csv-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.csv.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/csv-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.csv.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/csv-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.settings.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/settings-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.settings.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/settings-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.settings.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/settings-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.scope.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/scope-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.scope.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/scope-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.scope.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/scope-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.auditmode.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/auditmode-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.auditmode.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/auditmode-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.auditmode.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/auditmode-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.nameform.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/nameform-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.nameform.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/nameform-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.nameform.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/nameform-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.prefix.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/prefix-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.prefix.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/prefix-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.prefix.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/prefix-80.png?v={{VERSION}}"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="U.Insert" DefaultValue="{{BASE_URL}}taskpane.html?action=insert"/>
@@ -1479,17 +1401,20 @@
         <bt:Url id="U.Ctx.Insert" DefaultValue="{{BASE_URL}}taskpane.html?action=insert"/>
         <bt:Url id="Commands.Url" DefaultValue="{{BASE_URL}}commands.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/apoyraz58-max/derkenar"/>
-        <bt:Url id="V.U.Insert" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=insert"/>
-        <bt:Url id="V.U.Spelling" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=spelling"/>
-        <bt:Url id="V.U.Audit" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=denetim"/>
-        <bt:Url id="V.U.Resume" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=devam"/>
         <bt:Url id="V.U.Bulk" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=toplu"/>
-        <bt:Url id="V.U.Search" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=ara"/>
-        <bt:Url id="V.U.Dia" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=dia"/>
+        <bt:Url id="V.U.Finalize" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=temizlik"/>
         <bt:Url id="V.U.SourceInfo" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=kaynak"/>
-        <bt:Url id="V.U.Inventory" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=dokum"/>
-        <bt:Url id="V.U.Health" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=saglik"/>
         <bt:Url id="V.U.History" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=gecmis"/>
+        <bt:Url id="V.U.Csv" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=katalog"/>
+        <bt:Url id="V.U.Help" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=yardim"/>
+        <bt:Url id="V.U.Insert" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=insert"/>
+        <bt:Url id="V.U.Audit" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=denetim"/>
+        <bt:Url id="V.U.Spelling" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=spelling"/>
+        <bt:Url id="V.U.Search" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=ara"/>
+        <bt:Url id="V.U.Resume" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=devam"/>
+        <bt:Url id="V.U.Inventory" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=dokum"/>
+        <bt:Url id="V.U.Dia" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=dia"/>
+        <bt:Url id="V.U.Health" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=saglik"/>
         <bt:Url id="V.U.Refresh" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=toplu"/>
         <bt:Url id="V.U.Compare" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=saglik"/>
         <bt:Url id="V.U.Registry" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=kimlik"/>
@@ -1501,9 +1426,6 @@
         <bt:Url id="V.U.IndexBuild" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizin"/>
         <bt:Url id="V.U.IndexRemove" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizinkaldir"/>
         <bt:Url id="V.U.IndexDelete" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizinsil"/>
-        <bt:Url id="V.U.Finalize" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=temizlik"/>
-        <bt:Url id="V.U.Csv" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=katalog"/>
-        <bt:Url id="V.U.Help" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=yardim"/>
         <bt:Url id="V.U.Prefer" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=prefer"/>
         <bt:Url id="V.U.ClearSpelling" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=clearSpelling"/>
         <bt:Url id="V.U.ExportPrefs" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=tercihler"/>
@@ -1534,21 +1456,66 @@
         <bt:String id="Help" DefaultValue="Kullanım kılavuzu"/>
         <bt:String id="G.Data" DefaultValue="Veri ve yardım"/>
         <bt:String id="Ctx.Insert" DefaultValue="Atıf ekle"/>
+        <bt:String id="VS.prefix.original" DefaultValue="Kısaltma: Kaynakta olduğu gibi"/>
+        <bt:String id="VS.prefix.o" DefaultValue="Kısaltma: ö."/>
+        <bt:String id="VS.prefix.ol" DefaultValue="Kısaltma: öl."/>
+        <bt:String id="VS.prefix.v" DefaultValue="Kısaltma: v."/>
+        <bt:String id="VS.prefix.d" DefaultValue="Kısaltma: d. (İngilizce metinler)"/>
+        <bt:String id="VS.nameForm.ask" DefaultValue="Ad biçimi: Her seferinde sor"/>
+        <bt:String id="VS.nameForm.near" DefaultValue="Ad biçimi: Seçili ada yakın"/>
+        <bt:String id="VS.nameForm.short" DefaultValue="Ad biçimi: Kısa ad"/>
+        <bt:String id="VS.nameForm.full" DefaultValue="Ad biçimi: Tam / uzun ad"/>
+        <bt:String id="VS.nameForm.original" DefaultValue="Ad biçimi: Orijinal ad"/>
+        <bt:String id="VS.scope.first" DefaultValue="Tarih ekleme: Yalnız ilk kullanım"/>
+        <bt:String id="VS.scope.chapter" DefaultValue="Tarih ekleme: Her bölümde ilk kullanım"/>
+        <bt:String id="VS.scope.all" DefaultValue="Tarih ekleme: Bütün kullanımlar"/>
+        <bt:String id="VS.scope.none" DefaultValue="Tarih ekleme: Yalnız denetle"/>
+        <bt:String id="VS.dateForm.source" DefaultValue="Tarih biçimi: Kaynaktaki gibi (505/1111, 1858-1917)"/>
+        <bt:String id="VS.dateForm.gregorian" DefaultValue="Tarih biçimi: Yalnız milâdî (1111)"/>
+        <bt:String id="VS.dateForm.death" DefaultValue="Tarih biçimi: Yalnız ölüm yılı (ö. 1917)"/>
+        <bt:String id="VS.auditMode.all" DefaultValue="Denetlenecek: Tüm geçişler"/>
+        <bt:String id="VS.auditMode.undated" DefaultValue="Denetlenecek: Tarihi olmayanlar"/>
         <bt:String id="G.VAdd" DefaultValue="Vefeyât"/>
         <bt:String id="G.VSource" DefaultValue="Şahıs ve belge"/>
-        <bt:String id="G.VSubmit" DefaultValue="Teslim ve dizin"/>
-        <bt:String id="G.VSettings" DefaultValue="Vefeyât tercihleri"/>
-        <bt:String id="V.Insert" DefaultValue="Ölüm tarihi ekle"/>
-        <bt:String id="V.Spelling" DefaultValue="İsim yazımı"/>
-        <bt:String id="V.Audit" DefaultValue="Tüm belgeyi denetle"/>
-        <bt:String id="V.Resume" DefaultValue="Denetime devam et"/>
+        <bt:String id="G.VSubmit" DefaultValue="Teslim ve ayarlar"/>
         <bt:String id="V.Bulk" DefaultValue="Toplu düzeltme önizlemesi"/>
-        <bt:String id="V.Search" DefaultValue="Şahıs ara"/>
-        <bt:String id="V.Dia" DefaultValue="DİA maddesini aç"/>
+        <bt:String id="V.Finalize" DefaultValue="Teslim öncesi temizle"/>
         <bt:String id="V.SourceInfo" DefaultValue="Tarihin kaynağı"/>
-        <bt:String id="V.Inventory" DefaultValue="Şahıs dökümü"/>
-        <bt:String id="V.Health" DefaultValue="Belge sağlığı"/>
         <bt:String id="V.History" DefaultValue="İşlem geçmişi"/>
+        <bt:String id="V.Csv" DefaultValue="CSV seç"/>
+        <bt:String id="V.Help" DefaultValue="Kullanım kılavuzu"/>
+        <bt:String id="V.S.prefix" DefaultValue="Kısaltma"/>
+        <bt:String id="V.S.prefix.original" DefaultValue="Kaynakta olduğu gibi"/>
+        <bt:String id="V.S.prefix.o" DefaultValue="ö."/>
+        <bt:String id="V.S.prefix.ol" DefaultValue="öl."/>
+        <bt:String id="V.S.prefix.v" DefaultValue="v."/>
+        <bt:String id="V.S.prefix.d" DefaultValue="d. (İngilizce metinler)"/>
+        <bt:String id="V.S.nameForm" DefaultValue="Ad biçimi"/>
+        <bt:String id="V.S.nameForm.ask" DefaultValue="Her seferinde sor"/>
+        <bt:String id="V.S.nameForm.near" DefaultValue="Seçili ada yakın"/>
+        <bt:String id="V.S.nameForm.short" DefaultValue="Kısa ad"/>
+        <bt:String id="V.S.nameForm.full" DefaultValue="Tam / uzun ad"/>
+        <bt:String id="V.S.nameForm.original" DefaultValue="Orijinal ad"/>
+        <bt:String id="V.S.scope" DefaultValue="Tarih ekleme"/>
+        <bt:String id="V.S.scope.first" DefaultValue="Yalnız ilk kullanım"/>
+        <bt:String id="V.S.scope.chapter" DefaultValue="Her bölümde ilk kullanım"/>
+        <bt:String id="V.S.scope.all" DefaultValue="Bütün kullanımlar"/>
+        <bt:String id="V.S.scope.none" DefaultValue="Yalnız denetle"/>
+        <bt:String id="V.S.dateForm" DefaultValue="Tarih biçimi"/>
+        <bt:String id="V.S.dateForm.source" DefaultValue="Kaynaktaki gibi (505/1111, 1858-1917)"/>
+        <bt:String id="V.S.dateForm.gregorian" DefaultValue="Yalnız milâdî (1111)"/>
+        <bt:String id="V.S.dateForm.death" DefaultValue="Yalnız ölüm yılı (ö. 1917)"/>
+        <bt:String id="V.S.auditMode" DefaultValue="Denetlenecek"/>
+        <bt:String id="V.S.auditMode.all" DefaultValue="Tüm geçişler"/>
+        <bt:String id="V.S.auditMode.undated" DefaultValue="Tarihi olmayanlar"/>
+        <bt:String id="V.Insert" DefaultValue="Ölüm tarihi ekle"/>
+        <bt:String id="V.Audit" DefaultValue="Tüm belgeyi denetle"/>
+        <bt:String id="V.Spelling" DefaultValue="İsim yazımı"/>
+        <bt:String id="V.Search" DefaultValue="Şahıs ara"/>
+        <bt:String id="V.Resume" DefaultValue="Denetime devam et"/>
+        <bt:String id="V.Inventory" DefaultValue="Şahıs dökümü"/>
+        <bt:String id="V.Dia" DefaultValue="DİA maddesini aç"/>
+        <bt:String id="V.Health" DefaultValue="Belge sağlığı"/>
         <bt:String id="V.More" DefaultValue="Diğer araçlar"/>
         <bt:String id="V.Refresh" DefaultValue="Tarihleri güncelle"/>
         <bt:String id="V.Compare" DefaultValue="Katalogla karşılaştır"/>
@@ -1562,33 +1529,6 @@
         <bt:String id="V.IndexBuild" DefaultValue="Dizini oluştur / güncelle"/>
         <bt:String id="V.IndexRemove" DefaultValue="Dizin işaretlerini kaldır"/>
         <bt:String id="V.IndexDelete" DefaultValue="Dizini tamamen kaldır"/>
-        <bt:String id="V.Finalize" DefaultValue="Teslim öncesi temizle"/>
-        <bt:String id="V.Csv" DefaultValue="CSV seç"/>
-        <bt:String id="V.Help" DefaultValue="Kullanım kılavuzu"/>
-        <bt:String id="V.S.scope" DefaultValue="Tarih ekleme"/>
-        <bt:String id="V.S.scope.first" DefaultValue="Yalnız ilk kullanım"/>
-        <bt:String id="V.S.scope.chapter" DefaultValue="Her bölümde ilk kullanım"/>
-        <bt:String id="V.S.scope.all" DefaultValue="Bütün kullanımlar"/>
-        <bt:String id="V.S.scope.none" DefaultValue="Yalnız denetle"/>
-        <bt:String id="V.S.auditMode" DefaultValue="Denetlenecek"/>
-        <bt:String id="V.S.auditMode.all" DefaultValue="Tüm geçişler"/>
-        <bt:String id="V.S.auditMode.undated" DefaultValue="Tarihi olmayanlar"/>
-        <bt:String id="V.S.nameForm" DefaultValue="Ad biçimi"/>
-        <bt:String id="V.S.nameForm.ask" DefaultValue="Her seferinde sor"/>
-        <bt:String id="V.S.nameForm.near" DefaultValue="Seçili ada yakın"/>
-        <bt:String id="V.S.nameForm.short" DefaultValue="Kısa ad"/>
-        <bt:String id="V.S.nameForm.full" DefaultValue="Tam / uzun ad"/>
-        <bt:String id="V.S.nameForm.original" DefaultValue="Orijinal ad"/>
-        <bt:String id="V.S.prefix" DefaultValue="Kısaltma"/>
-        <bt:String id="V.S.prefix.original" DefaultValue="Kaynakta olduğu gibi"/>
-        <bt:String id="V.S.prefix.o" DefaultValue="ö."/>
-        <bt:String id="V.S.prefix.ol" DefaultValue="öl."/>
-        <bt:String id="V.S.prefix.v" DefaultValue="v."/>
-        <bt:String id="V.S.prefix.d" DefaultValue="d. (İngilizce metinler)"/>
-        <bt:String id="V.S.dateForm" DefaultValue="Tarih biçimi"/>
-        <bt:String id="V.S.dateForm.source" DefaultValue="Kaynaktaki gibi (505/1111, 1858-1917)"/>
-        <bt:String id="V.S.dateForm.gregorian" DefaultValue="Yalnız milâdî (1111)"/>
-        <bt:String id="V.S.dateForm.death" DefaultValue="Yalnız ölüm yılı (ö. 1917)"/>
         <bt:String id="V.Prefs" DefaultValue="Ayarlar"/>
         <bt:String id="V.Prefer" DefaultValue="Seçili yazımı tercih et"/>
         <bt:String id="V.ClearSpelling" DefaultValue="Yazım tercihlerini temizle"/>
@@ -1615,17 +1555,25 @@
         <bt:String id="Info.Tip" DefaultValue="Kütüphanenin ve bu belgenin verilerini gösterir: kaynak sayıları, nerede saklandığı, belgedeki kopya, eşitleme, sürüm."/>
         <bt:String id="Help.Tip" DefaultValue="Künye komutlarının kısa kılavuzu, İSNAD'a özgü ayrıntılar ve Hakkında."/>
         <bt:String id="Ctx.Insert.Tip" DefaultValue="Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler."/>
-        <bt:String id="V.Insert.Tip" DefaultValue="Seçili adın ölüm tarihini ekler. Tek ve kesin eşleşmede, ilk geçişte ve adın arkasında tarih yoksa doğrudan ekler; aksi hâlde Vefeyât penceresinde seçim veya onay ister."/>
-        <bt:String id="V.Spelling.Tip" DefaultValue="Seçili adı kısa, tam ve orijinal adlarla karşılaştırır; Türkçe eki koruyarak yalnız seçili adı değiştirir."/>
-        <bt:String id="V.Audit.Tip" DefaultValue="Belgedeki adları sırayla gösterir; onaylayıp ilerlersiniz."/>
-        <bt:String id="V.Resume.Tip" DefaultValue="Duraklatılmış belge denetimini kaldığı geçişten sürdürür."/>
         <bt:String id="V.Bulk.Tip" DefaultValue="Yazım ve tarih önerilerini tek listede gösterir; yalnız seçtiklerinizi uygular."/>
-        <bt:String id="V.Search.Tip" DefaultValue="Yerel katalogda ad arar; sonuçları DİA bağlantısıyla gösterir."/>
-        <bt:String id="V.Dia.Tip" DefaultValue="Seçili şahsın DİA maddesinin bağlantısını gösterir."/>
+        <bt:String id="V.Finalize.Tip" DefaultValue="Teslim kopyası için Vefeyât izlerini kaldırır; görünen metin değişmez."/>
         <bt:String id="V.SourceInfo.Tip" DefaultValue="Seçili Vefeyât tarihinin hangi katalog kaydından eklendiğini ve güncel olup olmadığını gösterir."/>
-        <bt:String id="V.Inventory.Tip" DefaultValue="Metindeki şahıs adlarını ve tarihleri listeler."/>
-        <bt:String id="V.Health.Tip" DefaultValue="Vefeyât tarihlerini katalog ve önek ayarıyla karşılaştırır; yalnız seçtiklerinizi onarır."/>
         <bt:String id="V.History.Tip" DefaultValue="Bu oturumdaki Vefeyât işlemlerini listeler; eklenen tarihlere gidebilirsiniz."/>
+        <bt:String id="V.Csv.Tip" DefaultValue="Bilgisayarınızdaki başka bir DİA CSV dosyasını kullanır."/>
+        <bt:String id="V.Help.Tip" DefaultValue="Vefeyât komutlarının kısa kılavuzu ve Hakkında."/>
+        <bt:String id="V.S.prefix.Tip" DefaultValue="Ölüm tarihinin başındaki kısaltma. Seçili değer Vefeyât penceresinin üstünde yazar."/>
+        <bt:String id="V.S.nameForm.Tip" DefaultValue="İsim yazımında önce önerilecek biçim. Seçili değer Vefeyât penceresinin üstünde yazar."/>
+        <bt:String id="V.S.scope.Tip" DefaultValue="İlk kullanım (varsayılan), bütün kullanımlar veya yalnız denetim. Seçili değer Vefeyât penceresinin üstünde yazar."/>
+        <bt:String id="V.S.dateForm.Tip" DefaultValue="Hicrî/milâdî, yalnız milâdî ya da yalnız ölüm yılı. Seçili değer Vefeyât penceresinin üstünde yazar."/>
+        <bt:String id="V.S.auditMode.Tip" DefaultValue="Tüm belgeyi denetle komutunun hangi geçişleri göstereceği. Seçili değer Vefeyât penceresinin üstünde yazar."/>
+        <bt:String id="V.Insert.Tip" DefaultValue="Seçili adın ölüm tarihini ekler. Tek ve kesin eşleşmede, ilk geçişte ve adın arkasında tarih yoksa doğrudan ekler; aksi hâlde Vefeyât penceresinde seçim veya onay ister."/>
+        <bt:String id="V.Audit.Tip" DefaultValue="Belgedeki adları sırayla gösterir; onaylayıp ilerlersiniz."/>
+        <bt:String id="V.Spelling.Tip" DefaultValue="Seçili adı kısa, tam ve orijinal adlarla karşılaştırır; Türkçe eki koruyarak yalnız seçili adı değiştirir."/>
+        <bt:String id="V.Search.Tip" DefaultValue="Yerel katalogda ad arar; sonuçları DİA bağlantısıyla gösterir."/>
+        <bt:String id="V.Resume.Tip" DefaultValue="Duraklatılmış belge denetimini kaldığı geçişten sürdürür."/>
+        <bt:String id="V.Inventory.Tip" DefaultValue="Metindeki şahıs adlarını ve tarihleri listeler."/>
+        <bt:String id="V.Dia.Tip" DefaultValue="Seçili şahsın DİA maddesinin bağlantısını gösterir."/>
+        <bt:String id="V.Health.Tip" DefaultValue="Vefeyât tarihlerini katalog ve önek ayarıyla karşılaştırır; yalnız seçtiklerinizi onarır."/>
         <bt:String id="V.More.Tip" DefaultValue="Tarih ve katalog araçları, kimlik eşleşmeleri ve belge istisnaları."/>
         <bt:String id="V.Refresh.Tip" DefaultValue="Tarih ve yazım önerilerini toplu önizlemede gösterir; mevcut tarihleri kendiliğinden yeniden yazmaz."/>
         <bt:String id="V.Compare.Tip" DefaultValue="Belgedeki Vefeyât tarihlerini güncel katalogla karşılaştırır (Belge sağlığı)."/>
@@ -1638,14 +1586,6 @@
         <bt:String id="V.Index.Tip" DefaultValue="Kimliği kesin geçişlerden Word şahıslar dizini."/>
         <bt:String id="V.IndexRemove.Tip" DefaultValue="Gizli dizin işaretlerini siler; dizin, güncel hâliyle metin olarak kalır."/>
         <bt:String id="V.IndexDelete.Tip" DefaultValue="Vefeyât dizinini, başlığını ve dizin işaretlerini birlikte siler."/>
-        <bt:String id="V.Finalize.Tip" DefaultValue="Teslim kopyası için Vefeyât izlerini kaldırır; görünen metin değişmez."/>
-        <bt:String id="V.Csv.Tip" DefaultValue="Bilgisayarınızdaki başka bir DİA CSV dosyasını kullanır."/>
-        <bt:String id="V.Help.Tip" DefaultValue="Vefeyât komutlarının kısa kılavuzu ve Hakkında."/>
-        <bt:String id="V.S.scope.Tip" DefaultValue="İlk kullanım (varsayılan), bütün kullanımlar veya yalnız denetim. Seçili değer Vefeyât penceresinin üstünde yazar."/>
-        <bt:String id="V.S.auditMode.Tip" DefaultValue="Tüm belgeyi denetle komutunun hangi geçişleri göstereceği. Seçili değer Vefeyât penceresinin üstünde yazar."/>
-        <bt:String id="V.S.nameForm.Tip" DefaultValue="İsim yazımında önce önerilecek biçim. Seçili değer Vefeyât penceresinin üstünde yazar."/>
-        <bt:String id="V.S.prefix.Tip" DefaultValue="Ölüm tarihinin başındaki kısaltma. Seçili değer Vefeyât penceresinin üstünde yazar."/>
-        <bt:String id="V.S.dateForm.Tip" DefaultValue="Hicrî/milâdî, yalnız milâdî ya da yalnız ölüm yılı. Seçili değer Vefeyât penceresinin üstünde yazar."/>
         <bt:String id="V.Prefs.Tip" DefaultValue="Yazım tercihleri ve görünüm ayarları."/>
         <bt:String id="V.Prefer.Tip" DefaultValue="Seçili adın yazımını bu şahıs için belgeye özgü tercih olarak kaydeder."/>
         <bt:String id="V.ClearSpelling.Tip" DefaultValue="Belgeye özgü yazım tercihlerini siler."/>

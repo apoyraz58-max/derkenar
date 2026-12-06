@@ -41,7 +41,7 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 
 | Özellik | Künye'de | Doğrulama |
 | --- | --- | --- |
-| Şerit düğmeleri (Vefeyât'ın 7 grubu) | Tamam: Künye sekmesinde 4 grup (Office bir eklentiye tek özel sekme verir); "Veri bilgisi" düğmesi "CSV seç" ile aynı pencereyi açtığı için çıkarıldı | test/manifest.test.ts; G-smoke düğme adresleriyle açar (`?vefeyat=1&…`) |
+| Şerit düğmeleri (Vefeyât'ın 7 grubu) | Tamam: Office bir eklentiye tek özel sekme verdiği için Künye sekmesinde, Künye'nin gruplarının yanındaki boşluğa sığdırılmış gruplar (`scripts/ribbon-fit.mjs`); sığmayan komutlar "Diğer araçlar" ve "Ayarlar" menülerinde. "Veri bilgisi" düğmesi "CSV seç" ile aynı pencereyi açtığı için çıkarıldı | test/manifest.test.ts, test/ribbon.test.ts (her komut şeritte ya da bir menüde); G-smoke düğme adresleriyle açar (`?vefeyat=1&…`) |
 | Tercihler menüleri (Kısaltma, Ad biçimi, Tarih biçimi, Tarih ekleme, Denetlenecek): paneli açmadan belge ayarı | Tamam | G-smoke (commands.html, 19 komut) |
 | Sağ tık menüsü (Ölüm tarihi ekle, İsim yazımı, DİA) | Tamam | test/manifest.test.ts |
 | Klavye kısayolları (Alt+Shift+V/W/B/G/U/J), paylaşılan çalışma zamanı | **Açık**: Künye paylaşılan çalışma zamanına geçince; gerçek Word'de denenmeli | — |
