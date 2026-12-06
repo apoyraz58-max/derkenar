@@ -78,6 +78,13 @@ for f in data/catalog/yayinevi/*.jsonl; do
   snapshot "$f" "work/yayinevi/$(basename "$f")"
   cat ingest --db "$tmp" --source yayinevi --file "work/yayinevi/$(basename "$f")"
 done
+# DergiPark kitap tanıtımları (kullanıcı onayı, 6 Aralık 2026): ilahiyat dergilerindeki tanıtım başlıklarından künye.
+if [ -s data/catalog/dergipark/tanitim.jsonl ]; then
+  snapshot data/catalog/dergipark/tanitim.jsonl work/dergipark-tanitim.jsonl
+  cat ingest --db "$tmp" --source dergipark --file work/dergipark-tanitim.jsonl --only-tr
+fi
+# Elle doğrulanmış tanıtım künyeleri (DergiPark dışındaki dergiler; docs/KATALOG-ILERLEME.md).
+[ -s data/catalog/tanitim/elle.jsonl ] && cat ingest --db "$tmp" --source tanitim --file data/catalog/tanitim/elle.jsonl
 if [ -s data/catalog/isam/din.jsonl ]; then
   snapshot data/catalog/isam/din.jsonl work/isam-din.jsonl
   cat ingest --db "$tmp" --source isam --file work/isam-din.jsonl --only-tr

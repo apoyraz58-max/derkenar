@@ -34,12 +34,12 @@ export interface PublisherSite {
   ldDate?: boolean;
   /** Keep the short description as a bibliographic statement (IRCICA: "Prepared by …; Istanbul: IRCICA, 2025"). */
   statement?: boolean;
-  /** Category names that name the imprint (Ankara Okulu also sells Araştırma Yayınları and Otto). */
+  /** Category names that name the imprint (Ankara Okulu also sells Araştırma, Otto, Elis and TISs). */
   imprints?: string[];
 }
 
 export const PUBLISHER_SITES: Record<string, PublisherSite> = {
-  "www.ankaraokulu.com.tr": { publisher: "Ankara Okulu Yayınları", mode: "woo", imprints: ["Ankara Okulu Yayınları", "Araştırma Yayınları", "Otto Yayınları"] },
+  "www.ankaraokulu.com.tr": { publisher: "Ankara Okulu Yayınları", mode: "woo", imprints: ["Ankara Okulu Yayınları", "Araştırma Yayınları", "Otto Yayınları", "Elis Yayınları", "TISs Yayınları"] },
   "www.ircica.org": { publisher: "IRCICA", mode: "woo", statement: true },
   "www.beyanyayinlari.com": { publisher: "Beyan Yayınları", mode: "sitemap", sitemaps: ["https://www.beyanyayinlari.com/sitemap.xml"], urlFilter: /\/kitap\// },
   "www.nesilyayinlari.com": { publisher: "Nesil Yayınları", mode: "sitemap", sitemaps: ["https://www.nesilyayinlari.com/sitemap.xml"], authorPattern: /<title>[^<]*? \/ ([^<]+?) - Nesil Yayınları\s*<\/title>/,
@@ -221,6 +221,9 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   if (ldIsbn && !fields.some(f => f.field === "ISBN" && digits(f.value) === digits(ldIsbn))) add("ISBN", ldIsbn, "JSON-LD isbn");
   const imprint = config?.imprints?.find(i => card.categories?.includes(i));
   add("publisher", l.Yayınevi ?? imprint ?? config?.publisher, l.Yayınevi ? "Yayınevi" : imprint ? "kategori (yayınevi)" : "yayınevi sitesi");
+  // The publisher itself as subject evidence: model.ts counts a whole house as theology only by user decision.
+  const house = l.Yayınevi ?? imprint ?? config?.publisher;
+  if (house) add("subject", `yayinevi-tum:${house}`, l.Yayınevi ? "Yayınevi" : imprint ? "kategori (yayınevi)" : "yayınevi sitesi");
   // "Ankara 2026", "İstanbul, 2019"
   const placeYear = /^(.*?)[\s,/]*(\d{4})$/.exec(l["Basım Yeri ve Yılı"] ?? "");
   add("place", placeYear?.[1] ?? l["Basım Yeri"], placeYear ? "Basım Yeri ve Yılı" : "Basım Yeri");
@@ -241,6 +244,11 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   const TR_PLACE = /^(?:[İI]stanbul|Ankara|[İI]zmir|Bursa|Konya|Kayseri|Erzurum|Samsun|Sakarya|Trabzon)$/u;
   const placeClaim = () => fields.find(f => f.field === "place")?.value;
   add("format", "Basılı", "ürün");
+  // The site's own subject headings (WooCommerce categories, "Kategori", "Türü", "Seri"): kept as evidence; model.ts
+  // decides which of them are theology. Trailing labels the page runs into ("Seri Adı : …", "Cilt Bilgisi: …") are cut.
+  const headings = [...card.categories ?? [], ...["Kategori", "Türü", "Seri", "Dizi"].map(k => l[k])]
+    .map(h => h?.split(/\s+(?:Seri Adı|Kapak Bilgisi|Cilt Bilgisi|Kağıt Bilgisi|Çizer|Yayın Danışmanı)(?![\p{L}])/u)[0]!.trim()).filter(Boolean);
+  for (const h of new Set(headings)) add("subject", `yayinevi:${h}`, "site kategorisi");
   if (card.statement) {
     add("note", card.statement, "kısa açıklama (künye bildirimi)");
     // Segments: "Istanbul: IRCICA, 2025; 6 volumes" or "IRCICA, Istanbul, 2015" or "… and IRCICA, 2024"; "xix+1287 p." / "39, 281, 45 pp."

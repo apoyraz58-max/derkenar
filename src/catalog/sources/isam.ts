@@ -16,11 +16,27 @@ export const ISAM_DELAY_MS = 300_000;
 /** Books (tür 0100) classed under 2xx, "Din" (religion and theology). */
 export const ISAM_THEOLOGY = ['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"2"'];
 
-/** The theology filter, narrowed to one catalogue language (ISAM's "Dil" facet: tur, ota, ara, …) when given. */
-export function isamFilters(lang?: string): readonly string[] {
-  if (!lang) return ISAM_THEOLOGY;
-  if (!/^[a-z0-9]{2,5}$/.test(lang)) throw new Error(`Geçersiz ISAM dil kodu: ${lang}`);
-  return [...ISAM_THEOLOGY, `qDil_strs:"${lang}"`];
+/**
+ * Islamic law shelved under law (3xx, e.g. "347.22 ERT.İ", İslam ceza hukuku) rather than 297.5. Counted as theology
+ * only when the title names Islamic law (user decision, 6 December 2026); the shelf class alone does not.
+ */
+export const ISLAMIC_LAW_TITLE = /(?<![\p{L}])(?:[iİ]sl[aâ]m[îi]?\s+(?:ceza\s+|aile\s+|miras\s+|anayasa\s+|devletler\s+|usul\s+|borçlar\s+|eşya\s+|ticaret\s+|kamu\s+|özel\s+)?hukuk|fık(?:ıh|h)|fikh|fiqh|şer['ʿ’]?[iî](?:at|a)?(?![\p{L}])|şeriat|shari['ʿ’]?a|islamic\s+(?:law|jurisprudence)|mecelle|fetva|fetâvâ|fetava|muamelat|muâmelât|vakıf\s+hukuk)/iu;
+
+/** ISAM's shelf class (first character) and language narrowing of the book filter. */
+// ISAM's own Islam-specific numbers on the social-science shelf: a 3xx number ending in the 297 (Islam) extension,
+// e.g. 320.297 İslam siyaseti, 330.297 İslam iktisadı, 332.8297 İslami bankacılık, 396.297 İslam'da kadın; and
+// 347.22, where the library shelves fıkıh (often titles like "Edebü'l-kadı" with no keyword).
+export const ISAM_ISLAMIC_CLASS = /^(?:3\d\d\.\d*297|347\.22)(?![\d])/;
+
+export function isamFilters(lang?: string, shelf = "2"): readonly string[] {
+  if (!/^\d$/.test(shelf)) throw new Error(`Geçersiz ISAM sınıfı: ${shelf}`);
+  const base = shelf === "2" ? ISAM_THEOLOGY : [ISAM_THEOLOGY[0]!, `kunyeSiniflamaHarf_str:"${shelf}"`];
+  if (!lang) return base;
+  // "-tur,-ota" leaves those languages out, so the rest is collected without fetching finished languages again.
+  const codes = lang.split(",");
+  if (codes.length > 1 && !codes.every(c => c.startsWith("-"))) throw new Error(`Birden çok dil yalnız dışlama olarak verilebilir: ${lang}`);
+  for (const c of codes) if (!/^-?[a-z0-9]{2,5}$/.test(c)) throw new Error(`Geçersiz ISAM dil kodu: ${lang}`);
+  return [...base, ...codes.map(c => c.startsWith("-") ? `-qDil_strs:"${c.slice(1)}"` : `qDil_strs:"${c}"`)];
 }
 
 /** Cards read before this version cut the statement at its first apostrophe; they are collected again. */
@@ -66,9 +82,9 @@ export function isamCards(html: string, query: string, page: number): IsamCard[]
   return cards;
 }
 
-export function isamListUrl(filters: readonly string[], page: number, perPage = 50): string {
+export function isamListUrl(filters: readonly string[], page: number, perPage = 50, words = "*"): string {
   const fq = filters.map(f => `&fq[]=${encodeURIComponent(f)}`).join("");
-  return `${ISAM_BASE}/?p=1&dil=0&q=*${fq}&gorunum=liste&adet=${perPage}&sno=${page}`;
+  return `${ISAM_BASE}/?p=1&dil=0&q=${words === "*" ? "*" : encodeURIComponent(words)}${fq}&gorunum=liste&adet=${perPage}&sno=${page}`;
 }
 
 /** Total hits on a list page ("Bulunan : 84.160 Adet"). */
@@ -81,10 +97,12 @@ export function isamTotal(html: string): number | null {
  * Appends the cards of the next list pages to a JSONL file and stops after `pages` requests. Resumes after the highest
  * page already in the file. The time of the last request is kept beside the file, so separate runs keep the delay too.
  */
-export async function collectIsam(file: string, options: { pages: number; filters?: readonly string[]; delayMs?: number; perPage?: number } , fetchFn: Fetch = fetch) {
+export async function collectIsam(file: string, options: { pages: number; filters?: readonly string[]; delayMs?: number; perPage?: number; words?: string } , fetchFn: Fetch = fetch) {
   if (!file.endsWith(".jsonl")) throw new Error("ISAM anlık görüntüsü için .jsonl uzantısı kullanın.");
   const filters = options.filters ?? ISAM_THEOLOGY;
-  const query = filters.join(" AND ");
+  const words = options.words?.trim() || "*";
+  // A word search is its own resumable query: its cards carry the words in front of the filters.
+  const query = (words === "*" ? [] : [`q=${words}`]).concat(filters).join(" AND ");
   const delay = options.delayMs ?? ISAM_DELAY_MS;
   const stamp = `${file}.son-istek`;
   let last = 0;
@@ -102,7 +120,7 @@ export async function collectIsam(file: string, options: { pages: number; filter
     const wait = previous + delay - Date.now();
     if (wait > 0) await setTimeout(wait);
     await writeFile(stamp, String(Date.now()));
-    const response = await fetchFn(isamListUrl(filters, page, options.perPage), {
+    const response = await fetchFn(isamListUrl(filters, page, options.perPage, words), {
       signal: AbortSignal.timeout(120_000), headers: { "User-Agent": "Derkenar-Catalog/0.1 (ISAM izinli kunye aktarimi)" } });
     if (!response.ok) throw new Error(`ISAM yanıt vermedi (${response.status}), sayfa ${page}.`);
     const html = await response.text();
@@ -121,12 +139,12 @@ export async function collectIsam(file: string, options: { pages: number; filter
 // "thk." and "nşr." apart from "ed."). Clauses that join two roles ("der. ve çev.", "haz.drl. çev.", "tercüme ve
 // şerheden") or name an uncertain one ("red.", "tashih") are not guessed.
 const ROLE: [RegExp, string][] = [
-  [/^(?:çev(?:iren|irenler)?\.?|tercüme(?:\s+eden)?|terc\.|trc\.|mütercim|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
-  [/^(?:tahkik(?:\s+eden)?|tahk\.|thk\.|muhakkik)\s*:?\s+/iu, "muhakkik"],
+  [/^(?:çev(?:iren|irenler|iri)?\.?|terc[üe]me(?:\s+eden)?|terc\.|trc\.|mütercim(?:i|ler)?|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
+  [/^(?:tahk[iî]k(?:\s+eden)?|tahk\.|thk\.|muhakkik)\s*:?\s+/iu, "muhakkik"],
   [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|nşr\.)\s*:?\s+/iu, "nasir"],
   [/^(?:sadeleştiren|sad\.|sdl\.)\s*:?\s+/iu, "sadelestiren"],
-  [/^(?:yay\.\s*lar|yayına\s+hazırlayan(?:lar)?|(?:yay\.\s*)?haz(?:ırlayan|ırlayanlar|\.)?)\s*:?\s+/iu, "hazirlayan"],
-  [/^(?:ed(?:itör|itörler|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
+  [/^(?:yay\.\s*lar|yayı[nm]a\s+hazırlayan(?:lar)?|baskıya\s+hazırlayan(?:lar)?|(?:(?:yay|bask?)\.\s*)?haz(?:ırlayan|ırlayanlar|\.\s*lar|\.)?)\s*:?\s+/iu, "hazirlayan"],
+  [/^(?:ed(?:itör|itörler|it\.|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
 ];
 const UNSURE = /^(?:\S+\s+ve\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
 
@@ -199,6 +217,10 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   add("numPages", pages.length ? String(Math.max(...pages)) : "", "fiziksel tanım");
   add("ISBN", card.isbn, "kapak görseli alt metni");
   add("subject", card.classification ? `isam:${card.classification}` : "", "Sınıflama yer bilgisi");
+  if (/^3\d\d/.test(card.classification) && ISLAMIC_LAW_TITLE.test(title))
+    add("subject", `isam-islam-hukuku:${card.classification}`, "Sınıflama yer bilgisi (hukuk) ve başlıkta İslam hukuku");
+  if (ISAM_ISLAMIC_CLASS.test(card.classification))
+    add("subject", `isam-islam-sinif:${card.classification}`, "Sınıflama yer bilgisi (İslam'a özgü numara: .297 eki veya 347.22)");
   add("format", "Basılı", "tür: Kitap");
   const creators: Attribution[] = [];
   const heading = card.heading ? personName(card.heading) : null;

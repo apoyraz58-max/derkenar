@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY } from "../src/catalog/sources/isam.js";
+import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY, ISLAMIC_LAW_TITLE } from "../src/catalog/sources/isam.js";
+import { isTheologyCode } from "../src/catalog/model.js";
 import { isTheologyCode } from "../src/catalog/model.js";
 
 const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
@@ -55,6 +56,16 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(r.creators.map(x => [x.creator.creatorType, x.creator.lastName])).toEqual([["translator", "Cücük"], ["translator", "Akyüz"], ["hazirlayan", "Erdoğan"]]);
   });
 
+  it("'tahkîk', 'terceme', 'bask. haz.', 'yayıma hazırlayan', 'çeviri', 'mütercimi', 'edit.', 'haz.lar' yazımlarını tanır; 'terceme ve şerheden' tahmin edilmez", () => {
+    const roles = (statement: string) => isamRecord(isamCards(card("8", statement, "", "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
+      .creators.map(x => [x.creator.creatorType, x.creator.lastName]);
+    expect(roles("Kitab / Ebû Bekir; tahkîk: Mehmet Taha Boyalık")).toEqual([["muhakkik", "Boyalık"]]);
+    expect(roles("Kitab / Ebû Bekir; terceme: Ali Kaya; bask. haz.: Veysel Karaköse")).toEqual([["translator", "Kaya"], ["hazirlayan", "Karaköse"]]);
+    expect(roles("Kitab / Ebû Bekir; yayıma hazırlayan: Turhan Yörükan")).toEqual([["hazirlayan", "Yörükan"]]);
+    expect(roles("Kitab / Ebû Bekir; terceme ve şerheden: Haydar Hatipoğlu")).toEqual([]);
+    expect(roles("Kitab / Ebû Bekir; çeviri: Ali Kaya; mütercimi: Veli Can; edit.: Ayşe Ak; haz.lar: Ömer Er")).toEqual([["translator", "Kaya"], ["translator", "Can"], ["editor", "Ak"], ["hazirlayan", "Er"]]);
+  });
+
   it("virgülle bağlı rol cümlelerini ayırır, ortak yazarı yalnız ana girişle birlikte alır, belirsiz rolü tahmin etmez", () => {
     const rec = (statement: string, heading: string) =>
       isamRecord(isamCards(card("9", statement, heading, "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
@@ -86,9 +97,32 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(out).toEqual(["Atatürk'ün dini"]);
   });
 
+  it("hukuk sınıfındaki İslam hukuku kitabını başlığıyla ilahiyat sayar; genel hukuk kitabını saymaz", () => {
+    const subjects = (statement: string, cls: string) => isamRecord(isamCards(card("7", statement, "", "İstanbul : Rağbet Yayınları, 2008", "200 s.", "", cls), "q", 1)[0]!, "{}")
+      .fields.filter(f => f.field === "subject").map(f => f.value);
+    const theology = (statement: string, cls: string) => subjects(statement, cls).some(isTheologyCode);
+    expect(subjects("İslam ceza hukuku etrafındaki tartışmalar / Sabri Erturhan", "347.22 ERT.İ 2008"))
+      .toEqual(["isam:347.22 ERT.İ 2008", "isam-islam-hukuku:347.22 ERT.İ 2008", "isam-islam-sinif:347.22 ERT.İ 2008"]);
+    expect(theology("İslâm hukukunda içtima / Sabri Erturhan", "347.22 ERT.İ 2003")).toBe(true);
+    expect(theology("Mecelle-i Ahkâm-ı Adliyye / haz. Ali Can", "346.01 MEC")).toBe(true);
+    expect(theology("Türk ceza hukuku genel hükümler / Ali Can", "345.01 CAN.T")).toBe(false);
+    expect(theology("Şerif Mardin'in hukuk anlayışı / Ali Can", "340.1 CAN.Ş")).toBe(false);
+    expect(theology("Edebü'l-kadı / Hassâf", "347.22 HAS.E 2010")).toBe(true);
+    expect(theology("Faizsiz finans / Ali Can", "332.8297 CAN.F 2015")).toBe(true);
+    expect(theology("Siyaset ve devlet / Ali Can", "320.297 CAN.S 2001")).toBe(true);
+    expect(theology("Medeni usul / Ali Can", "347.21 CAN.M 2001")).toBe(false);
+    expect(theology("Kamu maliyesi / Ali Can", "336.2971 CAN.K")).toBe(false);
+    expect(ISLAMIC_LAW_TITLE.test("Fıkıh usulü")).toBe(true);
+    expect(ISLAMIC_LAW_TITLE.test("Fıkra kitabı")).toBe(false);
+    expect(isamFilters(undefined, "3")).toEqual(['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"3"']);
+    expect(isamListUrl(isamFilters(undefined, "3"), 2, 50, "islam hukuku")).toContain("q=islam%20hukuku&fq[]=");
+  });
+
   it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {
     expect(isamListUrl(isamFilters("tur"), 1)).toContain("&fq[]=qDil_strs%3A%22tur%22&gorunum=liste");
     expect(() => isamFilters("tur\" OR x")).toThrow();
+    expect(isamFilters("-tur,-ota")).toEqual([...ISAM_THEOLOGY, '-qDil_strs:"tur"', '-qDil_strs:"ota"']);
+    expect(() => isamFilters("ara,-tur")).toThrow();
     expect(isamListUrl(ISAM_THEOLOGY, 7)).toBe("https://katalog.isam.org.tr/?p=1&dil=0&q=*&fq[]=kunyeAnaTurKN_str%3A%220100%22&fq[]=kunyeSiniflamaHarf_str%3A%222%22&gorunum=liste&adet=50&sno=7");
   });
 

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, isTheologyCode, otherVolume, parseEditionNumber, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -86,6 +86,23 @@ describe("bibliyografik katalog", () => {
     expect(db.review(0, 10)).not.toContainEqual(expect.objectContaining({ code: "identifier-conflict" }));
   });
 
+  it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {
+    const db = catalog();
+    const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: Object.entries({ title: "Nüshalı Kitap", place: "İstanbul", publisher: "Yayınevi", date: "1976", numPages: "200", ...extra })
+        .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("isam", "n", "n");
+    db.batch("isam", "n", 0, [make("a"), make("b"), make("c", { numPages: "201" }),
+      make("t1", { title: "Tarihsiz Kitap", date: "" }), make("t2", { title: "Tarihsiz Kitap", date: "" })], true);
+    expect(db.stats().counts.editions).toBe(2);
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "same-record-copy" }));
+    const review = db.review(0, 10).map(r => r.external_id);
+    expect(review).toContain("c");
+    expect(review).toContain("t2");
+    expect(review).not.toContain("b");
+  });
+
   it("ISBN'siz çift kaydı yalnız ortak OCLC numarası ve uyuşan künyeyle birleştirir", () => {
     const db = catalog();
     const make = (id: string, oclc: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
@@ -103,12 +120,12 @@ describe("bibliyografik katalog", () => {
 
   it("aynı takımın farklı ciltlerini olası kopya saymaz", () => {
     const db = catalog();
-    const make = (id: string, volume: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+    const make = (id: string, volume: string, numPages = "300"): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
       creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
-      fields: Object.entries({ title: "Tefsir", place: "Ankara", publisher: "TDV", date: "2009", volume })
+      fields: Object.entries({ title: "Tefsir", place: "Ankara", publisher: "TDV", date: "2009", volume, numPages })
         .map(([field, value]) => ({ field, value, path: field })) });
     db.job("isam", "v", "v");
-    db.batch("isam", "v", 0, [make("a", "1"), make("b", "2"), make("c", "2")], true);
+    db.batch("isam", "v", 0, [make("a", "1"), make("b", "2"), make("c", "2", "310")], true);
     const review = db.review(0, 10) as { external_id: string; code: string }[];
     expect(review.filter(r => r.external_id === "b")).toEqual([]);
     expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "possible-duplicate" }));
@@ -195,7 +212,7 @@ describe("bibliyografik katalog", () => {
       "Ankara ; Berlin", "Istanbul : Selbstverl.", "Eskişehir", "Istanbul, Turkiye", "Sarıyer/Istanbul", "Kadıköy-Istanbul",
       "Kızılay, Ankara", "Istanbul - Türkiyä", "Imak, Istanbul", "İst[anbul]", "Dersaʿādet (=Der-i Saʿādet) [=İstanbul]",
       "Dersaadet [d.i. İstanbul]", "(Ankara [usw.]", "[Ḳosṭanṭinīye", "Qusṭanṭinīye", "Qośṭandina [Konstantinopel]", "En Smyrnē", "Derseadet",
-      "Ist'anpowl", "En Kōnstantinupolei", "K. Polis", "Qusṭanṭīnīyah", "Stenbol", "Gebze", "Beyoğlu İstanbul", "Anakara", "Cağaloğlu, İst."]) expect(turkeyPlace(place), place).toBe(true);
+      "Ist'anpowl", "En Kōnstantinupolei", "K. Polis", "Qusṭanṭīnīyah", "Stenbol", "Gebze", "Beyoğlu İstanbul", "Anakara", "Cağaloğlu, İst.", "Dârülhilâfetilaliyye"]) expect(turkeyPlace(place), place).toBe(true);
     for (const place of ["Berlin", "Wien [u.a.]", "London ; New York", "Kahire", "Paris", "Frankfurt am Main", "Barcelona, Spain", "Garmisch-Partenkirchen", "Van Nuys, Calif.",
       "Nea Smyrnē", "[Chicago:] Field Mus. of Natural History", "Los Angeles", "Lefkoşa", "Gazimağusa", "Üsküp"]) expect(turkeyPlace(place), place).toBe(false);
     expect(publicationScope({ place: "Konstantinopel" })).toBe("TR");
@@ -617,6 +634,49 @@ describe("bibliyografik katalog", () => {
     const review = db.review(0, 25);
     expect(review).toContainEqual(expect.objectContaining({ external_id: "different-isbn", code: "identifier-conflict" }));
     expect(review.filter(r => (r as { code: string }).code === "invalid-isbn")).toHaveLength(1);
+  });
+
+  it("aynı ISBN'le başka yılda yapılan basımı ayrı baskı açar; yer de farklıysa incelemede bırakır", () => {
+    const db = catalog();
+    const make = (id: string, fields: Record<string, string>): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", firstName: "Ahmet", lastName: "Yazar" }, path: "100", kind: "person" as const }],
+      fields: Object.entries({ title: "Din Üzerine", publisher: "Sol Yayınları", ISBN: "9789751604439", ...fields })
+        .map(([field, value]) => ({ field, value, path: field })),
+    });
+    db.job("k10plus", "a", "a");
+    db.batch("k10plus", "a", 0, [make("2008", { date: "2008", place: "Ankara" })], true);
+    db.job("isam", "b", "b");
+    db.batch("isam", "b", 0, [make("1995", { date: "1995", place: "Ankara" }), make("1990", { date: "1990", place: "İstanbul" })], true);
+    expect(db.stats().counts).toMatchObject({ editions: 2 });
+    const codes = db.review(0, 25).map(x => (x as { external_id: string; code: string })).map(x => `${x.external_id}:${x.code}`);
+    expect(codes).toContain("1990:identifier-conflict");
+    expect(codes).not.toContain("1995:identifier-conflict");
+  });
+
+  it("bağlı harfleri, baştaki sıfırları ve 'Hz.' kısaltmasını aynı yazım sayar", () => {
+    expect(equivalent("Au cœur du Bektachisme")).toBe(equivalent("Au coeur du Bektachisme"));
+    expect(equivalent("Kur'an Sempozyumu: 02 - 04 Şubat 1996")).toBe(equivalent("Kur'an Sempozyumu: 2-4 Şubat 1996"));
+    expect(equivalent("Hz. Muhammed'in Hayatı")).toBe(equivalent("Hazreti Muhammed'in Hayatı"));
+    expect(equivalent("1000 Soru")).toBe("1000 soru");
+    expect(equivalent("Ahzab")).toBe("ahzab");
+  });
+
+  it("ilahiyat sınıflı eserin sınıfsız diğer baskılarını eser kanıtıyla sayar", () => {
+    const db = catalog();
+    const make = (id: string, title: string, fields: Record<string, string>): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", firstName: "Ahmet", lastName: "Yazar" }, path: "100", kind: "person" as const }],
+      fields: Object.entries({ title, place: "İstanbul", ...fields }).map(([field, value]) => ({ field, value, path: field })),
+    });
+    db.job("k10plus", "a", "a");
+    db.batch("k10plus", "a", 0, [
+      make("2007", "Makâlât", { date: "2007", publisher: "Türkiye Diyanet Vakfı", ISBN: "9789751604439", subject: "bkl:11.83" }),
+      make("2013", "Makâlât", { date: "2013", publisher: "Türkiye Diyanet Vakfı", ISBN: "9786054791712" }),
+      make("roman", "Başka Bir Kitap", { date: "2013", publisher: "Türkiye Diyanet Vakfı" }),
+    ], true);
+    expect(db.stats().counts).toMatchObject({ editions: 3, works: 2 });
+    expect(db.stats()).toMatchObject({ theology: 2, theologyDirect: 1, theologyByWork: 1 });
   });
 
   it("katkı adlarını alan sırasından bağımsız karşılaştırır, ad farkını incelemeye bırakır", () => {

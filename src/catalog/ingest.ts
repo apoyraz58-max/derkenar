@@ -7,6 +7,7 @@ import { exchange, fileHash, reviewed } from "./sources/files.js";
 import { crossrefFile } from "./sources/crossref.js";
 import { isamFile } from "./sources/isam.js";
 import { publisherFile } from "./sources/publisher.js";
+import { dergiparkFile } from "./sources/dergipark.js";
 import { ozgurKbart } from "./sources/kbart.js";
 import { marcFile } from "./sources/marc.js";
 
@@ -36,11 +37,13 @@ export async function ingestFile(catalog: Catalog, source: SourceId, file: strin
     records = isamFile(file);
   } else if (source === "yayinevi") {
     records = publisherFile(file);
+  } else if (source === "dergipark") {
+    records = dergiparkFile(file);
   } else if (source === "ozgur-kbart") {
     records = ozgurKbart(file);
   } else if (source === "ozgur-kunye") {
     records = reviewed(file, /^https:\/\/(?:www\.)?ozguryayinlari\.com\/site\/(?:tr\/|en\/)?catalog\/download\/\d+\/\d+\/\d+$/i);
-  } else if (source === "ttk" || source === "asbu") {
+  } else if (source === "ttk" || source === "asbu" || source === "tanitim") {
     records = reviewed(file);
   } else {
     throw new Error("Bu kaynak için otomatik arşivleme etkin değil.");

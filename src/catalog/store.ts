@@ -350,9 +350,12 @@ export class Catalog {
     const distinct = ({ hit, fields }: typeof hits[number]) => {
       const sameAgent = !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher);
       if (sameAgent && otherVolume(effective.title ?? "", fields.title ?? "")) return true;
+      // A reprint under the same ISBN: same title, authors, publisher and place, another year. İSNAD cites the year
+      // seen, so it is its own edition that shares the identifier.
+      const reprint = comparableDate(effective.date, fields.date) && !different(effective.place, fields.place);
       return hit.title_key === title && sameAgent &&
         (different(editionNumber(effective.edition), editionNumber(fields.edition)) || diffFormat(effective.format, fields.format) ||
-          different(effective.volume, fields.volume));
+          different(effective.volume, fields.volume) || reprint);
     };
     const clearScopeIssue = () => {
       if (recheckingScope) this.put("DELETE FROM validation WHERE raw_id=? AND code='scope-unknown'", raw);
@@ -390,6 +393,20 @@ export class Catalog {
         if (shared.length === 1) {
           this.attach(raw, shared[0]!.id, claims, identities, "matched");
           this.issue(raw, shared[0]!.id, "oclc-match", "Başlık, yazar, yıl, baskı ve yayınevi uyuşan baskıyla ortak OCLC numarası.", null, "info");
+          return;
+        }
+      }
+      // A library that holds several copies describes each with the same record (ISAM: one card per demirbaş). When
+      // every claim of the incoming record, the date included, is word for word that of a record of the same source
+      // already on one candidate, it is another copy of that edition, not another edition.
+      if (possible.length && candidates.length <= 50 && claims.some(c => c.field === "date")) {
+        const signature = (rows: readonly { field: string; value: string }[]) => rows.map(c => `${c.field}\u0000${c.value}`).sort().join("\u0001");
+        const mine = signature(claims);
+        const copies = possible.filter(candidate => this.rows<{ id: number }>("SELECT id FROM raw_records WHERE edition_id=? AND source=?", candidate.id, source)
+          .some(r => signature(this.rows<{ field: string; value: string }>("SELECT field,value FROM claims WHERE raw_id=?", r.id)) === mine));
+        if (copies.length === 1) {
+          this.attach(raw, copies[0]!.id, claims, identities, "matched");
+          this.issue(raw, copies[0]!.id, "same-record-copy", "Aynı kaynakta harfi harfine aynı künyeli başka nüsha.", null, "info");
           return;
         }
       }
@@ -585,11 +602,23 @@ export class Catalog {
   }
 
   /** Editions that a library classifies as theology or religious studies (any source's subject code). */
-  theologyCount(): number {
-    const ids = new Set<number>();
+  /**
+   * Theology editions: those with a theology subject from any source (direct), and the other editions of the same work
+   * (same identity key: one text in another year, printing or publisher), which inherit the work's classification.
+   */
+  theologyEditions(): { direct: Set<number>; byWork: Set<number> } {
+    const direct = new Set<number>();
     for (const r of this.rows<{ e: number; v: string }>(`SELECT r.edition_id AS e, c.value AS v FROM claims c JOIN raw_records r ON r.id=c.raw_id
-      WHERE c.field='subject' AND r.edition_id IS NOT NULL`)) if (isTheologyCode(r.v)) ids.add(r.e);
-    return ids.size;
+      WHERE c.field='subject' AND r.edition_id IS NOT NULL`)) if (isTheologyCode(r.v)) direct.add(r.e);
+    const works = new Set<number>(), byWork = new Set<number>(), editions = this.rows<{ id: number; w: number }>("SELECT id, work_id AS w FROM editions");
+    for (const e of editions) if (direct.has(e.id)) works.add(e.w);
+    for (const e of editions) if (works.has(e.w) && !direct.has(e.id)) byWork.add(e.id);
+    return { direct, byWork };
+  }
+
+  theologyCount(): number {
+    const { direct, byWork } = this.theologyEditions();
+    return direct.size + byWork.size;
   }
 
   stats() {
@@ -603,7 +632,7 @@ export class Catalog {
     missing.push({ field: "ISBN", count: counts.editions - this.row<{n:number}>("SELECT count(DISTINCT edition_id) AS n FROM identifiers WHERE scheme='ISBN'")!.n });
     return {
       counts,
-      theology: this.theologyCount(),
+      ...(({ direct, byWork }) => ({ theology: direct.size + byWork.size, theologyDirect: direct.size, theologyByWork: byWork.size }))(this.theologyEditions()),
       sources: this.rows(`SELECT s.id,s.name,s.license,s.policy,count(r.id) AS raw,count(DISTINCT r.edition_id) AS editions,
         count(*) FILTER(WHERE r.state='matched') AS matched,
         count(*) FILTER(WHERE r.state='review') AS review,

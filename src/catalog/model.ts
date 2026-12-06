@@ -54,6 +54,8 @@ export const SOURCES = {
   doab: { name: "Directory of Open Access Books", license: "CC0 1.0 (üstveri)", policy: "https://www.doabooks.org/en/librarians/doab-metadata", priority: 70 },
   isam: { name: "ISAM Kütüphanesi", license: "Kullanıcı onayıyla yalnız künye alanları (2 Aralık 2026); robots.txt Crawl-delay 300 sn", policy: "https://katalog.isam.org.tr/robots.txt", priority: 72 },
   yayinevi: { name: "Yayınevi siteleri", license: "Kullanıcı onayıyla yalnız künye alanları (4 Aralık 2026); robots.txt, istekler arası en az 2 sn", policy: "docs/ILAHIYAT-KATALOG-ALGORITMASI.md", priority: 66 },
+  dergipark: { name: "DergiPark kitap tanıtımları", license: "Kullanıcı onayıyla (6 Aralık 2026) OAI-PMH üstverisi; yalnız tanıtım başlığındaki künye, metin saklanmaz", policy: "https://dergipark.org.tr/robots.txt", priority: 62 },
+  tanitim: { name: "Kitap tanıtımları (elle doğrulanmış)", license: "Kullanıcı onayıyla okunan dergi tanıtımlarının başlık künyesi; her alan tanıtımı gösterir", policy: "docs/KATALOG-ILERLEME.md", priority: 61 },
   openlibrary: { name: "Open Library", license: "Internet Archive yeni hak ileri sürmez, mevcut katkı hakları saklıdır", policy: "https://openlibrary.org/developers/licensing", priority: 45 },
   exchange: { name: "Kullanıcı dosyası", license: "Kullanıcının sağladığı dosya", policy: "https://www.zotero.org/support/dev/data_formats", priority: 35 },
 } satisfies Record<string, Source>;
@@ -75,8 +77,11 @@ export function validIsbn(value: string): string | null {
 }
 
 export function equivalent(value: string): string {
-  return value.replace(/[ıİI]/g, "i").toLowerCase().normalize("NFD")
-    .replace(/\p{M}+/gu, "").replace(/[ʿʾ‘’'`´.]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // Ligatures ("cœur" / "coeur"), leading zeros ("02 - 04 Şubat" / "2-4 Şubat") and the honorific "Hz." / "Hazreti"
+  // are spellings of the same words.
+  return value.replace(/[ıİI]/g, "i").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss").normalize("NFD")
+    .replace(/\p{M}+/gu, "").replace(/[ʿʾ‘’'`´.]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    .replace(/(?<![\p{N}])0+(?=\p{N})/gu, "").replace(/(?<![\p{L}])hz(?![\p{L}])/gu, "hazreti");
 }
 
 // Cataloguers' "unknown" markers are not publisher or place evidence ("Verlag nicht ermittelbar", "[s.n.]", "y.y.").
@@ -146,7 +151,7 @@ export function cleanClaim(claim: Claim): Claim {
 /** Historical and foreign-language names of places inside today's Türkiye, used only as scope evidence. */
 const HISTORICAL_TR_PLACES = new Set([
   "konstantinopel", "constantinopel", "constantinople", "konstantinopolis", "constantinopolis", "costantinopoli",
-  "stambul", "istanbol", "dersaadet", "derseadet", "der i saadet", "der saadet", "dersaadet istanbul", "asitane", "dar ul hilafe",
+  "stambul", "istanbol", "dersaadet", "derseadet", "der i saadet", "der saadet", "dersaadet istanbul", "asitane", "dar ul hilafe", "darulhilafe", "darulhilafetilaliyye", "darulhilafetil aliyye", "dar ul hilafeti aliyye",
   "kostantiniyye", "kustantiniyye", "konstantiniyye", "galata", "pera", "uskudar", "kadikoy", "beyoglu",
   "smyrna", "smyrne", "angora", "adrianopel", "adrianople", "trapezunt", "trebizond", "brussa", "brousse",
   "turkiye", "turkey", "turkei", "turquie", "turchia", "turkiya", "turkiyä",
@@ -331,9 +336,29 @@ export function authorKey(creators: readonly Creator[]): string {
 }
 
 /**
+ * Publisher-site subject headings that name a theology field (user decision, 5 December 2026). Only headings whose
+ * whole subject is religion are listed; children's books, general history ("Tarih", "History of Islamic Civilization")
+ * and publisher-wide imprints ("Ankara Okulu Yayınları") are not, even when the publisher is a theology house.
+ * Islamic philosophy and Islamic history are in, as fields of the ilahiyat faculties.
+ */
+export const PUBLISHER_THEOLOGY = new Set([
+  "Din ve İlahiyat", "Din ve Toplum", "Dini Temel Eserler", "Kuran-ı Kerim ve Mealleri", "Risale-i Nur Külliyatı",
+  "Bediüzzaman Araştırmaları", "Cevşen - Tesbihat", "Tasavvuf", "İslam Tarihi", "İslam Düşüncesi", "İslam Felsefesi",
+  "İslam Klasikleri", "Kelam Klasikleri", "Oryantalist Klasikler", "Çağdaş İslam Düşüncesi", "Studies on the Holy Quran",
+]);
+
+/**
+ * Publishers whose whole list is counted as theology (user decision, 5 December 2026): the evidence is the house, not a
+ * per-book subject. Only the named imprint counts; Ankara Okulu's other imprints (Araştırma, Otto, Elis, TISs) do not.
+ * Presses that print academic books for a fee (Araştırma Yayınları, Hikmetevi and its imprints, Fecr, Sonçağ and the
+ * like) publish every field, so they are never listed here (user decision): their books count only by per-book evidence.
+ */
+export const THEOLOGY_HOUSES = new Set(["Ankara Okulu Yayınları", "KURAMER"]);
+
+/**
  * Theology and religious studies (ilahiyat, din bilimleri) by library classification:
  * BK 11.* (Theologie, Religionswissenschaft), RVK B*, SSG 0/1 (Religion, Theologie) and 6,22 (Islam), FID RELBI,
- * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx, ISAM shelf class 2xx.
+ * LCC BL–BX, DDC 2xx, DNB subject group 200/2xx, ISAM shelf class 2xx; and the publisher-site headings and houses above.
  */
 export function isTheologyCode(code: string): boolean {
   const [scheme, value = ""] = code.split(/:(.*)/s);
@@ -344,6 +369,11 @@ export function isTheologyCode(code: string): boolean {
     case "fid": return /^RELBI/i.test(value);
     case "lcc": return /^B[L-X]/.test(value);
     case "ddc": case "sdnb": case "isam": return /^2\d\d/.test(value);
+    case "isam-islam-hukuku": return /^3\d\d/.test(value);
+    case "dergipark-tanitim": case "tanitim-ilahiyat": return value.length > 0;
+    case "isam-islam-sinif": return /^(?:3\d\d\.\d*297|347\.22)(?![\d])/.test(value);
+    case "yayinevi": return PUBLISHER_THEOLOGY.has(value);
+    case "yayinevi-tum": return THEOLOGY_HOUSES.has(value);
     default: return false;
   }
 }

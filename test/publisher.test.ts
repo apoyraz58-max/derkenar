@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isTheologyCode } from "../src/catalog/model.js";
 import { collectPublisher, labelPairs, pageCard, publisherRecord, wooCard, PUBLISHER_SITES } from "../src/catalog/sources/publisher.js";
 
 const field = (r: ReturnType<typeof publisherRecord>, name: string) => r.fields.filter(f => f.field === name).map(f => f.value);
@@ -99,6 +100,31 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     const ist = publisherRecord(card("June 2023, Kaduna, Nigeria / Editor: Prof. Dr. Cengiz Tomar / Prepared for publication by Dr. Tayyar Altıkulaç / IRCICA, Istanbul, 2015 / 39, 281, 45 pp."), "");
     expect([field(ist, "place"), field(ist, "date"), field(ist, "numPages"), field(ist, "country")]).toEqual([["Istanbul"], ["2015"], ["39, 281, 45"], ["TR"]]);
     expect(ist.creators.map(c => `${c.creator.creatorType}:${c.creator.lastName}`)).toEqual(["editor:Tomar", "hazirlayan:Altıkulaç"]);
+  });
+
+  it("site kategorisini konu kanıtı olarak tutar; yalnız ilahiyat başlıkları ilahiyat sayılır", () => {
+    const rec = (labels: Record<string, string>, categories?: string[]) =>
+      field(publisherRecord({ v: 1, site: "www.nesilyayinlari.com", url: "https://x/y", fetched: "2026-12-05", name: "Kitap", labels, ...categories ? { categories } : {} }, ""), "subject").filter(v => v.startsWith("yayinevi:"));
+    expect(rec({ Kategori: "Din ve İlahiyat Seri Adı : İslam Tarihine Damga Vuran Şahsiyetler" })).toEqual(["yayinevi:Din ve İlahiyat"]);
+    expect(rec({ "Türü": "Tasavvuf Cilt Bilgisi: Ciltsiz" })).toEqual(["yayinevi:Tasavvuf"]);
+    expect(rec({}, ["Ankara Okulu Yayınları", "İslam Klasikleri"])).toEqual(["yayinevi:Ankara Okulu Yayınları", "yayinevi:İslam Klasikleri"]);
+    expect(isTheologyCode("yayinevi:Din ve İlahiyat")).toBe(true);
+    expect(isTheologyCode("yayinevi:İslam Klasikleri")).toBe(true);
+    for (const no of ["Ankara Okulu Yayınları", "Tarih", "Roman", "History of Islamic Civilization", "7 Yaş ve Üzeri Çocuk Kitapları"])
+      expect(isTheologyCode(`yayinevi:${no}`)).toBe(false);
+  });
+
+  it("KURAMER ve Ankara Okulu'nu (yalnız bu marka) yayınevi olarak ilahiyat sayar; Elis ve Araştırma kartlarını saymaz", () => {
+    const houses = (site: string, categories?: string[]) =>
+      field(publisherRecord({ v: 1, site, url: "https://x/y", fetched: "2026-12-05", name: "Kitap", labels: {}, ...categories ? { categories } : {} }, ""), "subject")
+        .filter(v => v.startsWith("yayinevi-tum:"));
+    expect(houses("www.kuramer.org")).toEqual(["yayinevi-tum:KURAMER"]);
+    expect(houses("www.ankaraokulu.com.tr", ["Ankara Okulu Yayınları"]).map(isTheologyCode)).toEqual([true]);
+    expect(houses("www.ankaraokulu.com.tr", ["Elis Yayınları"])).toEqual(["yayinevi-tum:Elis Yayınları"]);
+    expect(isTheologyCode("yayinevi-tum:Elis Yayınları")).toBe(false);
+    for (const paid of ["Araştırma Yayınları", "Hikmetevi Yayınları", "Fecr Yayınları", "Sonçağ Yayınları"])
+      expect(isTheologyCode(`yayinevi-tum:${paid}`)).toBe(false);
+    expect(isTheologyCode("yayinevi-tum:Nesil Yayınları")).toBe(false);
   });
 
   it("baskı 1 değilse ilk basım tarihini bu baskının yılı saymaz", () => {

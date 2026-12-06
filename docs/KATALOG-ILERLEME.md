@@ -2,6 +2,62 @@
 
 Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam eder. Yeni girdiler en üste eklenir. Yöntem ve kaynak ayrıntıları `docs/BIBLIYOGRAFIK-KATALOG.md` dosyasında, anlık görüntü özetleri `data/catalog/snapshots/` altındadır.
 
+
+
+
+
+
+## 2026-12-06 — ISAM hukuk sınıfındaki İslam hukuku (kullanıcı kararı)
+
+- Sorun (kullanıcı örneği: Sabri Erturhan): ISAM'da İslam hukuku kitaplarının bir kısmı 3xx sınıfında ("347.22 ERT.İ 2008" İslam ceza hukuku etrafındaki tartışmalar; "347.22 ERT.İ 2003" İslam ceza hukukunda içtima). Toplama sorgusu yalnız 2xx'i alıyordu. "Zina" ve "Temel Fıkıh Bilgileri" ISAM, K10plus ve DNB'de yok (yayınevi sitesi ya da Millî Kütüphane gerekir; Millî Kütüphane engelli).
+- Kullanıcı kararı: "evet, başlık kuralıyla İslam hukuku kitaplarını say". Kural: ISAM 3xx kartı, başlığı İslam hukukunu adlandırıyorsa (İslam … hukuku, fıkıh/fıkh, şer'i/şeriat, mecelle, fetva, muamelat, vakıf hukuku, Islamic law) `isam-islam-hukuku:<sınıf>` konusu alır ve ilahiyat sayılır. Sınıf tek başına saydırmaz.
+- Toplayıcı: `--shelf 3` (ISAM sınıfı) ve `--words` (kelime araması) eklendi; kelime araması kendi sorgu anahtarıyla kaldığı yerden sürer.
+- Ölçüm: `--shelf 3 --words islam` toplam 10.010 kitap (≈201 sayfa, ≈17 saat). İlk sayfada 347.22 (fıkıh), 330.297 (İslam iktisadı), 320.297 (İslam siyaseti), 396.297 (İslam'da kadın), 332.8297 (İslami bankacılık), 377.8 (din eğitimi) sınıfları görüldü. Bu sorgu öncelikli toplanıyor; kalan diller (`--lang=-tur,-ota`, 185. sayfaya doğru) ondan sonra sürecek.
+- Komut: `collect --source isam --file data/catalog/isam/din.jsonl --shelf 3 --words islam --limit 23`.
+- typecheck, 319 test, build geçti.
+
+## 2026-12-06 — Aynı ISBN'li yeni basımlar ayrı baskı; ilahiyat 34.057
+
+- ISAM kimlik çakışmaları (3.082) teşhis edildi: başlık farkı 709, yalnız yıl farkı 589, hiçbiri tek başına değil (yazar/ikinci ISBN) 389, yayınevi 196 … Yıl farkı: aynı ISBN'le başka yılda yapılan basım (ör. "Din Üzerine", Sol 1995/2008; "Der Islam", TDV 1996/2010).
+- Kural: başlık, yazar, yayınevi ve yer aynı, yıl farklıysa yeni basım ayrı baskı açılır ve kimliği paylaşır ("shared-identifier" bilgisi). Yer de farklıysa incelemede kalır. Test eklendi.
+- Tam kurulum (ISAM sayfa 139'a kadar): 203.366 baskı (önce 202.121), 185.912 eser; ilahiyat 34.057 = doğrudan 32.795 + eser kanıtı 1.262. ISAM: 27.090 kayıt, 21.076 baskı, 3.423 eşleşme, 4.001 inceleme (önce 4.497). K10plus incelemesi 14.085 → 13.394.
+- Başlık eşdeğerliği: "œ/æ/ß", baştaki sıfırlar ("02 - 04 Şubat") ve "Hz." = "Hazreti" aynı yazım sayılıyor (ISAM başlık farkı örneklerinden). Sonraki kurulumda uygulanır.
+- Not: ISAM başlıklarında görülen "&ldquo;" ve kesik başlıklar ("Kur", "Le grand livre … de l") eski v1 kartlardandı; v1 kartların hepsi artık v2 ile yenilendi.
+- Engel: Open Library API denemesi oturumun izin denetimine takıldı; kullanıcı kararı bekliyor.
+- typecheck, 318 test, build geçti.
+
+## 2026-12-06 — Eser kanıtıyla ilahiyat 33.326
+
+- Kullanıcı: "geliştirmeye devam et, hedef tüm ilahiyat kitaplarını kataloglamak".
+- Ölçüm 1 (ISAM kapsamı): Türkiye baskısı sayılmayan 10.304 v2 kartın yer dağılımı çıkarıldı. Neredeyse tamamı gerçekten yurt dışı (Beyrut 2.031, Riyad 672, Kahire 648, London 442 …) ya da yeri ve yayınevi yazılmamış ("[y.y.] : [y.y.]", 2.133). Kaçak tek Türkiye yazımı "Dârülhilâfetilaliyye" (38 kart; İstanbul): tanıma listesine eklendi, sonraki kurulumda uygulanır.
+- Ölçüm 2 (eser düzeyi): ilahiyat sınıflı baskısı olan 28.248 eserde 1.089 sınıfsız ya da başka sınıflı baskı vardı (ör. Makâlât'ın 2009 ve 2013 TDV baskıları; Yunus Emre 1955). Örnekler elle incelendi: aynı metnin başka yıl/yayınevi baskıları. Bu baskılar artık eser kanıtıyla sayılıyor.
+- Sonuç (aynı katalog, yeniden kurulum gerekmedi): ilahiyat 33.326 = doğrudan 32.237 + eser kanıtı 1.089. `catalog stats` iki sayıyı ayrı veriyor.
+- typecheck, 316 test, build geçti.
+- ISAM kalan diller dilimi (140–162) sürüyor.
+
+## 2026-12-06 08:20 — Tam kurulum (kalan diller 93. sayfa)
+
+- ISAM kalan diller (`--lang=-tur,-ota`, toplam 54.781): 93. sayfa tamam (4.650 kart), 94–116 dilimi sürüyor; din.jsonl 43.396 satır. v2 artışı ≥5.000 → tam kurulum yapıldı (yeni rol yazımları dahil).
+- Sonuç: 202.121 baskı (önce 201.522), 185.875 eser; ilahiyat 32.237 (önce 31.638).
+- ISAM: 27.017 Türkiye kaydı (önce 26.222), 20.550 baskı, 3.329 eşleşme, 4.497 inceleme. Arapça ağırlıklı yeni kartların çoğu yurt dışı baskısı (Beyrut, Kahire …), `--only-tr` ile dışarıda kalıyor; Türkiye payı ≈%17.
+- Geçersiz ISBN 831.
+- Sıradaki: dilimler sürsün; bir sonraki kurulum v2 kartları ≈36.950'yi geçince.
+
+## 2026-12-06 07:50 — Zamanlanmış çalışma: ISAM rol yazımları
+
+- ISAM kalan diller (`--lang=-tur,-ota`, toplam 54.781): 70. sayfa tamam, 71–93 dilimi sürüyor; din.jsonl 42.246 satır. Son kurulumdan beri v2 artışı ≈4.900 (<5.000) → bu dilim bitince tam kurulum.
+- Katalog (son kurulum): 201.522 baskı, ilahiyat 31.638; ISAM 4.405 incelemede; geçersiz ISBN 831.
+- Kalite işi: v2 ISAM sorumluluk cümlelerindeki rol önekleri sayıldı. Tanınmayan sık yazımlar eklendi: "çeviri" (366), "mütercimi" (122), "mütercimler" (42), "edit." (40), "haz.lar" (56) → ≈620 katkı cümlesi artık rol alıyor (sonraki kurulumda uygulanır). Belirsiz olanlar bilerek dışarıda: "red." (172), "tashih" (137), "i'dad" (102), "yay." (36), "şerh/şrh." (≈106; sistemde şârih rolü yok).
+- typecheck, 315 test, build geçti.
+- Sıradaki: dilim bitince commit + tam kurulum; ardından şârih rolü için çekirdek (zotero.ts) desteği değerlendirilebilir.
+
+## 2026-12-06 — Osmanlıca bitti, kalan diller dışlamayla
+
+- ISAM Osmanlıca (`--lang ota`) 51. sayfada bitti: 2.534 v2 kart. din.jsonl 38.796 satır.
+- Dil sınırsız sorgu 1. sayfadan başlayıp Türkçe ve Osmanlıca kartları yeniden çekecekti (≈588 sayfa, ≈49 saat). Toplayıcıya dışlama eklendi: `--lang=-tur,-ota` (eşittirle yazılmalı). ISAM kabul etti: toplam 54.781 (84.160 − Türkçe − Osmanlıca ile örtüşüyor). İlk sayfa Arapça eserlerle geldi.
+- Sıradaki: `collect --source isam --file data/catalog/isam/din.jsonl --lang=-tur,-ota --limit 23` dilimleri (≈1.096 sayfa). Kurulum: son kurulumdan beri v2 artışı ≈2.600 (<5.000), yeniden kurulum yok.
+- Kalite işi: dışlama seçeneği ve testi; typecheck, 315 test, build geçti.
+
 ## Sıradaki adım
 
 0. Yer bilgisi olmayan Crossref kitapları (6572 ISBN) için kapsam kanıtı gerekiyor. Bu ISBN’ler K10plus, DNB ve LoC’de bulunamadı (500 ve 40 ISBN’lik örneklemlerde sıfır isabet). LoC SRU servisi 210 numaralı portta çalışıyor ve vekil sunucu bu bağlantıyı kesiyor (`lx2.loc.gov:210`). Kalan yollar:
@@ -442,3 +498,57 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Resmî ISBN aralıkları (RangeMessage.xml) eklendi; `isbn3` kurulumu otomatik denetimce reddedildi, aşılmadı.
 - K10plus kesin önek taraması: 63.470 kayıt (`work/k10plus-onek-*.xml`), sonraki kurulumda aktarılacak.
 - Ayrıştırıcı: "Baskı Tarihi" etiketi, altbilgi/yorum durdurma, yazar bağlantısı, dil değerinin taşması.
+
+## 5 Aralık 2026 — kurulum (yayınevi siteleri + K10plus önek taraması)
+
+- Baskı 193.729, eser 179.383, ilahiyat 23.045 (önceki 22.694).
+- Yayınevi siteleri: 7.595 kart → 6.813 yeni baskı, 376 eşleşme, 782 inceleme (önceki kurulum 935). Geçersiz ISBN 611 → 137 (ISBN etiketinden yalnız ISBN parçaları); alt başlık farkından kimlik çakışması 547 → 450.
+- ISAM: 14.707 ham, 11.889 baskı, 1.208 eşleşme, 2.696 inceleme.
+- Yeni siteler: Ensar (703), Nesil (1.106), Dergâh, KURAMER (70). Erişilemeyen: İz, İnsan, Fecr, Siyer, TDV Yayın, Rağbet, Işık, Çağrı, Beka, Büyüyenay, İşaret, Sufi Kitap. Ötüken/İletişim iki noktasız künye bloğu için ayrıştırıcı bekliyor.
+- Yayınevi kartlarının konu sınıflaması yok; ilahiyat sayısına yalnız başka kaynakla eşleşenler giriyor.
+
+## 5 Aralık 2026 07:47 — zamanlanmış çalıştırma
+- ISAM Türkçe (`--lang tur`, toplam 26.860): 386. sayfa tamam, dilim 409'a doğru sürüyor; din.jsonl 28.950 satır, v2 kart ≈19.550. Son kurulumdan beri v2 artışı ≈4.100 (<5.000) → yeniden kurulum yok. Katalog (son kurulum): 193.729 baskı, ilahiyat 23.045; ISAM 2.696 incelemede; geçersiz ISBN 137 (yayınevi) / toplam son ölçüm.
+- Not: arka plan dilimi varsayılan 30 dk sınırına takılıp kesildi; toplayıcı kaldığı sayfadan sürdü (kayıp yok). Dilimler artık timeout 7200000 ile.
+- Kalite: ISAM sorumluluk bildiriminde tanınmayan rol yazımları tarandı. Eklenen eşleşmeler: "tahkîk" → muhakkik, "terceme:" → mütercim, "bask. haz." / "bas. haz." / "baskıya hazırlayan" / "yayıma hazırlayan(lar)" → hazırlayan (≈52 kart). "terceme ve şerheden", "red.", "tashih", "şerh/şrh." (şârih rolü modelde yok), "yayın yönetmeni" bilinçli olarak alınmadı. 312 test.
+- Sıradaki: dilimleri sürdür; v2 ≈20.450'de (≈400. sayfa) yeniden kurulum. Şârih (şrh., 63 kart) rolü için model desteği düşünülebilir.
+
+## 5 Aralık 2026 — kurulum (ISAM v2 20.450 kart)
+- ISAM Türkçe: 409. sayfa tamam (toplam 26.860); v2 kart 20.450, son kurulumdan +5.000 → tam kurulum.
+- Baskı 196.535 (önce 193.729), eser 181.463; ilahiyat 25.901 (önce 23.045).
+- ISAM: 19.388 ham, 14.830 baskı, 1.686 eşleşme, 4.093 inceleme. Yayınevi siteleri değişmedi (7.595 / 6.813 / 376 / 782).
+- Geçersiz ISBN (tüm katalog) 734.
+- Sıradaki: dilimleri sürdür; v2 ≈25.450'de yeniden kurulum.
+
+## 5 Aralık 2026 — kurulum (ISAM v2 26.200 kart)
+- ISAM Türkçe: 524. sayfa tamam (toplam 26.860, ≈538 sayfa); son dilim sürüyor.
+- Baskı 200.176 (ilk kez 200 bin), eser 184.390; ilahiyat 29.590 (önce 25.901).
+- ISAM: 24.485 ham, 18.597 baskı, 1.961 eşleşme, 5.274 inceleme. Geçersiz ISBN (tüm katalog) 825.
+- Sıradaki: Türkçe bitince (written 0) `--lang ota`; ardından ISAM incelemelerinin (5.274) neden dağılımı.
+
+## 5 Aralık 2026 19:47 — zamanlanmış çalıştırma
+- ISAM Türkçe: 524. sayfa tamam, son dilim (≈538'e kadar) sürüyor; v2 kart 26.750.
+- İnceleme nedenleri (ISAM, 5.274): kimlik çakışması 3.057, olası kopya 2.518, geçersiz ISBN 104. Olası kopyaların 1.043'ü aynı kitabın başka demirbaşlı nüshası (kart harfi harfine aynı).
+- Kural: aynı kaynakta tüm alanları (tarih dahil, tarih zorunlu) aynı olan kayıt tek aday baskıya `same-record-copy` (bilgi) notuyla bağlanıyor. Tarihsiz ([t.y.]) ve sayfa/cilt farkı olanlar incelemede. 313 test.
+- Kurulum: baskı 200.530, eser 184.694; ilahiyat 29.945. ISAM: 24.944 ham, 18.954 baskı, eşleşme 1.961 → 3.051, inceleme 5.274 → 4.289 (kart 459 artmasına rağmen). same-record-copy 1.107; olası kopya (tüm katalog) 6.676; geçersiz ISBN 831.
+- Sıradaki: Türkçe bitince `--lang ota`; ISAM kimlik çakışmalarının (≈3.000) ISAM içi nüsha payı ölçülecek.
+
+## 5 Aralık 2026 — ISAM Türkçe ilahiyat taraması tamam
+- `--lang tur` sorgusu 538. sayfada bitti: 26.862 v2 Türkçe kart (son dilim 662 kart). Rutine göre `--lang ota` (Osmanlıca) dilimleri başladı.
+
+## 5 Aralık 2026 — yayınevi kartları ilahiyat sayımında (kullanıcı kararı)
+- Site kategori başlıkları (`PUBLISHER_THEOLOGY`, 16 başlık) ve iki yayınevi bütünüyle (`THEOLOGY_HOUSES`: Ankara Okulu Yayınları markası, KURAMER) ilahiyat kanıtı. Ücretli akademik basım yapan yayınevleri (Araştırma, Hikmetevi ve türevleri, Fecr, Sonçağ vb.) yayınevi olarak sayılmaz. Ankara Okulu sitesindeki Elis/TISs kartları artık kendi markalarıyla.
+- Kurulum: baskı 201.522, eser 185.445; ilahiyat 31.638. Kanıt dağılımı: yalnız kütüphane sınıflaması 30.801; yalnız yayınevi kanıtıyla eklenen 696 (kategori 228, yayınevi bütünü 364, ikisi 104); ikisi birden 141.
+- ISAM: 26.222 ham, 19.951 baskı, 3.225 eşleşme, 4.405 inceleme. Osmanlıca (`--lang ota`, toplam 2.534) dilimleri sürüyor. Geçersiz ISBN 831. 315 test.
+
+## 6 Aralık 2026 — ISAM İslam'a özgü sınıflar
+- Kullanıcı onayıyla ISAM'ın 3xx rafındaki `.297` ekli numaraları (320.297, 330.297, 332.8297, 396.297 …) ve 347.22 (fıkıh) başlıktan bağımsız ilahiyat kanıtı sayılıyor: `isam-islam-sinif:<yer numarası>`. 347.21 ve 336.2971 gibi numaralar sayılmaz.
+- Eldeki kartlarda bu numaralardan ~880 kart var; etki bir sonraki yeniden kurulumda görünecek.
+- Kullanıcı Sabri Erturhan'ın "Zina" ve "Temel Fıkıh Bilgileri" kitaplarının yayınevini Hikmetevi Yayınları olarak bildirdi. hikmetevi.com.tr ve hikmetevi.com ağ izin listesinde yok (vekil 403), bu yüzden veri alınmadı; erişim için ortam ağ ayarına alan adının eklenmesi gerekir.
+- hikmetevi.com.tr kullanıcı isteğiyle izin listesine eklendi, ancak alan adının DNS kaydı yok (vekil 502); yayınevinin resmî sitesi bulunamadı.
+- Kanıt bulundu: "Fıkhî Açıdan Zina ve Cezası" (Hikmetevi, 1. bs., İstanbul 2021, 222 s.) — Adem Çiftci'nin tanıtımı, İslam Hukuku Araştırmaları Dergisi 38 (2021), DergiPark article-file/2565323 (doğrulandı). "Temel Fıkıh Bilgileri" (Hikmetevi, 2. bs., 2018, 302 s., ISBN 978-605-351-344-5) — sosyalarastirmalar.com tanıtımı; alan adı izin listesinde değil, doğrulanmadı.
+
+## 6 Aralık 2026 — DergiPark kitap tanıtımları kaynağı
+- "Temel Fıkıh Bilgileri" doğrulandı: Hikmetevi, 2. bs., İstanbul 2018, 302 s., ISBN 978-605-351-344-5 (Mehmet Ergün'ün tanıtımı, Uluslararası Sosyal Araştırmalar Dergisi 16/98, 2023, DOI 10.17719/jisr.2023.91588). sosyalarastirmalar.com kullanıcı isteğiyle izin listesine eklendi.
+- Yeni kaynak `dergipark` (kullanıcı onayı): `collect --source dergipark --file data/catalog/dergipark/tanitim.jsonl` 142 ilahiyat dergisinin OAI-PMH kayıtlarını okur, başlığı künye olan tanıtımları saklar (metin yok); biten dergi `{"done": set}` satırıyla atlanır. `ingest --source dergipark --only-tr`; rebuild betiğine eklendi.
+- İslam Hukuku Araştırmaları Dergisi'nde 71 tanıtım; Erturhan'ın "İslam Ceza Hukuku" (Hikmetevi 2020), "Fıkhî Açıdan Zina ve Cezası" (2021), "İslâm Ceza Hukukunda İçtima" (Rağbet 2003), "İslâm Ceza Hukuku Etrafındaki Tartışmalar" (2008) tanıtım başlıklarından okunuyor.
