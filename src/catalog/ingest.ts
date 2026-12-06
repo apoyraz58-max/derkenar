@@ -43,7 +43,7 @@ export async function ingestFile(catalog: Catalog, source: SourceId, file: strin
     records = ozgurKbart(file);
   } else if (source === "ozgur-kunye") {
     records = reviewed(file, /^https:\/\/(?:www\.)?ozguryayinlari\.com\/site\/(?:tr\/|en\/)?catalog\/download\/\d+\/\d+\/\d+$/i);
-  } else if (source === "ttk" || source === "asbu") {
+  } else if (source === "ttk" || source === "asbu" || source === "tanitim") {
     records = reviewed(file);
   } else {
     throw new Error("Bu kaynak için otomatik arşivleme etkin değil.");

@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 
 const HELP = `Künye bibliyografik katalog • Node.js 22.13+
   npm run catalog -- pilot     --db DB [--vefeyat CSV]
-  npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|yayinevi|dergipark|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
+  npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|yayinevi|dergipark|tanitim|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
   npm run catalog -- collect   --source doab|crossref|dnb|k10plus|isam|yayinevi|dergipark|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
              (yayinevi: --site HOST, onaylı yayınevi sitesi; yalnız künye alanları, istekler arası ≥2 sn)
              (dergipark: ilahiyat dergilerinin OAI-PMH kayıtlarından kitap tanıtımları; --site ihad,tader = yalnız bu dergiler; --limit = dergi sayısı; istekler arası ≥2,5 sn)

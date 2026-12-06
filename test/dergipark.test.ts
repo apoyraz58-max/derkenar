@@ -66,3 +66,17 @@ describe("DergiPark kitap tanıtımları", () => {
     expect(mayBeTurkish(r)).toBe(true);
   });
 });
+
+describe("elle doğrulanmış tanıtım künyeleri", () => {
+  it("her alan tanıtımı gösterir ve ilahiyat kanıtı taşır", async () => {
+    const { reviewed } = await import("../src/catalog/sources/files.js");
+    const out = [];
+    for await (const r of reviewed("data/catalog/tanitim/elle.jsonl")) out.push(r);
+    expect(out.length).toBeGreaterThan(0);
+    for (const r of out) {
+      expect(r.fields.every(f => f.path)).toBe(true);
+      expect(r.fields.some(f => f.field === "subject" && isTheologyCode(f.value))).toBe(true);
+    }
+    expect(out[0]!.fields.find(f => f.field === "title")?.value).toBe("Temel Fıkıh Bilgileri");
+  });
+});
