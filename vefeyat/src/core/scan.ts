@@ -239,7 +239,7 @@ export class NameIndex {
     for (const english of englishAliases(person)) {
       this.add(english, i);
       this.add(withoutArticles(english), i);
-      const bare = english.replace(/(^|\s)(al|ad|adh|ar|as|ash|aṣ|at|ath|aṭ|az|aẓ|aḍ|an)[-‐](?=\p{L})/giu, "$1");
+      const bare = english.replace(/(^|\s)(al|l|ad|adh|ar|as|ash|aṣ|at|ath|aṭ|az|aẓ|aḍ|an)[-‐](?=\p{L})/giu, "$1");
       if (bare !== english) this.add(bare, i);
     }
     for (const epithet of EPITHETS[person.shortName] ?? []) this.add(epithet, i, true);

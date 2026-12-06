@@ -33,7 +33,7 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 | Ek kataloglar (Wikidata alan katalogları) aç/kapa | Tamam | G-smoke |
 | Tercihler: yazım tercihleri, dışa/içe aktarma, tarih alanlarını göster/gizle, yazım denetiminden çıkarma | Tamam | G-smoke, birim (prefs) |
 | Teslim araçları: tutarlılık raporu, şahıs raporu, şahıslar dizini (oluştur, işaretleri kaldır, sil), teslim temizliği | Tamam | G-smoke, birim (submit, summary) |
-| İngilizce metinler (EI3/IJMES yazımı, d. kısaltması) | Tamam | birim (english) |
+| İngilizce metinler (EI3 yazımı, d. kısaltması) | Tamam: Vefeyât İngilizce metindeki adları önce EI3 yazımıyla tanır ("Abū l-ʿAbbās", "b."); IJMES ("Abū al-ʿAbbās") ve "as-Subkī" biçimleri yalnız aramada | birim (english) |
 | Kılavuz ve Sorun bildir | Tamam | G-smoke |
 | Açılışta yeni sürüm denetimi | Tamam (Künye'nin kendi denetimi) | Künye smoke |
 
@@ -73,5 +73,5 @@ Eşitlikten sonra iki eklentinin aynı işi iki kez yapmaması için.
 | --- | --- | --- |
 | Künye'nin Şahıslar tablosu Vefeyât sekmesinde ek katalog: DİA kataloğunda (ve açık ek kataloglarda) aynı adla bulunmayan, ölüm tarihi olan kişiler; tablo yüklenince, değişince ya da kaldırılınca hemen. Tablo yalnız kullanıcının bilgisayarında kalır | Tamam | birim (persons: "Künye's Şahıslar table as a catalog"), G-smoke: "Künye's Şahıslar table gives the Vefeyât tab its persons" |
 | Vefeyât Künye atıflarını tanır (yazmaz, dökümde işaretler) | Tamam | yukarıda, "Birlikte çalışma kuralları" |
-| Tek harf çevirici (Künye `src/core/transcription.ts`, Vefeyât `vefeyat/src/core`) | Açık | — |
+| İngilizce adlar tek düzende: EI3. Künye adları Şahıslar tablosunun EI3 yazımıyla yazar; Vefeyât İngilizce adları yazmaz, yalnız tanır ve önce EI3 biçimini arar | Tamam | birim (english) |
 | Kendi şahıslarım ile Şahıslar tablosunun tek listede yönetilmesi | Açık | — |
