@@ -1,4 +1,5 @@
 /** Vefeyât pane — the selected-name window: candidates, dates, spellings, earlier mentions, Şahıs değil. */
+import { paneRoot } from "../host.js";
 import { isLocal } from "../persons.js";
 import { applyLocalPersons, fillLocalForm, renderLocals } from "./catalog.js";
 import { type WikidataHit, searchWikidata } from "../wikidata-live.js";
@@ -123,7 +124,7 @@ export function renderCandidates(): void {
       pointerChoice = false;
       // Enter on a candidate adds the date (when it can be added straight away).
       if (event.key !== "Enter") return;
-      const insert = document.getElementById("insert") as HTMLButtonElement | null;
+      const insert = paneRoot().getElementById("insert") as HTMLButtonElement | null;
       if (insert && !insert.disabled && !insert.closest("[hidden]")) {
         event.preventDefault();
         insert.click();
@@ -181,7 +182,7 @@ export function renderCandidates(): void {
       expanded = !expanded;
       filterText = "";
       renderCandidates();
-      if (expanded) document.getElementById("candidate-filter")?.focus();
+      if (expanded) paneRoot().getElementById("candidate-filter")?.focus();
     });
     list.append(more);
   }  if (expanded || found.candidates.length <= CANDIDATE_PREVIEW) list.append(wikidataSearch(false));

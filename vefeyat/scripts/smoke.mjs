@@ -8,7 +8,10 @@ import { extname } from "node:path";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
-const dist = new URL("../dist/addin/", import.meta.url);
+// EMBED=1: the same checks against Künye's Vefeyât tab (Künye's dist/addin, the pane in a
+// shadow root of #vefeyat-host, its files under vefeyat/). Run after Künye's `npm run build`.
+const EMBED = process.env.EMBED === "1";
+const dist = new URL(EMBED ? "../../dist/addin/" : "../dist/addin/", import.meta.url);
 const shotPath = process.env.SMOKE_SCREENSHOT;
 
 const CSV = [
@@ -24,6 +27,9 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 let serveCatalog = true;
 const server = createServer(async (req, res) => {
   try {
+    const original = req.url;
+    if (EMBED && req.url.startsWith("/vefeyat/")) req.url = req.url.slice("/vefeyat".length);
+    else if (EMBED) req.url = "/\0" + req.url; // Künye's own files: never one of the routes below
     // Ek kataloglar: one small field catalog (a DİA person in it must give way to DİA).
     if (req.url.startsWith("/catalogs.json")) {
       res.writeHead(200, { "content-type": "application/json" });
@@ -38,7 +44,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/csv; charset=utf-8" });
       return res.end(CSV);
     }
-    const path = new URL(`.${new URL(req.url, "http://x").pathname}`, dist);
+    const path = new URL(`.${new URL(original, "http://x").pathname}`, dist);
     res.writeHead(200, { "content-type": types[extname(path.pathname)] ?? "application/octet-stream" });
     res.end(await readFile(path));
   } catch {
@@ -198,6 +204,27 @@ const check = (label, condition, detail = "") => {
   checks.push({ label, ok: Boolean(condition), detail });
 };
 
+// In EMBED mode every selector and in-page lookup goes into Vefeyât's shadow root.
+const SELECTOR_METHODS = new Set(["textContent", "click", "isVisible", "waitForSelector", "$$eval", "isHidden", "check", "uncheck", "fill", "selectOption", "isDisabled", "getAttribute", "$$", "$", "isChecked", "isEnabled", "inputValue", "$eval", "setInputFiles", "locator", "focus", "press", "type", "hover", "innerText"]);
+const inShadow = (source) => source
+  .replace(/\bdocument\.(getElementById|querySelectorAll|querySelector)\b/g, '(document.getElementById("vefeyat-host").shadowRoot).$1')
+  .replace(/\bdocument\.activeElement\b/g, '(document.getElementById("vefeyat-host").shadowRoot).activeElement');
+const openTab = async (tab) => {
+  await tab.waitForTimeout(300);
+  await tab.click("#tab-vefeyat");
+  await tab.waitForTimeout(600);
+};
+const embedded = (tab) => new Proxy(tab, {
+  get(target, name) {
+    const value = Reflect.get(target, name);
+    if (typeof value !== "function") return value;
+    if (SELECTOR_METHODS.has(name)) return (selector, ...rest) => value.call(target, typeof selector === "string" ? `#vefeyat-host >> ${selector}` : selector, ...rest);
+    if (name === "evaluate" || name === "waitForFunction") return (fn, ...rest) => value.call(target, typeof fn === "function" ? (0, eval)(`(${inShadow(fn.toString())})`) : fn, ...rest);
+    if (name === "reload") return async (...args) => { const result = await value.apply(target, args); await openTab(target); return result; };
+    return value.bind(target);
+  },
+});
+
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ viewport: { width: 360, height: 900 }, deviceScaleFactor: shotPath ? 2 : 1 });
@@ -217,6 +244,10 @@ try {
     });
     await tab.goto(`${base}${options.page ?? "taskpane.html"}${query}`);
     await tab.waitForTimeout(600);
+    if (EMBED) {
+      await openTab(tab);
+      return embedded(tab);
+    }
     return tab;
   };
   const docText = (tab) => tab.evaluate(() => window.__doc.text);
@@ -327,12 +358,14 @@ try {
   check("spelling replaced with ending kept", (await docText(page)).includes("Gazzâlî'nin eseri"), await docText(page));
 
   // Ribbon Tercihler menus write document settings through the function file.
+  if (!EMBED) {
   const commands = await open("", "", "", { page: "commands.html" });
   await commands.waitForFunction(() => typeof window.set_prefix_v === "function");
   const done = await commands.evaluate(() => new Promise((resolve) => window.set_prefix_v({ completed: () => resolve(window.__doc.settings["vefeyat.prefix"]) })));
   check("Kısaltma menu stores the setting", done === "v");
   check("all 19 setting commands registered", (await commands.evaluate(() => Object.keys(window).filter((k) => k.startsWith("set_")).length)) === 19);
   await commands.close();
+  }
 
   await page.evaluate(() => { window.__doc.settings["vefeyat.prefix"] = "v"; window.__doc.settings["vefeyat.nameForm"] = "full"; });
   await select(page, "Râzî");
@@ -365,8 +398,8 @@ try {
   check("Bütün kullanımlar skips the earlier-mention warning", (await docText(tab)) === "Gazzâlî önce. Sonra Gazzâlî (ö. 505/1111).", await docText(tab));
   await tab.close();
 
-  // A pane opened from Word's cache reloads itself once when a newer build is published.
-  {
+  // A pane opened from Word's cache reloads itself once when a newer build is published (Künye does this itself).
+  if (!EMBED) {
     const page = await context.newPage();
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("https://appsforoffice.microsoft.com/**", (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_OFFICE }));
@@ -970,7 +1003,8 @@ try {
   await bare.route("https://appsforoffice.microsoft.com/**", (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_OFFICE }));
   await bare.goto(`${base}taskpane.html`);
   await bare.waitForTimeout(600);
-  check("without a catalog the window asks for a CSV", await bare.isVisible("#no-catalog"));
+  if (EMBED) await openTab(bare);
+  check("without a catalog the window asks for a CSV", await (EMBED ? embedded(bare) : bare).isVisible("#no-catalog"));
   await fresh.close();
   check("no page errors in other windows", errors.length === 0, errors.join("; "));
 } finally {

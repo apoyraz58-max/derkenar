@@ -5,6 +5,7 @@
  * authoritative: an entry with the same name and death year as a DİA entry is
  * left out. The choice is kept in this browser.
  */
+import { host } from "../host.js";
 import { Catalog, normalize } from "../../core/index.js";
 import { $, setMessage, state } from "./core.js";
 
@@ -46,7 +47,7 @@ function saveChoice(ids: string[]): void {
 export async function availableExtras(): Promise<ExtraCatalog[]> {
   if (available) return available;
   try {
-    const response = await fetch("catalogs.json", { cache: "no-cache" });
+    const response = await fetch(`${host.base}catalogs.json`, { cache: "no-cache" });
     available = response.ok ? ((await response.json()) as ExtraCatalog[]) : [];
   } catch {
     available = [];
@@ -57,7 +58,7 @@ export async function availableExtras(): Promise<ExtraCatalog[]> {
 async function load(extra: ExtraCatalog): Promise<Catalog> {
   const known = loaded.get(extra.id);
   if (known) return known;
-  const response = await fetch(extra.file, { cache: "no-cache" });
+  const response = await fetch(`${host.base}${extra.file}`, { cache: "no-cache" });
   if (!response.ok) throw new Error(`${extra.title} indirilemedi (${response.status}).`);
   const catalog = Catalog.fromCsv(await response.text());
   loaded.set(extra.id, catalog);

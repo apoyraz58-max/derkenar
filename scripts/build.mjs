@@ -2,6 +2,7 @@
 //   BASE_URL  where taskpane.html will be served (default: GitHub Pages).
 //             Example for a local server: BASE_URL=https://localhost:3000/ npm run build
 import { build } from "esbuild";
+import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
@@ -35,6 +36,8 @@ for (const entry of ["taskpane", "commands"]) {
     sourcemap: true,
     legalComments: "external",
     define: { __VERSION__: JSON.stringify(version) },
+    // The Vefeyât tab reads vefeyat/src/addin/taskpane.html as text.
+    loader: { ".html": "text" },
     logLevel: "warning",
   });
 }
@@ -76,6 +79,29 @@ await cp(new URL("data/styles/", root), new URL("styles/", out), { recursive: tr
 
 // The book catalog (Şamile + OpenITI, reviewed entries), read by the pane on first need.
 await cp(new URL("data/catalog/", root), new URL("catalog/", out), { recursive: true });
+
+// Vefeyât sekmesi (vefeyat/ alt ağacı): paneli Künye'nin gölge kökünde çalışır; stil, logolar,
+// DİA kataloğu, ek kataloglar ve kısayol listesi vefeyat/ altında yayımlanır.
+{
+  const vf = new URL("vefeyat/", root);
+  const vout = new URL("vefeyat/", out);
+  await mkdir(vout, { recursive: true });
+  let css = (await readFile(new URL("src/addin/taskpane.css", vf), "utf8")).replace(/:root\b/g, ":host").replace(/^body\s*\{/m, ".vf-body {");
+  // Künye's pane already has its padding and background.
+  css += "\n.vf-body { padding: 0; background: transparent; }\n";
+  await writeFile(new URL("taskpane.css", vout), css);
+  await cp(new URL("assets/logo/", vf), new URL("assets/logo/", vout), { recursive: true });
+  await cp(new URL("data/catalog.csv", vf), new URL("catalog.csv", vout));
+  await cp(new URL("manifest/shortcuts.json", vf), new URL("shortcuts.json", vout));
+  const extrasIndex = new URL("data/wikidata/index.json", vf);
+  if (existsSync(extrasIndex)) {
+    const extras = JSON.parse(await readFile(extrasIndex, "utf8"));
+    await mkdir(new URL("catalogs/", vout), { recursive: true });
+    for (const extra of extras) await cp(new URL(`data/wikidata/${extra.id}.csv`, vf), new URL(extra.file, vout));
+    await writeFile(new URL("catalogs.json", vout), JSON.stringify(extras));
+  }
+  if (existsSync(new URL("docs/vefeyat-deneme.docx", vf))) await cp(new URL("docs/vefeyat-deneme.docx", vf), new URL("vefeyat-deneme.docx", vout));
+}
 
 const template = await readFile(new URL("manifest/manifest.template.xml", root), "utf8");
 await writeFile(new URL("manifest.xml", out), template.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{VERSION}}", manifestVersion));

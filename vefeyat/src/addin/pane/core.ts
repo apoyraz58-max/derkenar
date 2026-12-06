@@ -1,4 +1,5 @@
 /** Vefeyât pane — shared state, messages, the busy bar and long-operation runner, the cached reading of the document, İşlem geçmişi. */
+import { paneRoot } from "../host.js";
 import { Catalog, NameIndex, type Person } from "../../core/index.js";
 import { DEFAULT_SETTINGS, type Lookup, type Settings, type View, settingsSummary } from "../logic.js";
 import { type InventoryFilter, type InventoryRow, type Segment, buildInventoryAsync, placeOf } from "../inventory.js";
@@ -62,7 +63,7 @@ export const state: State = {
 export const PAGE_SIZE = 250;
 
 export const $ = <T extends HTMLElement>(id: string): T => {
-  const element = document.getElementById(id);
+  const element = paneRoot().getElementById(id);
   if (!element) throw new Error(`Missing #${id}`);
   return element as T;
 };
@@ -86,7 +87,7 @@ export function setMessage(text: string, kind: "info" | "warning" | "error" | "s
 }
 
 export function showView(view: View): void {
-  document.querySelectorAll<HTMLElement>(".view").forEach((element) => {
+  paneRoot().querySelectorAll<HTMLElement>(".view").forEach((element) => {
     const active = element.id === `view-${view}`;
     element.hidden = !active;
     if (active) $("view-title").textContent = element.dataset.title ?? "Vefeyât";

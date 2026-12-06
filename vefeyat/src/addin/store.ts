@@ -4,6 +4,7 @@
  * a CSV chosen by the user replaces it on this computer until reset.
  * Nothing is sent anywhere.
  */
+import { host } from "./host.js";
 
 const DB_NAME = "vefeyat";
 const STORE = "catalog";
@@ -69,7 +70,7 @@ export async function clearCatalog(): Promise<void> {
 /** The catalog published next to the task pane, or null when there is none. */
 export async function fetchEmbeddedCatalog(): Promise<string | null> {
   try {
-    const response = await fetch("catalog.csv", { cache: "no-cache" });
+    const response = await fetch(`${host.base}catalog.csv`, { cache: "no-cache" });
     if (!response.ok) return null;
     return await response.text();
   } catch {

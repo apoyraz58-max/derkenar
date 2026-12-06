@@ -1,6 +1,7 @@
 /**
  * Vefeyât pane entry: launch and wiring. The views live in ./pane/.
  */
+import { host, paneRoot } from "./host.js";
 import { personKey } from "../core/index.js";
 import { type Launch, earlierSpellings, parseLaunch, quickInsertBlocker, sourceLabel } from "./logic.js";
 import { GO_FUNCTIONS, goQuery, register, registerSettingCommands } from "./actions.js";
@@ -32,7 +33,7 @@ declare const __VERSION__: string;
 /** Carries out what the ribbon or context-menu button asked for. */
 export async function launch(request: Launch): Promise<void> {
   showView(request.view);
-  if (request.tool) document.getElementById(`tool-${request.tool === "dizinkaldir" || request.tool === "dizinsil" ? "dizin" : request.tool}`)?.classList.add("focus");
+  if (request.tool) paneRoot().getElementById(`tool-${request.tool === "dizinkaldir" || request.tool === "dizinsil" ? "dizin" : request.tool}`)?.classList.add("focus");
   if (request.view === "ara") $<HTMLInputElement>("search-query").focus();
   if (request.view === "dokum") await run(prepareInventory, "Şahıs dökümü hazırlanıyor");
   if (request.view === "saglik") await run(checkHealth, "Tarihler denetleniyor");
@@ -107,7 +108,7 @@ export async function checkForUpdate(): Promise<void> {
 
 export function initialise(): void {
   watchErrors();
-  void checkForUpdate();
+  if (!host.embedded) void checkForUpdate();
   $("version").textContent = __VERSION__;
   $("about-version").textContent = __VERSION__;
   const file = $<HTMLInputElement>("catalog-file");
@@ -253,6 +254,7 @@ export function initialise(): void {
   let timer: number | undefined;
   let upkeepTimer: number | undefined;
   onSelectionChanged(() => {
+    if (!host.visible()) return;
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       if (!$("view-kaynak").hidden) void run(showSource);
@@ -377,7 +379,10 @@ function registerRibbonFunctions(): void {
   });
 }
 
-Office.onReady((info) => {
-  if (info.host === Office.HostType.Word) initialise();
-  else setMessage("Vefeyât yalnız Word içinde çalışır.", "error");
-});
+// Inside Künye, Künye boots Office and calls initialise() when the Vefeyât tab first opens.
+if (!(globalThis as { __vefeyatEmbedded?: boolean }).__vefeyatEmbedded) {
+  Office.onReady((info) => {
+    if (info.host === Office.HostType.Word) initialise();
+    else setMessage("Vefeyât yalnız Word içinde çalışır.", "error");
+  });
+}

@@ -4,6 +4,7 @@
  * and lets the user move a command to a free one. Word keeps the choice per
  * user (Microsoft 365 sign-in); "Varsayılan" returns to shortcuts.json.
  */
+import { host, paneRoot } from "../host.js";
 import { $, setMessage } from "./core.js";
 
 type Actions = {
@@ -34,7 +35,7 @@ export async function renderShortcuts(): Promise<void> {
   if (!api) return;
   try {
     if (!definition) {
-      const response = await fetch("shortcuts.json", { cache: "no-cache" });
+      const response = await fetch(`${host.base}shortcuts.json`, { cache: "no-cache" });
       definition = response.ok ? ((await response.json()) as Definition) : null;
     }
     if (!definition) return;
@@ -92,7 +93,7 @@ export async function saveShortcuts(): Promise<void> {
   if (!api) return;
   const current = await api.getShortcuts();
   const changes: Record<string, string | null> = {};
-  for (const select of Array.from(document.querySelectorAll<HTMLSelectElement>("#shortcuts-list select"))) {
+  for (const select of Array.from(paneRoot().querySelectorAll<HTMLSelectElement>("#shortcuts-list select"))) {
     const id = select.dataset.action!;
     if (select.value === "default") changes[id] = null;
     else if (select.value && !same(select.value, current[id])) changes[id] = select.value;

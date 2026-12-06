@@ -3,6 +3,7 @@
  * catalog has is looked up on Wikidata, one after another; the user checks the
  * proposed person for each and adds the chosen ones to Kendi şahıslarım in one go.
  */
+import { paneRoot } from "../host.js";
 import { nameQuery, normalize } from "../../core/index.js";
 import { type WikidataHit, searchWikidata } from "../wikidata-live.js";
 import { $, setMessage, state } from "./core.js";
@@ -134,7 +135,7 @@ export async function addFound(): Promise<void> {
   const records = [];
   const reasons: string[] = [];
   for (const [index, entry] of found.entries()) {
-    const select = document.getElementById(`wikidata-bulk-${index}`) as HTMLSelectElement | null;
+    const select = paneRoot().getElementById(`wikidata-bulk-${index}`) as HTMLSelectElement | null;
     if (!select || select.value === "") continue;
     const hit = entry.hits[Number(select.value)];
     if (!hit) continue;

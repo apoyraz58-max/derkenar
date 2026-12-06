@@ -14,6 +14,7 @@ import { wireHandNotes } from "./pane/handnotes.js";
 import { loadPersons, wirePersons } from "./pane/persons.js";
 import { loadCatalog, wireCatalog } from "./pane/catalog.js";
 import { renderInfo, wireInfo } from "./pane/info.js";
+import { wireVefeyat } from "./pane/vefeyat.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
 
@@ -116,8 +117,9 @@ Office.onReady(async () => {
   wireCatalog();
   wireTranslit();
   wireInfo();
+  wireVefeyat();
   onShow("atif", () => ($<HTMLInputElement>("q").focus({ preventScroll: true }), void onSelection()));
-  // Alt+1 … Alt+5: Atıf, Kütüphane, Belge, Denetim, Aktar.
+  // Alt+1 … Alt+6: Atıf, Kütüphane, Belge, Denetim, Aktar, Vefeyât.
   const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button")];
   document.addEventListener("keydown", (e) => {
     const n = Number(e.key);
