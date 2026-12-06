@@ -54,6 +54,7 @@ export const SOURCES = {
   doab: { name: "Directory of Open Access Books", license: "CC0 1.0 (üstveri)", policy: "https://www.doabooks.org/en/librarians/doab-metadata", priority: 70 },
   isam: { name: "ISAM Kütüphanesi", license: "Kullanıcı onayıyla yalnız künye alanları (2 Aralık 2026); robots.txt Crawl-delay 300 sn", policy: "https://katalog.isam.org.tr/robots.txt", priority: 72 },
   yayinevi: { name: "Yayınevi siteleri", license: "Kullanıcı onayıyla yalnız künye alanları (4 Aralık 2026); robots.txt, istekler arası en az 2 sn", policy: "docs/ILAHIYAT-KATALOG-ALGORITMASI.md", priority: 66 },
+  dergipark: { name: "DergiPark kitap tanıtımları", license: "Kullanıcı onayıyla (6 Aralık 2026) OAI-PMH üstverisi; yalnız tanıtım başlığındaki künye, metin saklanmaz", policy: "https://dergipark.org.tr/robots.txt", priority: 62 },
   openlibrary: { name: "Open Library", license: "Internet Archive yeni hak ileri sürmez, mevcut katkı hakları saklıdır", policy: "https://openlibrary.org/developers/licensing", priority: 45 },
   exchange: { name: "Kullanıcı dosyası", license: "Kullanıcının sağladığı dosya", policy: "https://www.zotero.org/support/dev/data_formats", priority: 35 },
 } satisfies Record<string, Source>;
@@ -368,6 +369,7 @@ export function isTheologyCode(code: string): boolean {
     case "lcc": return /^B[L-X]/.test(value);
     case "ddc": case "sdnb": case "isam": return /^2\d\d/.test(value);
     case "isam-islam-hukuku": return /^3\d\d/.test(value);
+    case "dergipark-tanitim": return value.length > 0;
     case "isam-islam-sinif": return /^(?:3\d\d\.\d*297|347\.22)(?![\d])/.test(value);
     case "yayinevi": return PUBLISHER_THEOLOGY.has(value);
     case "yayinevi-tum": return THEOLOGY_HOUSES.has(value);
