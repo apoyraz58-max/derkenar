@@ -350,9 +350,12 @@ export class Catalog {
     const distinct = ({ hit, fields }: typeof hits[number]) => {
       const sameAgent = !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher);
       if (sameAgent && otherVolume(effective.title ?? "", fields.title ?? "")) return true;
+      // A reprint under the same ISBN: same title, authors, publisher and place, another year. İSNAD cites the year
+      // seen, so it is its own edition that shares the identifier.
+      const reprint = comparableDate(effective.date, fields.date) && !different(effective.place, fields.place);
       return hit.title_key === title && sameAgent &&
         (different(editionNumber(effective.edition), editionNumber(fields.edition)) || diffFormat(effective.format, fields.format) ||
-          different(effective.volume, fields.volume));
+          different(effective.volume, fields.volume) || reprint);
     };
     const clearScopeIssue = () => {
       if (recheckingScope) this.put("DELETE FROM validation WHERE raw_id=? AND code='scope-unknown'", raw);

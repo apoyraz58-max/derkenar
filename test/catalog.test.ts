@@ -636,6 +636,24 @@ describe("bibliyografik katalog", () => {
     expect(review.filter(r => (r as { code: string }).code === "invalid-isbn")).toHaveLength(1);
   });
 
+  it("aynı ISBN'le başka yılda yapılan basımı ayrı baskı açar; yer de farklıysa incelemede bırakır", () => {
+    const db = catalog();
+    const make = (id: string, fields: Record<string, string>): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", firstName: "Ahmet", lastName: "Yazar" }, path: "100", kind: "person" as const }],
+      fields: Object.entries({ title: "Din Üzerine", publisher: "Sol Yayınları", ISBN: "9789751604439", ...fields })
+        .map(([field, value]) => ({ field, value, path: field })),
+    });
+    db.job("k10plus", "a", "a");
+    db.batch("k10plus", "a", 0, [make("2008", { date: "2008", place: "Ankara" })], true);
+    db.job("isam", "b", "b");
+    db.batch("isam", "b", 0, [make("1995", { date: "1995", place: "Ankara" }), make("1990", { date: "1990", place: "İstanbul" })], true);
+    expect(db.stats().counts).toMatchObject({ editions: 2 });
+    const codes = db.review(0, 25).map(x => (x as { external_id: string; code: string })).map(x => `${x.external_id}:${x.code}`);
+    expect(codes).toContain("1990:identifier-conflict");
+    expect(codes).not.toContain("1995:identifier-conflict");
+  });
+
   it("ilahiyat sınıflı eserin sınıfsız diğer baskılarını eser kanıtıyla sayar", () => {
     const db = catalog();
     const make = (id: string, title: string, fields: Record<string, string>): RecordInput => ({
