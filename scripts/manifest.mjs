@@ -123,8 +123,9 @@ const vefeyatGroups = [
   { id: "VSettings", label: "Vefeyât tercihleri", icon: "settings", commands: [cmd("S.prefix", 18), cmd("S.nameForm", 17), cmd("S.scope", 16), cmd("S.dateForm", 15), cmd("S.auditMode", 14), cmd("Prefs", 0, true)] },
 ];
 const kunyeWidth = kunyeGroups.reduce((sum, g) => sum + groupWidth(g.label, g.commands), 0);
-// 3% to spare: the model came out 1.5% narrower than the screenshot for Künye's groups.
-const fit = fitRibbon(vefeyatGroups, Math.floor(0.97 * (RIBBON_WIDTH - kunyeWidth)));
+// A quarter to spare: with 3% (three groups, 778 px) Word still drew the last two groups as
+// unlabelled small icons on the user's screen, so the model is not trusted to the pixel.
+const fit = fitRibbon(vefeyatGroups, Math.floor(0.75 * (RIBBON_WIDTH - kunyeWidth)));
 export const ribbonFit = { ribbonWidth: RIBBON_WIDTH, kunyeWidth, ...fit };
 
 const ITEM = " ".repeat(20);

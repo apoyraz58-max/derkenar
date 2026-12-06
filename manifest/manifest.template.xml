@@ -568,6 +568,86 @@
                         <SourceLocation resid="V.U.Bulk"/>
                       </Action>
                     </Item>
+                    <Item id="Vefeyat.Consistency">
+                      <Label resid="V.Consistency"/>
+                      <Supertip>
+                        <Title resid="V.Consistency"/>
+                        <Description resid="V.Consistency.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.consistency.16"/>
+                        <bt:Image size="32" resid="V.Ic.consistency.32"/>
+                        <bt:Image size="80" resid="V.Ic.consistency.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.Consistency"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.Report">
+                      <Label resid="V.Report"/>
+                      <Supertip>
+                        <Title resid="V.Report"/>
+                        <Description resid="V.Report.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.report.16"/>
+                        <bt:Image size="32" resid="V.Ic.report.32"/>
+                        <bt:Image size="80" resid="V.Ic.report.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.Report"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.IndexBuild">
+                      <Label resid="V.IndexBuild"/>
+                      <Supertip>
+                        <Title resid="V.IndexBuild"/>
+                        <Description resid="V.Index.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.index.16"/>
+                        <bt:Image size="32" resid="V.Ic.index.32"/>
+                        <bt:Image size="80" resid="V.Ic.index.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.IndexBuild"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.IndexRemove">
+                      <Label resid="V.IndexRemove"/>
+                      <Supertip>
+                        <Title resid="V.IndexRemove"/>
+                        <Description resid="V.IndexRemove.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.index.16"/>
+                        <bt:Image size="32" resid="V.Ic.index.32"/>
+                        <bt:Image size="80" resid="V.Ic.index.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.IndexRemove"/>
+                      </Action>
+                    </Item>
+                    <Item id="Vefeyat.IndexDelete">
+                      <Label resid="V.IndexDelete"/>
+                      <Supertip>
+                        <Title resid="V.IndexDelete"/>
+                        <Description resid="V.IndexDelete.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="V.Ic.index.16"/>
+                        <bt:Image size="32" resid="V.Ic.index.32"/>
+                        <bt:Image size="80" resid="V.Ic.index.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="V.U.IndexDelete"/>
+                      </Action>
+                    </Item>
                     <Item id="Vefeyat.Finalize">
                       <Label resid="V.Finalize"/>
                       <Supertip>
@@ -646,108 +726,6 @@
                       <Action xsi:type="ShowTaskpane">
                         <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
                         <SourceLocation resid="V.U.Help"/>
-                      </Action>
-                    </Item>
-                  </Items>
-                </Control>
-              </Group>
-              <Group id="Derkenar.G.VSubmit">
-                <Label resid="G.VSubmit"/>
-                <Icon>
-                  <bt:Image size="16" resid="V.Ic.finalize.16"/>
-                  <bt:Image size="32" resid="V.Ic.finalize.32"/>
-                  <bt:Image size="80" resid="V.Ic.finalize.80"/>
-                </Icon>
-                <Control xsi:type="Button" id="Vefeyat.Consistency">
-                  <Label resid="V.Consistency"/>
-                  <Supertip>
-                    <Title resid="V.Consistency"/>
-                    <Description resid="V.Consistency.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.consistency.16"/>
-                    <bt:Image size="32" resid="V.Ic.consistency.32"/>
-                    <bt:Image size="80" resid="V.Ic.consistency.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Consistency"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="Vefeyat.Report">
-                  <Label resid="V.Report"/>
-                  <Supertip>
-                    <Title resid="V.Report"/>
-                    <Description resid="V.Report.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.report.16"/>
-                    <bt:Image size="32" resid="V.Ic.report.32"/>
-                    <bt:Image size="80" resid="V.Ic.report.80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="V.U.Report"/>
-                  </Action>
-                </Control>
-                <Control xsi:type="Menu" id="Vefeyat.Index">
-                  <Label resid="V.Index"/>
-                  <Supertip>
-                    <Title resid="V.Index"/>
-                    <Description resid="V.Index.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="V.Ic.index.16"/>
-                    <bt:Image size="32" resid="V.Ic.index.32"/>
-                    <bt:Image size="80" resid="V.Ic.index.80"/>
-                  </Icon>
-                  <Items>
-                    <Item id="Vefeyat.IndexBuild">
-                      <Label resid="V.IndexBuild"/>
-                      <Supertip>
-                        <Title resid="V.IndexBuild"/>
-                        <Description resid="V.Index.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.index.16"/>
-                        <bt:Image size="32" resid="V.Ic.index.32"/>
-                        <bt:Image size="80" resid="V.Ic.index.80"/>
-                      </Icon>
-                      <Action xsi:type="ShowTaskpane">
-                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                        <SourceLocation resid="V.U.IndexBuild"/>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.IndexRemove">
-                      <Label resid="V.IndexRemove"/>
-                      <Supertip>
-                        <Title resid="V.IndexRemove"/>
-                        <Description resid="V.IndexRemove.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.index.16"/>
-                        <bt:Image size="32" resid="V.Ic.index.32"/>
-                        <bt:Image size="80" resid="V.Ic.index.80"/>
-                      </Icon>
-                      <Action xsi:type="ShowTaskpane">
-                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                        <SourceLocation resid="V.U.IndexRemove"/>
-                      </Action>
-                    </Item>
-                    <Item id="Vefeyat.IndexDelete">
-                      <Label resid="V.IndexDelete"/>
-                      <Supertip>
-                        <Title resid="V.IndexDelete"/>
-                        <Description resid="V.IndexDelete.Tip"/>
-                      </Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="V.Ic.index.16"/>
-                        <bt:Image size="32" resid="V.Ic.index.32"/>
-                        <bt:Image size="80" resid="V.Ic.index.80"/>
-                      </Icon>
-                      <Action xsi:type="ShowTaskpane">
-                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                        <SourceLocation resid="V.U.IndexDelete"/>
                       </Action>
                     </Item>
                   </Items>
@@ -1316,6 +1294,15 @@
         <bt:Image id="V.Ic.bulk.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/bulk-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.bulk.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/bulk-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.bulk.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/bulk-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.consistency.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.consistency.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.consistency.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.report.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/report-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.report.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/report-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.report.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/report-80.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.index.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-16.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.index.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-32.png?v={{VERSION}}"/>
+        <bt:Image id="V.Ic.index.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.finalize.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.finalize.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.finalize.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/finalize-80.png?v={{VERSION}}"/>
@@ -1370,15 +1357,6 @@
         <bt:Image id="V.Ic.more.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/more-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.more.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/more-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.more.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/more-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.consistency.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.consistency.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.consistency.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/consistency-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.report.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/report-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.report.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/report-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.report.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/report-80.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.index.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-16.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.index.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-32.png?v={{VERSION}}"/>
-        <bt:Image id="V.Ic.index.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-80.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.settings.16" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/settings-16.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.settings.32" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/settings-32.png?v={{VERSION}}"/>
         <bt:Image id="V.Ic.settings.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/settings-80.png?v={{VERSION}}"/>
@@ -1402,6 +1380,11 @@
         <bt:Url id="Commands.Url" DefaultValue="{{BASE_URL}}commands.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/apoyraz58-max/derkenar"/>
         <bt:Url id="V.U.Bulk" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=toplu"/>
+        <bt:Url id="V.U.Consistency" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=tutarlilik"/>
+        <bt:Url id="V.U.Report" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=rapor"/>
+        <bt:Url id="V.U.IndexBuild" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizin"/>
+        <bt:Url id="V.U.IndexRemove" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizinkaldir"/>
+        <bt:Url id="V.U.IndexDelete" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizinsil"/>
         <bt:Url id="V.U.Finalize" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=temizlik"/>
         <bt:Url id="V.U.SourceInfo" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=kaynak"/>
         <bt:Url id="V.U.History" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=gecmis"/>
@@ -1421,11 +1404,6 @@
         <bt:Url id="V.U.Coverage" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=kapsam"/>
         <bt:Url id="V.U.Identity" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=kimlik"/>
         <bt:Url id="V.U.Exclusions" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=istisna"/>
-        <bt:Url id="V.U.Consistency" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=tutarlilik"/>
-        <bt:Url id="V.U.Report" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=rapor"/>
-        <bt:Url id="V.U.IndexBuild" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizin"/>
-        <bt:Url id="V.U.IndexRemove" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizinkaldir"/>
-        <bt:Url id="V.U.IndexDelete" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;tool=dizinsil"/>
         <bt:Url id="V.U.Prefer" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=prefer"/>
         <bt:Url id="V.U.ClearSpelling" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;action=clearSpelling"/>
         <bt:Url id="V.U.ExportPrefs" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=tercihler"/>
@@ -1477,8 +1455,13 @@
         <bt:String id="VS.auditMode.undated" DefaultValue="Denetlenecek: Tarihi olmayanlar"/>
         <bt:String id="G.VAdd" DefaultValue="Vefeyât"/>
         <bt:String id="G.VSource" DefaultValue="Şahıs ve belge"/>
-        <bt:String id="G.VSubmit" DefaultValue="Teslim ve ayarlar"/>
         <bt:String id="V.Bulk" DefaultValue="Toplu düzeltme önizlemesi"/>
+        <bt:String id="V.Consistency" DefaultValue="Tutarlılık raporu"/>
+        <bt:String id="V.Report" DefaultValue="Şahıs raporu"/>
+        <bt:String id="V.Index" DefaultValue="Şahıslar dizini"/>
+        <bt:String id="V.IndexBuild" DefaultValue="Dizini oluştur / güncelle"/>
+        <bt:String id="V.IndexRemove" DefaultValue="Dizin işaretlerini kaldır"/>
+        <bt:String id="V.IndexDelete" DefaultValue="Dizini tamamen kaldır"/>
         <bt:String id="V.Finalize" DefaultValue="Teslim öncesi temizle"/>
         <bt:String id="V.SourceInfo" DefaultValue="Tarihin kaynağı"/>
         <bt:String id="V.History" DefaultValue="İşlem geçmişi"/>
@@ -1523,12 +1506,6 @@
         <bt:String id="V.Coverage" DefaultValue="Denetim kapsamını göster"/>
         <bt:String id="V.Identity" DefaultValue="Kimlik eşleşmelerini düzelt"/>
         <bt:String id="V.Exclusions" DefaultValue="Belge istisnaları"/>
-        <bt:String id="V.Consistency" DefaultValue="Tutarlılık raporu"/>
-        <bt:String id="V.Report" DefaultValue="Şahıs raporu"/>
-        <bt:String id="V.Index" DefaultValue="Şahıslar dizini"/>
-        <bt:String id="V.IndexBuild" DefaultValue="Dizini oluştur / güncelle"/>
-        <bt:String id="V.IndexRemove" DefaultValue="Dizin işaretlerini kaldır"/>
-        <bt:String id="V.IndexDelete" DefaultValue="Dizini tamamen kaldır"/>
         <bt:String id="V.Prefs" DefaultValue="Ayarlar"/>
         <bt:String id="V.Prefer" DefaultValue="Seçili yazımı tercih et"/>
         <bt:String id="V.ClearSpelling" DefaultValue="Yazım tercihlerini temizle"/>
@@ -1556,6 +1533,11 @@
         <bt:String id="Help.Tip" DefaultValue="Künye komutlarının kısa kılavuzu, İSNAD'a özgü ayrıntılar ve Hakkında."/>
         <bt:String id="Ctx.Insert.Tip" DefaultValue="Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler."/>
         <bt:String id="V.Bulk.Tip" DefaultValue="Yazım ve tarih önerilerini tek listede gösterir; yalnız seçtiklerinizi uygular."/>
+        <bt:String id="V.Consistency.Tip" DefaultValue="ö./öl./v. ve tarih biçimlerinin karışık kullanıldığı yerleri gösterir; belgeyi değiştirmez."/>
+        <bt:String id="V.Report.Tip" DefaultValue="Şahısları ilk geçiş sırasıyla ve kronolojik olarak yeni bir belgede listeler."/>
+        <bt:String id="V.Index.Tip" DefaultValue="Kimliği kesin geçişlerden Word şahıslar dizini."/>
+        <bt:String id="V.IndexRemove.Tip" DefaultValue="Gizli dizin işaretlerini siler; dizin, güncel hâliyle metin olarak kalır."/>
+        <bt:String id="V.IndexDelete.Tip" DefaultValue="Vefeyât dizinini, başlığını ve dizin işaretlerini birlikte siler."/>
         <bt:String id="V.Finalize.Tip" DefaultValue="Teslim kopyası için Vefeyât izlerini kaldırır; görünen metin değişmez."/>
         <bt:String id="V.SourceInfo.Tip" DefaultValue="Seçili Vefeyât tarihinin hangi katalog kaydından eklendiğini ve güncel olup olmadığını gösterir."/>
         <bt:String id="V.History.Tip" DefaultValue="Bu oturumdaki Vefeyât işlemlerini listeler; eklenen tarihlere gidebilirsiniz."/>
@@ -1581,11 +1563,6 @@
         <bt:String id="V.Coverage.Tip" DefaultValue="Taranan ve taranmayan belge bölümlerini raporlar."/>
         <bt:String id="V.Identity.Tip" DefaultValue="Belirsiz adlar için verdiğiniz kimlik onaylarını listeler; yanlış olanı silebilirsiniz."/>
         <bt:String id="V.Exclusions.Tip" DefaultValue="Şahıs değil olarak işaretlenen ifadeleri yönetir."/>
-        <bt:String id="V.Consistency.Tip" DefaultValue="ö./öl./v. ve tarih biçimlerinin karışık kullanıldığı yerleri gösterir; belgeyi değiştirmez."/>
-        <bt:String id="V.Report.Tip" DefaultValue="Şahısları ilk geçiş sırasıyla ve kronolojik olarak yeni bir belgede listeler."/>
-        <bt:String id="V.Index.Tip" DefaultValue="Kimliği kesin geçişlerden Word şahıslar dizini."/>
-        <bt:String id="V.IndexRemove.Tip" DefaultValue="Gizli dizin işaretlerini siler; dizin, güncel hâliyle metin olarak kalır."/>
-        <bt:String id="V.IndexDelete.Tip" DefaultValue="Vefeyât dizinini, başlığını ve dizin işaretlerini birlikte siler."/>
         <bt:String id="V.Prefs.Tip" DefaultValue="Yazım tercihleri ve görünüm ayarları."/>
         <bt:String id="V.Prefer.Tip" DefaultValue="Seçili adın yazımını bu şahıs için belgeye özgü tercih olarak kaydeder."/>
         <bt:String id="V.ClearSpelling.Tip" DefaultValue="Belgeye özgü yazım tercihlerini siler."/>
