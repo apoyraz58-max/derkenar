@@ -570,3 +570,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Yayınevi toplamaları: Klasik 267 (tamam), Erkam 852/1.247, Timaş 1.174/5.703 sürüyor.
 - Kalite: yayınevi künyesinde "Dizi Editörü/Editörleri" artık dizi adına karışmıyor (Klasik'te 166 kart); "İslami İlimler" ve "İslam Düşüncesi Klasikleri" dizi adları ilahiyat alanını adlandırdığı için `PUBLISHER_THEOLOGY`'e eklendi. 329 test.
 - Sıradaki: Erkam ve Timaş bitince yeniden kurulum + `builtin-export` + (kullanıcı isterse) yayın; ISAM dilimlerini sürdür.
+
+## 2026-12-07 ~02:30 (TR) — Timaş tamam, yeniden kurulum
+
+- Timaş toplaması bitti: 5.703 kart, 0 hata (2 saatlik arka plan sınırında bir kez durdu, kaldığı yerden sürdü).
+- Yeniden kurulum: 211.335 baskı, ilahiyat 35.125 (doğrudan 33.772, eser yoluyla 1.353).
+- builtin-export: 208.941 kitap (önceki 201.980). Eklentide Timaş 4.011, Erkam 911, Ensar 951, Klasik 158 eşleşme.
+- typecheck, 329 test, build geçti. main'e yayın kullanıcı onayı bekliyor.
