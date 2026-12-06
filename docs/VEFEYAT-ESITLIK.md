@@ -52,7 +52,7 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 | Özellik | Künye'de | Doğrulama |
 | --- | --- | --- |
 | DİA kataloğu (7.934 şahıs) ve Wikidata ek katalogları yayında | Tamam: `dist/addin/vefeyat/` | G-smoke |
-| Aylık Wikidata yenilemesi | **Açık**: Vefeyât deposunda sürüyor, subtree ile çekilir; Vefeyât silinmeden önce iş akışı bu depoya taşınacak | — |
+| Aylık Wikidata yenilemesi | Tamam: bu depoda haftalık (`.github/workflows/wikidata.yml`, pazartesi); küçülen alan yayımlanmaz, testler ve derleme geçmeli. Vefeyât deposundaki aylık iş akışı o depo silinene dek sürer; bundan sonra `vefeyat/data/wikidata` için subtree çekilmez | iş akışının `--compare` adımı |
 | Eski belgelerdeki Vefeyât verisi (belge ayarları ayrı eklenti kimliğinde) | Tamam: Künye belgenin .docx dosyasını okuyup (getFileAsync) eski eklentinin bölümünden şahısları, yazım tercihlerini, istisnaları, onayları, denetim yerini ve ayarları alır; belgede Vefeyât tarihi varsa kendiliğinden ve bir kez, yoksa "Eski Vefeyât eklentisinin bu belgedeki verilerini al" ile. Eski eklenti değiştirilmedi. Gerçek Word'de denenmeli | test/vefeyat-import.test.ts, G-smoke (3 senaryo) |
 | Tarayıcıda saklanan katalog ve tercihler (IndexedDB "vefeyat", localStorage) | Aynı adres, aynı veritabanı adı; gerçek Word'de denenmeli | — |
 | Beta kanalı, Windows kurulum dosyaları | Gerek yok: Künye'nin GitHub Pages yayını tek kanal | — |
