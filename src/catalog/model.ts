@@ -368,6 +368,7 @@ export function isTheologyCode(code: string): boolean {
     case "lcc": return /^B[L-X]/.test(value);
     case "ddc": case "sdnb": case "isam": return /^2\d\d/.test(value);
     case "isam-islam-hukuku": return /^3\d\d/.test(value);
+    case "isam-islam-sinif": return /^(?:3\d\d\.\d*297|347\.22)(?![\d])/.test(value);
     case "yayinevi": return PUBLISHER_THEOLOGY.has(value);
     case "yayinevi-tum": return THEOLOGY_HOUSES.has(value);
     default: return false;

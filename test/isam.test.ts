@@ -102,11 +102,16 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
       .fields.filter(f => f.field === "subject").map(f => f.value);
     const theology = (statement: string, cls: string) => subjects(statement, cls).some(isTheologyCode);
     expect(subjects("İslam ceza hukuku etrafındaki tartışmalar / Sabri Erturhan", "347.22 ERT.İ 2008"))
-      .toEqual(["isam:347.22 ERT.İ 2008", "isam-islam-hukuku:347.22 ERT.İ 2008"]);
+      .toEqual(["isam:347.22 ERT.İ 2008", "isam-islam-hukuku:347.22 ERT.İ 2008", "isam-islam-sinif:347.22 ERT.İ 2008"]);
     expect(theology("İslâm hukukunda içtima / Sabri Erturhan", "347.22 ERT.İ 2003")).toBe(true);
     expect(theology("Mecelle-i Ahkâm-ı Adliyye / haz. Ali Can", "346.01 MEC")).toBe(true);
     expect(theology("Türk ceza hukuku genel hükümler / Ali Can", "345.01 CAN.T")).toBe(false);
     expect(theology("Şerif Mardin'in hukuk anlayışı / Ali Can", "340.1 CAN.Ş")).toBe(false);
+    expect(theology("Edebü'l-kadı / Hassâf", "347.22 HAS.E 2010")).toBe(true);
+    expect(theology("Faizsiz finans / Ali Can", "332.8297 CAN.F 2015")).toBe(true);
+    expect(theology("Siyaset ve devlet / Ali Can", "320.297 CAN.S 2001")).toBe(true);
+    expect(theology("Medeni usul / Ali Can", "347.21 CAN.M 2001")).toBe(false);
+    expect(theology("Kamu maliyesi / Ali Can", "336.2971 CAN.K")).toBe(false);
     expect(ISLAMIC_LAW_TITLE.test("Fıkıh usulü")).toBe(true);
     expect(ISLAMIC_LAW_TITLE.test("Fıkra kitabı")).toBe(false);
     expect(isamFilters(undefined, "3")).toEqual(['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"3"']);

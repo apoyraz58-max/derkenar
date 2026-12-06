@@ -23,6 +23,11 @@ export const ISAM_THEOLOGY = ['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_st
 export const ISLAMIC_LAW_TITLE = /(?<![\p{L}])(?:[iİ]sl[aâ]m[îi]?\s+(?:ceza\s+|aile\s+|miras\s+|anayasa\s+|devletler\s+|usul\s+|borçlar\s+|eşya\s+|ticaret\s+|kamu\s+|özel\s+)?hukuk|fık(?:ıh|h)|fikh|fiqh|şer['ʿ’]?[iî](?:at|a)?(?![\p{L}])|şeriat|shari['ʿ’]?a|islamic\s+(?:law|jurisprudence)|mecelle|fetva|fetâvâ|fetava|muamelat|muâmelât|vakıf\s+hukuk)/iu;
 
 /** ISAM's shelf class (first character) and language narrowing of the book filter. */
+// ISAM's own Islam-specific numbers on the social-science shelf: a 3xx number ending in the 297 (Islam) extension,
+// e.g. 320.297 İslam siyaseti, 330.297 İslam iktisadı, 332.8297 İslami bankacılık, 396.297 İslam'da kadın; and
+// 347.22, where the library shelves fıkıh (often titles like "Edebü'l-kadı" with no keyword).
+export const ISAM_ISLAMIC_CLASS = /^(?:3\d\d\.\d*297|347\.22)(?![\d])/;
+
 export function isamFilters(lang?: string, shelf = "2"): readonly string[] {
   if (!/^\d$/.test(shelf)) throw new Error(`Geçersiz ISAM sınıfı: ${shelf}`);
   const base = shelf === "2" ? ISAM_THEOLOGY : [ISAM_THEOLOGY[0]!, `kunyeSiniflamaHarf_str:"${shelf}"`];
@@ -214,6 +219,8 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   add("subject", card.classification ? `isam:${card.classification}` : "", "Sınıflama yer bilgisi");
   if (/^3\d\d/.test(card.classification) && ISLAMIC_LAW_TITLE.test(title))
     add("subject", `isam-islam-hukuku:${card.classification}`, "Sınıflama yer bilgisi (hukuk) ve başlıkta İslam hukuku");
+  if (ISAM_ISLAMIC_CLASS.test(card.classification))
+    add("subject", `isam-islam-sinif:${card.classification}`, "Sınıflama yer bilgisi (İslam'a özgü numara: .297 eki veya 347.22)");
   add("format", "Basılı", "tür: Kitap");
   const creators: Attribution[] = [];
   const heading = card.heading ? personName(card.heading) : null;

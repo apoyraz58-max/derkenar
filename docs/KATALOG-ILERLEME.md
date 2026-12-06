@@ -540,3 +540,7 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Site kategori başlıkları (`PUBLISHER_THEOLOGY`, 16 başlık) ve iki yayınevi bütünüyle (`THEOLOGY_HOUSES`: Ankara Okulu Yayınları markası, KURAMER) ilahiyat kanıtı. Ücretli akademik basım yapan yayınevleri (Araştırma, Hikmetevi ve türevleri, Fecr, Sonçağ vb.) yayınevi olarak sayılmaz. Ankara Okulu sitesindeki Elis/TISs kartları artık kendi markalarıyla.
 - Kurulum: baskı 201.522, eser 185.445; ilahiyat 31.638. Kanıt dağılımı: yalnız kütüphane sınıflaması 30.801; yalnız yayınevi kanıtıyla eklenen 696 (kategori 228, yayınevi bütünü 364, ikisi 104); ikisi birden 141.
 - ISAM: 26.222 ham, 19.951 baskı, 3.225 eşleşme, 4.405 inceleme. Osmanlıca (`--lang ota`, toplam 2.534) dilimleri sürüyor. Geçersiz ISBN 831. 315 test.
+
+## 6 Aralık 2026 — ISAM İslam'a özgü sınıflar
+- Kullanıcı onayıyla ISAM'ın 3xx rafındaki `.297` ekli numaraları (320.297, 330.297, 332.8297, 396.297 …) ve 347.22 (fıkıh) başlıktan bağımsız ilahiyat kanıtı sayılıyor: `isam-islam-sinif:<yer numarası>`. 347.21 ve 336.2971 gibi numaralar sayılmaz.
+- Eldeki kartlarda bu numaralardan ~880 kart var; etki bir sonraki yeniden kurulumda görünecek.
