@@ -209,3 +209,12 @@ describe("yeni yayınevi siteleri (6 Aralık 2026)", () => {
     expect(first.f.date).toBe("2014");
   });
 });
+
+it("dizi editörü dizi adına karışmaz; 'İslami İlimler' dizisi ilahiyat sayılır", () => {
+  const card = { v: 1 as const, site: "www.klasikyayinlari.com", url: "https://www.klasikyayinlari.com/Kitap/1/x", fetched: "2026-12-06", name: "X",
+    labels: { Dizi: "İslam Felsefesi Dizi Editörü: M. Cüneyt Kaya" } };
+  const subjects = publisherRecord(card, "{}").fields.filter(f => f.field === "subject").map(f => f.value);
+  expect(subjects).toContain("yayinevi:İslam Felsefesi");
+  expect(isTheologyCode("yayinevi:İslami İlimler")).toBe(true);
+  expect(labelPairs("Dizi: İslam Felsefesi Dizi Editörü: M. Cüneyt Kaya").Dizi).toBe("İslam Felsefesi");
+});

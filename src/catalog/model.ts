@@ -344,7 +344,7 @@ export function authorKey(creators: readonly Creator[]): string {
 export const PUBLISHER_THEOLOGY = new Set([
   "Din ve İlahiyat", "Din ve Toplum", "Dini Temel Eserler", "Kuran-ı Kerim ve Mealleri", "Risale-i Nur Külliyatı",
   "Bediüzzaman Araştırmaları", "Cevşen - Tesbihat", "Tasavvuf", "İslam Tarihi", "İslam Düşüncesi", "İslam Felsefesi",
-  "İslam Klasikleri", "Kelam Klasikleri", "Oryantalist Klasikler", "Çağdaş İslam Düşüncesi", "Studies on the Holy Quran",
+  "İslam Klasikleri", "İslami İlimler", "İslam Düşüncesi Klasikleri", "Kelam Klasikleri", "Oryantalist Klasikler", "Çağdaş İslam Düşüncesi", "Studies on the Holy Quran",
 ]);
 
 /**

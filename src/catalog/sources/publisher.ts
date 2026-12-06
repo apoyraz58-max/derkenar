@@ -67,7 +67,7 @@ export interface PublisherCard {
 const LABELS = ["Ürün No", "ISBN", "Barkod", "Baskı Sayısı", "Baskı", "Basım Yeri ve Yılı", "Basım Yeri", "Basım Yılı", "Basım Tarihi", "İlk Basım Tarihi",
   "Yayın Tarihi", "Yayın Yılı", "İlk Baskı Tarihi", "Baskı Tarihi", "Kağıt Kalite", "Kağıt Türü", "Kağıt Cinsi", "Cilt Tipi", "Kapak Türü", "Kağıt Tipi", "Sayfa Adedi", "Sayfa Sayısı", "Boyut", "Ebat", "Eser Dili", "Orijinal Dili", "Dili", "Dil",
   "Yazar", "Yazarı", "Yazarlar", "Çevirmen", "Mütercim", "Tercüme", "Hazırlayan", "Editör", "Derleyen", "Tahkik", "Muhakkik", "Sadeleştiren", "Şerh", "Resimleyen",
-  "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Özgün Adı", "Stok Kodu", "Sayfa", "Kitaplık", "Etiket & Anahtar Kelime", "Tüm Kitap Bilgileri",
+  "Yayınevi", "Türü", "Yayın No", "Kategori", "Seri", "Dizi", "Orijinal Adı", "Özgün Adı", "Stok Kodu", "Sayfa", "Kitaplık", "Dizi Editörleri", "Dizi Editörü", "Etiket & Anahtar Kelime", "Tüm Kitap Bilgileri",
   // Not kept; they only end the value before them.
   "G. Yayın Yönetmeni", "Genel Yayın Yönetmeni", "Yayın Yönetmeni", "Kapak Tasarımı", "Kapak Tasarım", "Sayfa Düzeni", "Boyut Bilgisi", "Kapak Bilgisi", "Cilt Bilgisi", "Kağıt Bilgisi", "Set Bilgisi", "Teması", "Tema", "Yaş Aralığı", "Yaş Grubu",
   "Kitap Boyutları", "Seri Adı", "Kapak", "Kağıt", "Ölçü", "Fiyatı", "Fiyat"];
@@ -269,7 +269,7 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   // The site's own subject headings (WooCommerce categories, "Kategori", "Türü", "Seri"): kept as evidence; model.ts
   // decides which of them are theology. Trailing labels the page runs into ("Seri Adı : …", "Cilt Bilgisi: …") are cut.
   const headings = [...card.categories ?? [], ...["Kategori", "Türü", "Seri", "Dizi"].map(k => l[k])]
-    .map(h => h?.split(/\s+(?:Seri Adı|Kapak Bilgisi|Cilt Bilgisi|Kağıt Bilgisi|Çizer|Yayın Danışmanı)(?![\p{L}])/u)[0]!.trim()).filter(Boolean);
+    .map(h => h?.split(/\s+(?:Dizi Editörleri|Dizi Editörü|Seri Adı|Kapak Bilgisi|Cilt Bilgisi|Kağıt Bilgisi|Çizer|Yayın Danışmanı)(?![\p{L}])/u)[0]!.trim()).filter(Boolean);
   for (const h of new Set(headings)) add("subject", `yayinevi:${h}`, "site kategorisi");
   if (card.statement) {
     add("note", card.statement, "kısa açıklama (künye bildirimi)");

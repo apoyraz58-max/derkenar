@@ -563,3 +563,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Ensar: kendi "Ensar Neşriyat" listesindeki 703 kitabın hepsi zaten toplanmış; yeni kitap yok.
 - Yeni siteler (izin listesinde, robots.txt kısıtlamasız, istekler arası ≥2 sn, yalnız künye): Klasik Yayınları (liste sayfaları), Erkam Yayınları (Ticimax ürün özellikleri, 1.247 ürün), Timaş (site haritası, 5.703 ürün; kitabın kendi markası JSON-LD publisher'dan; "Yayın Tarihi" ilk baskı tarihi olduğundan yalnız 1. baskıya yazılır).
 - Erişilemeyenler (6 Aralık yeniden denendi): Siyer (www.siyer.com.tr sertifika uyuşmuyor; resmî alan adı bulunamadı), İz, İnsan, Fecr, TDV Yayın, Işık, Çağrı (bağlantı yok/kesiliyor), Rağbet (Cloudflare 522), Semerkand (semerkandpazarlama.com'a yönleniyor; izin listesinde değil), Eskiyeni (alan adı satılık). Ötüken ve İletişim yönlendiriyor; ayrıştırıcı bekliyor.
+
+## 6 Aralık 2026 22:47 (TR) — zamanlanmış çalıştırma
+- ISAM: hukuk sınıfı `q=islam` sorgusu (toplam 10.010, ≈201 sayfa) dilimleri sürüyor; 47. sayfa tamamdı, din.jsonl 50.296 satır. Son kurulum (21:13 TR) bu çalıştırmadan hemen önceydi → yeniden kurulum yok.
+- Katalog (son kurulum): 204.214 baskı, 186.654 eser, ilahiyat 34.647 (doğrudan 33.349, eserden 1.298). Yerleşik kitap veritabanı 201.980 baskıyla yayımlandı (536e2d0).
+- Yayınevi toplamaları: Klasik 267 (tamam), Erkam 852/1.247, Timaş 1.174/5.703 sürüyor.
+- Kalite: yayınevi künyesinde "Dizi Editörü/Editörleri" artık dizi adına karışmıyor (Klasik'te 166 kart); "İslami İlimler" ve "İslam Düşüncesi Klasikleri" dizi adları ilahiyat alanını adlandırdığı için `PUBLISHER_THEOLOGY`'e eklendi. 329 test.
+- Sıradaki: Erkam ve Timaş bitince yeniden kurulum + `builtin-export` + (kullanıcı isterse) yayın; ISAM dilimlerini sürdür.
