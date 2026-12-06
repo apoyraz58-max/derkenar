@@ -1,5 +1,5 @@
-// Şerit sığdırma: Word'ün eklenti şeridini nasıl dizdiğinin bir modeli ve Vefeyât'ın
-// komutlarını Künye sekmesinin yanındaki boşluğa sığdıran yerleşim.
+// Şerit modeli: Word'ün eklenti şeridini nasıl dizdiği. scripts/manifest.mjs şeridin bu
+// modele göre genişliğini kullanıcının ekranına sığacak kadar tutar.
 //
 // Model (Word 365, Windows, %100 ölçek; Künye şeridinin ekran görüntüsünden ölçüldü):
 // - Bir grubun ilk n−3 denetimi büyük düğme, son üçü küçük düğmelerden bir sütun olur
@@ -43,45 +43,4 @@ export function groupWidth(label, controls) {
   const small = controls.length <= 3 ? [] : controls.slice(-3);
   const body = large.reduce((sum, c) => sum + largeWidth(c), 0) + (small.length ? Math.max(...small.map(smallWidth)) : 0);
   return Math.round(10 + Math.max(body, textWidth(label) + 10));
-}
-
-/**
- * Lays out commands in groups within `budget` pixels.
- * groups: [{ id, label, commands: [{ id, label, priority, menu?, keep? }] }] in ribbon order;
- * in each group the commands are in priority order and keep: true ones (the menus that take
- * what does not fit) come last. Every combination of "the first k commands of each group stay
- * on the ribbon" is tried (keep commands always stay); a group with nothing but keep commands
- * may hand them to the group before it (which then takes its labelWithNext, if it has one). The layout kept is the one that fits and keeps the
- * most priority on the ribbon, then the narrower one.
- * Returns { groups, overflow, width }.
- */
-export function fitRibbon(groups, budget) {
-  const regular = groups.map((g) => g.commands.filter((c) => !c.keep));
-  const keeps = groups.map((g) => g.commands.filter((c) => c.keep));
-  let best = null;
-  const choose = (i, counts) => {
-    if (i === groups.length) return evaluate(counts);
-    for (let k = 0; k <= regular[i].length; k++) choose(i + 1, [...counts, k]);
-  };
-  const evaluate = (counts) => {
-    const layout = [];
-    for (let i = 0; i < groups.length; i++) {
-      const commands = [...regular[i].slice(0, counts[i]), ...keeps[i]];
-      const before = layout[layout.length - 1];
-      if (counts[i] === 0 && keeps[i].length && before && before.commands.length + keeps[i].length <= 6) {
-        before.commands.push(...keeps[i]);
-        if (before.labelWithNext) before.label = before.labelWithNext;
-      }
-      else if (commands.length) layout.push({ ...groups[i], commands });
-    }
-    if (layout.some((g) => g.commands.length > 6)) return;
-    const width = layout.reduce((sum, g) => sum + groupWidth(g.label, g.commands), 0);
-    if (width > budget) return;
-    const score = counts.reduce((sum, k, i) => sum + regular[i].slice(0, k).reduce((a, c) => a + c.priority, 0), 0);
-    if (!best || score > best.score || (score === best.score && width < best.width)) best = { score, width, layout, counts };
-  };
-  choose(0, []);
-  if (!best) throw new Error(`ribbon does not fit in ${budget} px`);
-  const overflow = groups.flatMap((g, i) => regular[i].slice(best.counts[i])).sort((a, b) => b.priority - a.priority);
-  return { groups: best.layout, overflow, width: best.width };
 }

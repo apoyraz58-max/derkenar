@@ -1,4 +1,6 @@
 [hidden] { display: none !important; }
+/* Inside Künye (scripts/build.mjs in Künye) the vf-kunye texts show instead of the vf-own ones. */
+.vf-kunye { display: none; }
 
 :root {
   --text: #1f2328;

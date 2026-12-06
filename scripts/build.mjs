@@ -88,7 +88,7 @@ await cp(new URL("data/catalog/", root), new URL("catalog/", out), { recursive: 
   await mkdir(vout, { recursive: true });
   let css = (await readFile(new URL("src/addin/taskpane.css", vf), "utf8")).replace(/:root\b/g, ":host").replace(/^body\s*\{/m, ".vf-body {");
   // Künye's pane already has its padding and background.
-  css += "\n.vf-body { padding: 0; background: transparent; }\n";
+  css += "\n.vf-body { padding: 0; background: transparent; }\n/* Texts that name Künye's ribbon instead of Vefeyât's own tab. */\n.vf-own { display: none !important; }\n.vf-kunye { display: inline !important; }\n";
   await writeFile(new URL("taskpane.css", vout), css);
   await cp(new URL("assets/logo/", vf), new URL("assets/logo/", vout), { recursive: true });
   await cp(new URL("assets/icons/", vf), new URL("assets/icons/", vout), { recursive: true });

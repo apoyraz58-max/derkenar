@@ -1078,6 +1078,32 @@ try {
     await vf.raw.close();
   }
 
+  // Künye: one Veri bilgisi and one Kullanım kılavuzu for the whole add-in; both lead into the Vefeyât tab.
+  if (EMBED) {
+    const pg = await open("", "Gazzâlî der.", "Gazzâlî", { page: "taskpane.html?action=info" });
+    await pg.waitForTimeout(400);
+    const shadow = (sel) => pg.evaluate((s) => { const el = document.getElementById("vefeyat-host").shadowRoot?.querySelector(s); return el ? { hidden: el.hidden, display: getComputedStyle(el).display, text: el.textContent } : null; }, sel);
+    const before = await pg.textContent("#info-vefeyat");
+    await pg.click("#info-vefeyat-open");
+    await pg.waitForTimeout(1200);
+    const katalog = await shadow("#view-katalog");
+    check("Veri bilgisi has the death-date catalog and opens Vefeyât's catalog window", before.includes("ilk açıldığında") && (await pg.isVisible("#view-vefeyat")) && katalog && !katalog.hidden, `${before} | ${JSON.stringify(katalog)}`);
+    await pg.click("#go-info");
+    await pg.waitForTimeout(600);
+    const after = await pg.textContent("#info-vefeyat");
+    check("once loaded, Veri bilgisi tells which catalog and settings Vefeyât uses", /şahıs · eklentiyle gelen katalog/.test(after) && after.includes("Kısaltma: ö."), after);
+    await pg.click("#go-help");
+    await pg.waitForTimeout(300);
+    const guide = await pg.textContent("#help-vefeyat");
+    await pg.click("#help-vefeyat-open");
+    await pg.waitForTimeout(600);
+    const help = await shadow("#view-yardim");
+    const shortcuts = await shadow("#view-yardim section.vf-own");
+    const kunyeText = await shadow("#view-yardim .vf-kunye");
+    check("Kullanım kılavuzu covers death dates and opens Vefeyât's guide, which names Künye's ribbon", guide.includes("Tarih ekleme") && help && !help.hidden && shortcuts?.display === "none" && kunyeText?.display === "inline", `${JSON.stringify(shortcuts)} | ${JSON.stringify(kunyeText)}`);
+    await pg.close();
+  }
+
   // Without a published catalog the window asks for a CSV.
   serveCatalog = false;
   const fresh = await browser.newContext({ viewport: { width: 360, height: 900 } });

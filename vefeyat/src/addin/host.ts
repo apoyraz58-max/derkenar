@@ -22,5 +22,8 @@ export interface Host {
 
 export const host: Host = { root: null, base: "", embedded: false, visible: () => true, table: [] };
 
+/** A ribbon path in a message: Vefeyât's own tab on its own, Künye's groups inside Künye. */
+export const ribbonPath = (own: string, kunye: string): string => (host.embedded ? kunye : own);
+
 /** The document or shadow root the pane's elements are in. */
 export const paneRoot = (): Document | ShadowRoot => host.root ?? document;

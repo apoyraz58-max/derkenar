@@ -8,6 +8,7 @@ import * as word from "../word.js";
 import { $, S, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
 import { citedKeys } from "./document.js";
 import { sourceName } from "./io.js";
+import { vefeyatFacts } from "./vefeyat.js";
 
 declare const __VERSION__: string;
 
@@ -61,6 +62,10 @@ export async function renderInfo(): Promise<void> {
   facts("info-document", [...docRows, ["Kütüphane kopyası", "Okunuyor…"]]);
   const copyRow = await libraryCopyRow(d.keepLibrary !== false);
   facts("info-document", [...docRows, ["Kütüphane kopyası", copyRow]]);
+  facts("info-vefeyat", [["Katalog", "Okunuyor…"]]);
+  void vefeyatFacts()
+    .then((rows) => facts("info-vefeyat", rows))
+    .catch(() => facts("info-vefeyat", [["Katalog", "Okunamadı"]]));
 
   const storage: [string, string][] = [];
   try {

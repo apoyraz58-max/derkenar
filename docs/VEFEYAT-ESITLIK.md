@@ -48,9 +48,9 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 
 | Özellik | Künye'de | Doğrulama |
 | --- | --- | --- |
-| Şerit düğmeleri (Vefeyât'ın 7 grubu) | Tamam: Office bir eklentiye tek özel sekme verdiği için Künye sekmesinde, Künye'nin gruplarının yanındaki boşluğa sığdırılmış gruplar (`scripts/ribbon-fit.mjs`); sığmayan komutlar "Diğer araçlar" ve "Ayarlar" menülerinde. "Veri bilgisi" düğmesi "CSV seç" ile aynı pencereyi açtığı için çıkarıldı | test/manifest.test.ts, test/ribbon.test.ts (her komut şeritte ya da bir menüde); G-smoke düğme adresleriyle açar (`?vefeyat=1&…`) |
-| Tercihler menüleri (Kısaltma, Ad biçimi, Tarih biçimi, Tarih ekleme, Denetlenecek): paneli açmadan belge ayarı | Tamam | G-smoke (commands.html, 19 komut) |
-| Sağ tık menüsü (Ölüm tarihi ekle, İsim yazımı, DİA) | Tamam | test/manifest.test.ts |
+| Şerit düğmeleri (Vefeyât'ın 7 grubu) | Tamam: tek eklenti, tek sekme; gruplar iki eklentiye göre değil işe göre: Atıf, Kütüphane, İSNAD, Vefeyât, Tercihler (Atıf Tercihleri, Tarih ekleme, Kısaltma, Tarih biçimi, Diğer ayarlar), Teslim (Teslim öncesi temizle, Düz Metne Çevir, Raporlar, Şahıslar dizini), Veri ve yardım (ortak Veri bilgisi ve Kullanım kılavuzu). Vefeyât'ın Veri bilgisi, CSV seç ve Kullanım kılavuzu düğmeleri ortak pencerelere taşındı. Şerit modeli (`scripts/ribbon-fit.mjs`) genişliği 1780 px ekranın %92'sinin altında tutar | test/ribbon.test.ts (her komut şeritte ya da bir menüde; ayar menüleri şeritte; tek Veri bilgisi, tek kılavuz, tek sağ tık menüsü; genişlik), G-smoke (Veri bilgisi ve kılavuz Vefeyât'a açılır) |
+| Tercihler menüleri (Kısaltma, Ad biçimi, Tarih biçimi, Tarih ekleme, Denetlenecek): paneli açmadan belge ayarı | Tamam: Tarih ekleme, Kısaltma ve Tarih biçimi şeritte kendi menüleriyle; Ad biçimi ve Denetlenecek "Diğer ayarlar"da | G-smoke (commands.html, 19 komut) |
+| Sağ tık menüsü (Ölüm tarihi ekle, İsim yazımı, DİA) | Tamam: tek "Künye" menüsünde Atıf ekle ile birlikte | test/ribbon.test.ts |
 | Klavye kısayolları (Alt+Shift+V/W/B/G/U/J), paylaşılan çalışma zamanı | **Açık**: Künye paylaşılan çalışma zamanına geçince; gerçek Word'de denenmeli | — |
 | Klavye kısayollarını panelden değiştirme | **Açık**: kısayollarla birlikte | birim (shortcuts) bugün Vefeyât'ın manifestini denetler |
 

@@ -29,12 +29,15 @@ Vefeyât ile aynı anda kurulu olabilir; ikisinin sekmeleri ayrıdır.
 
 | Grup | Komutlar |
 | --- | --- |
-| Atıf | **Atıf Ekle/Düzenle**, **Kaynakça Ekle/Düzenle**, **Belge Tercihleri**, **Güncelle**, **Düz Metne Çevir** |
+| Atıf | **Atıf Ekle/Düzenle**, **Kaynakça Ekle/Düzenle**, **Kısaltmalar Listesi**, **Güncelle** |
 | Kütüphane | **Kütüphane**, **Yeni Kaynak** (DOI, ISBN, RIS, dosya, elle), **İçe Aktar**, **Dışa Aktar** |
 | İSNAD | **Belgeyi Denetle**, **Kütüphaneyi Denetle** |
-| Veri ve yardım | **Veri bilgisi** (kaynak sayıları, saklama, belgedeki kopya, eşitleme, sürüm), **Kullanım kılavuzu** (kısa kılavuz ve Hakkında) |
+| Vefeyât | **Ölüm tarihi ekle**, **Tüm belgeyi denetle**, **Şahıs ara**, **Şahıs dökümü**, **Diğer araçlar** (İsim yazımı, Denetime devam et, Toplu düzeltme, DİA maddesi, Tarihin kaynağı, Belge sağlığı, İşlem geçmişi …) |
+| Tercihler | **Atıf Tercihleri** (stil, dil, dipnot/sonnot, otomatik güncelleme), **Tarih ekleme** (ilk geçiş, her bölüm, her geçiş, yalnız denetim), **Kısaltma** (ö., öl., v., d.), **Tarih biçimi**, **Diğer ayarlar** (ad biçimi, denetlenecek geçişler, yazım tercihleri) |
+| Teslim | **Teslim öncesi temizle**, **Düz Metne Çevir**, **Raporlar** (tutarlılık, şahıslar), **Şahıslar dizini** |
+| Veri ve yardım | **Veri bilgisi** (kütüphane, ölüm tarihi kataloğu, saklama, belgedeki kopya, eşitleme, sürüm), **Kullanım kılavuzu** (atıf ve ölüm tarihleri; Hakkında) |
 
-Sağ tık → **Künye → Atıf ekle**.
+Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, DİA maddesini aç, Tarihin kaynağı.
 
 1. **Kütüphanenizi alın:** atıf programınızda Dosya → Kütüphaneyi Dışa Aktar → **RDF**
    → Künye → **İçe Aktar** → dosyayı seçin. Koleksiyonlar, notlar ve etiketler gelir.
