@@ -3,6 +3,15 @@
 Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam eder. Yeni girdiler en üste eklenir. Yöntem ve kaynak ayrıntıları `docs/BIBLIYOGRAFIK-KATALOG.md` dosyasında, anlık görüntü özetleri `data/catalog/snapshots/` altındadır.
 
 
+
+## 2026-12-06 08:20 — Tam kurulum (kalan diller 93. sayfa)
+
+- ISAM kalan diller (`--lang=-tur,-ota`, toplam 54.781): 93. sayfa tamam (4.650 kart), 94–116 dilimi sürüyor; din.jsonl 43.396 satır. v2 artışı ≥5.000 → tam kurulum yapıldı (yeni rol yazımları dahil).
+- Sonuç: 202.121 baskı (önce 201.522), 185.875 eser; ilahiyat 32.237 (önce 31.638).
+- ISAM: 27.017 Türkiye kaydı (önce 26.222), 20.550 baskı, 3.329 eşleşme, 4.497 inceleme. Arapça ağırlıklı yeni kartların çoğu yurt dışı baskısı (Beyrut, Kahire …), `--only-tr` ile dışarıda kalıyor; Türkiye payı ≈%17.
+- Geçersiz ISBN 831.
+- Sıradaki: dilimler sürsün; bir sonraki kurulum v2 kartları ≈36.950'yi geçince.
+
 ## 2026-12-06 07:50 — Zamanlanmış çalışma: ISAM rol yazımları
 
 - ISAM kalan diller (`--lang=-tur,-ota`, toplam 54.781): 70. sayfa tamam, 71–93 dilimi sürüyor; din.jsonl 42.246 satır. Son kurulumdan beri v2 artışı ≈4.900 (<5.000) → bu dilim bitince tam kurulum.
