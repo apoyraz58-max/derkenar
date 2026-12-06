@@ -1,0 +1,59 @@
+# Vefeyât → Künye eşitlik listesi
+
+Vefeyât deposu (apoyraz58-max/vefeyat), bu listedeki her satır **Tamam** olunca
+silinir. Bir özellik ancak Künye'de bir testle doğrulanıyorsa "Tamam" sayılır.
+Vefeyât'ın geçmişi `vefeyat/` altında `git subtree` ile korunur (149 commit);
+Vefeyât deposunda yeni bir şey olursa:
+
+```bash
+git subtree pull --prefix=vefeyat https://github.com/apoyraz58-max/vefeyat main
+```
+
+Kısaltmalar: **G-smoke** = Vefeyât duman testinin Künye'nin Vefeyât sekmesine
+karşı çalışması (`npm run smoke:vefeyat`, `EMBED=1`), **birim** = `vefeyat/test/`
+altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
+
+## Panel (Vefeyât sekmesi)
+
+| Özellik | Künye'de | Doğrulama |
+| --- | --- | --- |
+| Ölüm tarihi ekle; aday seçimi, lakap/nisbe, ilk geçiş uyarısı | Tamam | G-smoke, birim (gold, context-cases, core) |
+| İsim yazımı: Değiştir, Tümünü değiştir (ekler korunur, dipnotlar dahil) | Tamam | G-smoke |
+| Tüm belgeyi denetle, Denetime devam et, duraklat | Tamam | G-smoke |
+| Toplu düzeltme önizlemesi ve uygulama | Tamam | G-smoke, birim (bulk) |
+| Şahıs ara (katalog, ek kataloglar, Wikidata canlı arama) | Tamam | G-smoke, birim (wikidata-live) |
+| DİA maddesini / Wikidata kaydını aç | Tamam | G-smoke |
+| Tarihin kaynağı | Tamam | G-smoke |
+| Şahıs dökümü: süzme, kopyalama, dışa aktarma, 3000 paragraf hız ölçümü | Tamam | G-smoke, birim (inventory) |
+| Belge sağlığı: boş tarih alanları, eski VBA tarihleri, boşluklar, kısaltma çevirme | Tamam | G-smoke, birim (health, dates-check) |
+| Kimlik eşleşmeleri, belge istisnaları (Şahıs değil), denetim kapsamı | Tamam | G-smoke |
+| İşlem geçmişi | Tamam | G-smoke |
+| Kendi şahıslarım (panelden ekleme, tarihlendirme) | Tamam | G-smoke, birim (persons) |
+| Katalog: yayımlanan DİA kataloğu, kullanıcının CSV'si, sıfırlama, katalog yokken CSV isteme | Tamam | G-smoke |
+| Ek kataloglar (Wikidata alan katalogları) aç/kapa | Tamam | G-smoke |
+| Tercihler: yazım tercihleri, dışa/içe aktarma, tarih alanlarını göster/gizle, yazım denetiminden çıkarma | Tamam | G-smoke, birim (prefs) |
+| Teslim araçları: tutarlılık raporu, şahıs raporu, şahıslar dizini (oluştur, işaretleri kaldır, sil), teslim temizliği | Tamam | G-smoke, birim (submit, summary) |
+| İngilizce metinler (EI3/IJMES yazımı, d. kısaltması) | Tamam | birim (english) |
+| Kılavuz ve Sorun bildir | Tamam | G-smoke |
+| Açılışta yeni sürüm denetimi | Tamam (Künye'nin kendi denetimi) | Künye smoke |
+
+## Şerit ve Word tümleşmesi
+
+| Özellik | Künye'de | Doğrulama |
+| --- | --- | --- |
+| Şerit düğmeleri (Vefeyât'ın 7 grubu) | Tamam: Künye sekmesinde 4 grup (Office bir eklentiye tek özel sekme verir); "Veri bilgisi" düğmesi "CSV seç" ile aynı pencereyi açtığı için çıkarıldı | test/manifest.test.ts; G-smoke düğme adresleriyle açar (`?vefeyat=1&…`) |
+| Tercihler menüleri (Kısaltma, Ad biçimi, Tarih biçimi, Tarih ekleme, Denetlenecek): paneli açmadan belge ayarı | Tamam | G-smoke (commands.html, 19 komut) |
+| Sağ tık menüsü (Ölüm tarihi ekle, İsim yazımı, DİA) | Tamam | test/manifest.test.ts |
+| Klavye kısayolları (Alt+Shift+V/W/B/G/U/J), paylaşılan çalışma zamanı | **Açık**: Künye paylaşılan çalışma zamanına geçince; gerçek Word'de denenmeli | — |
+| Klavye kısayollarını panelden değiştirme | **Açık**: kısayollarla birlikte | birim (shortcuts) bugün Vefeyât'ın manifestini denetler |
+
+## Veri ve yayın
+
+| Özellik | Künye'de | Doğrulama |
+| --- | --- | --- |
+| DİA kataloğu (7.934 şahıs) ve Wikidata ek katalogları yayında | Tamam: `dist/addin/vefeyat/` | G-smoke |
+| Aylık Wikidata yenilemesi | **Açık**: Vefeyât deposunda sürüyor, subtree ile çekilir; Vefeyât silinmeden önce iş akışı bu depoya taşınacak | — |
+| Eski belgelerdeki Vefeyât verisi (belge ayarları ayrı eklenti kimliğinde) | **Açık**: 2. aşama, customXml ile aktarma | — |
+| Tarayıcıda saklanan katalog ve tercihler (IndexedDB "vefeyat", localStorage) | Aynı adres, aynı veritabanı adı; gerçek Word'de denenmeli | — |
+| Beta kanalı, Windows kurulum dosyaları | Gerek yok: Künye'nin GitHub Pages yayını tek kanal | — |
+| VBA 0.3.41 | Taşınmıyor; öz-testleri `vefeyat/test/vba-selfchecks.test.ts` içinde | birim |
