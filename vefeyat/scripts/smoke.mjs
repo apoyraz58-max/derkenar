@@ -1024,6 +1024,19 @@ try {
     await (cite.raw ?? cite).close();
   }
 
+  // Şahıs dökümü counts a name inside a Künye citation but offers no date there; the first mention is the text's own.
+  {
+    const cited = "Yılmaz, Gazzâlî'de Akıl ve İman, İstanbul: Dergâh.";
+    const text = `Bkz. ${cited}\rGazzâlî der.`;
+    const inv = await open("?view=dokum", text, "", { controls: [[5, 5 + cited.length, "DERKENAR:C:abc"]] });
+    await inv.waitForFunction(() => document.querySelectorAll("#inventory-list li").length === 2);
+    const items = await inv.$$eval("#inventory-list li", (n) => n.map((x) => x.textContent));
+    await inv.selectOption("#inventory-filter", "undated");
+    const undated = await inv.$$eval("#inventory-list li", (n) => n.map((x) => x.textContent));
+    check("Şahıs dökümü marks a name in a Künye citation and dates the text's own first mention", items[0].includes("Künye atıfında") && !items[0].includes("İlk geçişte") && undated.length === 1 && undated[0].startsWith("Gazzâlî") && !undated[0].includes("Künye"), `${items} | ${undated}`);
+    await (inv.raw ?? inv).close();
+  }
+
   // Künye: the old Vefeyât add-in's data in this document (its webextension part in the .docx) is taken over.
   if (EMBED) {
     const { strToU8, zipSync } = require("fflate");

@@ -3,7 +3,7 @@
  * logic.ts; these functions only read or write the document.
  */
 import type { NameIndex, Person } from "../core/index.js";
-import { ENDNOTE_BASE, type InventoryRow, type Segment } from "./inventory.js";
+import { ENDNOTE_BASE, type InventoryRow, type Segment, kunyeLines, kunyeSpans } from "./inventory.js";
 import { parseSpellings } from "./prefs.js";
 import { type LocalPerson, parseLocalPersons } from "./persons.js";
 import { DATE_TAG_PREFIX, type DateControl, type LegacyResolution, isLegacyDateField, legacyPerson } from "./health.js";
@@ -350,6 +350,40 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 60));
 
 export type Progress = (done: number, total: number) => void;
 
+/**
+ * The texts of Künye's controls (citations, bibliography, abbreviation list), as
+ * lines to find in the segments. Word lists the controls of the text with
+ * body.contentControls and those of each note in its own body; a document
+ * without Künye costs two small reads.
+ */
+async function kunyeLinesIn(context: Word.RequestContext, notes: boolean): Promise<Set<string>> {
+  try {
+    const texts: string[] = [];
+    const body = context.document.body.contentControls;
+    body.load("items/tag,items/text");
+    const sets: Word.NoteItemCollection[] = notes ? [context.document.body.footnotes, context.document.body.endnotes] : [];
+    for (const set of sets) set.load("items");
+    await context.sync();
+    for (const c of body.items) if (isKunyeTag(c.tag)) texts.push(c.text);
+    const inNotes = sets.flatMap((set) => set.items.map((n) => n.body.contentControls));
+    for (const c of inNotes) c.load("items/tag,items/text");
+    if (inNotes.length) await context.sync();
+    for (const list of inNotes) for (const c of list.items) if (isKunyeTag(c.tag)) texts.push(c.text);
+    return kunyeLines(texts);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Segments with the spans of Künye's citations in them. */
+function withCitations(segments: Segment[], pieces: Set<string>): Segment[] {
+  if (pieces.size === 0) return segments;
+  return segments.map((segment) => {
+    const spans = kunyeSpans(segment.text, pieces);
+    return spans.length ? { ...segment, citations: spans } : segment;
+  });
+}
+
 /** Main-text paragraphs and, where WordApi 1.5 is available, footnotes and endnotes. */
 export async function readSegments(progress: Progress = () => {}): Promise<{ segments: Segment[]; footnotes: boolean }> {
   return Word.run(async (context) => {
@@ -376,7 +410,7 @@ export async function readSegments(progress: Progress = () => {}): Promise<{ seg
         progress(Math.min(from + CHUNK, paragraphs.items.length), paragraphs.items.length);
       }
     }
-    return { segments, footnotes };
+    return { segments: withCitations(segments, await kunyeLinesIn(context, footnotes)), footnotes };
   });
 }
 
@@ -1544,23 +1578,29 @@ export async function readDocument(progress: Progress = () => {}): Promise<{ seg
       return { paragraph, foot, end };
     });
     await context.sync();
-    return items.map(({ paragraph, foot, end }) => ({
-      text: paragraph.text,
-      style: paragraph.styleBuiltIn as string,
-      foot: cache?.footnotes ? foot.items.map((n) => n.body.text) : [],
-      end: cache?.footnotes ? end.items.map((n) => n.body.text) : [],
-    }));
+    const pieces = await kunyeLinesIn(context, Boolean(cache?.footnotes));
+    return {
+      pieces,
+      items: items.map(({ paragraph, foot, end }) => ({
+        text: paragraph.text,
+        style: paragraph.styleBuiltIn as string,
+        foot: cache?.footnotes ? foot.items.map((n) => n.body.text) : [],
+        end: cache?.footnotes ? end.items.map((n) => n.body.text) : [],
+      })),
+    };
   });
   const replaced = new Set(anchors);
   const kept = cache.segments.filter((s) => !replaced.has(s.anchor));
   anchors.forEach((anchor, k) => {
-    const f = fresh[k] as { text: string; style: string; foot: string[]; end: string[] };
+    const f = fresh.items[k] as { text: string; style: string; foot: string[]; end: string[] };
     kept.push({ part: "main", anchor, order: 0, text: f.text, style: f.style });
     f.foot.forEach((text, i) => kept.push({ part: "note", anchor, order: i + 1, text }));
     f.end.forEach((text, i) => kept.push({ part: "note", anchor, order: ENDNOTE_BASE + i + 1, text }));
   });
-  kept.sort((a, b) => a.anchor - b.anchor || a.order - b.order);
-  cache = { ...cache, segments: kept };
+  // A citation added or removed elsewhere changes other segments' spans too: all are placed again.
+  const placed = withCitations(kept.map(({ citations: _, ...segment }) => segment), fresh.pieces);
+  placed.sort((a, b) => a.anchor - b.anchor || a.order - b.order);
+  cache = { ...cache, segments: placed };
   readVersion++;
   return cache;
 }

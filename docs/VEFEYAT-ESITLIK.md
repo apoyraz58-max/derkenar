@@ -42,7 +42,7 @@ altındaki 21 dosya / 423 test (Künye'nin `npm test` adımında).
 | Kural | Durum | Doğrulama |
 | --- | --- | --- |
 | Vefat tarihi Künye atıfına asla girmez; Vefeyât Künye'nin atıflarına, kaynakçasına ve kısaltma listesine (DERKENAR: etiketli içerik denetimleri) yazmaz, yazım da değiştirmez | Tamam (tek tek ekleme, Tümünü değiştir, Toplu düzeltme) | G-smoke ve Vefeyât smoke: "no death date inside a Künye citation" |
-| Denetim ve döküm Künye atıflarındaki adları sayar ama oraya tarih önermez | Kısmen: atıf içindeki ad seçilince uyarı çıkar; döküm satırları henüz işaretlenmiyor | — |
+| Denetim ve döküm Künye atıflarındaki adları sayar ama oraya tarih önermez | Tamam: Vefeyât belgeyi okurken Künye denetimlerinin metnini de okur; atıf içindeki ad dökümde "Künye atıfında" diye görünür, ilk geçiş sayılmaz (tarih metindeki ilk geçişe önerilir), denetim orada durmaz, toplu düzeltme orada tarih ya da yazım önermez | birim (inventory: "names inside Künye citations"), G-smoke ve Vefeyât smoke: "Şahıs dökümü marks a name in a Künye citation" |
 
 ## Şerit ve Word tümleşmesi
 

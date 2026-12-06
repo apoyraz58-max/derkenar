@@ -67,7 +67,33 @@ export interface Segment {
   readonly text: string;
   /** Word style of a main-text paragraph (for chapter headings). */
   readonly style?: string;
+  /** Spans [start, end) of Künye citations (DERKENAR: content controls) in `text`. */
+  readonly citations?: ReadonlyArray<readonly [number, number]>;
 }
+
+/**
+ * Where Künye's citations stand in a segment: every occurrence of a line of a
+ * citation's text (a citation, bibliography or abbreviation list control may run
+ * over several paragraphs). Lines shorter than three characters are left out.
+ */
+export function kunyeSpans(text: string, pieces: Iterable<string>): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const piece of pieces) {
+    if (piece.length < 3) continue;
+    for (let at = text.indexOf(piece); at >= 0; at = text.indexOf(piece, at + 1)) out.push([at, at + piece.length]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+
+/** The lines of Künye control texts, as kunyeSpans looks for them. */
+export function kunyeLines(texts: Iterable<string>): Set<string> {
+  const out = new Set<string>();
+  for (const text of texts) for (const line of text.split(/[\r\n\v\f]+/)) if (line.trim().length >= 3) out.add(line.trim());
+  return out;
+}
+
+const inCitation = (segment: Segment, start: number, end: number): boolean =>
+  Boolean(segment.citations?.some(([s, e]) => start < e && s < end));
 
 export type Status = "match" | "spelling" | "near" | "choose" | "unknown";
 
@@ -90,6 +116,8 @@ export interface InventoryRow {
   readonly first: boolean;
   /** In a title or heading line, or left out as a summary: never a first mention. */
   readonly heading?: boolean;
+  /** Inside a Künye citation: counted, but never a first mention, and no date or spelling is offered there. */
+  readonly citation?: boolean;
   /** Chapter number (0 before the first chapter heading). */
   readonly chapter: number;
   /** First certain mention of this person in its part within its chapter ("Her bölümde ilk kullanım"). */
@@ -186,6 +214,8 @@ interface Draft {
   chapter: number;
   /** In a title or heading line: not a first mention (a heading takes no date). */
   heading: boolean;
+  /** Inside a Künye citation. */
+  citation: boolean;
 }
 
 /**
@@ -361,6 +391,7 @@ function* inventorySteps(
         fields: person || candidates.length < 2 ? new Set() : mentionFields(segment.text, hit.start, hit.length),
         chapter,
         heading: segment.part === "main" && headingLike(segment.text, segment.style ?? ""),
+        citation: inCitation(segment, start, hit.start + hit.length),
       });
     }
   }
@@ -414,7 +445,7 @@ function* inventorySteps(
     else status = "choose";
     let first = false;
     let firstInChapter = false;
-    if (person && !draft.heading) {
+    if (person && !draft.heading && !draft.citation) {
       // The main text and the notes each have their own first mention; a title or heading line
       // ("Gazzâlî'de Bilgi") is not one: the first mention in the text itself takes the date.
       const key = `${draft.part}|${personKey(person)}`;
@@ -437,6 +468,7 @@ function* inventorySteps(
       status,
       first,
       heading: draft.heading,
+      ...(draft.citation ? { citation: true } : {}),
       chapter: draft.chapter,
       firstInChapter,
       confirmed: draft.resolved === "confirmed",
@@ -475,6 +507,8 @@ export function statusLabel(row: InventoryRow, scope = "first"): string {
     unknown: "Katalogda yok",
   };
   let text = base[row.status];
+  // Künye's citation stays as Künye wrote it: no date, no respelling, no date warning there.
+  if (row.citation) return `${text} · Künye atıfında: tarih eklenmez, yazım değişmez`;
   if (row.confirmed) text += " · onaylı kimlik";
   if (row.dateCheck === "different" && row.person) text += ` · Uyarı: metindeki tarih katalogdan farklı (katalog: ${row.person.deathDate})`;
   if (row.dateCheck === "inconsistent") text += ` · Uyarı: yazılan hicrî ve milâdî yıl birbirini tutmuyor${row.person ? ` (katalog: ${row.person.deathDate})` : ""}`;
@@ -531,6 +565,7 @@ function undatedFirst(row: InventoryRow, scope: string): boolean {
 
 /** Whether a row belongs to a filter of the Şahıs dökümü. */
 export function inFilter(row: InventoryRow, filter: InventoryFilter, scope = "first"): boolean {
+  if (row.citation && filter !== "all" && filter !== "unknown") return false;
   switch (filter) {
     case "all":
       return true;

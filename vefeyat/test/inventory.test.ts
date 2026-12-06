@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildInventory, catalogLabel, followingDate, spellingMatches, statusLabel, summarize, type Segment } from "../src/addin/inventory.js";
-import { mentionKey } from "../src/addin/logic.js";
+import { buildInventory, catalogLabel, followingDate, kunyeLines, kunyeSpans, spellingMatches, statusLabel, summarize, type Segment } from "../src/addin/inventory.js";
+import { DEFAULT_SETTINGS, auditRows, mentionKey } from "../src/addin/logic.js";
+import { bulkSuggestions } from "../src/addin/bulk.js";
 import { Catalog, type Person, personKey } from "../src/core/index.js";
 
 const DIA = "https://islamansiklopedisi.org.tr/";
@@ -217,5 +218,34 @@ describe("Şahıs dökümü süzgeci", () => {
     expect(filterRows(rows, "all", "CÜVEYNİ").map((r) => r.text)).toEqual(["Cüveynî"]);
     expect(rows.filter((r) => inFilter(r, "problems")).map((r) => r.text)).toContain("Gazzâlî");
     expect(rows.filter((r) => inFilter(r, "problems")).map((r) => r.text)).not.toContain("Cüveynî");
+  });
+});
+
+describe("names inside Künye citations", () => {
+  // A Künye citation in the text, without a page number: Vefeyât's own citation islands miss it.
+  const cite = "Yılmaz, Gazzâlî'de Akıl ve İman, İstanbul: Dergâh.";
+  const first = `Bu konuda bkz. ${cite}`;
+  const segments: Segment[] = [
+    { ...main(0, first), citations: kunyeSpans(first, kunyeLines([cite])) },
+    main(1, "Gazzâlî bunu açıkça yazar."),
+  ];
+  const rows = buildInventory(segments, catalog);
+
+  it("finds the lines of Künye controls in a segment", () => {
+    expect(kunyeLines(["Kaynakça\rGazzâlî, el-Müstasfâ.\r\r", "ab"])).toEqual(new Set(["Kaynakça", "Gazzâlî, el-Müstasfâ."]));
+    expect(kunyeSpans(first, [cite])).toEqual([[15, 15 + cite.length]]);
+  });
+  it("counts the name but does not make it the first mention", () => {
+    expect(rows.map((r) => [r.text, Boolean(r.citation), r.first])).toEqual([
+      ["Gazzâlî'de", true, false],
+      ["Gazzâlî", false, true],
+    ]);
+    expect(statusLabel(rows[0]!)).toContain("Künye atıfında");
+    expect(statusLabel(rows[0]!)).not.toContain("tarih yok");
+  });
+  it("the audit and the bulk correction leave it alone", () => {
+    const settings = { ...DEFAULT_SETTINGS, scope: "all" as const };
+    expect(auditRows(rows, settings).map((r) => r.segment)).toEqual([1]);
+    expect(bulkSuggestions(rows, settings).map((s) => s.row.segment)).toEqual([1]);
   });
 });

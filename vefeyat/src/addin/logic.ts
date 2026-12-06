@@ -336,7 +336,7 @@ export function orderByNameForm<T extends { label: string }>(options: readonly T
  * "Yalnız ilk kullanım", verified repeats are skipped; with "Tarihi
  * olmayanlar", mentions that already carry a date are skipped.
  */
-export function auditRows<T extends { person: unknown; first: boolean; firstInChapter?: boolean; date: string; dateCheck?: string | null; status?: string; text?: string }>(
+export function auditRows<T extends { person: unknown; first: boolean; citation?: boolean; firstInChapter?: boolean; date: string; dateCheck?: string | null; status?: string; text?: string }>(
   rows: readonly T[],
   settings: Settings,
 ): T[] {
@@ -344,6 +344,8 @@ export function auditRows<T extends { person: unknown; first: boolean; firstInCh
   // (Kendi şahıslarıma ekle, Şahıs değil, or nothing).
   const unknownSeen = new Set<string>();
   return rows.filter((row) => {
+    // A name inside a Künye citation is Künye's: the audit does not stop there.
+    if (row.citation) return false;
     // A wrong written date is always worth a stop, repeat or not.
     if (row.dateCheck === "different" || row.dateCheck === "inconsistent") return true;
     // A date on a repeat mention ("İlk kullanım": one date, at the first mention) is one too many.
