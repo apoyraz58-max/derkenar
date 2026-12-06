@@ -5,6 +5,17 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 
 
+
+## 2026-12-06 — Aynı ISBN'li yeni basımlar ayrı baskı; ilahiyat 34.057
+
+- ISAM kimlik çakışmaları (3.082) teşhis edildi: başlık farkı 709, yalnız yıl farkı 589, hiçbiri tek başına değil (yazar/ikinci ISBN) 389, yayınevi 196 … Yıl farkı: aynı ISBN'le başka yılda yapılan basım (ör. "Din Üzerine", Sol 1995/2008; "Der Islam", TDV 1996/2010).
+- Kural: başlık, yazar, yayınevi ve yer aynı, yıl farklıysa yeni basım ayrı baskı açılır ve kimliği paylaşır ("shared-identifier" bilgisi). Yer de farklıysa incelemede kalır. Test eklendi.
+- Tam kurulum (ISAM sayfa 139'a kadar): 203.366 baskı (önce 202.121), 185.912 eser; ilahiyat 34.057 = doğrudan 32.795 + eser kanıtı 1.262. ISAM: 27.090 kayıt, 21.076 baskı, 3.423 eşleşme, 4.001 inceleme (önce 4.497). K10plus incelemesi 14.085 → 13.394.
+- Başlık eşdeğerliği: "œ/æ/ß", baştaki sıfırlar ("02 - 04 Şubat") ve "Hz." = "Hazreti" aynı yazım sayılıyor (ISAM başlık farkı örneklerinden). Sonraki kurulumda uygulanır.
+- Not: ISAM başlıklarında görülen "&ldquo;" ve kesik başlıklar ("Kur", "Le grand livre … de l") eski v1 kartlardandı; v1 kartların hepsi artık v2 ile yenilendi.
+- Engel: Open Library API denemesi oturumun izin denetimine takıldı; kullanıcı kararı bekliyor.
+- typecheck, 318 test, build geçti.
+
 ## 2026-12-06 — Eser kanıtıyla ilahiyat 33.326
 
 - Kullanıcı: "geliştirmeye devam et, hedef tüm ilahiyat kitaplarını kataloglamak".

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, isTheologyCode, otherVolume, parseEditionNumber, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -652,6 +652,14 @@ describe("bibliyografik katalog", () => {
     const codes = db.review(0, 25).map(x => (x as { external_id: string; code: string })).map(x => `${x.external_id}:${x.code}`);
     expect(codes).toContain("1990:identifier-conflict");
     expect(codes).not.toContain("1995:identifier-conflict");
+  });
+
+  it("bağlı harfleri, baştaki sıfırları ve 'Hz.' kısaltmasını aynı yazım sayar", () => {
+    expect(equivalent("Au cœur du Bektachisme")).toBe(equivalent("Au coeur du Bektachisme"));
+    expect(equivalent("Kur'an Sempozyumu: 02 - 04 Şubat 1996")).toBe(equivalent("Kur'an Sempozyumu: 2-4 Şubat 1996"));
+    expect(equivalent("Hz. Muhammed'in Hayatı")).toBe(equivalent("Hazreti Muhammed'in Hayatı"));
+    expect(equivalent("1000 Soru")).toBe("1000 soru");
+    expect(equivalent("Ahzab")).toBe("ahzab");
   });
 
   it("ilahiyat sınıflı eserin sınıfsız diğer baskılarını eser kanıtıyla sayar", () => {

@@ -75,8 +75,11 @@ export function validIsbn(value: string): string | null {
 }
 
 export function equivalent(value: string): string {
-  return value.replace(/[ıİI]/g, "i").toLowerCase().normalize("NFD")
-    .replace(/\p{M}+/gu, "").replace(/[ʿʾ‘’'`´.]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // Ligatures ("cœur" / "coeur"), leading zeros ("02 - 04 Şubat" / "2-4 Şubat") and the honorific "Hz." / "Hazreti"
+  // are spellings of the same words.
+  return value.replace(/[ıİI]/g, "i").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss").normalize("NFD")
+    .replace(/\p{M}+/gu, "").replace(/[ʿʾ‘’'`´.]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    .replace(/(?<![\p{N}])0+(?=\p{N})/gu, "").replace(/(?<![\p{L}])hz(?![\p{L}])/gu, "hazreti");
 }
 
 // Cataloguers' "unknown" markers are not publisher or place evidence ("Verlag nicht ermittelbar", "[s.n.]", "y.y.").
