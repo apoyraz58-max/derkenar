@@ -98,6 +98,8 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
   it("din sınıfındaki kitap listesini 50'şer kayıtla ister", () => {
     expect(isamListUrl(isamFilters("tur"), 1)).toContain("&fq[]=qDil_strs%3A%22tur%22&gorunum=liste");
     expect(() => isamFilters("tur\" OR x")).toThrow();
+    expect(isamFilters("-tur,-ota")).toEqual([...ISAM_THEOLOGY, '-qDil_strs:"tur"', '-qDil_strs:"ota"']);
+    expect(() => isamFilters("ara,-tur")).toThrow();
     expect(isamListUrl(ISAM_THEOLOGY, 7)).toBe("https://katalog.isam.org.tr/?p=1&dil=0&q=*&fq[]=kunyeAnaTurKN_str%3A%220100%22&fq[]=kunyeSiniflamaHarf_str%3A%222%22&gorunum=liste&adet=50&sno=7");
   });
 

@@ -2,6 +2,13 @@
 
 Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam eder. Yeni girdiler en üste eklenir. Yöntem ve kaynak ayrıntıları `docs/BIBLIYOGRAFIK-KATALOG.md` dosyasında, anlık görüntü özetleri `data/catalog/snapshots/` altındadır.
 
+## 2026-12-06 — Osmanlıca bitti, kalan diller dışlamayla
+
+- ISAM Osmanlıca (`--lang ota`) 51. sayfada bitti: 2.534 v2 kart. din.jsonl 38.796 satır.
+- Dil sınırsız sorgu 1. sayfadan başlayıp Türkçe ve Osmanlıca kartları yeniden çekecekti (≈588 sayfa, ≈49 saat). Toplayıcıya dışlama eklendi: `--lang=-tur,-ota` (eşittirle yazılmalı). ISAM kabul etti: toplam 54.781 (84.160 − Türkçe − Osmanlıca ile örtüşüyor). İlk sayfa Arapça eserlerle geldi.
+- Sıradaki: `collect --source isam --file data/catalog/isam/din.jsonl --lang=-tur,-ota --limit 23` dilimleri (≈1.096 sayfa). Kurulum: son kurulumdan beri v2 artışı ≈2.600 (<5.000), yeniden kurulum yok.
+- Kalite işi: dışlama seçeneği ve testi; typecheck, 315 test, build geçti.
+
 ## Sıradaki adım
 
 0. Yer bilgisi olmayan Crossref kitapları (6572 ISBN) için kapsam kanıtı gerekiyor. Bu ISBN’ler K10plus, DNB ve LoC’de bulunamadı (500 ve 40 ISBN’lik örneklemlerde sıfır isabet). LoC SRU servisi 210 numaralı portta çalışıyor ve vekil sunucu bu bağlantıyı kesiyor (`lx2.loc.gov:210`). Kalan yollar:

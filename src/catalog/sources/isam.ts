@@ -19,8 +19,11 @@ export const ISAM_THEOLOGY = ['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_st
 /** The theology filter, narrowed to one catalogue language (ISAM's "Dil" facet: tur, ota, ara, …) when given. */
 export function isamFilters(lang?: string): readonly string[] {
   if (!lang) return ISAM_THEOLOGY;
-  if (!/^[a-z0-9]{2,5}$/.test(lang)) throw new Error(`Geçersiz ISAM dil kodu: ${lang}`);
-  return [...ISAM_THEOLOGY, `qDil_strs:"${lang}"`];
+  // "-tur,-ota" leaves those languages out, so the rest is collected without fetching finished languages again.
+  const codes = lang.split(",");
+  if (codes.length > 1 && !codes.every(c => c.startsWith("-"))) throw new Error(`Birden çok dil yalnız dışlama olarak verilebilir: ${lang}`);
+  for (const c of codes) if (!/^-?[a-z0-9]{2,5}$/.test(c)) throw new Error(`Geçersiz ISAM dil kodu: ${lang}`);
+  return [...ISAM_THEOLOGY, ...codes.map(c => c.startsWith("-") ? `-qDil_strs:"${c.slice(1)}"` : `qDil_strs:"${c}"`)];
 }
 
 /** Cards read before this version cut the statement at its first apostrophe; they are collected again. */

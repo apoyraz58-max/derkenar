@@ -23,7 +23,7 @@ const HELP = `Künye bibliyografik katalog • Node.js 22.13+
   npm run catalog -- ingest    --db DB --source ttk|asbu|k10plus|dnb|doab|crossref|isam|yayinevi|ozgur|ozgur-kbart|ozgur-kunye|exchange --file DOSYA [--vefeyat CSV] [--limit N] [--only-tr]
   npm run catalog -- collect   --source doab|crossref|dnb|k10plus|isam|yayinevi|ozgur|ozgur-kbart --file DOSYA [--isbn ISBN | --query CQL [--limit N]]
              (yayinevi: --site HOST, onaylı yayınevi sitesi; yalnız künye alanları, istekler arası ≥2 sn)
-             (isam: --limit = istenecek liste sayfası; her istek arası 300 sn, robots.txt; --lang tur|ota|… = yalnız o dildeki kitaplar)
+             (isam: --limit = istenecek liste sayfası; her istek arası 300 sn, robots.txt; --lang tur|ota|… = yalnız o dildeki kitaplar; --lang=-tur,-ota = bu diller dışındakiler)
   npm run catalog -- parts     --db DB --file CROSSREF-BOLUM.jsonl   (kitap bölümleri; collect --source crossref --parts ile)
   npm run catalog -- builtin-export --db DB [--file data/builtin]   (yerleşik veritabanı: kitap-N.jsonl.gz)
   npm run catalog -- recheck  --db DB --source KAYNAK [--limit N] [--after N]
