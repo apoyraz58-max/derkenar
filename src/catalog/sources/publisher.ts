@@ -36,6 +36,8 @@ export interface PublisherSite {
   statement?: boolean;
   /** "Yayın Tarihi" is the first printing's date (Timaş): it dates the edition only when that is the first one. */
   firstDate?: boolean;
+  /** "Editör" names the publisher's in-house editor (Timaş: 67 names across 4,000 books), not an editor of the work. */
+  houseEditor?: boolean;
   /** Category names that name the imprint (Ankara Okulu also sells Araştırma, Otto, Elis and TISs). */
   imprints?: string[];
 }
@@ -53,7 +55,7 @@ export const PUBLISHER_SITES: Record<string, PublisherSite> = {
     urlFilter: /^https:\/\/www\.ensarnesriyat\.com\.tr\/urun\/[a-z0-9-]+$/, authorPattern: /<title>[^<]*? - ([^<\-]+?) - \d{13} - /, titleSuffix: /\s+-\s+[^-]+?\s+-\s+\d{13}\s+-\s+KİTAP\s*\|.*$/ },
   "www.klasikyayinlari.com": { publisher: "Klasik Yayınları", mode: "listing", listing: "https://www.klasikyayinlari.com/Kitaplar?tab=0&PageSize=20&page=",
     urlFilter: /^https:\/\/www\.klasikyayinlari\.com\/Kitap\/\d+\/[^/?#]+$/, titleSuffix: /\s*-\s*Klasik Yayınları$/ },
-  "timas.com.tr": { publisher: "Timaş Yayınları", mode: "sitemap", sitemaps: ["https://timas.com.tr/xml/sitemap/product.xml"], firstDate: true },
+  "timas.com.tr": { publisher: "Timaş Yayınları", mode: "sitemap", sitemaps: ["https://timas.com.tr/xml/sitemap/product.xml"], firstDate: true, houseEditor: true },
   "erkamyayinlari.com": { publisher: "Erkam Yayınları", mode: "sitemap", sitemaps: ["https://erkamyayinlari.com/sitemap/products/0.xml", "https://erkamyayinlari.com/sitemap/products/1.xml"] },
   "www.ketebe.com": { publisher: "Ketebe Yayınları", mode: "sitemap", sitemaps: ["https://www.ketebe.com/xml/sitemap/product.xml"] },
 };
@@ -294,7 +296,7 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
     seen.add(key);
     creators.push({ creator: { creatorType: role, ...person(name) }, kind: "person", path });
   };
-  for (const [labels, role] of ROLE_LABELS) for (const label of labels) if (l[label]) for (const n of names(l[label]!)) push(role, n, label);
+  for (const [labels, role] of ROLE_LABELS) for (const label of labels) if (l[label] && !(label === "Editör" && config?.houseEditor)) for (const n of names(l[label]!)) push(role, n, label);
   if (!creators.some(c => c.creator.creatorType === "author")) for (const n of ldNames(card.ld?.author)) for (const m of names(n)) push("author", m, "JSON-LD author");
   // IRCICA statements: "Prepared by Ahmed Mukhtar Adam / Foreword by …" — forewords are not contributors of the edition.
   const statementRoles: Record<string, string> = { Prepared: "hazirlayan", Edited: "editor", Editor: "editor", Editors: "editor", Translated: "translator", Translator: "translator", Compiled: "editor" };

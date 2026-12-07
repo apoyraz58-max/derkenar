@@ -208,6 +208,15 @@ describe("yeni yayınevi siteleri (6 Aralık 2026)", () => {
     const first = fields("timas.com.tr", "https://timas.com.tr/x", html.replace("> 9<", "> 1<"));
     expect(first.f.date).toBe("2014");
   });
+
+  it("Timaş: 'Editör' yayınevinin iç editörüdür, eserin editörü sayılmaz", () => {
+    const card = { v: 1 as const, site: "timas.com.tr", url: "https://timas.com.tr/x", fetched: "2026-12-07", name: "X",
+      labels: { "Editör": "Yalçın Yaman", "Çevirmen": "Ali Veli" }, ld: { author: { name: "Ahmet Şimşirgil" } } };
+    const roles = publisherRecord(card, "{}").creators.map(c => c.creator.creatorType);
+    expect(roles).toEqual(["translator", "author"]);
+    const klasik = publisherRecord({ ...card, site: "www.klasikyayinlari.com" }, "{}").creators.map(c => c.creator.creatorType);
+    expect(klasik).toContain("editor");
+  });
 });
 
 it("dizi editörü dizi adına karışmaz; 'İslami İlimler' dizisi ilahiyat sayılır", () => {

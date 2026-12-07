@@ -577,3 +577,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Yeniden kurulum: 211.335 baskı, ilahiyat 35.125 (doğrudan 33.772, eser yoluyla 1.353).
 - builtin-export: 208.941 kitap (önceki 201.980). Eklentide Timaş 4.011, Erkam 911, Ensar 951, Klasik 158 eşleşme.
 - typecheck, 329 test, build geçti. main'e yayın kullanıcı onayı bekliyor.
+
+## 7 Aralık 2026 ~11:00 (TR) — zamanlanmış çalıştırma
+- Önceki: Timaş, Erkam ve Klasik kitaplarıyla yerleşik veritabanı 208.941 kitapla main'e alındı ve yayımlandı (68da5b6; main'deki Vefeyât birleştirmesiyle, 769 test).
+- ISAM: hukuk sınıfı `q=islam` sorgusu tamamlandı (201/201 sayfa, toplam 10.010). Şimdi kalan diller (`--lang=-tur,-ota`, toplam 54.781; 116. sayfadan) dilimleri sürüyor. din.jsonl 57.306 satır.
+- v2 artışı ≈5.300 → tam kurulum: 212.500 baskı, 194.555 eser, ilahiyat 35.851 (doğrudan 34.474, eserden 1.377). ISAM: 30.914 ham, 23.776 baskı, 4.055 eşleşme, 4.933 inceleme.
+- builtin-export: 210.085 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
+- Kalite: Timaş'ın "Editör" etiketi yayınevinin iç editörü (67 ad, 4.031 kitap; Yalçın Yaman tek başına 773) → `houseEditor` seçeneğiyle eser editörü sayılmıyor; etkisi bir sonraki kurulumda. 770 test.
+- Sıradaki: kalan diller dilimlerini sürdür; ≥5.000 v2 artışında kurulum + builtin-export.
