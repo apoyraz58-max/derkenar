@@ -139,10 +139,19 @@ function scheduleCopy(): void {
   copyTimer = window.setTimeout(() => void saveLibraryCopy(), 4000);
 }
 
+/** Above this the copy is rewritten into the .docx on every change; on OneDrive that is felt. */
+export const LARGE_COPY = 2 * 1024 * 1024;
+let largeCopyTold = false;
+
 export async function saveLibraryCopy(): Promise<void> {
   try {
     const { packLibrary } = await import("../../core/librarycopy.js");
-    await word.writeLibraryCopy(packLibrary({ items: S.items, collections: S.collections, searches: S.searches, tagColors: S.tagColors }));
+    const xml = packLibrary({ items: S.items, collections: S.collections, searches: S.searches, tagColors: S.tagColors });
+    await word.writeLibraryCopy(xml);
+    if (xml.length > LARGE_COPY && !largeCopyTold) {
+      largeCopyTold = true;
+      setMessage(`Belgedeki kütüphane kopyası büyüdü (${(xml.length / 1048576).toFixed(1)} MB); her değişiklikte belgeye yeniden yazılır ve OneDrive eşitlemesini yavaşlatabilir. Gerekmiyorsa Belge sekmesinde "Kütüphanenin bir kopyasını bu belgede sakla" kutusunu kapatın; o zaman düzenli Künye yedeği alın.`, "info");
+    }
   } catch (e) {
     console.warn("Kütüphane belgeye yazılamadı", e);
   }

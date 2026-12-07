@@ -5,7 +5,7 @@
 import { SCHEMA_VERSION, isNoteItem, itemTypeLabel } from "../../core/zotero.js";
 import { getMeta } from "../store.js";
 import * as word from "../word.js";
-import { $, S, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
+import { $, LARGE_COPY, S, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
 import { citedKeys } from "./document.js";
 import { sourceName } from "./io.js";
 import { vefeyatFacts } from "./vefeyat.js";
@@ -100,7 +100,8 @@ async function libraryCopyRow(keep: boolean): Promise<string> {
     const copy = unpackLibrary(xml);
     if (!copy) return `Okunamadı (${size(xml.length)})`;
     const k = copy.items.filter((i) => !i.deleted).length;
-    return `${n(k)} kaynak, ${size(xml.length)}, ${when(copy.saved)}${keep ? "" : " (artık güncellenmiyor)"}`;
+    const large = keep && xml.length > LARGE_COPY ? " · büyük: her değişiklikte belgeye yeniden yazılır, gerekmiyorsa Belge sekmesinden kapatılabilir" : "";
+    return `${n(k)} kaynak, ${size(xml.length)}, ${when(copy.saved)}${keep ? "" : " (artık güncellenmiyor)"}${large}`;
   } catch {
     return "Okunamadı";
   }
