@@ -2,7 +2,7 @@
 // Run after changing the ribbon:  node scripts/manifest.mjs
 // build.mjs fills in {{BASE_URL}} and {{VERSION}}.
 import { readFile, writeFile } from "node:fs/promises";
-import { groupWidth } from "./ribbon-fit.mjs";
+import { groupWidth, ribbonBudget, ribbonWidth as widthOf } from "./ribbon-fit.mjs";
 
 const B = "{{BASE_URL}}";
 
@@ -117,10 +117,14 @@ const reportIcon = /^ {18}<Icon>\n[\s\S]*?^ {18}<\/Icon>\n/m.exec(vControl("Repo
 const reports = `${IND}<Control xsi:type="Menu" id="Derkenar.Reports">\n${head(S("Reports", "Raporlar"), L("Reports.Tip", "Teslimden önce: ölüm tarihlerinin tutarlılık raporu ve belgedeki şahısların raporu."), IND + "  ")}${reportIcon}${IND}  <Items>\n${["Consistency", "Report"].map(asItem).join("")}${IND}  </Items>\n${IND}</Control>\n`;
 
 const tab = [
-  group("Cite", "Atıf", "insert", [
+  // Atıf ve İSNAD: citing and checking the citations. Short labels in the small column
+  // (Kaynakça, Kısaltmalar: the tips say Ekle/Düzenle) keep the group narrow.
+  group("Cite", "Atıf ve İSNAD", "insert", [
     K("Insert", "Atıf Ekle/Düzenle", "İmlecin olduğu yere atıf ekler; imleç bir atıfın içindeyse onu düzenler. Dipnotlu İSNAD'da atıf yeni dipnota girer, ilk atıf tam, sonrakiler kısa yazılır.", "brand-add", "insert"),
-    K("Bib", "Kaynakça Ekle/Düzenle", "İmlecin olduğu yere kaynakça ekler; varsa günceller. Kaynakça atıflarla birlikte kendiliğinden güncellenir.", "index", "bib"),
-    K("Abbr", "Kısaltmalar Listesi", "Atıflarda ve metinde geçen İSNAD kısaltmalarının (a.mlf., b.y., thk., Hz., s.a.v. …) listesini imlecin olduğu yere koyar; atıflar değiştikçe güncellenir.", "abbr", "abbr"),
+    K("CheckDoc", "Belgeyi Denetle", "Bu belgede atıf yapılan kaynakları İSNAD 2 yazım kurallarına göre denetler; düzeltilebilenleri tek tıkla düzeltir.", "audit", "check-doc"),
+    K("CheckLib", "Kütüphaneyi Denetle", "Bütün kütüphaneyi İSNAD 2 yazım kurallarına göre denetler.", "health", "check-lib"),
+    K("Bib", "Kaynakça", "Kaynakça ekle / düzenle: imlecin olduğu yere kaynakça ekler; varsa günceller. Kaynakça atıflarla birlikte kendiliğinden güncellenir.", "index", "bib"),
+    K("Abbr", "Kısaltmalar", "Kısaltmalar listesi: atıflarda ve metinde geçen İSNAD kısaltmalarının (a.mlf., b.y., thk., Hz., s.a.v. …) listesini imlecin olduğu yere koyar; atıflar değiştikçe güncellenir.", "abbr", "abbr"),
     K("Refresh", "Güncelle", "Bütün atıfları ve kaynakçayı yeniden yazar. Otomatik güncelleme açıkken genellikle gerekmez.", "consistency", "refresh"),
   ]),
   group("Library", "Kütüphane", "library", [
@@ -128,10 +132,6 @@ const tab = [
     K("New", "Yeni Kaynak", "Kaynak ekleme yolları: DOI, ISBN, PMID, arXiv ile; RIS, BibTeX metni yapıştırarak; dosyadan; ya da elle (muhakkik, nâşir, hazırlayan dahil bütün alanlar).", "bulk", "new"),
     K("Import", "İçe Aktar", "Dışa aktarılmış kütüphaneyi alır: RDF, CSL JSON, BibTeX, RIS. Ya da çevrimiçi kütüphaneyle eşitler.", "import", "import"),
     K("Export", "Dışa Aktar", "Kütüphaneyi, bir koleksiyonu ya da belgedeki kaynakları Künye yedeği, CSL JSON, RIS veya BibTeX olarak verir.", "export", "export"),
-  ]),
-  group("Isnad", "İSNAD", "audit", [
-    K("CheckDoc", "Belgeyi Denetle", "Bu belgede atıf yapılan kaynakları İSNAD 2 yazım kurallarına göre denetler; düzeltilebilenleri tek tıkla düzeltir.", "audit", "check-doc"),
-    K("CheckLib", "Kütüphaneyi Denetle", "Bütün kütüphaneyi İSNAD 2 yazım kurallarına göre denetler.", "health", "check-lib"),
   ]),
   group("Vefeyat", "Vefeyât", vIcon("brand"), [V("Insert"), V("Audit"), V("Search"), V("Inventory"), V("More", more)]),
   // The settings that decide what goes into the text, where everyone sees them: the citation
@@ -159,12 +159,11 @@ const tab = [
   ]),
 ];
 
-// Word's ribbon at the user's screen (1811 px wide, minus the collapse button). Word squeezed
-// groups into unlabelled icons at a model width of 1693 px and drew 1554 px well, so the model
-// is kept below RIBBON_BUDGET.
+// Word's ribbon at the user's screen (1811 px wide, minus the collapse button); Word squeezes
+// the groups on the right into unlabelled icons when the whole does not fit (ribbon-fit.mjs).
 const RIBBON_WIDTH = Number(process.env.RIBBON_WIDTH ?? 1780);
-const RIBBON_BUDGET = Math.floor(RIBBON_WIDTH * 0.92);
-const ribbonWidth = ribbonGroups.reduce((sum, g) => sum + groupWidth(g.label, g.commands), 0);
+const RIBBON_BUDGET = ribbonBudget(RIBBON_WIDTH);
+const ribbonWidth = widthOf(ribbonGroups);
 if (ribbonWidth > RIBBON_BUDGET) throw new Error(`ribbon is ${ribbonWidth} px, more than ${RIBBON_BUDGET} px`);
 export const ribbon = { width: ribbonWidth, budget: RIBBON_BUDGET, groups: ribbonGroups };
 

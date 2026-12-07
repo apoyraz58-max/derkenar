@@ -29,9 +29,8 @@ Vefeyât ile aynı anda kurulu olabilir; ikisinin sekmeleri ayrıdır.
 
 | Grup | Komutlar |
 | --- | --- |
-| Atıf | **Atıf Ekle/Düzenle**, **Kaynakça Ekle/Düzenle**, **Kısaltmalar Listesi**, **Güncelle** |
+| Atıf ve İSNAD | **Atıf Ekle/Düzenle**, **Belgeyi Denetle**, **Kütüphaneyi Denetle** (İSNAD 2 kurallarına göre), **Kaynakça** (ekle/düzenle), **Kısaltmalar** (listesi), **Güncelle** |
 | Kütüphane | **Kütüphane**, **Yeni Kaynak** (DOI, ISBN, RIS, dosya, elle), **İçe Aktar**, **Dışa Aktar** |
-| İSNAD | **Belgeyi Denetle**, **Kütüphaneyi Denetle** |
 | Vefeyât | **Ölüm tarihi ekle**, **Tüm belgeyi denetle**, **Şahıs ara**, **Şahıs dökümü**, **Diğer araçlar** (İsim yazımı, Denetime devam et, Toplu düzeltme, DİA maddesi, Tarihin kaynağı, Belge sağlığı, İşlem geçmişi …) |
 | Tercihler | **Atıf Tercihleri** (stil, dil, dipnot/sonnot, otomatik güncelleme), **Tarih ekleme** (ilk geçiş, her bölüm, her geçiş, yalnız denetim), **Kısaltma** (ö., öl., v., d.), **Tarih biçimi**, **Diğer ayarlar** (ad biçimi, denetlenecek geçişler, yazım tercihleri) |
 | Teslim | **Teslim öncesi temizle**, **Düz Metne Çevir**, **Raporlar** (tutarlılık, şahıslar), **Şahıslar dizini** |
@@ -54,7 +53,7 @@ Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, Dİ
    silin ya da taşıyın; atıflar bir iki saniye içinde tam ya da kısa biçime döner. Künye
    penceresi açık olmalıdır; ilk atıftan sonra Word belgeyle birlikte pencereyi de açar.
 5. **Düzenleme:** imleci atıfın içine koyun; pencere atıfı açar.
-6. **Kaynakça:** imleci tezin sonuna koyup **Kaynakça Ekle/Düzenle**.
+6. **Kaynakça:** imleci tezin sonuna koyup şeritte **Kaynakça**.
 7. **Denetim:** **Belgeyi Denetle** → düzeltilebilenler için **Düzelt** ya da
    **Önerilen düzeltmeleri uygula**.
 8. **Teslim:** belgenin kopyasını alın → **Düz Metne Çevir**.

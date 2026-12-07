@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JavaScript build script
-import { groupWidth, labelLines } from "../scripts/ribbon-fit.mjs";
+import { GROUP_GAP, groupWidth, labelLines, ribbonBudget, ribbonWidth } from "../scripts/ribbon-fit.mjs";
 
 const w = (label: string, controls: string[]) => groupWidth(label, controls.map((l) => ({ label: l }))) as number;
 
@@ -14,6 +14,13 @@ describe("ribbon model", () => {
       w("Veri ve yardım", ["Veri bilgisi", "Kullanım kılavuzu"]),
     ];
     [413, 216, 164, 136].forEach((px, i) => expect(Math.abs(model[i]! - px), `group ${i}`).toBeLessThanOrEqual(8));
+  });
+
+  it("tells the layouts Word drew whole from the ones it squeezed (the user's 1780 px ribbon)", () => {
+    const budget = ribbonBudget(1780) as number;
+    expect(1554 + 6 * GROUP_GAP).toBeLessThanOrEqual(budget + 10); // drawn whole
+    expect(1693 + 6 * GROUP_GAP).toBeGreaterThan(budget); // squeezed
+    expect(1624 + 7 * GROUP_GAP).toBeGreaterThan(budget); // squeezed
   });
 
   it("breaks large labels the way Word does", () => {
@@ -61,10 +68,9 @@ describe("one ribbon for Künye and Vefeyât", () => {
     expect(xml).toContain('<Item id="Vefeyat.C.Insert">');
   });
 
-  it("fits the ribbon of the user's screen without Word squeezing it (model width ≤ 92 %)", () => {
-    expect(groups.map((g) => g.label)).toEqual(["Atıf", "Kütüphane", "İSNAD", "Vefeyât", "Tercihler", "Teslim", "Veri ve yardım"]);
-    const width = groups.reduce((sum, g) => sum + (groupWidth(g.label, g.controls) as number), 0);
-    expect(width).toBeLessThanOrEqual(Math.floor(1780 * 0.92));
+  it("fits the ribbon of the user's screen without Word squeezing it", () => {
+    expect(groups.map((g) => g.label)).toEqual(["Atıf ve İSNAD", "Kütüphane", "Vefeyât", "Tercihler", "Teslim", "Veri ve yardım"]);
+    expect(ribbonWidth(groups)).toBeLessThanOrEqual(ribbonBudget(1780));
     for (const g of groups) expect(g.controls.length, g.label).toBeLessThanOrEqual(6);
   });
 

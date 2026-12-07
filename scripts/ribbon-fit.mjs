@@ -44,3 +44,19 @@ export function groupWidth(label, controls) {
   const body = large.reduce((sum, c) => sum + largeWidth(c), 0) + (small.length ? Math.max(...small.map(smallWidth)) : 0);
   return Math.round(10 + Math.max(body, textWidth(label) + 10));
 }
+
+/**
+ * Space Word puts around each group beyond the model's group width (separator, margins).
+ * Not visible in a single group's measurement; it shows across the whole ribbon. On the
+ * user's 1780 px ribbon, model sums of 1554 px (6 groups) were drawn whole, 1693 px
+ * (6 groups) and 1624 px (7 groups) were squeezed into unlabelled icons: with 20 px per group
+ * these are 1674, 1813 and 1764 px.
+ */
+export const GROUP_GAP = 20;
+
+/** The ribbon's width with Word's space between groups. */
+export const ribbonWidth = (groups) => groups.reduce((sum, g) => sum + groupWidth(g.label, g.commands ?? g.controls) + GROUP_GAP, 0);
+
+/** The widest ribbon drawn whole on a ribbon of `width` px: below the 1764 px that was squeezed, at the 1674 px that was not. */
+export const ribbonBudget = (width) => width - 110;
+

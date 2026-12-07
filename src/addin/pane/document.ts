@@ -304,7 +304,7 @@ function searchUncited(): void {
             $<HTMLInputElement>("bib-add-q").value = "";
             $("bib-add-hits").replaceChildren();
             await refresh(false, true);
-            setMessage(dd.bibliographyHtml ? "Eser kaynakçaya eklendi (atıf yapılmadan)." : "Eser eklendi; kaynakçayı Kaynakça Ekle/Düzenle ile belgeye koyun.", "success");
+            setMessage(dd.bibliographyHtml ? "Eser kaynakçaya eklendi (atıf yapılmadan)." : "Eser eklendi; kaynakçayı şeritteki Kaynakça düğmesiyle belgeye koyun.", "success");
           }),
       }, `+ ${creatorLine(item) || "—"}, ${titleOf(item)}`)),
     ),
