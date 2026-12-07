@@ -158,9 +158,34 @@ export function builtinHits(q: string): BuiltinHits {
   if (last.q === query) return last;
   if (pending !== query) {
     pending = query;
-    void searchAll(query).catch(() => undefined);
+    // Yazarken her harfte değil, yazmaya ara verilince aranır (her arama birkaç parça indirir).
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => {
+      if (pending === query) void searchAll(query).catch(() => undefined);
+    }, SEARCH_DELAY);
   }
   return empty(query);
+}
+
+const SEARCH_DELAY = 220;
+let searchTimer = 0;
+
+/** Kütüphane listesindeki bağlantı aramaları sırayla, en çok ikisi aynı anda yapılır. */
+const LOOKUPS_AT_ONCE = 2;
+let lookupsRunning = 0;
+const lookupQueue: (() => void)[] = [];
+function limited<T>(task: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const start = () => {
+      lookupsRunning++;
+      task().then(resolve, reject).finally(() => {
+        lookupsRunning--;
+        lookupQueue.shift()?.();
+      });
+    };
+    if (lookupsRunning < LOOKUPS_AT_ONCE) start();
+    else lookupQueue.push(start);
+  });
 }
 
 const linkLookups = new Map<string, Promise<ArticleRec | null>>();
@@ -175,7 +200,7 @@ export function builtinArticleFor(item: Item): Promise<ArticleRec | null> {
     const words = [...new Set(queryWords(item.fields.title ?? "").filter((w) => w.length >= 4))].sort((a, b) => b.length - a.length).slice(0, 4);
     p = words.length < 2
       ? Promise.resolve(null)
-      : shardedSearch(articleCatalog, rankArticles, words.join(" "), 40).then((x) => matchArticle(item, x.recs)).catch(() => null);
+      : limited(() => shardedSearch(articleCatalog, rankArticles, words.join(" "), 40)).then((x) => matchArticle(item, x.recs)).catch(() => null);
     linkLookups.set(item.key, p);
   }
   return p;

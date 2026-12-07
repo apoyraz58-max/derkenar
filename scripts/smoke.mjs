@@ -692,6 +692,16 @@ try {
   await page.fill("#q", "ibn zafer yönetim akman");
   const oldLink = await page.locator("#results li a.r-open").first().getAttribute("href", { timeout: 15000 }).catch(() => null);
   if (!/sobild|dergipark\.org\.tr\/tr\/download\/article-file\//.test(oldLink ?? "")) fail(`older library article got no catalog link (${oldLink})`);
+  // The found links are saved together, a moment later, into the library record itself.
+  await page.waitForFunction(() => new Promise((done) => {
+    const open = indexedDB.open("derkenar");
+    open.onsuccess = () => {
+      const all = open.result.transaction("items").objectStore("items").getAll();
+      all.onsuccess = () => done(all.result.some((i) => /Zafer/.test(i.fields?.title ?? "") && (i.attachments ?? []).some((a) => a.kind === "link")));
+      all.onerror = () => done(false);
+    };
+    open.onerror = () => done(false);
+  }), null, { timeout: 8000, polling: 500 }).catch(() => fail("catalog link not saved into the library record"));
 
   // Serbest künye: a list copied from another thesis's bibliography and a footnote.
   await page.click("#tab-kutuphane");

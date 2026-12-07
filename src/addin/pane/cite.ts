@@ -4,7 +4,7 @@
  */
 import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
-import { type ArticleLink, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
+import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
 import { newCitationId, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
@@ -17,7 +17,7 @@ import { picker } from "./picker.js";
 import { citeMode } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
-import { $, S, doc, getRenderer, h, run, saveItem, serial, setMessage, showView, work } from "./core.js";
+import { $, S, doc, getRenderer, h, putItems, run, serial, setMessage, showView, touched, work } from "./core.js";
 import { getMeta, setMeta } from "../store.js";
 import { cleanDoi, cleanIsbn } from "../../core/importers.js";
 import { checkItem } from "../../core/isnad.js";
@@ -87,26 +87,71 @@ export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTML
   const opener = link ? openerFor(link) : null;
   const more = h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
   // Eski kayıtlar: PDF'i yoksa yerleşik makale kataloğundaki karşılığının bağlantıları getirilir.
-  if (!link?.pdf && item.itemType === "journalArticle") {
-    void builtinArticleFor(item).then((r) => {
-      const next = r && withArticleLinks(item, r);
-      const l = next && itemOpenLink(next);
-      if (!next || !l || l.url === link?.url) return;
-      if (item.source.startsWith("zotero:")) foundLinks.set(item.key, l);
-      else void saveItem(next).catch(() => undefined);
-      if (more.isConnected) {
-        more.querySelector(".r-open")?.remove();
-        more.append(" ", openerFor(l));
-      }
-    });
-  }
-  return h(
+  const li = h(
     "li",
     extra,
     h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, itemTypeLabel(item.itemType))),
     h("div", { class: "r-title" }, titleOf(item) || "(başlıksız)"),
     more,
   );
+  if (!link?.pdf && item.itemType === "journalArticle") {
+    // Yalnız görünen satırlar için sorulur: 500 satırlık bir liste açılınca yüzlerce istek gitmez.
+    whenVisible(li, () =>
+      void builtinArticleFor(item).then((r) => {
+        const next = r && withArticleLinks(item, r);
+        const l = next && itemOpenLink(next);
+        if (!next || !l || l.url === link?.url) return;
+        if (item.source.startsWith("zotero:")) foundLinks.set(item.key, l);
+        else saveLinksLater(item.key, r);
+        if (more.isConnected) {
+          more.querySelector(".r-open")?.remove();
+          more.append(" ", openerFor(l));
+        }
+      }),
+    );
+  }
+  return li;
+}
+
+let watcher: IntersectionObserver | null | undefined;
+const onVisible = new WeakMap<Element, () => void>();
+function whenVisible(el: Element, task: () => void): void {
+  if (watcher === undefined) {
+    watcher = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            watcher!.unobserve(e.target);
+            const run = onVisible.get(e.target);
+            onVisible.delete(e.target);
+            run?.();
+          }
+        }, { rootMargin: "200px 0px" })
+      : null;
+  }
+  if (!watcher) return task();
+  onVisible.set(el, task);
+  watcher.observe(el);
+}
+
+/** Bulunan bağlantılar toplanıp tek yazışla kaydedilir (her biri ayrı kayıt, listeyi yeniden çizdirirdi). */
+const linkSaves = new Map<string, ArticleRec>();
+let linkSaveTimer = 0;
+function saveLinksLater(key: string, rec: ArticleRec): void {
+  linkSaves.set(key, rec);
+  window.clearTimeout(linkSaveTimer);
+  linkSaveTimer = window.setTimeout(() => {
+    const batch = [...linkSaves];
+    linkSaves.clear();
+    const items: Item[] = [];
+    for (const [k, r] of batch) {
+      const current = S.items.find((i) => i.key === k && !i.deleted);
+      if (!current || itemOpenLink(current)?.pdf) continue;
+      const next = withArticleLinks(current, r);
+      if (next) items.push(touched(next));
+    }
+    if (items.length) void putItems(items, [], true).catch(() => undefined);
+  }, 1500);
 }
 
 // ---------------------------------------------------------------- not in the library yet
