@@ -4,6 +4,7 @@
  * related items, collections. Saves as you type, like Zotero; a cited work's
  * citations in the document follow at once.
  */
+import { htmlToSegments } from "../../core/html.js";
 import { picker } from "./picker.js";
 import { AUTO, LEVEL_LABEL, applyFix, checkItem } from "../../core/isnad.js";
 import { collectionTree, tagCounts } from "../../core/library.js";
@@ -137,8 +138,9 @@ async function renderPreview(): Promise<void> {
     putCitation(st, "p", [{ id: item.key }], { [item.key]: item });
     const plan = planRefresh(st, [{ id: "p", noteIndex: 1, text: "" }], r);
     if (current?.key !== item.key) return;
-    $("ed-prev-note").innerHTML = plan.updates.get("p") ?? "";
-    $("ed-prev-bib").innerHTML = plan.bibliography?.entries[0]?.html ?? "";
+    // As text with its formatting, never as markup: a field brought in from a file cannot put elements into the pane.
+    $("ed-prev-note").replaceChildren(...formatted(plan.updates.get("p") ?? ""));
+    $("ed-prev-bib").replaceChildren(...formatted(plan.bibliography?.entries[0]?.html ?? ""));
   } catch {
     $("ed-prev-note").textContent = "";
     $("ed-prev-bib").textContent = "";
@@ -647,3 +649,12 @@ export function wireEditor(): void {
     });
 }
 
+/** Rendered citation HTML as text nodes with italic, bold, small caps, underline and superscript. */
+function formatted(html: string): Node[] {
+  return htmlToSegments(html).map((seg) => {
+    const style = [seg.bold ? "font-weight:bold" : "", seg.smallCaps ? "font-variant:small-caps" : "", seg.underline ? "text-decoration:underline" : ""].filter(Boolean).join(";");
+    const node = h(seg.superscript ? "sup" : seg.italic ? "i" : "span", style ? { style } : {}, seg.text);
+    if (seg.superscript && seg.italic) node.style.fontStyle = "italic";
+    return node;
+  });
+}

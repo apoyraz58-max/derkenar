@@ -97,4 +97,4 @@ sonucu bildirirseniz çok işe yarar:
   da olan dipnotlar açıklama dipnotu olarak kalır, içlerindeki atıflar metin içi biçimiyle yazılır.
 - Atıf metnini Word'de elle değiştirirseniz Künye onun üzerine yazmaz; Denetim'de "Elle
   yazılanı koru" ya da "Künye'nin metnine dön" seçilir.
-- Vefat tarihleri Künye'nin işi değildir (Vefeyât eklentisi).
+- Ölüm tarihlerini Künye'nin Vefeyât grubu ve Vefeyât sekmesi ekler; vefat tarihi Künye atıflarına girmez.

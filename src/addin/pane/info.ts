@@ -147,7 +147,7 @@ export async function renderSnapshots(): Promise<void> {
           class: "link",
           onclick: () =>
             void run("Hazırlanıyor", async () => {
-              download(`derkenar-yedek-${sn.saved.slice(0, 10)}.json`, await snapshotBackup(sn.saved));
+              download(`kunye-yedek-${sn.saved.slice(0, 10)}.json`, await snapshotBackup(sn.saved));
             }),
         }, "İndir"),
       ),

@@ -797,6 +797,8 @@ try {
   await page.locator("#lib-list li.item-row", { hasText: "Kelâm ilminin doğuşu" }).first().click();
   await page.waitForFunction(() => document.querySelector("#ed-prev-note")?.textContent?.includes("“Kelâm ilminin doğuşu”"));
   if (!(await page.textContent("#ed-prev-bib")).includes("Yılmaz, Ahmet")) fail("preview bibliography");
+  // The preview is built as text with formatting (italic journal title), not as markup.
+  if (!(await page.$("#ed-prev-bib i")) || (await page.$("#ed-prev-bib a, #ed-prev-note div"))) fail("preview keeps italics and nothing else");
   const journal = await page.inputValue('[data-field="publicationTitle"]');
   await page.evaluate(() => (document.querySelector("#view-kaynak details.menu").open = true));
   await page.click("#ed-same");

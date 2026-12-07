@@ -7,6 +7,8 @@
 import { IMPORTED_KEY, importSummary, mergeOldSettings, oldVefeyatSettings } from "../../core/vefeyat-import.js";
 
 const SLICE = 4 * 1024 * 1024;
+/** A larger file (a thesis full of images) is not read whole into memory for a few settings. */
+const MAX_FILE = 200 * 1024 * 1024;
 
 /** The document as a .docx file (Office File API), or null where Word cannot give it. */
 export function documentFile(): Promise<Uint8Array | null> {
@@ -16,6 +18,7 @@ export function documentFile(): Promise<Uint8Array | null> {
     document.getFileAsync(Office.FileType.Compressed, { sliceSize: SLICE }, (result) => {
       if (result.status !== Office.AsyncResultStatus.Succeeded) return resolve(null);
       const file = result.value;
+      if (file.size > MAX_FILE) return void file.closeAsync(() => resolve(null));
       const parts: Uint8Array[] = [];
       const done = (bytes: Uint8Array | null) => file.closeAsync(() => resolve(bytes));
       const next = (i: number): void => {
@@ -62,7 +65,7 @@ export async function importOldVefeyat(auto: boolean): Promise<string> {
   const settings = Office.context.document.settings;
   if (auto && (settings.get(IMPORTED_KEY) || !(await hasVefeyatDates()))) return "";
   const file = await documentFile();
-  if (!file) return auto ? "" : "Word bu belgenin dosyasını vermedi; eski Vefeyât verileri okunamadı.";
+  if (!file) return auto ? "" : "Word bu belgenin dosyasını vermedi (ya da dosya 200 MB'tan büyük); eski Vefeyât verileri okunamadı.";
   const old = oldVefeyatSettings(file);
   if (!old) {
     if (auto) {

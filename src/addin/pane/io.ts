@@ -353,22 +353,22 @@ async function exportText(): Promise<{ name: string; text: string; type: string 
   switch ($<HTMLSelectElement>("ex-format").value) {
     case "backup": {
       const keys = new Set(items.flatMap((i) => i.collections));
-      return { name: `derkenar-yedek-${date}.json`, text: backup(items, S.collections.filter((c) => keys.has(c.key) || $<HTMLSelectElement>("ex-scope").value === "library")), type: "application/json" };
+      return { name: `kunye-yedek-${date}.json`, text: backup(items, S.collections.filter((c) => keys.has(c.key) || $<HTMLSelectElement>("ex-scope").value === "library")), type: "application/json" };
     }
     case "rdf": {
       const keys = new Set(items.flatMap((i) => i.collections));
-      return { name: `derkenar-${date}.rdf`, text: zoteroRdf(items, S.collections.filter((c) => keys.has(c.key))), type: "application/rdf+xml" };
+      return { name: `kunye-${date}.rdf`, text: zoteroRdf(items, S.collections.filter((c) => keys.has(c.key))), type: "application/rdf+xml" };
     }
     case "csv":
-      return { name: `derkenar-${date}.csv`, text: zoteroCsv(items), type: "text/csv" };
+      return { name: `kunye-${date}.csv`, text: zoteroCsv(items), type: "text/csv" };
     case "report":
-      return { name: `derkenar-rapor-${date}.html`, text: report(items, S.collections), type: "text/html" };
+      return { name: `kunye-rapor-${date}.html`, text: report(items, S.collections), type: "text/html" };
     case "csl":
-      return { name: `derkenar-${date}.json`, text: cslJson(items), type: "application/json" };
+      return { name: `kunye-${date}.json`, text: cslJson(items), type: "application/json" };
     case "ris":
-      return { name: `derkenar-${date}.ris`, text: await formatAs(items, "ris"), type: "application/x-research-info-systems" };
+      return { name: `kunye-${date}.ris`, text: await formatAs(items, "ris"), type: "application/x-research-info-systems" };
     default:
-      return { name: `derkenar-${date}.bib`, text: await formatAs(items, "bibtex"), type: "application/x-bibtex" };
+      return { name: `kunye-${date}.bib`, text: await formatAs(items, "bibtex"), type: "application/x-bibtex" };
   }
 }
 

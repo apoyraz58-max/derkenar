@@ -345,7 +345,7 @@ async function bulk(action: string, value?: string): Promise<void> {
       return;
     }
     case "report":
-      download(`derkenar-rapor-${new Date().toISOString().slice(0, 10)}.html`, report(items, S.collections), "text/html");
+      download(`kunye-rapor-${new Date().toISOString().slice(0, 10)}.html`, report(items, S.collections), "text/html");
       setMessage(`${items.length} kaynağın raporu hazırlandı.`, "success");
       return;
     case "export":
