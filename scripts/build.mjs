@@ -2,6 +2,7 @@
 //   BASE_URL  where taskpane.html will be served (default: GitHub Pages).
 //             Example for a local server: BASE_URL=https://localhost:3000/ npm run build
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 
@@ -49,7 +50,6 @@ for (const file of ["taskpane.html", "commands.html"]) {
     .replace(/(src|href|srcset)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`);
   await writeFile(new URL(file, out), html);
 }
-await writeFile(new URL("version.json", out), JSON.stringify({ version }));
 await cp(new URL("assets/icons/", root), new URL("assets/icons/", out), { recursive: true });
 for (const f of await readdir(new URL("assets/", root))) if (/^icon-\d+\.png$/.test(f)) await cp(new URL(`assets/${f}`, root), new URL(`assets/${f}`, out));
 await cp(new URL("assets/logo/", root), new URL("assets/logo/", out), { recursive: true });
@@ -105,5 +105,26 @@ await cp(new URL("data/catalog/", root), new URL("catalog/", out), { recursive: 
 }
 
 const template = await readFile(new URL("manifest/manifest.template.xml", root), "utf8");
-await writeFile(new URL("manifest.xml", out), template.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{VERSION}}", manifestVersion));
+const addinId = template.match(/<Id>([^<]+)<\/Id>/)[1];
+
+// Word draws the ribbon from the manifest it installed, not the published one. The pane
+// addresses in the manifest carry a fingerprint of the ribbon (its XML and its icons);
+// version.json carries the published one, so the pane can say when to install again.
+const ribbon = createHash("sha256").update(template);
+for (const dir of ["assets/icons/", "assets/"]) {
+  for (const f of (await readdir(new URL(dir, root))).sort()) if (/\.png$/.test(f)) ribbon.update(f).update(await readFile(new URL(dir + f, root)));
+}
+const ribbonId = ribbon.digest("hex").slice(0, 10);
+const pane = `${baseUrl}taskpane.html`;
+await writeFile(new URL("manifest.xml", out), template.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{VERSION}}", manifestVersion)
+  .replaceAll(`${pane}?`, `${pane}?rib=${ribbonId}&amp;`).replaceAll(`${pane}"`, `${pane}?rib=${ribbonId}"`));
+await writeFile(new URL("version.json", out), JSON.stringify({ version, ribbon: ribbonId }));
+
+// One-step install and update: a page and the scripts it hands out (install/).
+const fill = (text) => text.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{ADDIN_ID}}", addinId);
+const install = (name) => readFile(new URL(`install/${name}`, root), "utf8").then(fill);
+await writeFile(new URL("kur.html", out), (await install("kur.html")).replace(/(src|href)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`));
+await writeFile(new URL("kur-windows.txt", out), await install("kur.ps1"));
+await writeFile(new URL("kur-mac.sh", out), (await install("kur.sh")).replace(/\r\n/g, "\n"));
+await writeFile(new URL("kunye-kur.cmd", out), (await install("kur.cmd")).replace(/\r?\n/g, "\r\n"));
 console.log(`Built Künye ${version} (manifest ${manifestVersion}) for ${baseUrl}`);

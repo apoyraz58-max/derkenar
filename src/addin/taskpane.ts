@@ -26,15 +26,41 @@ declare const __VERSION__: string;
  * it names a newer build, the pane reloads itself once with that version in
  * the address, which also fetches the new script (its URL carries it).
  */
+/**
+ * Word draws the ribbon from the manifest it installed. The manifest's pane addresses carry
+ * the fingerprint of that ribbon (rib=…); version.json carries the published one. When they
+ * differ the user has to install the manifest again, which the pane says until dismissed.
+ */
+export function showRibbonNotice(installed: string | null, published: string | undefined): void {
+  const box = document.getElementById("ribbon-update");
+  if (!box || !installed || !published || installed === published) return;
+  const key = `kunye.ribbonNotice.${published}`;
+  try {
+    if (localStorage.getItem(key)) return;
+  } catch {
+    /* storage blocked: show it every time */
+  }
+  box.hidden = false;
+  document.getElementById("ribbon-update-close")?.addEventListener("click", () => {
+    box.hidden = true;
+    try {
+      localStorage.setItem(key, "1");
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
 async function checkForUpdate(): Promise<void> {
   try {
     const response = await fetch(`version.json?t=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) return;
-    const { version } = (await response.json()) as { version?: string };
+    const { version, ribbon } = (await response.json()) as { version?: string; ribbon?: string };
+    showRibbonNotice(new URL(window.location.href).searchParams.get("rib"), ribbon);
     if (!version || version === __VERSION__) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("_v") === version) {
-      setMessage(`Yeni sürüm (${version}) yayında ama Word eski kopyayı açtı (${__VERSION__}). Word'ü kapatıp açın; düzelmezse Office önbelleğini temizleyin (Dosya → Seçenekler → Güven Merkezi → Güvenilen Eklenti Katalogları → "önbelleği temizle" kutusu).`, "warning");
+      setMessage(`Yeni sürüm (${version}) yayında ama Word eski kopyayı açtı (${__VERSION__}). Word'ü kapatıp açın; düzelmezse Word kapalıyken kurulum adımını yeniden yapın (Kullanım kılavuzu → Diğer; kütüphaneniz yerinde kalır).`, "warning");
       return;
     }
     url.searchParams.set("_v", version);

@@ -8,7 +8,28 @@ GitHub'da depo → **Settings → Pages → Build and deployment → Source: Git
 `main` dalına her birleştirmede eklenti `https://apoyraz58-max.github.io/derkenar/`
 adresine yayımlanır; manifest `https://apoyraz58-max.github.io/derkenar/manifest.xml`.
 
-## 2. Manifesti Word'e yükleyin
+## 2. Kurulum
+
+**Kolay yol:** https://apoyraz58-max.github.io/derkenar/kur.html sayfasındaki adımı yapın.
+
+- **Windows:** `kunye-kur.cmd` dosyasını indirip çift tıklayın ya da PowerShell'e
+  `irm https://apoyraz58-max.github.io/derkenar/kur-windows.txt | iex` yapıştırın.
+- **Mac:** Terminal'e `curl -fsSL https://apoyraz58-max.github.io/derkenar/kur-mac.sh | sh` yapıştırın.
+
+Betikler (kaynakları `install/`) manifesti indirir, Word'e tanıtır ve Word'ün eklenti önbelleğini
+temizler. Windows'ta Künye daha önce paylaşılan bir klasörden kurulduysa oradaki dosya yenilenir;
+kurulmadıysa manifest `HKCU\Software\Microsoft\Office\16.0\WEF\Developer` altına yazılır (yalnız o
+kullanıcı, yönetici izni gerekmez). Mac'te manifest `wef` klasörüne `kunye.manifest.xml` adıyla
+konur ve aynı kimlikli eski kopyalar silinir. Kaldırmak için aynı komut `KUNYE_KALDIR=1` ile
+çalıştırılır (sayfada yazılı). Mac betiği taklit bir ev klasöründe denendi; Windows betiği henüz
+gerçek bir Windows'ta denenmedi.
+
+**Güncelleme:** Künye'nin içi kendiliğinden güncellenir. Şerit değiştiğinde (düğmeler, simgeler)
+manifestteki pencere adresleri şeridin parmak izini taşır (`taskpane.html?rib=…`); yayımlanan parmak
+izi `version.json`'dadır. İkisi farklıysa pencere "şerit yenilendi, kurulum adımını yeniden yapın"
+uyarısı gösterir (Kapat'a basılınca o sürüm için bir daha göstermez).
+
+**Elle kurulum:**
 
 **Word Online:** Bir belge açın → **Giriş → Eklentiler** → **Eklentilerim → Eklentimi
 Karşıya Yükle** → `manifest.xml`.
@@ -21,9 +42,14 @@ Paylaşılan Klasör → Künye**.
 **Mac:** Manifesti `~/Library/Containers/com.microsoft.Word/Data/Documents/wef` klasörüne
 kopyalayın, Word'ü yeniden başlatın → **Ekle → Eklentilerim**.
 
-Vefeyât ile aynı anda kurulu olabilir; ikisinin sekmeleri ayrıdır.
-
-**Ad, şerit ya da logo değişince:** Word, sekmenin adını, düğmeleri ve simgeleri kurarken aldığı manifest dosyasından okur; yayımlanan sürüm değişse de eski dosyayı kullanmaya devam eder. Yeni `manifest.xml`'i yukarıdaki adresten yeniden indirip aynı yolla yükleyin (paylaşılan klasördeki ya da `wef` klasöründeki eski dosyanın yerine koyun). Hâlâ eski görünüyorsa Word'ün eklenti önbelleğini temizleyin: Windows'ta Word kapalıyken `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\` klasörünün içini, Mac'te `~/Library/Containers/com.microsoft.Word/Data/Library/Application Support/Microsoft/Office/16.0/Wef/` klasörünün içini silin; Word Online'da eklentiyi kaldırıp yeniden yükleyin ve sayfayı Ctrl+F5 ile yenileyin. Kütüphaneniz ve belgelerinizdeki atıflar bundan etkilenmez.
+**Elle güncelleme:** Yeni `manifest.xml`'i indirip aynı yolla yükleyin (eski dosyanın yerine
+koyun). Hâlâ eski görünüyorsa Word kapalıyken eklenti önbelleğini temizleyin: Windows'ta
+`%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\` klasörünün içini **`webview2` klasörü hariç** silin
+(`webview2` Künye kütüphanesinin bilgisayardaki kopyasını tutar; silinirse kütüphane belgedeki
+kopyadan geri gelir ama belgeye kopya yazmayı kapattıysanız kaybolur). Mac'te
+`~/Library/Containers/com.microsoft.Word/Data/Library/Application Support/Microsoft/Office/16.0/Wef/`
+klasörünün içini silin. Word Online'da eklentiyi kaldırıp yeniden yükleyin ve sayfayı Ctrl+F5 ile
+yenileyin.
 
 ## 3. Kullanım
 

@@ -77,6 +77,10 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 .message.warning { background: var(--warning-bg); color: var(--warning); }
 .message.error { background: var(--error-bg); color: var(--error); }
 .message.success { background: var(--success-bg); color: var(--success); }
+.ribbon-update { display: flex; gap: 8px; align-items: flex-start; }
+.ribbon-update[hidden] { display: none; }
+.ribbon-update a { color: inherit; font-weight: 600; }
+.ribbon-update button { flex: none; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
 .busy { margin: 0 0 10px; color: var(--muted); }
 .notice { border-color: var(--accent); display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
 .notice p { margin: 0; }

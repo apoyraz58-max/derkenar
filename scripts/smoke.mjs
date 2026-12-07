@@ -1007,6 +1007,30 @@ try {
 
   const unexpected = errors.filter((e) => !/bağımlı\) bir stil/.test(e));
   if (unexpected.length) fail(`page errors: ${unexpected.join(" | ")}`);
+  // Ribbon fingerprint: an installed manifest with an older ribbon gets the reinstall notice, once.
+  {
+    const published = JSON.parse(await (await fetch(`${base}version.json`)).text()).ribbon;
+    if (!/^[0-9a-f]{10}$/.test(published ?? "")) fail(`version.json has no ribbon fingerprint: ${published}`);
+    const manifest = await (await fetch(`${base}manifest.xml`)).text();
+    if (!manifest.includes(`taskpane.html?rib=${published}"`) || manifest.includes("taskpane.html?action")) fail("manifest pane addresses lack the ribbon fingerprint");
+    await page.goto(`${base}taskpane.html?rib=${published}`);
+    await page.waitForSelector("#summary:has-text('kaynak')");
+    await page.waitForTimeout(400);
+    if (await page.isVisible("#ribbon-update")) fail("reinstall notice shown for the current ribbon");
+    await page.goto(`${base}taskpane.html?rib=0000000000&action=library`);
+    await page.waitForSelector("#ribbon-update", { state: "visible", timeout: 5000 }).catch(() => fail("no reinstall notice for an old ribbon"));
+    if ((await page.getAttribute("#ribbon-update-link", "href")) !== "kur.html") fail("reinstall notice does not link the install page");
+    await page.click("#ribbon-update-close");
+    await page.reload();
+    await page.waitForSelector("#summary:has-text('kaynak')");
+    await page.waitForTimeout(400);
+    if (await page.isVisible("#ribbon-update")) fail("dismissed reinstall notice came back");
+    for (const file of ["kur.html", "kur-windows.txt", "kur-mac.sh", "kunye-kur.cmd"]) {
+      const text = await (await fetch(base + file)).text();
+      if (text.includes("{{") || !text.includes("apoyraz58-max.github.io/derkenar/")) fail(`${file} not filled in`);
+    }
+  }
+
   console.log("smoke ok");
 } finally {
   await browser.close();

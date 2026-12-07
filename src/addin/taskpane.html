@@ -26,6 +26,10 @@
     </nav>
 
     <p id="message" class="message" hidden role="status"></p>
+    <div id="ribbon-update" class="message warning ribbon-update" hidden role="status">
+      <span>Künye'nin şeridi (düğmeler, simgeler) yenilendi; Word eski şeridi gösteriyor. Görmek için Word'ü kapatıp <a id="ribbon-update-link" href="kur.html" target="_blank" rel="noopener">kurulum adımını</a> yeniden yapın; kütüphaneniz ve atıflarınız yerinde kalır.</span>
+      <button id="ribbon-update-close" type="button" class="link-btn" title="Bu sürüm için bir daha gösterme">Kapat</button>
+    </div>
     <div id="busy" class="busy" hidden role="status"><span id="busy-text">Çalışıyor…</span></div>
 
     <!-- ============================== Vefeyât (vefeyat/ alt ağacı, gölge kökte) -->
@@ -563,7 +567,7 @@
           <li>Transkripsiyon harfleri (ʿ ʾ â ḥ ṣ …) için pencerenin üstündeki <strong>ʿâ</strong> düğmesi.</li>
           <li>Sekmeler arasında klavyeyle: <strong>Alt+1</strong> Atıf … <strong>Alt+5</strong> Aktar, <strong>Alt+6</strong> Vefeyât.</li>
           <li>Kütüphanenizin nerede durduğu ve kaç kaynak olduğu: <strong>Veri bilgisi</strong>. Kütüphane her gün kendiliğinden saklanır (son yedi gün), toplu düzeltmeden ve içe aktarmadan (eşitleme dahil) önce de (son üçü; elle aldıklarınız ayrıca son üçü); yanlışlıkla silinen ya da bozulan kayıtlar için <strong>Veri bilgisi → Geri yükleme noktaları</strong>'ndan dönülür.</li>
-          <li>Word eski sürümü açıyorsa: Dosya → Seçenekler → Güven Merkezi → Güvenilen Eklenti Katalogları → "önbelleği temizle", sonra Word'ü yeniden başlatın.</li>
+          <li>Word eski sürümü ya da eski şeridi açıyorsa: Word'ü kapatıp <a href="kur.html" target="_blank" rel="noopener">kurulum adımını</a> yeniden yapın (Windows'ta kurulum dosyası, Mac'te Terminal satırı). Eklenti önbelleğini temizler, kütüphanenize dokunmaz.</li>
         </ul>
         <p><a href="https://github.com/apoyraz58-max/derkenar/blob/main/docs/WORD-DENEME.md" target="_blank" rel="noopener noreferrer">Ayrıntılı kılavuz</a>
           · <a href="https://www.isnadsistemi.org/guide/isnad2/" target="_blank" rel="noopener noreferrer">İSNAD 2 kılavuzu</a></p>

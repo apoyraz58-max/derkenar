@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Künye kurulumu</title>
+<link rel="icon" href="assets/logo/kunye-mark.svg" type="image/svg+xml">
+<style>
+:root{--bg:#fff;--ink:#111827;--mute:#4b5563;--line:#e5e7eb;--code:#f3f4f6;--accent:#0e7490}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--ink:#e6edf3;--mute:#9aa4b2;--line:#262c36;--code:#161b22;--accent:#67e8f9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 56px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+header img{width:48px;height:48px}
+h1{font-size:30px;margin:0;letter-spacing:-.01em}
+h2{font-size:20px;margin:34px 0 8px;padding-top:18px;border-top:1px solid var(--line)}
+p,li{color:var(--ink)}
+.lede{color:var(--mute);margin:6px 0 0}
+ol{padding-left:22px}
+li{margin:6px 0}
+.cmd{display:flex;gap:8px;align-items:stretch;margin:10px 0}
+.cmd code{flex:1;display:block;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:14px/1.5 Consolas,Menlo,monospace;overflow-x:auto;white-space:nowrap}
+button,.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.main{background:#111827;color:#fff;border-color:#111827}
+@media (prefers-color-scheme:dark){.btn.main{background:#e6edf3;color:#0d1117;border-color:#e6edf3}}
+.note{color:var(--mute);font-size:14px}
+kbd{font:13px Consolas,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="assets/logo/kunye-mark.svg" alt=""><h1>Künye kurulumu</h1></header>
+  <p class="lede">Atıf, kaynakça ve ölüm tarihleri için Word eklentisi. Kurulum bir dakika sürer; aynı adımlar güncelleme için de geçerlidir.</p>
+
+  <h2>Windows</h2>
+  <ol>
+    <li>Word'ü kapatın.</li>
+    <li><a class="btn main" href="kunye-kur.cmd" download>Kurulum dosyasını indirin</a> ve çift tıklayın. Windows "tanınmayan uygulama" uyarısı verirse <b>Ek bilgi → Yine de çalıştır</b>.</li>
+    <li>Word'ü açın: şeritte <b>Künye</b> sekmesi görünür.</li>
+  </ol>
+  <p>İndirilen dosyayı çalıştırmak istemezseniz Başlat menüsünde <b>PowerShell</b>'i açıp şu satırı yapıştırın:</p>
+  <div class="cmd"><code id="win">irm {{BASE_URL}}kur-windows.txt | iex</code><button data-copy="win">Kopyala</button></div>
+  <p class="note">Betik manifesti indirir, Künye'yi yalnız sizin kullanıcınız için Word'e tanıtır (yönetici izni gerekmez) ve Word'ün eklenti önbelleğini temizler. Künye'yi daha önce paylaşılan bir klasörden kurduysanız oradaki dosyayı yeniler. Kütüphanenize dokunmaz.</p>
+
+  <h2>Mac</h2>
+  <ol>
+    <li>Word'ü kapatın (<kbd>Cmd</kbd>+<kbd>Q</kbd>).</li>
+    <li><b>Terminal</b>'i açın (<kbd>Cmd</kbd>+<kbd>Boşluk</kbd>, "Terminal" yazın) ve şu satırı yapıştırın:</li>
+  </ol>
+  <div class="cmd"><code id="mac">curl -fsSL {{BASE_URL}}kur-mac.sh | sh</code><button data-copy="mac">Kopyala</button></div>
+  <p class="note">Word'ü açın; Künye sekmesi görünmezse <b>Ekle → Eklentilerim → Künye</b>.</p>
+
+  <h2>Word Online</h2>
+  <ol>
+    <li><a href="manifest.xml" download="kunye-manifest.xml">Manifesti indirin</a>.</li>
+    <li>Word Online'da bir belge açın → <b>Giriş → Eklentiler → Eklentilerim → Eklentimi Karşıya Yükle</b> → indirdiğiniz dosya.</li>
+  </ol>
+
+  <h2>Güncelleme</h2>
+  <p>Künye'nin içi kendiliğinden güncellenir. Şerit (düğmeler, simgeler) değiştiğinde Künye penceresi bunu söyler; o zaman yukarıdaki adımı yeniden yapın: Windows'ta kurulum dosyasını yeniden çalıştırın, Mac'te aynı satırı yeniden yapıştırın.</p>
+
+  <h2>Kaldırma</h2>
+  <p>Windows (PowerShell):</p>
+  <div class="cmd"><code id="win-rm">$env:KUNYE_KALDIR=1; irm {{BASE_URL}}kur-windows.txt | iex</code><button data-copy="win-rm">Kopyala</button></div>
+  <p>Mac (Terminal):</p>
+  <div class="cmd"><code id="mac-rm">curl -fsSL {{BASE_URL}}kur-mac.sh | KUNYE_KALDIR=1 sh</code><button data-copy="mac-rm">Kopyala</button></div>
+  <p class="note">Kaldırmak belgelerinizdeki atıfları ve kütüphanenizi silmez.</p>
+</main>
+<script>
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const text = document.getElementById(button.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = "Kopyalandı"; }
+    catch { getSelection().selectAllChildren(document.getElementById(button.dataset.copy)); button.textContent = "Seçildi: Ctrl+C"; }
+    setTimeout(() => (button.textContent = "Kopyala"), 1800);
+  });
+}
+</script>
+</body>
+</html>
