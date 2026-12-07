@@ -585,3 +585,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - builtin-export: 210.085 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
 - Kalite: Timaş'ın "Editör" etiketi yayınevinin iç editörü (67 ad, 4.031 kitap; Yalçın Yaman tek başına 773) → `houseEditor` seçeneğiyle eser editörü sayılmıyor; etkisi bir sonraki kurulumda. 770 test.
 - Sıradaki: kalan diller dilimlerini sürdür; ≥5.000 v2 artışında kurulum + builtin-export.
+
+## 7 Aralık 2026 23:03 (TR) — zamanlanmış çalıştırma
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.781) dilimleri sürüyor; son biten dilim "lastPage": 300; din.jsonl 64656 satır. Konteyner bir kez yeniden başladı; toplayıcı kaldığı yerden sürdü, veri kaybı yok.
+- Kurulum: 212.592 baskı, 194.607 eser, ilahiyat 35.943 (doğrudan 34.566, eserden 1.377). ISAM: 31.070 ham, 23.869 baskı, 4.056 eşleşme, 4.996 inceleme. Geçersiz ISBN 1.118, çoklu ISBN 1.265.
+- Not: kurulum yalnız Türkçe (`--only-tr`) ISAM kartlarını aldığından, kalan diller dilimleri kurulumda az artış getiriyor; yeniden kurulum eşiği Türkçe v2 artışına göre ölçülmeli (bu kurulum ≈7.200 toplam artışla yapıldı, katkısı 92 baskı).
+- builtin-export: 210.177 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
+- Kalite: ISAM sorumluluk bildiriminde "neşr.:" kısaltması da nâşir sayılıyor (önce yalnız "nşr."; ≈50 kartta ad düşüyordu). "şerh/şrh.", "tahric", "ta'lik", "i'dad" için İSNAD rolü olmadığından tahmin edilmiyor. Etkisi (Timaş iç editörü düzeltmesiyle birlikte) bir sonraki kurulumda.
+- Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 olunca kurulum + builtin-export.

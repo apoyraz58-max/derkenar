@@ -77,6 +77,7 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
       .toEqual([["author", "Turhan"], ["nasir", "Kılıç"], ["translator", "Can"]]);
     expect(rec("Dinler / der. ve çev.: Ömer Mahir Alper; red. Hakkı Ak", "")).toEqual([]);
     expect(rec("Kitab / Bahaullah", "")).toEqual([]);
+    expect(rec("el-Hulâsa / İbn Hacer ; neşr.: Abdülmu'ti Emin Kal'aci", "İbn Hacer")).toEqual([["author", "Hacer"], ["nasir", "Kal'aci"]]);
   });
 
   it("kesme işaretli başlığı kesmez, ana girişteki hicrî/miladî tarihi ve 'sdl.' rolünü tanır", () => {

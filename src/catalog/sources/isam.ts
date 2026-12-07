@@ -141,7 +141,7 @@ export async function collectIsam(file: string, options: { pages: number; filter
 const ROLE: [RegExp, string][] = [
   [/^(?:çev(?:iren|irenler|iri)?\.?|terc[üe]me(?:\s+eden)?|terc\.|trc\.|mütercim(?:i|ler)?|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
   [/^(?:tahk[iî]k(?:\s+eden)?|tahk\.|thk\.|muhakkik)\s*:?\s+/iu, "muhakkik"],
-  [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|nşr\.)\s*:?\s+/iu, "nasir"],
+  [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|ne?şr\.)\s*:?\s+/iu, "nasir"],
   [/^(?:sadeleştiren|sad\.|sdl\.)\s*:?\s+/iu, "sadelestiren"],
   [/^(?:yay\.\s*lar|yayı[nm]a\s+hazırlayan(?:lar)?|baskıya\s+hazırlayan(?:lar)?|(?:(?:yay|bask?)\.\s*)?haz(?:ırlayan|ırlayanlar|\.\s*lar|\.)?)\s*:?\s+/iu, "hazirlayan"],
   [/^(?:ed(?:itör|itörler|it\.|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
