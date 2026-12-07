@@ -77,6 +77,7 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
       .toEqual([["author", "Turhan"], ["nasir", "Kılıç"], ["translator", "Can"]]);
     expect(rec("Dinler / der. ve çev.: Ömer Mahir Alper; red. Hakkı Ak", "")).toEqual([]);
     expect(rec("Kitab / Bahaullah", "")).toEqual([]);
+    expect(rec("Camiü'd-düvel / Ahmed Dede Müneccimbaşı, metin, notlar ve çev.: Ahmed Ağırakça", "Müneccimbaşı, Ahmed Dede")).toEqual([["author", "Müneccimbaşı"]]);
     expect(rec("el-Hulâsa / İbn Hacer ; neşr.: Abdülmu'ti Emin Kal'aci", "İbn Hacer")).toEqual([["author", "Hacer"], ["nasir", "Kal'aci"]]);
   });
 

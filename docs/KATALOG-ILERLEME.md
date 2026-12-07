@@ -593,3 +593,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - builtin-export: 210.177 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
 - Kalite: ISAM sorumluluk bildiriminde "neşr.:" kısaltması da nâşir sayılıyor (önce yalnız "nşr."; ≈50 kartta ad düşüyordu). "şerh/şrh.", "tahric", "ta'lik", "i'dad" için İSNAD rolü olmadığından tahmin edilmiyor. Etkisi (Timaş iç editörü düzeltmesiyle birlikte) bir sonraki kurulumda.
 - Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 olunca kurulum + builtin-export.
+
+## 7 Aralık 2026 (TR, gece) — ISAM inceleme kuyruğu çözümlemesi
+- ISAM'ın incelemede kalan 4.996 kaydı: 3.256 kimlik çatışması (ISBN aynı, alan farkı), 2.057 olası mükerrer, 102 geçersiz ISBN. Tek hedefli çatışmalar 2.885.
+- Çatışmaların çoğu gerçek fark: başlık (612 + alt başlık eki 278), yayınevi yazımı (369), yıl (yeniden basım, 86+), ve yazar adının farklı transliterasyonu ("Elmalılı Muhammed Hamdi Yazır" / "Mehmed Hamdi Yazır", "Bursevi" eksik). Kural gereği incelemede bırakıldı; yalnız ad sırası farkı 7 kayıtta.
+- Düzeltme: sorumluluk bildirimindeki rol sözcükleri ad sayılmıyor ("Ahmed Dede Müneccimbaşı, metin, notlar ve çev.: …" → "metin" yazar değil). Büyük harf içermeyen ~30 sahte ad ("geniş izah", "metin", "tahkik", "çeviri", "inceleme"…) bir sonraki kurulumda düşer.
