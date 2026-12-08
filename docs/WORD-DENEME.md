@@ -12,8 +12,11 @@ adresine yayımlanır; manifest `https://apoyraz58-max.github.io/derkenar/manife
 
 **Kolay yol:** https://apoyraz58-max.github.io/derkenar/kur.html sayfasındaki adımı yapın.
 
-- **Windows:** `kunye-kur.cmd` dosyasını indirip çift tıklayın ya da PowerShell'e
-  `irm https://apoyraz58-max.github.io/derkenar/kur-windows.txt | iex` yapıştırın.
+- **Windows:** PowerShell'e (Başlat'a sağ tık → Terminal)
+  `irm https://apoyraz58-max.github.io/derkenar/kur-windows.txt | iex` yapıştırın. İndirilen bir
+  .cmd dosyası kullanılmaz: Windows 11'in Akıllı Uygulama Denetimi internetten inen betik
+  dosyalarını engeller. Betik .NET çağrısı içermez, Akıllı Uygulama Denetimi'nin PowerShell'i
+  soktuğu kısıtlı dil kipinde de çalışır.
 - **Mac:** Terminal'e `curl -fsSL https://apoyraz58-max.github.io/derkenar/kur-mac.sh | sh` yapıştırın.
 
 Betikler (kaynakları `install/`) manifesti indirir, Word'e tanıtır ve Word'ün eklenti önbelleğini

@@ -36,12 +36,12 @@ kbd{font:13px Consolas,Menlo,monospace;border:1px solid var(--line);border-botto
   <h2>Windows</h2>
   <ol>
     <li>Word'ü kapatın.</li>
-    <li><a class="btn main" href="kunye-kur.cmd" download>Kurulum dosyasını indirin</a> ve çift tıklayın. Windows "tanınmayan uygulama" uyarısı verirse <b>Ek bilgi → Yine de çalıştır</b>.</li>
-    <li>Word'ü açın: şeritte <b>Künye</b> sekmesi görünür.</li>
+    <li>Başlat düğmesine sağ tıklayın → <b>Terminal</b> (ya da Başlat'ta "PowerShell" yazıp açın).</li>
+    <li>Şu satırı kopyalayıp yapıştırın ve <kbd>Enter</kbd>'a basın:</li>
   </ol>
-  <p>İndirilen dosyayı çalıştırmak istemezseniz Başlat menüsünde <b>PowerShell</b>'i açıp şu satırı yapıştırın:</p>
   <div class="cmd"><code id="win">irm {{BASE_URL}}kur-windows.txt | iex</code><button data-copy="win">Kopyala</button></div>
-  <p class="note">Betik manifesti indirir, Künye'yi yalnız sizin kullanıcınız için Word'e tanıtır (yönetici izni gerekmez) ve Word'ün eklenti önbelleğini temizler. Künye'yi daha önce paylaşılan bir klasörden kurduysanız oradaki dosyayı yeniler. Kütüphanenize dokunmaz.</p>
+  <p>"Künye … hazır" yazısı çıkınca Word'ü açın: şeritte <b>Künye</b> sekmesi görünür.</p>
+  <p class="note">Satır manifesti indirir, Künye'yi yalnız sizin kullanıcınız için Word'e tanıtır (yönetici izni gerekmez) ve Word'ün eklenti önbelleğini temizler. Künye'yi daha önce paylaşılan bir klasörden kurduysanız oradaki dosyayı yeniler. Kütüphanenize dokunmaz. İndirilen bir kurulum dosyası yerine bu satır kullanılır, çünkü Windows 11'in Akıllı Uygulama Denetimi internetten inen betik dosyalarını engeller.</p>
 
   <h2>Mac</h2>
   <ol>
@@ -58,7 +58,7 @@ kbd{font:13px Consolas,Menlo,monospace;border:1px solid var(--line);border-botto
   </ol>
 
   <h2>Güncelleme</h2>
-  <p>Künye'nin içi kendiliğinden güncellenir. Şerit (düğmeler, simgeler) değiştiğinde Künye penceresi bunu söyler; o zaman yukarıdaki adımı yeniden yapın: Windows'ta kurulum dosyasını yeniden çalıştırın, Mac'te aynı satırı yeniden yapıştırın.</p>
+  <p>Künye'nin içi kendiliğinden güncellenir. Şerit (düğmeler, simgeler) değiştiğinde Künye penceresi bunu söyler; o zaman yukarıdaki adımı yeniden yapın: Windows'ta PowerShell satırını, Mac'te Terminal satırını yeniden yapıştırın.</p>
 
   <h2>Kaldırma</h2>
   <p>Windows (PowerShell):</p>

@@ -1035,7 +1035,7 @@ try {
     await page.waitForSelector("#summary:has-text('kaynak')");
     await page.waitForTimeout(400);
     if (await page.isVisible("#ribbon-update")) fail("dismissed reinstall notice came back");
-    for (const file of ["kur.html", "kur-windows.txt", "kur-mac.sh", "kunye-kur.cmd"]) {
+    for (const file of ["kur.html", "kur-windows.txt", "kur-mac.sh"]) {
       const text = await (await fetch(base + file)).text();
       if (text.includes("{{") || !text.includes("apoyraz58-max.github.io/derkenar/")) fail(`${file} not filled in`);
     }

@@ -126,5 +126,4 @@ const install = (name) => readFile(new URL(`install/${name}`, root), "utf8").the
 await writeFile(new URL("kur.html", out), (await install("kur.html")).replace(/(src|href)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`));
 await writeFile(new URL("kur-windows.txt", out), await install("kur.ps1"));
 await writeFile(new URL("kur-mac.sh", out), (await install("kur.sh")).replace(/\r\n/g, "\n"));
-await writeFile(new URL("kunye-kur.cmd", out), (await install("kur.cmd")).replace(/\r?\n/g, "\r\n"));
 console.log(`Built Künye ${version} (manifest ${manifestVersion}) for ${baseUrl}`);

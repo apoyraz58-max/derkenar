@@ -24,7 +24,7 @@ Write-Host 'Künye' -ForegroundColor Cyan
 
 while (Get-Process -Name WINWORD -ErrorAction SilentlyContinue) {
   Say 'Word açık. Belgelerinizi kaydedip Word''ü kapatın, sonra Enter''a basın.'
-  [void](Read-Host)
+  Read-Host | Out-Null
 }
 
 function Clear-AddinCache {
@@ -46,7 +46,7 @@ function Find-CatalogCopies {
     if (-not (Test-Path -LiteralPath $url -ErrorAction SilentlyContinue)) { continue }
     foreach ($file in Get-ChildItem -LiteralPath $url -Filter *.xml -File -ErrorAction SilentlyContinue) {
       $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
-      if ($text -and $text.Contains("<Id>$Id</Id>")) { $found += $file.FullName }
+      if ($text -and ($text -like "*<Id>$Id</Id>*")) { $found += $file.FullName }
     }
   }
   return $found
@@ -65,10 +65,10 @@ if ($env:KUNYE_KALDIR) {
 }
 
 New-Item -ItemType Directory -Path $Dir -Force | Out-Null
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -Uri "$($Base)manifest.xml?t=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" -OutFile $Manifest -UseBasicParsing
+# No .NET calls here: under Smart App Control PowerShell runs in Constrained Language Mode.
+Invoke-WebRequest -Uri "$($Base)manifest.xml?t=$(Get-Date -Format yyyyMMddHHmmss)" -OutFile $Manifest -UseBasicParsing
 $text = Get-Content -LiteralPath $Manifest -Raw
-if (-not $text.Contains("<Id>$Id</Id>")) { throw 'İndirilen dosya Künye manifesti değil; bağlantınızı kontrol edip yeniden deneyin.' }
+if (-not ($text -like "*<Id>$Id</Id>*")) { throw 'İndirilen dosya Künye manifesti değil; bağlantınızı kontrol edip yeniden deneyin.' }
 $version = if ($text -match '<Version>([^<]+)</Version>') { $Matches[1] } else { '?' }
 
 $copies = @(Find-CatalogCopies)
