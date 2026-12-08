@@ -598,3 +598,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - ISAM'ın incelemede kalan 4.996 kaydı: 3.256 kimlik çatışması (ISBN aynı, alan farkı), 2.057 olası mükerrer, 102 geçersiz ISBN. Tek hedefli çatışmalar 2.885.
 - Çatışmaların çoğu gerçek fark: başlık (612 + alt başlık eki 278), yayınevi yazımı (369), yıl (yeniden basım, 86+), ve yazar adının farklı transliterasyonu ("Elmalılı Muhammed Hamdi Yazır" / "Mehmed Hamdi Yazır", "Bursevi" eksik). Kural gereği incelemede bırakıldı; yalnız ad sırası farkı 7 kayıtta.
 - Düzeltme: sorumluluk bildirimindeki rol sözcükleri ad sayılmıyor ("Ahmed Dede Müneccimbaşı, metin, notlar ve çev.: …" → "metin" yazar değil). Büyük harf içermeyen ~30 sahte ad ("geniş izah", "metin", "tahkik", "çeviri", "inceleme"…) bir sonraki kurulumda düşer.
+
+## 8 Aralık 2026 11:08 (TR) — zamanlanmış çalıştırma
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.781) dilimleri sürüyor; son biten dilim "lastPage": 456; din.jsonl 71906 satır. Konteyner bir kez daha yeniden başladı; toplayıcı kaldığı yerden sürdü.
+- Türkçe v2 artışı yok, ama bekleyen üç ayrıştırma düzeltmesi (Timaş iç editörü, "neşr.", rol sözcüğü ad sayılmaz) için tam kurulum yapıldı: 212.880 baskı, 194.790 eser, ilahiyat 36.233 (doğrudan 34.855, eserden 1.378). ISAM: 31.423 ham, 24.160 baskı, 4.061 eşleşme, 5.056 inceleme. Geçersiz ISBN 1.131. Doğrulama: "metin"/"tahkik" gibi sahte adlar 0; Timaş'ta iç editör katkısı 0.
+- builtin-export: 210.462 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
+- Kalite: geçersiz ISBN'lerin yayınevi kısmı incelendi. Timaş'ta 154 ürünün JSON-LD gtin13'ü mağaza barkodu (152…) → 978/979 dışı gtin13 artık ISBN sayılmıyor. ISBN'siz mağaza ürünleri (kitap setleri "Seti (8 Kitap)", bez çanta, boş defter, dergi sayısı) baskı olarak alınmıyor: ≈437 kart (Timaş 399, Ketebe 27, Beyan 6, Erkam 4, IRCICA 1). Kendi ISBN'i olan çok ciltli takımlar ve "Hatıra Defteri" gibi başlıklar etkilenmez. Etkisi bir sonraki kurulumda. 771 test.
+- Not: JavaScript `\b` u bayrağıyla da Türkçe harfleri (ı, Ç) sözcük harfi saymıyor; yeni kurallarda `(?<!\p{L})…(?!\p{L})` kullanılmalı.
+- Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isTheologyCode } from "../src/catalog/model.js";
-import { collectPublisher, labelPairs, pageCard, publisherRecord, wooCard, PUBLISHER_SITES } from "../src/catalog/sources/publisher.js";
+import { collectPublisher, labelPairs, notBook, pageCard, publisherRecord, wooCard, PUBLISHER_SITES } from "../src/catalog/sources/publisher.js";
 
 const field = (r: ReturnType<typeof publisherRecord>, name: string) => r.fields.filter(f => f.field === name).map(f => f.value);
 const people = (r: ReturnType<typeof publisherRecord>) => r.creators.map(c => `${c.creator.creatorType}:${c.creator.firstName ?? ""} ${c.creator.lastName ?? c.creator.name}`.trim());
@@ -226,4 +226,17 @@ it("dizi editörü dizi adına karışmaz; 'İslami İlimler' dizisi ilahiyat sa
   expect(subjects).toContain("yayinevi:İslam Felsefesi");
   expect(isTheologyCode("yayinevi:İslami İlimler")).toBe(true);
   expect(labelPairs("Dizi: İslam Felsefesi Dizi Editörü: M. Cüneyt Kaya").Dizi).toBe("İslam Felsefesi");
+});
+
+it("ISBN'siz mağaza ürünleri (kitap seti, çanta, defter, dergi sayısı) baskı sayılmaz; mağaza barkodu ISBN değildir", () => {
+  const card = (name: string, labels: Record<string, string> = {}, ld: Record<string, unknown> = {}) =>
+    ({ v: 1 as const, site: "timas.com.tr", url: "https://timas.com.tr/x", fetched: "2026-12-08", name, labels, ld: { name, ...ld } });
+  expect(notBook(card("Osmanlı Padişahları Seti (8 Kitap)", { ISBN: "3" }, { gtin13: "1520501986614" }))).toBe(true);
+  expect(notBook(card("Antikacı Bez Çanta"))).toBe(true);
+  expect(notBook(card("Franz Kafka Büyük Defter"))).toBe(true);
+  expect(notBook(card("Keşkül Dergisi 14. Sayı", { ISBN: "ISSN" }))).toBe(true);
+  expect(notBook(card("Mesnevi Seti (6 Cilt)", { ISBN: "978-605-08-1616-7" }))).toBe(false);
+  expect(notBook(card("Hatıra Defteri"))).toBe(false);
+  const r = publisherRecord(card("Bin Damla Gözyaşı", {}, { gtin13: "1520501873716" }), "{}");
+  expect(r.fields.some(f => f.field === "ISBN")).toBe(false);
 });

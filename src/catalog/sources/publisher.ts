@@ -237,7 +237,9 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   const digits = (v?: unknown) => typeof v === "string" || typeof v === "number" ? String(v).replace(/[^\dX]/gi, "") : "";
   // "978-625-7005-67-8 (1. Cilt) 978-625-7005-68-5 (2. Cilt)", "… (Takım)": each ISBN-shaped token is a claim; words are not.
   for (const isbn of (l.ISBN ?? "").match(/\b97[89][\d-]{10,16}\b|\b\d[\d-]{8,11}[\dX]\b/g) ?? []) add("ISBN", isbn, "ISBN");
-  const ldIsbn = (card.ld?.isbn ?? card.ld?.gtin13) as string | undefined;
+  // A JSON-LD gtin13 outside the 978/979 ISBN ranges is the shop's own barcode (Timaş "1520501986614"), not an ISBN.
+  const ldCode = (card.ld?.isbn ?? card.ld?.gtin13) as string | undefined;
+  const ldIsbn = isbnShaped(ldCode) ? ldCode : undefined;
   if (ldIsbn && !fields.some(f => f.field === "ISBN" && digits(f.value) === digits(ldIsbn))) add("ISBN", ldIsbn, "JSON-LD isbn");
   const imprint = config?.imprints?.find(i => card.categories?.includes(i));
   // A group store (Timaş) names each book's own imprint in its JSON-LD publisher ("Timaş Tarih", "Kapı Yayınları").
@@ -307,8 +309,21 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
   return { id: card.url, url: card.url, raw, fields, creators };
 }
 
+// Shop products that are not an edition: bundles of separate books ("Osmanlı Padişahları Seti (8 Kitap)"), tote bags,
+// blank notebooks, magazine issues. Only when no ISBN names an edition; a multi-volume set with its own ISBN stays.
+const NOT_BOOK = /(?<!\p{L})(?:Set(?:i)?|(?:Bez\s+)?Çanta(?:sı|lı)?|(?:Büyük|Küçük|Çizgili|Kareli|Noktalı)\s+Defter|Dergisi\s+\d+\.?\s*Sayı|Puzzle)(?!\p{L})/iu;
+const isbnShaped = (v: unknown) => typeof v === "string" || typeof v === "number" ? /\b97[89]\d{10}\b|\b\d{9}[\dX]\b/i.test(String(v).replace(/-/g, "")) : false;
+
+/** A product card that is not a book edition (see NOT_BOOK). */
+export function notBook(card: PublisherCard): boolean {
+  const name = (card.ld?.name as string | undefined) ?? card.name ?? "";
+  return NOT_BOOK.test(name) && ![card.labels.ISBN, card.ld?.isbn, card.ld?.gtin13].some(isbnShaped);
+}
+
 export async function* publisherFile(file: string): AsyncGenerator<RecordInput> {
   for await (const line of createInterface({ input: createReadStream(file, "utf8"), crlfDelay: Infinity })) {
-    if (line.trim()) yield publisherRecord(JSON.parse(line) as PublisherCard, line);
+    if (!line.trim()) continue;
+    const card = JSON.parse(line) as PublisherCard;
+    if (!notBook(card)) yield publisherRecord(card, line);
   }
 }
