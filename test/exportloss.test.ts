@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cslJson, formatAs } from "../src/core/exporters.js";
 import { exportLosses, lossSummary } from "../src/core/exportloss.js";
-import { parseFile } from "../src/core/importers.js";
+import { mergeReimport, parseFile } from "../src/core/importers.js";
 import { report, zoteroRdf } from "../src/core/zoteroexport.js";
 import type { Item } from "../src/core/zotero.js";
 
@@ -63,5 +63,26 @@ describe("dışa aktarım kaybı", () => {
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("<img");
     expect(html).toContain("Content-Security-Policy");
+  });
+
+  it("RIS yeniden içe aktarılınca kütüphanedeki not, etiket, alan, rol ve atıf sistemi silinmez", async () => {
+    const back = (await parseFile(await formatAs(items, "ris"), "x.ris")).items;
+    const merged = mergeReimport(back[0]!, items[0]!, true);
+    expect(merged.notes).toEqual(items[0]!.notes);
+    expect(merged.tags).toEqual(items[0]!.tags);
+    expect(merged.citeMode).toBe("sozluk");
+    const manuscript = mergeReimport(back[1]!, items[1]!, true);
+    expect(manuscript.fields.archiveLocation).toBe("Ayasofya");
+    expect(manuscript.fields.numPages).toBe("1a-200b");
+    const bib = (await parseFile(await formatAs(items, "bibtex"), "x.bib")).items;
+    expect(mergeReimport(bib[0]!, items[0]!, true).creators.map((c) => c.creatorType)).toContain("muhakkik");
+  });
+
+  it("dosyadaki yeni değer kazanır; RDF ve eşitlemede kayıt bütünüyle gelir, atıf sistemi kalır", () => {
+    const changed = { ...items[0]!, fields: { ...items[0]!.fields, title: "Yeni" }, notes: [], tags: [], citeMode: undefined } as Item;
+    expect(mergeReimport(changed, items[0]!, true).fields.title).toBe("Yeni");
+    const whole = mergeReimport(changed, items[0]!, false);
+    expect(whole.notes).toEqual([]);
+    expect(whole.citeMode).toBe("sozluk");
   });
 });

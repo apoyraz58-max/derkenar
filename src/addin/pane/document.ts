@@ -213,6 +213,7 @@ async function convertForeign(): Promise<void> {
   const copies = copyFinder(S.items);
   let inNotes = 0;
   let inText = 0;
+  let edited = 0;
   const keyFor = (w: { key?: string; data: CslItem }): string => {
     if (w.key && (S.byKey.has(w.key) || d.items[w.key] || fresh.has(w.key))) return w.key;
     const candidate = fromCsl({ ...w.data }, "belge", w.key);
@@ -231,6 +232,11 @@ async function convertForeign(): Promise<void> {
       const works = Object.fromEntries(refs.map((r) => [r.id, S.byKey.get(r.id) ?? fresh.get(r.id) ?? d.items[r.id]!]));
       const id = newCitationId();
       putCitation(d, id, refs, works);
+      // Edited by hand under the other program: kept as written, as "Elle yazılanı koru" does.
+      if (f.edited && f.text.trim() && d.citations[id]) {
+        d.citations[id]!.override = f.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        edited++;
+      }
       if (inNote) inNotes++;
       else inText++;
       return { kind: "citation", id, segments: [{ text: f.text || "…" }] };
@@ -242,7 +248,7 @@ async function convertForeign(): Promise<void> {
   $("foreign-box").hidden = true;
   const r = await getRenderer();
   const styleNote = r.meta.note && inText && !inNotes ? " Atıflar metin içindeydi; stili metin içi bir stile (İSNAD metin içi ya da APA) çevirmek isteyebilirsiniz." : !r.meta.note && inNotes ? " Atıflar dipnottaydı; dipnotlu bir stil seçmek isteyebilirsiniz." : "";
-  setMessage(`${result.converted} alan Künye'ye çevrildi${result.bibliography ? " (kaynakça dahil)" : ""}; ${fresh.size} eser kütüphaneye eklendi.${result.failed ? ` ${result.failed} alan çevrilemedi, yerinde bırakıldı.` : ""}${styleNote}`, result.failed ? "warning" : "success");
+  setMessage(`${result.converted} alan Künye'ye çevrildi${result.bibliography ? " (kaynakça dahil)" : ""}; ${fresh.size} eser kütüphaneye eklendi.${edited ? ` Elle düzenlenmiş ${edited} atıf yazıldığı gibi korundu (atıfın menüsünden Künye'nin metnine döndürülebilir).` : ""}${result.failed ? ` ${result.failed} alan çevrilemedi, yerinde bırakıldı.` : ""}${styleNote}`, result.failed ? "warning" : "success");
 }
 
 // ---------------------------------------------------------------- Kaynakçayı düzenle

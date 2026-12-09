@@ -4,7 +4,7 @@
  */
 import type { SavedSearch } from "../../core/searchquery.js";
 import { type BackupExtra, backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
-import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, parseFile, pushToZotero, syncZotero } from "../../core/importers.js";
+import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, mergeReimport, parseFile, pushToZotero, syncZotero } from "../../core/importers.js";
 import { AUTO, autoFix, checkItem } from "../../core/isnad.js";
 import { exportLosses, lossSummary } from "../../core/exportloss.js";
 import { report, zoteroCsv, zoteroRdf } from "../../core/zoteroexport.js";
@@ -25,7 +25,7 @@ import { diaSpelling } from "./persons.js";
  * them in place, except records the user changed in Künye after the file's
  * version was made: those are kept, never overwritten without asking.
  */
-async function importItems(items: Item[], collections: Collection[]): Promise<{ added: number; updated: number; kept: number }> {
+async function importItems(items: Item[], collections: Collection[], lossy = false): Promise<{ added: number; updated: number; kept: number }> {
   let added = 0;
   let updated = 0;
   let kept = 0;
@@ -43,7 +43,7 @@ async function importItems(items: Item[], collections: Collection[]): Promise<{ 
       continue;
     }
     updated++;
-    merged.push({ ...i, dateAdded: old.dateAdded, dateModified: t, collections: [...new Set([...old.collections, ...i.collections])] });
+    merged.push({ ...mergeReimport(i, old, lossy), dateAdded: old.dateAdded, dateModified: t, collections: [...new Set([...old.collections, ...i.collections])] });
   }
   if (collections.length) await putCollections(collections);
   await putItems(merged);
@@ -114,7 +114,7 @@ async function importFiles(files: File[]): Promise<void> {
       continue;
     }
     const r = await parseFile(text, f.name);
-    const x = await importItems(r.items, r.collections);
+    const x = await importItems(r.items, r.collections, r.format !== "zotero-rdf");
     imported.push(...r.items);
     added += x.added;
     updated += x.updated;
@@ -268,9 +268,10 @@ async function syncFromZotero(): Promise<void> {
   const conflicts: Item[] = [];
   const items = page.items.flatMap((i) => {
     const old = S.byKey.get(i.key);
-    if (!old?.dirty) return [i];
+    // The online library has no citation-system choice: Künye's is kept.
+    if (!old?.dirty) return [old ? mergeReimport(i, old, false) : i];
     if (old.version === i.version) return [old];
-    conflicts.push({ ...i, attachments: old.attachments });
+    conflicts.push({ ...mergeReimport(i, old, false), attachments: old.attachments });
     return [];
   });
   if (conflicts.length) {
