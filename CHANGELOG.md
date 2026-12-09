@@ -1,8 +1,49 @@
 # Değişiklikler
 
-Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik başlıkları. Henüz etiketli kararlı
-sürüm yoktur (bkz. KNOWN-ISSUES KI-008, iş paketi E1.06); `main`'e her gönderim
-`0.3.<CI çalıştırma no>` sürümüyle yayımlanmıştır. Ayrıntılı geçmiş: `git log`.
+Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunlar başlıkları. Henüz
+etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
+yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
+
+## 0.4.0-rc.1 (aday; etiketlenmedi, yayımlanmadı — `claude/adim-3-akademik` dalı)
+
+İlk kararlı sürüm adayı. Etiket ve kökte yayın kullanıcı onayıyla yapılır (`docs/SURUM.md`).
+Sürüm, 0.3'te `main`'e birleştirilmiş Adım 2 (güvenlik ve veri bütünlüğü) değişikliklerini de
+içerir.
+
+### Eklenen
+- Kararlı ve deneme kanalı: kök kararlı sürüm, `deneme/` yeni özellikler. Deneme kanalı
+  "Künye (deneme)" adıyla ayrı eklenti olarak yan yana kurulur ve ayrı kütüphane kullanır.
+- Dışa aktarımda (RDF, CSL JSON, RIS, BibTeX) dosya geri okunur; taşınamayan bilgiler (notlar,
+  etiketler, koleksiyonlar, alanlar, roller) iletide sayısıyla bildirilir.
+- İSNAD denetim listesi testleri; kılavuz farklarının gerekçe kaydı.
+- `docs/SURUM.md` (kanallar, güncelleme, geri dönüş), `docs/GERCEK-WORD-KONTROL.md`.
+
+### Değişen
+- Kaynakça sıralaması ayn/hemze ve baştaki harf-i tarifi (el-, et-…) yok sayar.
+- Ansiklopedi-Web maddesinde editörler yalnız yayınevi varsa yazılır (kılavuz s. 97).
+- İSNAD metin içi: tarihsiz eserde "ts.", günü ayı belli kaynaklarda tam tarih, e-posta
+  kaynakçasında alıcı parantezsiz.
+- Serbest künye: "Ebû …" iki sözcüklü adlar tek ad; nesepli adlarda ("… b. …") soyadı ilk isim;
+  bilinen ad ve tek numaralı dergi cilt/sayı belirsizse işaretlenir; kısa ve hadis atıfları künye
+  sanılmaz; yazma eserden sonra varak okunur.
+- Yeniden içe aktarmada (CSL JSON, RIS, BibTeX) biçimin taşımadığı bilgi kütüphaneden korunur.
+
+### Düzeltilen
+- DİA ve dergi maddelerinde cilt iki kez yazılıyordu ("13/13/490").
+- Bozuk DOI RIS dışa aktarımını bütünüyle düşürüyordu.
+- RIS/BibTeX'te "1374/1955" gibi tarihler kayboluyordu; not satırları birleşip nâşir gibi rolleri
+  bozuyordu.
+- Yeniden içe aktarma ve eşitleme notları, etiketleri, atıf sistemi seçimini siliyordu.
+- Başka atıf programında elle düzenlenmiş atıflar dönüştürmede eziliyordu.
+
+### Güvenlik
+- HTML raporunda notlar temizlenir; rapor sayfası betik çalıştırmaz (CSP).
+
+### Bilinen sorunlar
+- Gerçek Word'de denenmedi (KI-005, `docs/GERCEK-WORD-KONTROL.md`).
+- Metin içi kılavuzla 67 fark gerekçe kaydına bağlanmadı (KI-045); serbest künyede cilt/sayı
+  eşiğin altında (KI-011).
+- Açık P0: KI-006 (büyük belgede biçimleme maliyeti, E2).
 
 ## Yayımlanmamış (0.3.0-dev, `claude/adim-0-proje-hafizasi` dalı)
 

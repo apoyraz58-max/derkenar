@@ -6,6 +6,18 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 
 ## Otomatik testler
 
+### 2026-12-09 — Adım 3 (dal `claude/adim-3-akademik`)
+
+- `npm run typecheck` temiz; `npm test` 850 test geçti (43 dosya); `npm audit` 0 uyarı.
+- `npm run build` (kararlı) ve `CHANNEL=deneme SHARED_DATA=../ npm run build` (deneme: ayrı Id,
+  "Künye (deneme)", `data/` yok, 65 MB) ve `RELEASE_VERSION=0.4.0-rc.1 npm run build` yerelde.
+- `npm run smoke` (taklit Word, Chromium): 152/152.
+- `npm run report:isnad`: dipnotlu 414 karşılaştırma (282 birebir, 40 dizgi, 92 farklı; 94 fark
+  gerekçeli, gerekçesiz 0); kaynakça 138/144; metin içi 257/324 (87 eşleştirilemedi, 67 fark
+  gerekçesiz, KI-045); serbest künye 149/150, yazar 114/115, cilt 28/32, sayı 16/19.
+- Yeni birim testleri: `isnad-checklist` (20), `exportloss` (9), dontUpdate.
+- Gerçek Word'de bu adımın hiçbir denetimi yapılmadı; Pages iş akışı çalıştırılmadı.
+
 ### 2026-12-09 — Adım 2 (dal `claude/adim-2-guvenlik`)
 
 - `npm run typecheck` temiz; `npm test` 820 test geçti; `npm audit` 0 uyarı.

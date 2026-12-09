@@ -103,3 +103,32 @@ bağlıdır; Word eklentisinin temel işlevleri masaüstü uygulamasına bağım
 | AC-E1.10-4 | Bekliyor | Gerçek Word gerekiyor |
 | AC-E1.11-1, -2 | Taklit Word'de karşılandı | smoke dipnot kayması ve metin kutusu (4903722) |
 | AC-E1.11-3 | Kısmen (uyarı yolu) | Karışık yerleşimde uyarı; birleşik belge sırası yok (KI-035) |
+
+## Adım 3 sonuçları (2026-12-09, dal `claude/adim-3-akademik`)
+
+Ek kriterler (bu adımda yazıldı):
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E1.05-4 | Z | Dipnotlu kılavuzla her fark ya birebir ya da `guide-differences.json`'da gerekçeli; gerekçe yalnız çıktı kayıtlı çıktıyla aynıysa geçerli |
+| AC-E1.05-5 | Z | Denetim listesi (ilk/sonraki, a.mlf., çok cilt, çok kaynak, roller, yazma ve varak, eksik alan, sıralama) birim testlerinde |
+| AC-E1.05-6 | Z | Dışa aktarımda taşınamayan bilgiler kullanıcıya sayısıyla bildirilir; dışa aktarım bozuk veride çökmez |
+| AC-E1.05-7 | Z | Yeniden içe aktarma ve eşitleme, biçimin taşımadığı kullanıcı verisini silmez; başka programda elle düzenlenmiş atıf korunur |
+| AC-E1.06-6 | Z | Deneme kanalı kararlı kütüphaneyi açmaz; site boyutu Pages sınırının altında denetlenir |
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-E1.05-1 | Kısmen | Kaynakça 138/144; 6 fark incelendi, ayrı gerekçe kaydı yok (KI-010) |
+| AC-E1.05-2 | Karşılanmadı | Yazar 114/115 (%99,1) karşılandı; cilt 28/32, sayı 16/19 eşiğin altında: tek numara tahmin edilmez, belirsiz işaretlenir (KI-011) |
+| AC-E1.05-3 | Karşılandı | `test/isnad-checklist.test.ts` (Müslim, Ebû Dâvûd, Teftâzânî, nesep, harf-i tarif) |
+| AC-E1.05-4 | Karşılandı | `isnad-report.txt`: 414 karşılaştırma, 94 fark gerekçeli, gerekçesiz 0 (974b91d) |
+| AC-E1.05-5 | Karşılandı | `test/isnad-checklist.test.ts` 20 test |
+| AC-E1.05-6 | Karşılandı | `test/exportloss.test.ts` (015eeb7) |
+| AC-E1.05-7 | Karşılandı (birim) | `test/exportloss.test.ts`, `test/core.test.ts` dontUpdate (5af5b53); gerçek Word bekliyor |
+| AC-E1.06-1 | Kodlandı | Kök/deneme ayrı adres ve ayrı eklenti (5b12967); Pages'te çalışmadı |
+| AC-E1.06-2 | Bekliyor | Etiket ve GitHub Releases kullanıcı onayıyla; sürüm notu CHANGELOG'da hazır |
+| AC-E1.06-3 | Belgelendi, denenmedi | `docs/SURUM.md` §5 |
+| AC-E1.06-4 | Kısmen | Etiket konunca `main`'e giden otomatik değişiklikler yalnız deneme kanalına çıkar; `release.json` boşken kök hâlâ `main`'den yapılır |
+| AC-E1.06-6 | Karşılandı (yerel) | Deneme derlemesi `derkenar-deneme` kullanır, `data/` üretmez (65 MB); iş akışı 950 MB'ta durur |
+| AC-E1.08-1 | Bekliyor | `docs/GERCEK-WORD-KONTROL.md` hazır, satırlar boş |
+

@@ -64,6 +64,16 @@ Bilinen mimari riskler `docs/KNOWN-ISSUES.md`'de "mimari" etiketiyle durur.
 Sonuç: yazma artımlı, okuma ve biçimleme tam. 5.000–20.000 atıfta bu yapı ölçülmedi; hedefler ve
 ölçüm planı `docs/BENCHMARKS.md`, iş paketleri E2.03 ve E2.04.
 
+## Yayın kanalları ve aktarım denetimi
+
+- `scripts/build.mjs`: `CHANNEL` (kararli/deneme), `SHARED_DATA` (deneme kanalı yerleşik veriyi
+  kararlıdan okur), `RELEASE_VERSION` (etiketten sürüm). `src/addin/channel.ts` derlemede gömülen
+  kanalı verir; deneme kanalı `derkenar-deneme` veritabanını kullanır. `release.json` kökte
+  yayımlanan etiketi tutar. Politika: `docs/SURUM.md`.
+- `src/core/exportloss.ts`: dışa aktarılan metin Künye'nin içe aktarıcısıyla geri okunur, geri
+  gelmeyen alan/rol/not/etiket/koleksiyon sayılır (`io.ts` iletisi). `importers.ts`
+  `mergeReimport`: kayıplı biçimden yeniden içe aktarmada biçimin taşımadığı bilgi korunur.
+
 ## Hedef yapı ve kararlar
 
 - Word eklentisi korunur; Künye Desktop eklendiğinde ikisi ortak çekirdeği kullanır (E3.01).

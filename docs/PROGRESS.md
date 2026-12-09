@@ -15,10 +15,10 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E1.02 | Bağımlılık güvenliği | Bağımsız denetim bekliyor | b3f394b: xmldom 0.8.15, fflate 0.8.4, vitest 4.1.12, esbuild 0.28.2; `npm audit` 0 uyarı; CI ve yayında `npm audit --audit-level=high`. AC-E1.02-1/2 karşılandı |
 | E1.03 | Belge mahremiyeti | Gerçek ortam doğrulaması bekliyor | 2ba8aaf: belgede kişisel veri yok, tam yedek isteğe bağlı, yabancı yedek onaysız eklenmez, silme izi, teslim temizliği kapsamı. AC-E1.03-1…7 taklit Word'de; CustomXML silme ve ayar silme gerçek Word'de denenmedi |
 | E1.04 | Veri bütünlüğü ve yedekleme | Gerçek ortam doğrulaması bekliyor | beec531: depo hatası görünür, şema geçişi öncesi kopya ve geri dönüş, bölünemez yazım, tam yedek, bozuk yedek reddi, eşitleme çakışması kullanıcıya sorulur, anahtar mühürlü. Chromium IndexedDB'de smoke; WebView2/WKWebView'de denenmedi |
-| E1.05 | İSNAD doğruluğu | Başlanmadı | Taban: kaynakça 138/144, serbest künye 149/150 (TEST-REPORT) |
-| E1.06 | Kararlı sürüm yönetimi | Geliştiriliyor | Wikidata iş akışı onaysız yayımlamıyor, yayın smoke ve audit'e bağlı (AC-E1.06-4/5). Kanal ayrımı ve sürüm etiketi yok (KI-008) |
-| E1.07 | Kurulum güvenilirliği | Geliştiriliyor | Betikler manifest adresini denetliyor, Windows'ta denetimden sonra yerine koyuyor; Mac betiği sahte manifestle denendi; Windows gerçek doğrulama bekliyor (KI-009) |
-| E1.08 | Gerçek Word doğrulama programı | Başlanmadı | Kullanıcı katılımı gerekir; liste `docs/WORD-DENEME.md` §5 |
+| E1.05 | İSNAD doğruluğu | Otomatik testleri başarılı | 974b91d, bea9f45: dipnotlu kılavuzla 414 karşılaştırma, 94 farkın hepsi gerekçeli (gerekçesiz 0); kaynakça 138/144 (6 fark incelendi); metin içi 257/324, 67 fark sınıflandırıldı ama gerekçe kaydına bağlanmadı (KI-045); serbest künye yazar 114/115, cilt 28/32, sayı 16/19 (AC-E1.05-2 eşiği karşılanmadı, KI-011); `test/isnad-checklist.test.ts` 20 test. Gerçek Word'de denenmedi |
+| E1.06 | Kararlı sürüm yönetimi | Kodlandı | 5b12967: kök kararlı (release.json etiketi), deneme/ main, ayrı eklenti ve kütüphane, veri paylaşımı, boyut denetimi; `docs/SURUM.md`. Yerelde iki kanal derlendi; iş akışı Pages'te henüz çalışmadı, ilk etiket ve geri dönüş denemesi kullanıcı onayı bekliyor (KI-008) |
+| E1.07 | Kurulum güvenilirliği | Geliştiriliyor | Betikler manifest adresini denetliyor; 5b12967: kanal başına ad, klasör, manifest dosyası, iki kanal yan yana. Windows ve Mac gerçek makinede denenmedi (KI-009) |
+| E1.08 | Gerçek Word doğrulama programı | Planlandı | `docs/GERCEK-WORD-KONTROL.md`: platform başına tablo, zorunlu satırlar kararlı sürüm ölçütü; hiçbir satır henüz denenmedi. Kullanıcı katılımı gerekir |
 | E1.09 | SharedRuntime ve klavye kısayolları | Başlanmadı | E1.08'e bağlı |
 | E1.10 | Arayüz güvenliği | Gerçek ortam doğrulaması bekliyor | 5e997fd: not temizleyici yeniden yazıldı (34 XSS vektörü Chromium'da), tek URL süzgeci, CSP, ek dosyası açma. AC-E1.10-1…3 karşılandı; AC-E1.10-4 (CSP gerçek Word'de) bekliyor |
 | E1.11 | Dönüştürme ve konum güvenliği | Gerçek ortam doğrulaması bekliyor | 4903722: dipnot çevirisi doğrular (AC-E1.11-1), izlenemeyen yere atıf yok (AC-E1.11-2), karışık yerde uyarı (AC-E1.11-3 kısmen: belge sırası hesaplanmıyor) |
@@ -54,6 +54,20 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-09 — Adım 3 (akademik doğruluk ve kararlı sürüm adayı)
+
+- Dal `claude/adim-3-akademik` (main'e birleştirilmedi). Rapor: `docs/RAPOR-ADIM-3.md`.
+- İSNAD: DİA cildi bir kez, ayn ve harf-i tarif yok sayılarak sıralama, Ansiklopedi-Web editörü,
+  nesepli klasik adlar (KI-012), kısa/hadis atıfları (KI-037), yazmada varak; metin içinde "ts.",
+  tam tarih, e-posta kaynakçası. Dipnotlu kılavuz farklarının gerekçesizi 0.
+- Uyumluluk: dışa aktarım kayıp bildirimi; RIS bozuk DOI çökmesi, sayısal olmayan tarih kaybı,
+  birleşen not satırları düzeltildi; yeniden içe aktarma kütüphanedeki not/etiket/alanları silmez;
+  eşitleme atıf sistemi seçimini silmez; başka programda elle düzenlenmiş atıf korunur; HTML rapor
+  notları temizlenir.
+- Sürüm: kararlı/deneme kanalı, `docs/SURUM.md`, `docs/GERCEK-WORD-KONTROL.md`, sürüm 0.4.0-dev,
+  aday etiketi `v0.4.0-rc.1` önerildi (konmadı).
+- Testler: 850 birim, Künye smoke ve Vefeyât 152/152, `npm audit` 0, `report:isnad` geçti.
 
 ### 2026-12-09 — Adım 2 (güvenlik ve veri bütünlüğü)
 
