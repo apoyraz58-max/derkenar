@@ -620,3 +620,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kurulum: 212.585 baskı, 194.433 eser, ilahiyat 36.456 (önce 36.387). Eşleşme ISAM 4.065→4.201, yayınevi 473→552; inceleme ISAM 5.077→4.947, yayınevi 1.234→1.155; kimlik çatışması 9.272. Geçersiz ISBN 920. 772 test.
 - Kullanıcı kararı bekliyor: yer bilgisi olmayan 6.484 Crossref kitabında Türkiye ISBN grubu (978-975/605/625) kapsam kanıtı sayılsın mı (KKTC çekincesi). Kural otomatik uygulanmadı; deneme değişikliği geri alındı.
 - Sıradaki: kalan diller dilimlerini sürdür; kullanıcı ISBN grubu kararını verirse uygula + kurulum.
+
+## 10 Aralık 2026 (TR, gece) — Türkiye ISBN grubu kapsam kanıtı (kullanıcı kararı)
+- Kullanıcı kararı (9 Aralık 2026): yayın yeri ve ülkesi yazmayan kayıtta, bütün geçerli ISBN'ler Türkiye grubundaysa (978-975/605/625; ISBN-10 975/605) kayıt Türkiye kapsamında sayılır. Yazılı yer önce gelir; KKTC yayınevleri aynı grubu kullandığından seyrek KKTC kaydı girebilir. `turkishIsbn` + `publicationScope`; BIBLIYOGRAFIK-KATALOG.md kuralı güncellendi. 773 test.
+- Kurulum betiği: Özgür KBART kayıtları artık doğrudan baskı açtığından PDF künyeleri KBART'tan önce alınıyor; elle başlık onayları ham kayıt 75/216/223 → baskı 11/36/37 (baskı numaraları değişmedi).
+- Kurulum: 219.682 baskı (+7.097), 201.040 eser, ilahiyat 36.825 (doğrudan 35.435). Crossref baskı 5.755→12.206, inceleme 6.855→404; bölümü kitaba bağlanan parça 29.630→52.061. K10plus +377, ISAM +379 baskı (ISAM'da yeni dilimlerin payı da var).
+- builtin-export: 216.832 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
+- ISAM: kalan diller 610. sayfa tamam; din.jsonl 79.256 satır.
