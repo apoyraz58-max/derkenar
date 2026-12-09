@@ -5,6 +5,7 @@
 import { DEFAULT_STYLE } from "../../core/docstate.js";
 import { Renderer } from "../../core/engine.js";
 import { SearchIndex } from "../../core/search.js";
+import { safeUrl, URL_ATTRS } from "../../core/safeurl.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
 import type { CiteRef, DocState } from "../../core/types.js";
 import type { SavedSearch } from "../../core/searchquery.js";
@@ -36,15 +37,25 @@ export const S = {
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-/** Small element builder: h("button", { class: "link", onclick }, "Sil"). */
+/**
+ * Small element builder: h("button", { class: "link", onclick }, "Sil").
+ * URL attributes (href, src …) pass through `safeUrl`: a `javascript:` or
+ * other unsafe address from a record is dropped, never set.
+ */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...kids: (Node | string | null | undefined | false)[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith("on") && typeof v === "function") (el as unknown as Record<string, unknown>)[k] = v;
+    if (k.startsWith("on")) {
+      // Handlers are functions only; a string would be inline script.
+      if (typeof v === "function") (el as unknown as Record<string, unknown>)[k] = v;
+    }
     else if (k === "class") el.className = String(v);
     else if (k === "value" || k === "checked" || k === "selected" || k === "hidden" || k === "disabled") (el as unknown as Record<string, unknown>)[k] = v;
-    else el.setAttribute(k, v === true ? "" : String(v));
+    else if (URL_ATTRS.has(k.toLowerCase())) {
+      const url = safeUrl(v, location.href);
+      if (url) el.setAttribute(k, url);
+    } else el.setAttribute(k, v === true ? "" : String(v));
   }
   for (const kid of kids) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
   return el;

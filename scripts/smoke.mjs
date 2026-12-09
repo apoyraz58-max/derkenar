@@ -1041,6 +1041,50 @@ try {
     }
   }
 
+  // Interface security (E1.10): the note sanitizer in Chromium's own parser,
+  // the CSP in the built pages, URL filtering in the element builder.
+  {
+    const { XSS, KEEP } = await import("../test/fixtures/xss-vectors.mjs");
+    const { build } = await import("esbuild");
+    const bundle = await build({ entryPoints: [new URL("../src/addin/pane/notehtml.ts", import.meta.url).pathname], bundle: true, write: false, format: "iife", globalName: "__notehtml" });
+    const lab = await browser.newPage();
+    await lab.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await lab.goto(`${base}commands.html`);
+    await lab.addScriptTag({ content: bundle.outputFiles[0].text }).catch(() => undefined);
+    // The CSP forbids inline script, so the test code is evaluated by the
+    // driver (not the page); check the policy really blocked the tag.
+    if (await lab.evaluate(() => typeof window.__notehtml !== "undefined")) fail("CSP did not block an inline script");
+    await lab.evaluate(new Function(`${bundle.outputFiles[0].text}; window.__clean = __notehtml.cleanNoteHtml;`));
+    const result = await lab.evaluate(async ({ XSS, KEEP }) => {
+      const bad = [];
+      for (const v of XSS) {
+        const out = window.__clean(v);
+        const host = document.createElement("div");
+        document.body.append(host);
+        host.innerHTML = out;
+        // Re-cleaning must change nothing (stable output, no mutation XSS).
+        if (window.__clean(out) !== out) bad.push(`unstable: ${v} -> ${out}`);
+        if (/\son[a-z]+=|javascript:|vbscript:|data:|<(script|svg|math|iframe|object|embed|style|img|template|form|base|meta|input|video|details)\b/i.test(out)) bad.push(`left: ${v} -> ${out}`);
+        for (const el of host.querySelectorAll("*")) for (const a of el.attributes) if (!(el.tagName === "A" && a.name === "href")) bad.push(`attribute ${a.name} kept: ${v}`);
+      }
+      await new Promise((r) => setTimeout(r, 300));
+      if (window.__pwned) bad.push("a vector ran");
+      for (const [input, want] of KEEP) if (window.__clean(input) !== want) bad.push(`formatting: ${input} -> ${window.__clean(input)} (want ${want})`);
+      return bad;
+    }, { XSS, KEEP });
+    if (result.length) fail(`note sanitizer: ${result.join(" | ")}`);
+    await lab.close();
+    for (const file of ["taskpane.html", "commands.html"]) {
+      const html = await (await fetch(base + file)).text();
+      const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? "";
+      for (const want of ["object-src 'none'", "base-uri 'none'", "script-src 'self'"]) if (!csp.includes(want)) fail(`${file}: CSP lacks ${want}`);
+      if (/script-src[^;]*'unsafe-(inline|eval)'/.test(csp)) fail(`${file}: CSP allows inline script or eval`);
+    }
+    // No unsafe address anywhere in the pane after the whole run.
+    const unsafe = await page.$$eval("[href],[src],[action],[formaction]", (els) => els.map((e) => e.getAttribute("href") ?? e.getAttribute("src") ?? e.getAttribute("action") ?? e.getAttribute("formaction") ?? "").filter((u) => /^\s*(javascript|vbscript|data:text|file):/i.test(u)));
+    if (unsafe.length) fail(`unsafe URLs in the pane: ${unsafe.join(" ")}`);
+  }
+
   console.log("smoke ok");
 } finally {
   await browser.close();

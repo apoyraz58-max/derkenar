@@ -4,28 +4,7 @@
  * Zotero's note editor itself writes.
  */
 import { h } from "./core.js";
-
-const ALLOWED = new Set(["P", "BR", "B", "STRONG", "I", "EM", "U", "S", "SUP", "SUB", "H1", "H2", "H3", "UL", "OL", "LI", "BLOCKQUOTE", "A", "SPAN", "DIV", "PRE", "CODE"]);
-
-/** Keeps only safe formatting (no scripts, styles or event handlers). */
-export function cleanNoteHtml(html: string): string {
-  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
-  const walk = (el: Element): void => {
-    for (const child of [...el.children]) {
-      if (!ALLOWED.has(child.tagName)) {
-        child.replaceWith(...[...child.childNodes]);
-        continue;
-      }
-      for (const a of [...child.attributes]) if (!(child.tagName === "A" && a.name === "href" && /^(https?:|mailto:|zotero:)/i.test(a.value))) child.removeAttribute(a.name);
-      walk(child);
-    }
-  };
-  const root = doc.body.firstElementChild!;
-  walk(root);
-  // Repeat once: unwrapping can expose nested disallowed tags.
-  walk(root);
-  return root.innerHTML.replace(/<div>/g, "<p>").replace(/<\/div>/g, "</p>").trim();
-}
+import { cleanNoteHtml } from "./notehtml.js";
 
 export function richNote(html: string, onChange: (html: string) => void): HTMLElement {
   const area = h("div", { class: "rich", contenteditable: "true", spellcheck: "true" });

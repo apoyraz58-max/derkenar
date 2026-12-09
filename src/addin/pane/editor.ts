@@ -4,6 +4,7 @@
  * related items, collections. Saves as you type, like Zotero; a cited work's
  * citations in the document follow at once.
  */
+import { inlineType, safeUrl } from "../../core/safeurl.js";
 import { htmlToSegments } from "../../core/html.js";
 import { picker } from "./picker.js";
 import { AUTO, LEVEL_LABEL, applyFix, checkItem } from "../../core/isnad.js";
@@ -318,7 +319,8 @@ function renderFields(): void {
 function links(item: Item): HTMLElement[] {
   const a = (href: string, text: string) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
   const out: HTMLElement[] = [];
-  if (item.fields.url) out.push(a(item.fields.url, "Bağlantıyı aç"));
+  // A record's URL is data: only web addresses become a link.
+  if (item.fields.url && safeUrl(item.fields.url, location.href)) out.push(a(item.fields.url, "Bağlantıyı aç"));
   if (item.fields.DOI) out.push(a(`https://doi.org/${item.fields.DOI}`, "DOI"));
   const q = encodeURIComponent([titleOf(item), item.creators[0]?.lastName ?? item.creators[0]?.name ?? ""].join(" ").trim());
   if (q) {
@@ -420,7 +422,7 @@ function renderAttachments(): void {
         "li",
         {},
         h("span", { class: "att-kind" }, att.kind === "file" ? "📄" : "🔗"),
-        att.kind === "link" && att.url && !att.url.startsWith("zotero:")
+        att.kind === "link" && att.url && safeUrl(att.url, location.href)
           ? h("a", { href: att.url, target: "_blank", rel: "noopener noreferrer" }, att.title)
           : att.kind === "file"
             ? h("button", { type: "button", class: "link", onclick: () => void run("Dosya açılıyor", () => openFile(att.key, att.fileName ?? att.title, att.contentType)) }, att.title)
@@ -444,8 +446,12 @@ function renderAttachments(): void {
 async function openFile(key: string, name: string, type?: string): Promise<void> {
   const blob = await store.getFile(key);
   if (!blob) throw new Error("Dosya bu bilgisayarda bulunamadı.");
-  const url = URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
-  const a = h("a", { href: url, target: "_blank", rel: "noopener", download: type === "application/pdf" ? undefined : name });
+  // Only types the browser shows without running code open in a tab; an
+  // HTML or SVG attachment would otherwise run with the pane's rights, so
+  // everything else is saved as an opaque file.
+  const view = inlineType(type ?? blob.type);
+  const url = URL.createObjectURL(new Blob([blob], { type: view ?? "application/octet-stream" }));
+  const a = h("a", { href: url, target: "_blank", rel: "noopener", download: view === "application/pdf" ? undefined : name });
   document.body.append(a);
   a.click();
   a.remove();

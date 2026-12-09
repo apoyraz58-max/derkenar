@@ -5,6 +5,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { CSP_META } from "./csp.mjs";
 
 const root = new URL("../", import.meta.url);
 const out = new URL("dist/addin/", root);
@@ -47,7 +48,10 @@ await cp(new URL("src/addin/taskpane.css", root), new URL("taskpane.css", out));
 for (const file of ["taskpane.html", "commands.html"]) {
   const html = (await readFile(new URL(`src/addin/${file}`, root), "utf8")).replace(/(src|href)="(taskpane|commands)\.(js|css)"/g, `$1="$2.$3?v=${version}"`)
     // Logos and icons too: a new version is a new address, so Word cannot show a cached old picture.
-    .replace(/(src|href|srcset)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`);
+    .replace(/(src|href|srcset)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`)
+    // Content Security Policy (scripts/csp.mjs), first thing after the charset.
+    .replace(/(<meta charset="utf-8" \/>)/, `$1\n    ${CSP_META}`);
+  if (!html.includes("Content-Security-Policy")) throw new Error(`${file}: CSP eklenemedi`);
   await writeFile(new URL(file, out), html);
 }
 await cp(new URL("assets/icons/", root), new URL("assets/icons/", out), { recursive: true });
