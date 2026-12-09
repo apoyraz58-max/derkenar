@@ -37,6 +37,10 @@
       <span>Künye'nin şeridi (düğmeler, simgeler) yenilendi; Word eski şeridi gösteriyor. Görmek için Word'ü kapatıp <a id="ribbon-update-link" href="kur.html" target="_blank" rel="noopener">kurulum adımını</a> yeniden yapın; kütüphaneniz ve atıflarınız yerinde kalır.</span>
       <button id="ribbon-update-close" type="button" class="link-btn" title="Bu sürüm için bir daha gösterme">Kapat</button>
     </div>
+    <div id="pending" class="message warning ribbon-update" hidden role="status">
+      <span id="pending-text"></span>
+      <button id="pending-now" type="button" class="link-btn">Şimdi kesinleştir</button>
+    </div>
     <div id="busy" class="busy" hidden role="status"><span id="busy-text">Çalışıyor…</span></div>
 
     <!-- ============================== Vefeyât (vefeyat/ alt ağacı, gölge kökte) -->
@@ -296,9 +300,15 @@
         <label class="inline"><input type="checkbox" id="keep-library" /> Bütün kütüphanemin yedeğini bu belgede de sakla</label>
         <p class="muted small">Açıkken belgeyi paylaştığınız herkes kütüphanenizin tamamını (notlar, etiketler, koleksiyonlar dahil) alır. Kapalıyken belgede yalnız atıf yapılan eserlerin künyesi durur; kütüphaneniz için düzenli Künye yedeği alın (Aktar sekmesi).</p>
         <label class="inline"><input type="checkbox" id="auto" checked /> Otomatik güncelle (dipnot eklenince, silinince, taşınınca)</label>
+        <label>Güncelleme kipi
+          <select id="update-mode">
+            <option value="akilli">Akıllı güncelleme: yalnız etkilenen atıflar hemen yenilenir</option>
+            <option value="hizli">Hızlı yazım: dipnot hemen eklenir, biçim yazıma ara verince kesinleşir</option>
+          </select>
+        </label>
       </section>
       <div class="actions">
-        <button id="refresh" type="button" class="primary">Belgeyi güncelle</button>
+        <button id="refresh" type="button" class="primary" title="Nihai denetim: bütün atıfları baştan hesaplar, bekleyen güncellemeleri ve kaynakçayı yazar">Nihai denetim</button>
         <button id="bibliography" type="button">Kaynakça ekle / güncelle</button>
         <button id="abbreviations" type="button" title="Atıflarda ve metinde geçen İSNAD kısaltmalarının listesini imlecin olduğu yere koyar">Kısaltmalar listesi</button>
       </div>

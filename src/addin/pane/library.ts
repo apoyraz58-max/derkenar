@@ -12,7 +12,7 @@ import { report } from "../../core/zoteroexport.js";
 import { type Item, emptyItem, itemTypeLabel, itemTypes, newKey, now } from "../../core/zotero.js";
 import { addToBasket, resultRow } from "./cite.js";
 import { citedKeys, refresh } from "./document.js";
-import { $, S, copyText, doc, download, forget, getRenderer, h, putCollections, putItems, putSearches, run, setMessage, setTagColors, showView } from "./core.js";
+import { $, S, copyText, doc, download, forget, getPreviewRenderer, h, putCollections, putItems, putSearches, run, setMessage, setTagColors, showView } from "./core.js";
 import { openEditor } from "./editor.js";
 
 let sortKey: SortKey = "creator";
@@ -338,7 +338,8 @@ async function bulk(action: string, value?: string): Promise<void> {
       return;
     }
     case "bib": {
-      const r = await getRenderer();
+      // A renderer of its own: the document's keeps its citations (incremental updates).
+      const r = await getPreviewRenderer();
       const text = await bibliographyOf(r, items);
       await copyText(text.text, text.html);
       setMessage(`${items.length} kaynağın kaynakçası panoya kopyalandı.`, "success");
@@ -386,7 +387,11 @@ async function bibliographyOf(r: Renderer, items: Item[]): Promise<{ text: strin
   const { cslMap } = await import("../../core/docstate.js");
   const map = cslMap(Object.fromEntries(items.map((i) => [i.key, i])), new Set(), r.meta.isnad, r.language, doc().plainTitles === true);
   r.setItems(map);
-  r.renderCitations(items.map((i, n) => ({ id: `__bib${n}`, items: [{ id: i.key }], noteIndex: n + 1 })));
+  r.renderCitations(
+    items.map((i, n) => ({ id: `__bib${n}`, items: [{ id: i.key }], noteIndex: n + 1 })),
+    [],
+    true,
+  );
   const bib = r.bibliography();
   const entries = bib?.entries ?? [];
   return { text: entries.map((e) => htmlToText(e.html)).join("\n"), html: entries.map((e) => `<p>${e.html.replace(/<\/?div[^>]*>/g, "")}</p>`).join("") };

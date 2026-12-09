@@ -100,6 +100,14 @@ export interface DocState {
   bibSections?: boolean;
   /** Kitap adları transkripsiyonsuz: "Câmiu’s-sahîh" for "Câmiʿu’ṣ-ṣaḥîḥ" (the records keep the transcription). */
   plainTitles?: boolean;
+  /**
+   * Güncelleme kipi: "akilli" (default) puts a new citation in order at once, rewriting only
+   * the citations it affects; "hizli" writes it with a provisional text and puts the
+   * document in order once typing pauses (Adım 5).
+   */
+  updateMode?: "akilli" | "hizli";
+  /** Citations written with a provisional text, not yet put in order (kept when the document is closed). */
+  pending?: string[];
 }
 
 /** Formatted run of text produced from citeproc HTML. */
