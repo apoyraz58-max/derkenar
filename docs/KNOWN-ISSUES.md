@@ -39,7 +39,7 @@ akademik doğruluk, güvenilirlik ya da performans sorunu · **P2** orta · **P3
 | KI-030 | P1 | lisans | İSAM, DergiPark, TR Dizin ve DİA üstverisinin yeniden dağıtım izni belgelenmemiş; veri herkese açık yayımlanıyor | `docs/BIBLIYOGRAFIK-KATALOG.md` | F-11 | K.* (kullanıcı kararı) | Açık |
 | KI-031 | P1 | performans | Bütün atıf metinleri tek `sync` ile okunur/yazılır; Word Online boyut sınırı ve masaüstünde donma ölçülmedi | `word.ts` `locate`, `refreshDocument` | F-12 | E2.02 | Doğrulanacak |
 | KI-032 | P2 | bütünlük | Kalıcı silinen kayıt ve koleksiyonlar eski belge kopyasından geri gelir (silme izi yok) | `mergeLibrary` | F-15 | E1.03, E1.04 | Açık |
-| KI-033 | P1 | test | Taklit Word smoke testleri CI'da çalışmıyor | `.github/workflows/test.yml` | F-13 | E1.06 | Açık |
+| KI-033 | P1 | test | Taklit Word smoke testleri CI'da çalışmıyor | `.github/workflows/test.yml` | F-13 | E1.06 | Dalda giderildi (be45df2, CI 48344827437); `main`'e birleşince kapanır |
 | KI-034 | P2 | Word | Metin kutusu/üstbilgi içindeki atıflar okunmaz; dipnot eklenemeyen yerde atıf metin kutusuna yazılıp hiç güncellenmez | `word.ts` `insertCitation`, `locate` | F-16 | E1.11 | Açık |
 | KI-035 | P2 | Word, İSNAD | Dipnot, sonnot ve gövde atıfları ayrı gruplar hâlinde sıralanır; karışık belgede "ilk atıf" belge sırasından farklı olabilir | `word.ts` `locate` | F-17 | E1.11 | Açık |
 | KI-036 | P3 | test | `npm run report:isnad` iki raporda `REPORT` değişkeni olmadan düşüyor | `test/report.bibliography.ts:44`, `test/report.othertypes.ts:41` | F-26 | E1.05 | Açık |

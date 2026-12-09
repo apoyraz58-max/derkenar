@@ -6,6 +6,12 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 
 ## Otomatik testler
 
+### 2026-12-09 — Bağımsız CI smoke (be45df2)
+
+GitHub Actions [48344827437](https://github.com/apoyraz58-max/derkenar/actions/runs/48344827437): `core` (typecheck, test, build) ve yeni
+`smoke` işi (Künye smoke, Vefeyât gömülü 152/152; döküm ölçümü 3.000 paragraf 495 ms, en uzun
+donma 119 ms, CI makinesinde) geçti.
+
 ### 2026-12-09 — E1.01 denetimi (commit 32742c7)
 
 Taban sonuçlarla aynı: typecheck, 773/773 test, build, Künye smoke, 152/152 ve 143/143 Vefeyât

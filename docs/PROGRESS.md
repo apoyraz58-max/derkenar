@@ -11,7 +11,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | Kimlik | İş paketi | Statü | Kanıt / not |
 | --- | --- | --- | --- |
 | E0.01 | Proje hafızası | Bağımsız denetim bekliyor | Bu dal: `claude/adim-0-proje-hafizasi`; kullanıcı onayı bekleniyor |
-| E1.01 | Kapsamlı teknik denetim | Bağımsız denetim bekliyor | `docs/AUDIT-E1.md`; dal `claude/adim-1-denetim`; 30 bulgu (P0: 3, P1: 10) |
+| E1.01 | Kapsamlı teknik denetim | Bağımsız denetim bekliyor | `docs/AUDIT-E1.md`; dal `claude/adim-1-denetim`; 30 bulgu (P0: 3, P1: 10). Dış denetim (2026-12-09) iki eksik buldu: inceleme kapsamı listesi yoktu → §1a eklendi; bağımsız smoke yoktu → CI 48344827437 geçti (§2a). Kapanış: kullanıcı onayı |
 | E1.02 | Bağımlılık güvenliği | Başlanmadı | KI-001, KI-002 |
 | E1.03 | Belge mahremiyeti | Başlanmadı | KI-003, KI-004. Kısmi önlem: kopya 2 MB'ı geçince uyarı (ab1791e) |
 | E1.04 | Veri bütünlüğü ve yedekleme | Başlanmadı | Mevcut: günlük ve toplu işlem öncesi geri yükleme noktaları, belge kopyasından geri yükleme (smoke "geri yüklendi") |
@@ -54,6 +54,13 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-09 — E1.01 dış denetim düzeltmeleri
+
+- Rapora modül/dosya bazında inceleme kapsamı (§1a) eklendi; incelenmeyen modüller açıkça yazıldı.
+- `test.yml`'e taklit Word smoke işi eklendi (KI-033 bu dalda karşılandı; `main`'e birleşince kapanır). İlk bağımsız çalıştırma geçti.
+- Yol haritasındaki "tamamlandı" ifadesi düzeltildi.
+- E1 evresi ayrıca açık: P0/P1 kayıtları giderilmeden kapanmaz (AC-E1.01-4).
 
 ### 2026-12-09 — Adım 1 (E1.01 denetimi)
 

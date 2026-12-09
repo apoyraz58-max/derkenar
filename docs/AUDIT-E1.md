@@ -102,7 +102,7 @@ Taklit Word smoke testleri GitHub Actions'ta, bu kapsayıcıdan bağımsız olar
 
 | Commit | Çalıştırma | Sonuç |
 | --- | --- | --- |
-| (bekleniyor) | | |
+| be45df2 (kod 32742c7 ile aynı; yalnız belge ve CI dosyası değişti) | [48344827437](https://github.com/apoyraz58-max/derkenar/actions/runs/48344827437) | Geçti: Künye smoke "smoke ok", Vefeyât (gömülü) 152/152; aynı çalıştırmada typecheck, 773 test ve build (`core` işi) geçti |
 
 ## 3. Bulgular
 
