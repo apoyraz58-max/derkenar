@@ -8,7 +8,7 @@
  * else's document is never merged without the user's choice, and it carries
  * the keys deleted for good (`deleted`), which never come back from a copy.
  */
-import { gunzipSync, gzipSync, strFromU8, strToU8 } from "fflate";
+import { Gunzip, gzipSync, strFromU8, strToU8 } from "fflate";
 import type { SavedSearch } from "./searchquery.js";
 import type { Collection, Item } from "./zotero.js";
 
@@ -55,11 +55,42 @@ export function packLibrary(copy: Omit<LibraryCopy, "v" | "saved">): string {
   return `<derkenar xmlns="${LIBRARY_NS}" v="1">${b64}</derkenar>`;
 }
 
+/**
+ * Largest library a copy may unpack to. A document is outside data: a small
+ * compressed part that inflates to gigabytes ("zip bomb") must not take the
+ * pane down. 200 MB of JSON is far beyond any real library.
+ */
+export const MAX_COPY_BYTES = 200 * 1024 * 1024;
+
+/** gunzip that stops (returns null) as soon as the output passes `limit`. */
+export function gunzipLimited(bytes: Uint8Array, limit = MAX_COPY_BYTES): Uint8Array | null {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let over = false;
+  const g = new Gunzip((chunk) => {
+    if (over) return;
+    total += chunk.length;
+    if (total > limit) over = true;
+    else chunks.push(chunk);
+  });
+  for (let i = 0; i < bytes.length && !over; i += 65536) g.push(bytes.subarray(i, i + 65536), i + 65536 >= bytes.length);
+  if (over) return null;
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
 export function unpackLibrary(xml: string): LibraryCopy | null {
   const m = /<derkenar[^>]*>([A-Za-z0-9+/=\s]+)<\/derkenar>/.exec(xml);
   if (!m) return null;
   try {
-    const data = JSON.parse(strFromU8(gunzipSync(fromBase64(m[1]!.replace(/\s+/g, ""))))) as LibraryCopy;
+    const raw = gunzipLimited(fromBase64(m[1]!.replace(/\s+/g, "")));
+    if (!raw) return null;
+    const data = JSON.parse(strFromU8(raw)) as LibraryCopy;
     return data.v === 1 && Array.isArray(data.items) ? data : null;
   } catch {
     return null;

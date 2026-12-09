@@ -115,3 +115,19 @@ describe("copy content", () => {
     expect(copyContent(a)).toBe(copyContent({ ...a, items: [rich("B"), rich("A")], deleted: ["P", "Q"] }));
   });
 });
+
+describe("hostile library copy (zararlı belge)", () => {
+  it("a copy inflating past the limit is refused, not unpacked", async () => {
+    const { gzipSync } = await import("fflate");
+    const { gunzipLimited } = await import("../src/core/librarycopy.js");
+    const big = gzipSync(new Uint8Array(5 * 1024 * 1024), { level: 9 });
+    expect(big.length).toBeLessThan(20000);
+    expect(gunzipLimited(big, 1024 * 1024)).toBeNull();
+    expect(gunzipLimited(big, 6 * 1024 * 1024)?.length).toBe(5 * 1024 * 1024);
+  });
+  it("garbage and truncated copies read as no copy", () => {
+    expect(unpackLibrary('<derkenar xmlns="x">AAAA</derkenar>')).toBeNull();
+    const xml = packLibrary({ items: [rich("A")], collections: [], searches: [], tagColors: [] });
+    expect(unpackLibrary(xml.slice(0, xml.length - 40) + "</derkenar>")).toBeNull();
+  });
+});

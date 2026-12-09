@@ -38,5 +38,5 @@ it("other", () => {
     const t = (tally[it.itemType] ??= [0, 0]); t[1]++; if (ok) t[0]++;
     if (!ok) out.push(`✗ ${form} ${it.itemType}: ${text}\n   → ${got ? got.item.itemType + " | " + got.item.fields.title : "null"}`);
   }
-  writeFileSync(process.env.REPORT!, Object.entries(tally).map(([k, [a, b]]) => `${k}: ${a}/${b}`).join("\n") + "\n\n" + out.join("\n"));
+  writeFileSync(process.env.REPORT ?? "othertypes-report.txt", Object.entries(tally).map(([k, [a, b]]) => `${k}: ${a}/${b}`).join("\n") + "\n\n" + out.join("\n"));
 });
