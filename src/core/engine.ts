@@ -65,15 +65,77 @@ type Locales = (lang: string) => string | undefined;
 interface Engine {
   opt: { development_extensions: Record<string, boolean>; xclass?: string };
   rebuildProcessorState(citations: unknown[], mode: string, uncited?: string[]): [string, number, string][];
+  processCitationCluster(citation: unknown, pre: [string, number][], post: [string, number][], flag?: unknown): [{ bibchange: boolean }, [number, string, string][]];
   makeBibliography(): false | [Record<string, unknown>, string[]];
   previewCitationCluster(citation: unknown, pre: unknown[], post: unknown[], mode: string): string;
   updateItems(ids: string[]): void;
+  updateUncitedItems(ids: string[]): void;
+  setOutputFormat(mode: string): void;
 }
+
+/** A citation as citeproc gets it, with what decides its output. */
+interface Prepared {
+  readonly id: string;
+  readonly noteIndex: number;
+  /** citeproc's input for the citation's items (locators, prefixes, a.mlf.). */
+  readonly sig: string;
+  readonly citation: { citationID: string; citationItems: Record<string, unknown>[]; properties: { noteIndex: number } };
+  readonly itemIds: readonly string[];
+}
+
+/** How the last renderCitations worked (the pane's measurement record, tests). */
+export interface RenderRun {
+  /** full: every citation in order; incremental: only the changed ones; none: nothing had changed. */
+  readonly mode: "full" | "incremental" | "none";
+  /** citeproc calls for single citations (incremental). */
+  readonly calls: number;
+  /** Why the run was full. */
+  readonly reason?: string;
+  /** Citations citeproc wrote again (a changed text or a changed position). */
+  readonly rendered: number;
+}
+
+/**
+ * At most this many single-citation calls in one incremental run; more changes at once
+ * (a pasted chapter, a converted document) are cheaper as one full run.
+ */
+export const INCREMENTAL_LIMIT = 40;
+
+/** Lets a long full run give the pane back between citations (see Renderer.rebuildSliced). */
+export type Yield = () => Promise<void>;
 
 export class Renderer {
   readonly meta: StyleMeta;
   private items: Record<string, CslItem> = {};
-  private readonly engine: Engine;
+  /** Made again for every full run: citeproc's registry keeps old sort keys and names of changed works. */
+  private engine: Engine;
+  private readonly sys: { retrieveLocale: (l: string) => string | undefined; retrieveItem: (id: string) => CslItem };
+  private readonly xml: string;
+  /** A second processor for previews: holds only the previewed works (KI-052). */
+  private previewEngine: Engine | null = null;
+
+  // ---- Incremental state: what citeproc holds now, and what it wrote.
+  /** Citations citeproc holds, in its order; null: nothing yet (or after an error). */
+  private held: { id: string; noteIndex: number; sig: string; itemIds: readonly string[] }[] | null = null;
+  /** citeproc's text of every held citation, tidied. */
+  private outputs = new Map<string, string>();
+  /** Each work's CSL as last given (to see which works changed). */
+  private itemSigs = new Map<string, string>();
+  /** Works whose data changed since citeproc last saw them. */
+  private changedItems = new Set<string>();
+  /** Each work's names, dates, titles and type as last given (see ambiguityKey). */
+  private itemAmbig = new Map<string, string>();
+  /** A changed work's names, dates, titles or type changed: disambiguation may change elsewhere. */
+  private ambiguityChanged = false;
+  private uncitedSig = "";
+  /** Bibliography of the held state; null: to be made again. */
+  private bib: Bibliography | null | undefined = undefined;
+  /** Numbered styles: the order of first citations is the bibliography's order. */
+  private readonly numbered: boolean;
+  /** The style's output does not depend on what order citeproc saw the citations in. */
+  readonly incrementalSafe: boolean;
+  /** How the last renderCitations worked. */
+  lastRun: RenderRun = { mode: "none", calls: 0, rendered: 0 };
 
   private readonly lang: string;
 
@@ -89,11 +151,26 @@ export class Renderer {
       retrieveLocale: (l: string) => locales(l) ?? locales(l.split("-")[0] ?? l) ?? locales("en-US"),
       retrieveItem: (id: string) => this.items[id] ?? { id, type: "document", title: MISSING },
     };
-    const Engine = (CSL as unknown as { Engine: new (...args: unknown[]) => Engine }).Engine;
+    this.sys = sys;
     // English İSNAD writes EI3's article with the surname ("al-Bukhārī, Abū ʿAbdallāh …") and files it under B.
-    const xml = this.meta.isnad && /^en/.test(this.lang) && !/demote-non-dropping-particle=/.test(styleXml) ? styleXml.replace(/<style\b/, '<style demote-non-dropping-particle="sort-only"') : styleXml;
-    this.engine = new Engine(sys, xml, lang ?? this.meta.defaultLocale ?? "tr-TR", true);
-    this.engine.opt.development_extensions.wrap_url_and_doi = false;
+    this.xml = this.meta.isnad && /^en/.test(this.lang) && !/demote-non-dropping-particle=/.test(styleXml) ? styleXml.replace(/<style\b/, '<style demote-non-dropping-particle="sort-only"') : styleXml;
+    this.numbered = /variable="citation-number"/.test(styleXml);
+    // Given-name disambiguation ("Ş. Doğan") comes out differently citation by citation than in
+    // a full run (an editor's surname counts): such styles render in full (test/incremental.test.ts).
+    this.incrementalSafe = !/disambiguate-add-givenname="true"/.test(styleXml);
+    this.engine = this.newEngine();
+  }
+
+  private newEngine(): Engine {
+    const Engine = (CSL as unknown as { Engine: new (...args: unknown[]) => Engine }).Engine;
+    const engine = new Engine(this.sys, this.xml, this.lang, true);
+    engine.opt.development_extensions.wrap_url_and_doi = false;
+    return engine;
+  }
+
+  /** citeproc holds the document's citations: a change costs only the changed citations. */
+  get warm(): boolean {
+    return this.held !== null;
   }
 
   setItems(items: Record<string, CslItem>): void {
@@ -106,25 +183,228 @@ export class Renderer {
         delete view["publisher-place"];
       }
       this.items[id] = view;
+      const sig = JSON.stringify(view);
+      const before = this.itemSigs.get(id);
+      if (before !== undefined && before !== sig) {
+        this.changedItems.add(id);
+        if (this.itemAmbig.get(id) !== ambiguityKey(view)) this.ambiguityChanged = true;
+      }
+      this.itemSigs.set(id, sig);
+      this.itemAmbig.set(id, ambiguityKey(view));
     }
   }
 
-  /** Renders every citation, in order, so ibid./short forms come out right. Returns id → HTML. */
-  renderCitations(citations: readonly OrderedCitation[], uncited: readonly string[] = []): Map<string, string> {
-    const input = citations.map((c) => ({
-      citationID: c.id,
-      citationItems: c.items.map((r, i) => this.citeItem(r, i === 0)),
-      properties: { noteIndex: c.noteIndex },
-    }));
+  /** A fingerprint of each work's data as citeproc sees it (the document's render signature). */
+  itemSignature(id: string): string {
+    return this.itemSigs.get(id) ?? "";
+  }
+
+  private prepare(citations: readonly OrderedCitation[]): Prepared[] {
+    return citations.map((c) => {
+      const citationItems = c.items.map((r, i) => this.citeItem(r, i === 0));
+      return { id: c.id, noteIndex: c.noteIndex, sig: JSON.stringify(citationItems), citation: { citationID: c.id, citationItems, properties: { noteIndex: c.noteIndex } }, itemIds: c.items.map((r) => r.id) };
+    });
+  }
+
+  private finish(raw: string): string {
+    return this.meta.isnad ? noRepeatedName(this.tidy(raw)) : this.tidy(raw);
+  }
+
+  /**
+   * Renders the citations in document order, so first/later citations, ibid. and
+   * disambiguation come out right. Returns id → HTML for every citation.
+   *
+   * When citeproc already holds the document (an earlier call), only what changed is
+   * given to it again: an added, edited or moved citation, a deleted one, changed note
+   * numbers or changed work data. citeproc itself re-evaluates the positions of all
+   * citations in each such call and rewrites those whose text changes (a later citation
+   * that becomes the first, a.mlf., ibid.), so the result is the same as a full run; the
+   * tests compare the two (test/incremental.test.ts). `full` (or a first call, a changed
+   * uncited list, too many changes, an error) renders everything from the start.
+   */
+  renderCitations(citations: readonly OrderedCitation[], uncited: readonly string[] = [], full = false): Map<string, string> {
+    const next = this.prepare(citations);
+    const uncitedSig = JSON.stringify(uncited);
+    let reason = this.fullReason(uncited, full);
+    if (!reason) {
+      try {
+        const done = this.incremental(next);
+        if (done) return this.collect(next);
+        reason = "çok değişiklik";
+      } catch {
+        reason = "hata";
+      }
+    }
+    this.rebuild(next, uncited);
+    this.lastRun = { mode: "full", calls: 0, reason, rendered: next.length };
+    return this.collect(next);
+  }
+
+  /**
+   * Why the next renderCitations must render everything ("" : it can be incremental).
+   * The pane asks first and renders a long document in slices (rebuildSliced) instead.
+   */
+  fullReason(uncited: readonly string[] = [], full = false): string {
+    if (full) return "zorla";
+    if (this.held === null) return "ilk";
+    if (!this.incrementalSafe) return "stil";
+    if (JSON.stringify(uncited) !== this.uncitedSig) return "kaynakçaya eklenen";
+    // citeproc re-disambiguates only the changed work: another work's "Ş. Doğan" could stay
+    // "Ş. Doğan" where a full run writes "Doğan" (test/incremental.test.ts found it).
+    if (this.ambiguityChanged) {
+      const known = new Set([...this.held.flatMap((c) => c.itemIds), ...uncited]);
+      if ([...this.changedItems].some((id) => known.has(id))) return "kaynak bilgisi";
+    }
+    return "";
+  }
+
+  /**
+   * The same full run as renderCitations(…, true), one citation at a time, waiting on
+   * `pause` between them: the pane stays usable while a long document is rendered (KI-051).
+   * Returns false when `cancelled` said stop (citeproc then holds nothing).
+   */
+  async rebuildSliced(citations: readonly OrderedCitation[], uncited: readonly string[], pause: Yield, cancelled: () => boolean = () => false, budgetMs = 12): Promise<boolean> {
+    const next = this.prepare(citations);
+    this.held = null;
+    this.outputs.clear();
+    this.bib = undefined;
+    this.engine = this.newEngine();
+    const ids = [...new Set(next.flatMap((c) => c.itemIds))];
+    this.engine.updateItems(ids);
+    this.engine.setOutputFormat("html");
+    const assume = (CSL as unknown as { ASSUME_ALL_ITEMS_REGISTERED: unknown }).ASSUME_ALL_ITEMS_REGISTERED;
+    const pre: [string, number][] = [];
+    let slice = performance.now();
+    for (const c of next) {
+      const [, changed] = this.engine.processCitationCluster(c.citation, pre, [], assume);
+      pre.push([c.id, c.noteIndex]);
+      for (const [, html, id] of changed) this.outputs.set(id ?? "", html);
+      if (performance.now() - slice > budgetMs) {
+        await pause();
+        if (cancelled()) {
+          this.outputs.clear();
+          return false;
+        }
+        slice = performance.now();
+      }
+    }
+    this.engine.updateUncitedItems([...uncited]);
+    for (const [id, html] of this.outputs) this.outputs.set(id, this.finish(html));
+    this.held = next.map((c) => ({ id: c.id, noteIndex: c.noteIndex, sig: c.sig, itemIds: c.itemIds }));
+    this.uncitedSig = JSON.stringify(uncited);
+    this.changedItems.clear();
+    this.ambiguityChanged = false;
+    this.lastRun = { mode: "full", calls: 0, reason: "arka planda", rendered: next.length };
+    return true;
+  }
+
+  private rebuild(next: readonly Prepared[], uncited: readonly string[]): void {
+    this.outputs.clear();
+    this.held = null;
+    this.bib = undefined;
+    this.engine = this.newEngine();
+    for (const [id, , html] of this.engine.rebuildProcessorState(
+      next.map((c) => c.citation),
+      "html",
+      [...uncited],
+    ))
+      this.outputs.set(id, this.finish(html));
+    this.held = next.map((c) => ({ id: c.id, noteIndex: c.noteIndex, sig: c.sig, itemIds: c.itemIds }));
+    this.uncitedSig = JSON.stringify(uncited);
+    this.changedItems.clear();
+    this.ambiguityChanged = false;
+  }
+
+  /** Gives citeproc only what changed; false: too much changed (do a full run). */
+  private incremental(next: readonly Prepared[]): boolean {
+    const held = this.held!;
+    const before = new Map(held.map((c) => [c.id, c]));
+    const changedItems = this.changedItems;
+    const cites = (c: Prepared) => c.itemIds.some((id) => changedItems.has(id));
+    // Added or edited citations each need a call of their own.
+    const work = next.filter((c) => before.get(c.id)?.sig !== c.sig);
+    const nextIds = new Set(next.map((c) => c.id));
+    const removed = held.some((c) => !nextIds.has(c.id));
+    const kept = next.filter((c) => before.has(c.id));
+    const heldKept = held.filter((h) => nextIds.has(h.id));
+    const moved = kept.length !== heldKept.length || kept.some((c, i) => c.id !== heldKept[i]!.id || before.get(c.id)!.noteIndex !== c.noteIndex);
+    const dataChanged = next.some(cites);
+    if (work.length > INCREMENTAL_LIMIT) return false;
+    if (!work.length && !removed && !moved && !dataChanged) {
+      this.lastRun = { mode: "none", calls: 0, rendered: 0 };
+      this.held = next.map((c) => ({ id: c.id, noteIndex: c.noteIndex, sig: c.sig, itemIds: c.itemIds }));
+      return true;
+    }
+    if (dataChanged) {
+      // citeproc keeps the works it has read: read the changed ones again (all cited, in one list).
+      this.engine.updateItems([...new Set(next.flatMap((c) => c.itemIds))]);
+    }
+    // Nothing added or edited, but deleted, moved, renumbered or with changed data: one call on
+    // a citation at the first place that changed lets citeproc re-evaluate the whole order.
+    if (!work.length) {
+      const pivot = next.find((c, i) => cites(c) || held[i]?.id !== c.id || held[i]?.noteIndex !== c.noteIndex) ?? next[0];
+      if (pivot) work.push(pivot);
+    }
+    const known = new Set(held.filter((c) => nextIds.has(c.id)).map((c) => c.id));
+    let rendered = 0;
+    const citedSet = (list: readonly { itemIds: readonly string[] }[]) => [...new Set(list.flatMap((c) => c.itemIds))].sort().join("\u0000");
+    let bibChanged = dataChanged || this.numbered || citedSet(held) !== citedSet(next);
+    for (const c of work) {
+      const pre: [string, number][] = [];
+      const post: [string, number][] = [];
+      let after = false;
+      for (const o of next) {
+        if (o.id === c.id) {
+          after = true;
+          continue;
+        }
+        if (!known.has(o.id)) continue;
+        (after ? post : pre).push([o.id, o.noteIndex]);
+      }
+      const [info, changed] = this.engine.processCitationCluster(c.citation, pre, post);
+      if (info.bibchange) bibChanged = true;
+      known.add(c.id);
+      rendered += changed.length;
+      for (const [, html, id] of changed) this.outputs.set(id, this.finish(html));
+    }
+    if (!next.length) {
+      // Every citation deleted: nothing for citeproc to process; start empty next time.
+      this.held = null;
+      this.outputs.clear();
+      this.bib = undefined;
+      return true;
+    }
+    for (const id of before.keys()) if (!nextIds.has(id)) this.outputs.delete(id);
+    if (bibChanged) this.bib = undefined;
+    this.held = next.map((c) => ({ id: c.id, noteIndex: c.noteIndex, sig: c.sig, itemIds: c.itemIds }));
+    this.changedItems.clear();
+    this.ambiguityChanged = false;
+    this.lastRun = { mode: "incremental", calls: work.length, rendered };
+    return true;
+  }
+
+  private collect(next: readonly Prepared[]): Map<string, string> {
     const out = new Map<string, string>();
-    for (const [id, , html] of this.engine.rebuildProcessorState(input, "html", [...uncited])) out.set(id, this.meta.isnad ? noRepeatedName(this.tidy(html)) : this.tidy(html));
+    for (const c of next) {
+      const html = this.outputs.get(c.id);
+      // citeproc wrote nothing for a held citation: not expected; a full run is the safe answer.
+      if (html === undefined) throw new Error(`citeproc gave no text for citation ${c.id}`);
+      out.set(c.id, html);
+    }
     return out;
   }
 
-  /** What a new citation would look like (does not change the processor state). */
+  /**
+   * What a new citation would look like, as a first citation (does not change the
+   * document's processor). A small processor of its own holds only the previewed works,
+   * so the cost does not grow with the document (KI-052).
+   */
   preview(refs: readonly CiteRef[], noteIndex = 1): string {
     const citation = { citationItems: refs.map((r, i) => this.citeItem(r, i === 0)), properties: { noteIndex } };
-    return this.tidy(this.engine.previewCitationCluster(citation, [], [], "html"));
+    this.previewEngine ??= this.newEngine();
+    // Read the works again each time: their data may have changed since the last preview.
+    this.previewEngine.updateItems([...new Set(refs.map((r) => r.id))]);
+    return this.tidy(this.previewEngine.previewCitationCluster(citation, [], [], "html"));
   }
 
   /**
@@ -155,6 +435,13 @@ export class Renderer {
   /** Bibliography of the works cited by the last renderCitations; null when the style has none. */
   bibliography(): Bibliography | null {
     if (!this.meta.hasBibliography) return null;
+    // Unchanged since the last time (no work added, removed or changed): made once.
+    if (this.bib !== undefined && this.held !== null) return this.bib;
+    this.bib = this.makeBibliography();
+    return this.bib;
+  }
+
+  private makeBibliography(): Bibliography | null {
     const result = this.engine.makeBibliography();
     if (!result) return null;
     const [params, entries] = result;
@@ -188,6 +475,18 @@ export class Renderer {
  * so "… Müslim b. el-Haccâc Müslim, el-Câmiʿ" becomes "… Müslim b. el-Haccâc, el-Câmiʿ".
  * The bibliography keeps "Müslim, Ebü’l-Hüseyn Müslim b. el-Haccâc".
  */
+/**
+ * What citeproc's disambiguation and sorting read of a work: names, dates, titles, type.
+ * A change elsewhere (publisher, pages, volume) leaves other citations as they are.
+ */
+function ambiguityKey(item: CslItem): string {
+  const out: Record<string, unknown> = { type: item.type };
+  for (const [k, v] of Object.entries(item)) {
+    if (Array.isArray(v) || /title|date|issued|year/.test(k) || (v && typeof v === "object" && "date-parts" in (v as object))) out[k] = v;
+  }
+  return JSON.stringify(out);
+}
+
 export function noRepeatedName(html: string): string {
   // The given name ends with the nisba's article ("… b. el-Haccâc"): "İmam Mâlik" after "… el-Asbahî" is a surname of two words, not a repeat.
   return html.replace(/(^|;\s|(?:^|>))((?:[^,;<>]*?\s)?(\p{Lu}[\p{L}’'ʿʾ-]+)(?:\s[^,;<>]*?)?\s(?:b\.|bin|bt\.)\s(?:[^,;<>]*?\s)?\p{Ll}{1,3}-[^\s,;<>]+)\s\3(?=,|<)/gu, "$1$2");
