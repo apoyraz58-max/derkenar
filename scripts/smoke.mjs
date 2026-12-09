@@ -210,6 +210,33 @@ try {
   await page.waitForTimeout(2200);
   n = await notes();
   if (!n[0].startsWith("Ahmet Yılmaz") || !n[1].startsWith("Ebû Hâmid")) fail(`after move: ${JSON.stringify(n)}`);
+  // Hızlı yazım: the citation goes in at once with a provisional text, told in the banner and
+  // kept in the document's state; "Şimdi kesinleştir" puts the document in order.
+  await page.click("#tab-belge");
+  await page.selectOption("#update-mode", "hizli");
+  await page.waitForSelector("#message:has-text('Hızlı yazım')");
+  await page.evaluate(() => (window.__doc.cursor = 0));
+  await cite("gazzali", "4", "8");
+  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid") && window.__notes()[0].endsWith("4/8."), "provisional note");
+  await page.waitForSelector("#pending:not([hidden]):has-text('1 atıf geçici')");
+  if ((await notes())[2] !== n[1]) fail("Hızlı yazım rewrote other notes at once");
+  if ((JSON.parse(await page.evaluate(() => window.__doc.settings.derkenar)).pending ?? []).length !== 1) fail("pending citation not kept in the document");
+  await page.click("#pending-now");
+  await page.waitForSelector("#pending", { state: "hidden" });
+  await waitNotes(() => window.__notes()[2] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 1/45.", "provisional settled");
+  if (JSON.parse(await page.evaluate(() => window.__doc.settings.derkenar)).pending) fail("pending list not cleared");
+  await page.click("#tab-belge");
+  await page.selectOption("#update-mode", "akilli");
+  // Nihai denetim: everything rendered again from the start, compared with the incremental updates.
+  await page.click("#refresh");
+  await page.waitForSelector("#refresh-stat:has-text('Nihai denetim')");
+  if (!(await page.textContent("#refresh-stat")).includes("hepsi aynıydı")) fail(`incremental differs from a full run: ${await page.textContent("#refresh-stat")}`);
+  // Back to the notes as they were (the new one deleted in Word).
+  await page.evaluate(() => {
+    const d = window.__doc;
+    d.flow.splice(d.flow.findIndex((x) => x.fn), 1);
+  });
+  await waitNotes(() => window.__notes()[0].startsWith("Ahmet Yılmaz") && window.__notes()[1].startsWith("Ebû Hâmid"), "provisional removed");
   // Editing a cited work in the library updates its citations.
   await page.click("#tab-kutuphane");
   await page.click("#lib-list li.item-row:has-text('Kelâm')");

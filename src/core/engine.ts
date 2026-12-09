@@ -176,12 +176,7 @@ export class Renderer {
   setItems(items: Record<string, CslItem>): void {
     this.items = {};
     for (const [id, item] of Object.entries(items)) {
-      const view: CslItem = { ...item, id };
-      // İSNAD 2, Kitap-Elektronik: the format precedes the publisher.
-      // The publication place stays in the catalog and exchange data.
-      if (this.meta.isnad && view.type === "book" && typeof view.medium === "string" && /^(pdf|epub)$/i.test(view.medium.trim())) {
-        delete view["publisher-place"];
-      }
+      const view = this.view(id, item);
       this.items[id] = view;
       const sig = JSON.stringify(view);
       const before = this.itemSigs.get(id);
@@ -192,6 +187,24 @@ export class Renderer {
       this.itemSigs.set(id, sig);
       this.itemAmbig.set(id, ambiguityKey(view));
     }
+  }
+
+  /**
+   * Works for preview() only (a citation about to be inserted): the document's next
+   * setItems compares with what citeproc last rendered, not with these.
+   */
+  previewItems(items: Record<string, CslItem>): void {
+    for (const [id, item] of Object.entries(items)) this.items[id] = this.view(id, item);
+  }
+
+  private view(id: string, item: CslItem): CslItem {
+    const view: CslItem = { ...item, id };
+    // İSNAD 2, Kitap-Elektronik: the format precedes the publisher.
+    // The publication place stays in the catalog and exchange data.
+    if (this.meta.isnad && view.type === "book" && typeof view.medium === "string" && /^(pdf|epub)$/i.test(view.medium.trim())) {
+      delete view["publisher-place"];
+    }
+    return view;
   }
 
   /** A fingerprint of each work's data as citeproc sees it (the document's render signature). */
@@ -224,8 +237,7 @@ export class Renderer {
    */
   renderCitations(citations: readonly OrderedCitation[], uncited: readonly string[] = [], full = false): Map<string, string> {
     const next = this.prepare(citations);
-    const uncitedSig = JSON.stringify(uncited);
-    let reason = this.fullReason(uncited, full);
+    let reason = this.reasonFor(next, uncited, full);
     if (!reason) {
       try {
         const done = this.incremental(next);
@@ -241,55 +253,67 @@ export class Renderer {
   }
 
   /**
-   * Why the next renderCitations must render everything ("" : it can be incremental).
-   * The pane asks first and renders a long document in slices (rebuildSliced) instead.
+   * Why renderCitations(citations, uncited) would render everything; "" when it can give
+   * citeproc only what changed (or nothing). The pane asks first and renders a long
+   * document in slices (rebuildSliced) instead of holding Word up. setItems first.
    */
-  fullReason(uncited: readonly string[] = [], full = false): string {
+  needsFull(citations: readonly OrderedCitation[], uncited: readonly string[] = []): string {
+    return this.reasonFor(this.prepare(citations), uncited, false);
+  }
+
+  private reasonFor(next: readonly Prepared[], uncited: readonly string[], full: boolean): string {
     if (full) return "zorla";
-    if (this.held === null) return "ilk";
-    if (!this.incrementalSafe) return "stil";
+    const held = this.held;
+    if (held === null) return "ilk";
     if (JSON.stringify(uncited) !== this.uncitedSig) return "kaynakçaya eklenen";
     // citeproc re-disambiguates only the changed work: another work's "Ş. Doğan" could stay
     // "Ş. Doğan" where a full run writes "Doğan" (test/incremental.test.ts found it).
     if (this.ambiguityChanged) {
-      const known = new Set([...this.held.flatMap((c) => c.itemIds), ...uncited]);
+      const known = new Set([...held.flatMap((c) => c.itemIds), ...uncited]);
       if ([...this.changedItems].some((id) => known.has(id))) return "kaynak bilgisi";
+    }
+    if (!this.incrementalSafe) {
+      const unchanged = next.length === held.length && next.every((c, i) => c.id === held[i]!.id && c.sig === held[i]!.sig && c.noteIndex === held[i]!.noteIndex) && !next.some((c) => c.itemIds.some((id) => this.changedItems.has(id)));
+      if (!unchanged) return "stil";
     }
     return "";
   }
 
   /**
-   * The same full run as renderCitations(…, true), one citation at a time, waiting on
-   * `pause` between them: the pane stays usable while a long document is rendered (KI-051).
-   * Returns false when `cancelled` said stop (citeproc then holds nothing).
+   * The same full run as renderCitations(…, true), one citation at a time, giving the
+   * event loop back (`pause`) whenever a slice took `budgetMs`: the pane stays usable while
+   * a long document is rendered (KI-051). Returns false when `cancelled` said stop, or when
+   * another run replaced the processor meanwhile (citeproc then holds that run's state).
    */
   async rebuildSliced(citations: readonly OrderedCitation[], uncited: readonly string[], pause: Yield, cancelled: () => boolean = () => false, budgetMs = 12): Promise<boolean> {
     const next = this.prepare(citations);
     this.held = null;
     this.outputs.clear();
     this.bib = undefined;
-    this.engine = this.newEngine();
-    const ids = [...new Set(next.flatMap((c) => c.itemIds))];
-    this.engine.updateItems(ids);
-    this.engine.setOutputFormat("html");
+    const engine = this.newEngine();
+    this.engine = engine;
+    const outputs = new Map<string, string>();
+    engine.updateItems([...new Set(next.flatMap((c) => c.itemIds))]);
+    engine.setOutputFormat("html");
     const assume = (CSL as unknown as { ASSUME_ALL_ITEMS_REGISTERED: unknown }).ASSUME_ALL_ITEMS_REGISTERED;
     const pre: [string, number][] = [];
     let slice = performance.now();
     for (const c of next) {
-      const [, changed] = this.engine.processCitationCluster(c.citation, pre, [], assume);
+      const [, changed] = engine.processCitationCluster(c.citation, pre, [], assume);
       pre.push([c.id, c.noteIndex]);
-      for (const [, html, id] of changed) this.outputs.set(id ?? "", html);
+      for (const [, html, id] of changed) outputs.set(id ?? "", html);
       if (performance.now() - slice > budgetMs) {
         await pause();
+        if (this.engine !== engine) return false;
         if (cancelled()) {
-          this.outputs.clear();
+          this.engine = this.newEngine();
           return false;
         }
         slice = performance.now();
       }
     }
-    this.engine.updateUncitedItems([...uncited]);
-    for (const [id, html] of this.outputs) this.outputs.set(id, this.finish(html));
+    engine.updateUncitedItems([...uncited]);
+    this.outputs = new Map([...outputs].map(([id, html]) => [id, this.finish(html)]));
     this.held = next.map((c) => ({ id: c.id, noteIndex: c.noteIndex, sig: c.sig, itemIds: c.itemIds }));
     this.uncitedSig = JSON.stringify(uncited);
     this.changedItems.clear();

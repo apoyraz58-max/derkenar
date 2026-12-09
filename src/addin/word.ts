@@ -26,15 +26,23 @@ export function loadState(): DocState {
   return parseState(Office.context.document.settings.get(SETTING) as string | null);
 }
 
+/** The settings JSON last saved (or read): an unchanged state is not saved again. */
+let savedJson = "";
+
 export function saveState(state: DocState): Promise<void> {
   const t0 = performance.now();
   // Only what formatting needs goes into the document (no notes, tags, collections …).
   const json = JSON.stringify(documentState(state));
   const built = performance.now();
+  if (json === savedJson && Office.context.document.settings.get(SETTING) === json) {
+    record({ name: "belge ayarı kaydı (değişmedi)", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { binKarakter: Math.round(json.length / 100) / 10 } });
+    return Promise.resolve();
+  }
   Office.context.document.settings.set(SETTING, json);
   return new Promise<void>((resolve, reject) =>
     Office.context.document.settings.saveAsync((r) => (r.status === Office.AsyncResultStatus.Succeeded ? resolve() : reject(new Error(r.error?.message ?? "Belge ayarı kaydedilemedi")))),
   ).then(() => {
+    savedJson = json;
     // Word's share here is the settings save (saveAsync), not a context.sync.
     record({ name: "belge ayarı kaydı", at: Math.round(t0), ms: performance.now() - t0, wordMs: performance.now() - built, syncs: 0, detail: { binKarakter: Math.round(json.length / 100) / 10, json: Math.round((built - t0) * 100) / 100 } });
   });

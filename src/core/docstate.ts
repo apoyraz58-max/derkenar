@@ -122,15 +122,13 @@ export interface PlanTimings {
   bibliography?: number;
 }
 
-export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings): RefreshPlan {
-  const clock = timings ? () => performance.now() : () => 0;
-  let t = clock();
-  const lap = (k: keyof PlanTimings) => {
-    if (!timings) return;
-    const now = clock();
-    timings[k] = (timings[k] ?? 0) + (now - t);
-    t = now;
-  };
+/**
+ * What citeproc is given for the document: the citations in order (orphans and
+ * duplicates left out, a.mlf. and the volume rules applied), the uncited works of the
+ * bibliography; the works are handed to the renderer. planRefresh uses it, and the pane
+ * before it to render a long document in the background (Renderer.rebuildSliced).
+ */
+export function renderInput(state: DocState, found: readonly FoundCitation[], renderer: Renderer, lap: (k: keyof PlanTimings) => void = () => {}): { ordered: OrderedCitation[]; uncited: string[]; orphans: string[]; duplicates: string[] } {
   const orphans: string[] = [];
   const duplicates: string[] = [];
   const seen = new Set<string>();
@@ -154,6 +152,19 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   renderer.setItems(cslMap(state.items, volumesCited(ordered.flatMap((c) => c.items)), renderer.meta.isnad, renderer.language, state.plainTitles === true));
   lap("items");
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
+  return { ordered, uncited, orphans, duplicates };
+}
+
+export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings): RefreshPlan {
+  const clock = timings ? () => performance.now() : () => 0;
+  let t = clock();
+  const lap = (k: keyof PlanTimings) => {
+    if (!timings) return;
+    const now = clock();
+    timings[k] = (timings[k] ?? 0) + (now - t);
+    t = now;
+  };
+  const { ordered, uncited, orphans, duplicates } = renderInput(state, found, renderer, lap);
   const html = renderer.renderCitations(ordered, uncited);
   lap("citations");
   const updates = new Map<string, string>();

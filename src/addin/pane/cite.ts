@@ -12,7 +12,7 @@ import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
 import { type Item, containerOf, creatorLine, isNoteItem, itemTypeLabel, titleOf, yearOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { choosing, citedKeys, refresh } from "./document.js";
+import { choosing, citedKeys, deferRefresh, isWarming, markPending, refresh } from "./document.js";
 import { picker } from "./picker.js";
 import { citeMode } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
@@ -597,13 +597,24 @@ export async function insert(): Promise<void> {
       const id = newCitationId();
       putCitation(d, id, refs, works);
       const { cslMap, volumesCited } = await import("../../core/docstate.js");
-      r.setItems(cslMap(d.items, volumesCited(Object.values(d.citations).flatMap((c) => c.items)), r.meta.isnad, r.language, d.plainTitles === true));
+      // The new works for the preview only; the document's works are handed over by the refresh.
+      const cited = Object.fromEntries(refs.flatMap((x) => (d.items[x.id] ? [[x.id, d.items[x.id]!]] : [])));
+      r.previewItems(cslMap(cited, volumesCited(refs), r.meta.isnad, r.language, d.plainTitles === true));
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !point.inNote ? (d.notes ?? "footnote") : "text";
+      // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
       const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want)), (w) => ({ yer: w }));
       word.enableAutoOpen();
-      await measure("atıf ekleme: ardından güncelleme", () => refresh(false, true));
-      if (point.inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
+      // Hızlı yazım, or a long document still being prepared in the background: the citation
+      // stays provisional (told in the banner, kept in the document) and is put in order later.
+      const provisional = d.updateMode === "hizli" || isWarming();
+      if (provisional) {
+        await markPending(id);
+        if (d.updateMode === "hizli") deferRefresh();
+        else void refresh(false, true).catch(() => undefined);
+      } else await measure("atıf ekleme: ardından güncelleme", () => refresh(false, true));
+      if (provisional) setMessage("Atıf eklendi; biçimi geçici (üstteki bildirime bakın).", "info");
+      else if (point.inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
       else if (want !== "text" && where === "text") setMessage("Bu Word sürümü dipnot eklemeye izin vermiyor; atıf metne eklendi.", "warning");
       else setMessage("", "info");
     }

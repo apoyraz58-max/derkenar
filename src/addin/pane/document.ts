@@ -11,7 +11,8 @@
  */
 import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
-import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
+import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planRefresh, putCitation, renderInput, signature, syncWorks } from "../../core/docstate.js";
+import type { Renderer } from "../../core/engine.js";
 import type { CiteRef, CslItem } from "../../core/types.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
@@ -26,17 +27,62 @@ let order: FoundCitation[] = [];
 let orphans = new Set<string>();
 let lastSignature: string | null = null;
 
+/** From this many citations a full citeproc run is done in slices, outside Word (warmUp). */
+const SLICE_FROM = 150;
+let warming: Promise<void> | null = null;
+
+/** A long document is being rendered in the background; a new citation is written provisionally meanwhile. */
+export function isWarming(): boolean {
+  return warming !== null;
+}
+
+const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+
 /**
- * Re-renders every citation in document order; writes only those whose text
- * changed (and the bibliography when it changed). `force` rewrites everything.
+ * Before a refresh: when citeproc would have to render the whole document (the pane was just
+ * opened, a work's name or title changed, the style needs it) and the document is long, it is
+ * rendered here in slices: outside Word.run and outside serial, so typing in Word, inserting
+ * a citation and the pane itself go on meanwhile (KI-051). The refresh then finds citeproc
+ * warm and gives it only what changed in between. `fresh` (Nihai denetim): always, from the
+ * start, whatever the document's length.
+ */
+async function warmUp(r: Renderer, fresh: boolean): Promise<void> {
+  while (warming) await warming;
+  const d = doc();
+  if (!fresh && Object.keys(d.citations).length < SLICE_FROM) return;
+  warming = (async () => {
+    const found = lastSignature !== null && !fresh ? order : await serial(() => word.readOrder());
+    syncWorks(d, (k) => S.byKey.get(k));
+    const { ordered, uncited } = renderInput(d, found, r);
+    const reason = fresh ? "nihai denetim" : ordered.length < SLICE_FROM ? "" : r.needsFull(ordered, uncited);
+    if (!reason) return;
+    const t0 = performance.now();
+    if (!fresh) $("refresh-stat").textContent = `Uzun belge: ${ordered.length} atıf arka planda hazırlanıyor; bu sırada yazmaya ve atıf eklemeye devam edebilirsiniz.`;
+    const done = await r.rebuildSliced(ordered, uncited, pause);
+    record({ name: "atıf motoru: arka planda tam hesap", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { atıf: ordered.length, neden: reason, tamam: done ? 1 : 0 } });
+  })().finally(() => {
+    warming = null;
+  });
+  return warming;
+}
+
+/**
+ * Puts the document in order: renders the citations in document order (citeproc is given only
+ * what changed since the last time), writes only those whose text changed and the bibliography
+ * when it changed. `force` is the Nihai denetim: every citation rendered again from the start
+ * and rewritten, pending provisional citations put in order, the bibliography written.
  */
 let mixedTold = false;
-export function refresh(force = false, quiet = false): Promise<void> {
+export async function refresh(force = false, quiet = false): Promise<void> {
+  window.clearTimeout(deferTimer);
+  const r = await getRenderer();
+  await warmUp(r, force);
   return serial(async () => {
-    const r = await getRenderer();
     const d = doc();
     syncWorks(d, (k) => S.byKey.get(k));
     const started = performance.now();
+    const pendingBefore = d.pending?.length ?? 0;
+    let differed = 0;
     const w0 = perfClock.wordMs;
     const s0 = perfClock.syncs;
     const timings: PlanTimings = {};
@@ -60,7 +106,12 @@ export function refresh(force = false, quiet = false): Promise<void> {
         return { ...f, id: fresh };
       });
       const plan = planRefresh(d, list, r, force, timings);
+      // Nihai denetim: how many citations the incremental updates had left different from a fresh run.
+      if (force) for (const [id, html] of plan.updates) if (d.rendered[id] !== undefined && d.rendered[id] !== html) differed++;
       commitPlan(d, plan);
+      // Every citation in the document is in order now: nothing provisional remains.
+      d.pending = undefined;
+      const sigBefore = lastSignature;
       order = list;
       orphans = new Set(plan.orphans);
       lastSignature = signature(list);
@@ -69,11 +120,7 @@ export function refresh(force = false, quiet = false): Promise<void> {
       const bib = entries ? entries.map((e) => (e.heading ? [{ text: e.html, bold: true }] : htmlToSegments(e.html))) : null;
       const bibliographyHeadings = new Set((entries ?? []).flatMap((e, i) => (e.heading ? [i] : [])));
       // Kısaltmalar listesi: from the citations, the bibliography and the last scan of the text.
-      const citeText = [...list.map((f) => htmlToText(d.rendered[f.id] ?? "")), ...(plan.bibliography?.entries ?? []).filter((e) => !e.heading).map((e) => htmlToText(e.html))].join("\n");
-      const abbr = abbreviationList(citeText, d.abbrDoc ?? [], d.locale);
-      const abbrSig = abbr.map((x) => x.join("=")).join("|");
-      const abbreviations = abbrSig !== d.abbrSig ? abbr.map(([a, m]) => [{ text: a }, { text: `\t${m}` }]) : null;
-      d.abbrSig = abbrSig;
+      const abbreviations = abbreviationsFor(d, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.bibliographyChanged || sigBefore !== lastSignature);
       planMs = performance.now() - planStart;
       return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyHeadings, abbreviations, retag };
     });
@@ -82,15 +129,18 @@ export function refresh(force = false, quiet = false): Promise<void> {
     // Read (Word) · plan (Künye) · write (Word) · settings save; Word's share from the sync clock.
     const round = (x: number) => Math.round(x * 10) / 10;
     record({
-      name: force ? "güncelleme (zorla, tam)" : "güncelleme",
+      name: force ? "nihai denetim (tam)" : "güncelleme",
       at: Math.round(started),
       ms: performance.now() - started,
       wordMs: perfClock.wordMs - w0,
       syncs: perfClock.syncs - s0,
-      detail: { atıf: result.citations, yazılan: result.written, kaynakça: result.bibliography ? 1 : 0, okuma: round(readMs), plan: round(planMs), yazma: round(wrote - started - readMs - planMs), ayar: round(performance.now() - wrote), ...Object.fromEntries(Object.entries(timings).map(([k, v]) => [`plan.${k}`, round(v as number)])) },
+      detail: { atıf: result.citations, yazılan: result.written, motor: r.lastRun.mode, motorÇağrı: r.lastRun.calls, motorYazdı: r.lastRun.rendered, ...(r.lastRun.reason ? { motorNeden: r.lastRun.reason } : {}), kaynakça: result.bibliography ? 1 : 0, okuma: round(readMs), plan: round(planMs), yazma: round(wrote - started - readMs - planMs), ayar: round(performance.now() - wrote), ...Object.fromEntries(Object.entries(timings).map(([k, v]) => [`plan.${k}`, round(v as number)])) },
     });
     const secs = ((performance.now() - started) / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
-    $("refresh-stat").textContent = `${result.citations} atıf ${secs} sn'de denetlendi; ${result.written} tanesi yeniden yazıldı. ${watcherInfo()}`.trim();
+    $("refresh-stat").textContent = force
+      ? `Nihai denetim: ${result.citations} atıf ${secs} sn'de baştan hesaplandı ve yazıldı; ${differed ? `${differed} tanesi önceki güncellemeden farklıydı ve düzeltildi` : "önceki güncellemelerle hepsi aynıydı"}${pendingBefore ? `; ${pendingBefore} geçici atıf kesinleşti` : ""}${r.meta.hasBibliography ? "; kaynakça yazıldı" : ""}.`
+      : `${result.citations} atıf ${secs} sn'de denetlendi; ${result.written} tanesi yeniden yazıldı. ${watcherInfo()}`.trim();
+    showPending();
     // Citations in more than one place: "first citation" follows footnotes → endnotes → text (KI-035).
     if (word.citationPlaces.length > 1 && !mixedTold) {
       mixedTold = true;
@@ -105,6 +155,51 @@ export function refresh(force = false, quiet = false): Promise<void> {
       setMessage(`Belge güncellendi.${warn}`, warn ? "warning" : "success");
     }
   });
+}
+
+/**
+ * Kısaltmalar listesi lines when the list changed (null: leave it). It is made from the
+ * citations, the bibliography and the last scan of the text; when no citation was written,
+ * none moved and the bibliography stayed, it cannot have changed and is not made again.
+ */
+function abbreviationsFor(d: ReturnType<typeof doc>, list: readonly FoundCitation[], entries: readonly { html: string; heading?: boolean }[], changed: boolean) {
+  if (!changed && d.abbrSig !== undefined) return null;
+  const citeText = [...list.map((f) => htmlToText(d.rendered[f.id] ?? "")), ...entries.filter((e) => !e.heading).map((e) => htmlToText(e.html))].join("\n");
+  const abbr = abbreviationList(citeText, d.abbrDoc ?? [], d.locale);
+  const abbrSig = abbr.map((x) => x.join("=")).join("|");
+  const lines = abbrSig !== d.abbrSig ? abbr.map(([a, m]) => [{ text: a }, { text: `\t${m}` }]) : null;
+  d.abbrSig = abbrSig;
+  return lines;
+}
+
+// ---------------------------------------------------------------- pending (Hızlı yazım)
+
+let deferTimer = 0;
+/** Hızlı yazım: the document is put in order this long after the last new citation or change. */
+const DEFER_MS = 8000;
+
+/** Hızlı yazım: put the document in order once typing has paused. */
+export function deferRefresh(): void {
+  window.clearTimeout(deferTimer);
+  showPending();
+  deferTimer = window.setTimeout(() => void refresh(false, true).catch(() => showPending()), DEFER_MS);
+}
+
+/** Records a citation written with a provisional text (kept in the document until it is put in order). */
+export async function markPending(id: string): Promise<void> {
+  const d = doc();
+  d.pending = [...new Set([...(d.pending ?? []), id])];
+  await serial(() => word.saveState(d));
+  showPending();
+}
+
+/** The banner of provisional citations: clearly told, with a way to settle them at once. */
+export function showPending(): void {
+  const n = doc().pending?.length ?? 0;
+  $("pending").hidden = n === 0;
+  if (!n) return;
+  const when = doc().auto === false ? "Belge sekmesinde Nihai denetim'e ya da buraya basın." : doc().updateMode === "hizli" ? "Yazıma ara verdiğinizde kesinleşir." : "Birazdan kesinleşir.";
+  $("pending-text").textContent = `${n} atıf geçici biçimde yazıldı: ilk/sonraki atıf biçimi (tam künye ya da kısa künye), a.mlf. ve kaynakça henüz kesinleşmedi. ${when}`;
 }
 
 // ---------------------------------------------------------------- watcher
@@ -144,7 +239,8 @@ export function choosing(): boolean {
 
 async function tick(): Promise<void> {
   // The Vefeyât tab reads the document itself; Künye looks again once one of its own tabs is open.
-  if (ticking || document.hidden || doc().auto === false || choosing() || vefeyatVisible()) return schedule();
+  // While a long document is rendered in the background, a read would only wait for it.
+  if (ticking || warming || document.hidden || doc().auto === false || choosing() || vefeyatVisible()) return schedule();
   ticking = true;
   try {
     const started = performance.now();
@@ -154,6 +250,12 @@ async function tick(): Promise<void> {
     if (lastSignature === null || sig !== lastSignature) {
       const first = lastSignature === null;
       quietTicks = 0;
+      // Hızlı yazım: footnotes moved, added or deleted are put in order once typing pauses.
+      if (!first && doc().updateMode === "hizli") {
+        lastSignature = sig;
+        deferRefresh();
+        return;
+      }
       await refresh(false, true);
       if (!first && found.length) $("refresh-stat").textContent += " (otomatik)";
     } else quietTicks++;
@@ -357,6 +459,8 @@ function renderPrefs(): void {
   $<HTMLSelectElement>("locale").value = d.locale;
   $<HTMLSelectElement>("notes-kind").value = d.notes ?? "footnote";
   $<HTMLInputElement>("auto").checked = d.auto !== false;
+  $<HTMLSelectElement>("update-mode").value = d.updateMode === "hizli" ? "hizli" : "akilli";
+  showPending();
   $<HTMLInputElement>("keep-library").checked = d.keepLibrary === true;
   $<HTMLInputElement>("bib-title").value = d.bibTitle ?? "Kaynakça";
   $<HTMLInputElement>("bib-sections").checked = d.bibSections === true;
@@ -530,6 +634,15 @@ export function wireDocument(): void {
       await word.saveState(doc());
       if (doc().auto) nudge();
     });
+  $<HTMLSelectElement>("update-mode").onchange = () =>
+    void run("Kaydediliyor", async () => {
+      const d = doc();
+      d.updateMode = $<HTMLSelectElement>("update-mode").value === "hizli" ? "hizli" : undefined;
+      await word.saveState(d);
+      setMessage(d.updateMode === "hizli" ? "Hızlı yazım: yeni dipnot hemen eklenir; ilk/sonraki atıf biçimi ve kaynakça yazıma ara verdiğinizde kesinleşir (geçici atıflar üstte bildirilir)." : "Akıllı güncelleme: yeni atıf eklenince yalnız etkilenen atıflar hemen yenilenir.", "success");
+      if (!d.updateMode && d.pending?.length) await refresh(false, true);
+    });
+  $("pending-now").onclick = () => void run("Atıflar kesinleşiyor", () => refresh(false, true));
   $<HTMLInputElement>("bib-title").onchange = () =>
     void run("Kaydediliyor", async () => {
       doc().bibTitle = $<HTMLInputElement>("bib-title").value.trim();
@@ -549,7 +662,7 @@ export function wireDocument(): void {
       await refresh(false, true);
       setMessage(d.plainTitles ? "Kitap adları transkripsiyonsuz yazılıyor (Câmiu’s-sahîh); kayıtlar transkripsiyonlu kaldı, istediğiniz zaman geri dönebilirsiniz." : "Kitap adları transkripsiyonlu yazılıyor (Câmiʿu’ṣ-ṣaḥîḥ).", "success");
     });
-  $("refresh").onclick = () => void run("Belge güncelleniyor", () => refresh(true));
+  $("refresh").onclick = () => void run("Nihai denetim: bütün atıflar baştan hesaplanıyor", () => refresh(true));
   $<HTMLInputElement>("bib-add-q").oninput = searchUncited;
   $("foreign-convert").onclick = () => void run("Atıflar çevriliyor", convertForeign);
   $("bib-edit").addEventListener("toggle", renderBibEdit);
