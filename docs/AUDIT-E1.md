@@ -6,7 +6,7 @@
 | Denetlenen kod | `main` = **32742c7** (Adım 0 belgeleri 3570b8b, kod değişikliği yok) |
 | Dal | `claude/adim-1-denetim` |
 | Yöntem | Kaynak kodu okuma (öncelik: veri akışı, Word çağrıları, dış veri girişleri), mevcut test/derleme/smoke çalıştırma, hedefli deneyler (sentetik ölçüm, Chromium'da güvenlik denemesi, ayrıştırıcı denemesi) |
-| Sınır | Gerçek Word'de hiçbir şey denenmedi. Kodun tamamı satır satır okunmadı: 30.000 satırı aşan TypeScript'te risk taşıyan yollar okundu (aşağıda "İncelenen dosyalar"). Katalog verisinin kayıt kayıt doğruluğu denetlenmedi |
+| Sınır | Gerçek Word'de hiçbir şey denenmedi. Kodun tamamı satır satır okunmadı: 30.000 satırı aşan TypeScript'te risk taşıyan yollar okundu; neyin ne derinlikte incelendiği §1a'da. Katalog verisinin kayıt kayıt doğruluğu denetlenmedi |
 
 Önem dereceleri: **P0** kritik güvenlik, veri kaybı ya da temel işlev bozukluğu; **P1** yüksek
 önemli akademik doğruluk, güvenilirlik ya da performans sorunu; **P2** orta; **P3** düşük.
@@ -35,6 +35,40 @@ Bunlara ek olarak yayın hattı, onay kuralına aykırı biçimde `main`'e otoma
 (KI-029), içerik güvenliği politikası yok (KI-026) ve klasik müellif adları dipnot biçiminden
 yanlış okunuyor (KI-012 doğrulandı).
 
+## 1a. İnceleme kapsamı
+
+Derinlik: **Okundu** = adı geçen işlevler satır satır okundu · **Tarandı** = örüntü araması ve
+kısmi okuma · **Davranış** = kod okunmadan deneyle ya da mevcut test/raporla değerlendirildi ·
+**İncelenmedi**. "İncelenmedi" olan modüllerde bulgu olmaması sorun olmadığı anlamına gelmez;
+bunlar ilgili iş paketinde ikinci geçişle incelenir.
+
+| Modül (denetim kapsamı) | Dosya ve işlevler | Derinlik | Bulgular |
+| --- | --- | --- | --- |
+| Word ve Office.js | `src/addin/word.ts`: `loadState`, `saveState`, `insertCitation`, `insertCitationAt`, `insertionPoint`, `locate`, `readOrder`, `refreshDocument`, `fillBibliography`, `readLibraryCopy`, `writeLibraryCopy`, `handNotes`, `replaceNotes`; `unlinkAll` (tarandı) | Okundu | F-04, F-08, F-12, F-16, F-17 |
+| İlk/sonraki atıf güncellemesi | `src/core/docstate.ts` `planRefresh`, `commitPlan`; `src/addin/pane/document.ts` `refresh` (gövde), `nextDelay`, `tick`, `nudge`, `watcherInfo` | Okundu + ölçüm | F-03, F-23, F-24 |
+| CSL ve citeproc | `src/core/engine.ts` `renderCitations`, `preview`, `citeItem`, `tidy`, `bibliography`, `noRepeatedName` (baş kısmı) | Okundu | F-03 |
+| İSNAD biçimlendirme | `src/core/isnad.ts`, `isnadstyle.ts`, `isnadmodes.ts` | Davranış (depodaki İSNAD raporları, `npm run report:isnad`) | KI-010, KI-011, F-26 |
+| Kütüphane yönetimi | `src/addin/pane/core.ts` `h`, `setMessage`, `libraryChanged`, `scheduleCopy`, `saveLibraryCopy`, `restoreFromDocument`, `loadLibrary`, `putItems`, `saveItem`, `takeSnapshot`, `restoreSnapshot`; `src/addin/pane/library.ts`, `src/core/library.ts`, `src/core/snapshots.ts` | Okundu (core.ts); İncelenmedi (library.ts, snapshots.ts) | F-02, F-14 |
+| IndexedDB ve belgeye gömülen veri | `src/addin/store.ts` `open`, `all`, `write`, `getMeta`; `src/core/librarycopy.ts` `packLibrary`, `unpackLibrary`, `mergeLibrary` | Okundu | F-02, F-14, F-15 |
+| Kaynak düzenleyici ve notlar | `src/addin/pane/editor.ts` `links`, ek listesi, dosya açma; `src/addin/pane/richnote.ts` `cleanNoteHtml`, `richNote` | Okundu + Chromium denemesi | F-01, F-05 |
+| Arayüz güvenliği (genel) | `src/**/*.ts`, `vefeyat/src/**/*.ts`: `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval`, `new Function`, `href` öznitelikleri; iki `taskpane.html`'de CSP | Tarandı | F-01, F-05, F-06 |
+| Yerleşik katalog (istemci) | `src/addin/pane/builtin.ts` `Sharded`, `shardedSearch`, `searchAll`, `builtinHits`, `builtinArticleFor`; `src/addin/pane/cite.ts` `resultRow`, `builtinRows` (baş kısmı), `wireCite`; `src/core/builtin.ts` `itemOpenLink`, `withArticleLinks`, `matchArticle` | Okundu | F-19 |
+| Katalog verisi ve lisans | `dist/addin/data` boyut ve dosya sayısı; `docs/BIBLIYOGRAFIK-KATALOG.md` lisans tablosu; `src/catalog/`, `katalog/`, `scripts/builtin.ts` | Tarandı (boyut, belge); İncelenmedi (toplama kodu) | F-11, F-19 |
+| Vefeyât entegrasyonu | `src/addin/pane/vefeyat.ts` (gövdeye HTML yazımı); `document.ts` `tick` (Vefeyât görünürken bekleme); `vefeyat/src/**` | Tarandı (vefeyat.ts, güvenlik örüntüleri); İncelenmedi (Vefeyât çekirdeği ve pencere mantığı; davranış: 152 + 143 smoke) | F-24, F-29 |
+| Şâmile | `src/core/shamela.ts` (veri biçimi ve kaynak açıklaması), `src/addin/pane/catalog.ts` (içe aktarma yeri) | Tarandı | — |
+| Serbest künye | `src/core/freetext.ts` `parseReference` | Davranış (beş örnekle deneme, `freetext-report.txt`) | F-09, F-18, KI-011 |
+| El yazısı dipnot dönüştürme | `src/addin/pane/handnotes.ts` `scan`, `convert`; `src/core/handnotes.ts` | Okundu (pencere); Davranış (çekirdek: `isnad-handnotes.txt`, testler) | F-04 |
+| PDF ve OCR | `src/addin/pane/scan.ts`: Tesseract işçisi, pdf.js `getDocument` (`isEvalSupported: false`), işçi adresi (eklentinin kendi `vendor/`), 200 MB sınırı; `src/core/pagetext.ts` | Tarandı (scan.ts); İncelenmedi (pagetext.ts) | — (bulgu yok) |
+| Zotero içe/dışa aktarma ve eşitleme | `src/addin/pane/io.ts` eşitleme ayarları, API anahtarının saklanması, yedek dışa aktarma; `src/core/importers.ts` istek başlıkları, sürüm/412 işleme; `rdf.ts`, `exporters.ts`, `zotero.ts`, `zoteroexport.ts` | Tarandı (io.ts, importers.ts); İncelenmedi (diğerleri; davranış: birim testleri) | F-07, F-25 |
+| Ağ istekleri | `src/core`, `src/addin`, `vefeyat/src` içindeki bütün `https://` adresleri; manifest `AppDomains` | Tarandı | F-21, F-29 |
+| Kurulum ve güncelleme | `install/kur.ps1`, `install/kur.sh`, `install/kur.html`, `scripts/build.mjs` (şerit parmak izi), `src/addin/taskpane.ts` `checkForUpdate`, `showRibbonNotice` | Okundu | F-22 |
+| Yayın hattı ve CI | `.github/workflows/pages.yml`, `test.yml`, `wikidata.yml` | Okundu | F-10, F-13 |
+| Manifest ve şerit | `manifest/manifest.template.xml` (izinler, AppDomains, gereksinimler); `scripts/manifest.mjs`, `scripts/ribbon-fit.mjs` | Tarandı | KI-017 |
+| Bağımlılıklar | `package.json`; `npm audit` (üretim ve tümü) | Okundu | F-07, F-20 |
+| Test altyapısı | `test/core.test.ts` (performans eşikleri), `test/report.*.ts`, `scripts/smoke.mjs` (yapı, çalıştırma), `vitest*.config.ts` | Tarandı | F-13, F-26, F-27 |
+| Arayüz ve kullanılabilirlik | `src/addin/taskpane.html` (yapı, yardım metinleri); şerit testleri | Tarandı | F-24, F-30 |
+| İncelenmeyen diğer modüller | `src/core/search.ts` (yalnız test), `names.ts`, `transcription.ts`, `dia.ts`, `persons.ts`, `scripture.ts`, `abbreviations.ts`, `citecheck.ts`, `isbn.ts`, `searchquery.ts`, `zoterodoc.ts`, `vefeyat-import.ts`; `src/addin/pane/check.ts`, `catalog.ts` (gövde), `library.ts`, `persons.ts`, `picker.ts`, `translit.ts`, `vefeyat-import.ts`, `info.ts` (kopya satırı dışında); `src/addin/commands.ts` | İncelenmedi | — |
+
 ## 2. Başlangıç test sonuçları (32742c7)
 
 | Komut | Sonuç |
@@ -48,7 +82,7 @@ yanlış okunuyor (KI-012 doğrulandı).
 | `npm run report:isnad` | 5/7 rapor dosyası geçti; 2'si `REPORT` ortam değişkeni verilmediği için yazamadan düştü (KI-036). Depodaki rapor dosyaları değişmedi (aynı sonuç) |
 | `npm audit --omit=dev` | 1 yüksek (`@xmldom/xmldom`), 1 orta (`fflate`) |
 | `npm audit` (geliştirme dahil) | 8 uyarı: 2 kritik, 2 yüksek, 4 orta (`vitest` zinciri, `esbuild`, `tinypool`) |
-| CI | `test.yml`: typecheck, test, build. `pages.yml`: test, build, yayın. **Smoke CI'da çalışmıyor** (KI-033) |
+| CI | `test.yml`: typecheck, test, build. `pages.yml`: test, build, yayın. **Smoke CI'da çalışmıyordu** (KI-033); bağımsız doğrulama için `test.yml`'e smoke işi eklendi (bu dalda, §2a) |
 
 Sentetik ölçüm (Node 22, bu kapsayıcı, `planRefresh` + citeproc, Word yok; betik:
 `docs/AUDIT-E1.md` §7):
@@ -58,6 +92,17 @@ Sentetik ölçüm (Node 22, bu kapsayıcı, `planRefresh` + citeproc, Word yok; 
 | 1.000 | 200 | 1.325 ms | 1.432 ms | 1.057 ms | 0,20 MB |
 | 5.000 | 1.000 | 16.961 ms | 16.489 ms | 16.216 ms | 1,02 MB |
 | 10.000 | 2.000 | 66.873 ms | 69.468 ms | 77.202 ms | 2,06 MB |
+
+## 2a. Bağımsız smoke doğrulaması (CI)
+
+Taklit Word smoke testleri GitHub Actions'ta, bu kapsayıcıdan bağımsız olarak çalıştırılır
+(`.github/workflows/test.yml`, `smoke` işi: `npm ci`, Playwright 1.63.0 + Chromium kurulumu,
+`npm run build`, `npm run smoke` = Künye smoke + Künye içindeki Vefeyât smoke). Sonuç aşağıya
+çalıştırma bağlantısıyla yazılır.
+
+| Commit | Çalıştırma | Sonuç |
+| --- | --- | --- |
+| (bekleniyor) | | |
 
 ## 3. Bulgular
 

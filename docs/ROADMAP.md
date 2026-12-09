@@ -135,6 +135,6 @@ Ayrı zamanlanmış oturumun işidir; günlüğü `docs/KATALOG-ILERLEME.md`, y�
 
 ## Sıradaki adım
 
-E1.01 denetimi tamamlandı (`docs/AUDIT-E1.md`). Adım 2 için önerilen sıra: E1.10, E1.03, E1.02,
+E1.01 denetim raporu hazır (`docs/AUDIT-E1.md`); statüsü `docs/PROGRESS.md`'de (bağımsız denetimden sonra kapanır). Adım 2 için önerilen sıra: E1.10, E1.03, E1.02,
 E1.11, E2.01 (yalnız ölçüm altyapısı, P0 performans bulgusu nedeniyle öne alındı), E1.06, E1.04,
 E1.05; E1.08 kullanıcı katılımıyla paralel.
