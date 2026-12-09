@@ -100,6 +100,9 @@ describe("yayınevi siteleri (yalnız künye alanları)", () => {
     const ist = publisherRecord(card("June 2023, Kaduna, Nigeria / Editor: Prof. Dr. Cengiz Tomar / Prepared for publication by Dr. Tayyar Altıkulaç / IRCICA, Istanbul, 2015 / 39, 281, 45 pp."), "");
     expect([field(ist, "place"), field(ist, "date"), field(ist, "numPages"), field(ist, "country")]).toEqual([["Istanbul"], ["2015"], ["39, 281, 45"], ["TR"]]);
     expect(ist.creators.map(c => `${c.creator.creatorType}:${c.creator.lastName}`)).toEqual(["editor:Tomar", "hazirlayan:Altıkulaç"]);
+    // "İstanbul" with the dotted capital is read as well; JavaScript's \b does not treat "İ" as a word letter.
+    const tr = publisherRecord(card("Editor: Prof. Dr. Cengiz Tomar / IRCICA, İstanbul, 2015"), "");
+    expect(field(tr, "place")).toEqual(["İstanbul"]);
   });
 
   it("site kategorisini konu kanıtı olarak tutar; yalnız ilahiyat başlıkları ilahiyat sayılır", () => {

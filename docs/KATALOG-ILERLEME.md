@@ -606,3 +606,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kalite: geçersiz ISBN'lerin yayınevi kısmı incelendi. Timaş'ta 154 ürünün JSON-LD gtin13'ü mağaza barkodu (152…) → 978/979 dışı gtin13 artık ISBN sayılmıyor. ISBN'siz mağaza ürünleri (kitap setleri "Seti (8 Kitap)", bez çanta, boş defter, dergi sayısı) baskı olarak alınmıyor: ≈437 kart (Timaş 399, Ketebe 27, Beyan 6, Erkam 4, IRCICA 1). Kendi ISBN'i olan çok ciltli takımlar ve "Hatıra Defteri" gibi başlıklar etkilenmez. Etkisi bir sonraki kurulumda. 771 test.
 - Not: JavaScript `\b` u bayrağıyla da Türkçe harfleri (ı, Ç) sözcük harfi saymıyor; yeni kurallarda `(?<!\p{L})…(?!\p{L})` kullanılmalı.
 - Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 9 Aralık 2026 19:55 (TR) — zamanlanmış çalıştırma (8 Aralık akşam ve 9 Aralık sabah çalıştırmaları gecikmeli)
+- Oturum işçisi yeniden başladı; ISAM toplayıcısı 548. sayfadan sonra yeniden başlatılmamıştı (≈1,5 gün boş). 16:37 UTC'de kaldığı yerden yeniden başlatıldı. din.jsonl 76.156 satır; kalan diller (`--lang=-tur,-ota`, toplam 54.782) 548. sayfa tamam.
+- Kurulum (mağaza ürünleri düzeltmesi için): 212.565 baskı (−315 kitap olmayan ürün), 194.415 eser, ilahiyat 36.387 (doğrudan 35.009, eserden 1.378). ISAM: 31.602 ham, 24.317 baskı, 4.065 eşleşme, 5.077 inceleme. Yayınevi: 14.267 ham, 13.033 baskı, 1.234 inceleme. Geçersiz ISBN 919 (önce 1.131).
+- builtin-export: 210.146 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
+- Kalite: `\b` taraması — Türkçe harf sınırında `\b` kullanan tek kural IRCICA künyesindeki `\b(Istanbul|İstanbul)\b` idi; noktalı "İstanbul" hiç eşleşmiyordu. `(?<!\p{L})…(?!\p{L})` ile düzeltildi. 771 test.
+- Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.

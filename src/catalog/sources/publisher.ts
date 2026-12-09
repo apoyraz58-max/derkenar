@@ -283,7 +283,7 @@ export function publisherRecord(card: PublisherCard, raw: string): RecordInput {
     const MONTH = /^(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/;
     const placed = parts.map(p => /^([\p{Lu}][\p{L}]+)(?:\s*[:,]\s*[^/]*?)?[,.]?\s*((?:1[89]|20)\d\d)\b/u.exec(p.trim())).find(m => m && !MONTH.test(m[1]!) && !/^(?:IRCICA|Foreword|Preface|Editors?|Edited|Prepared|Translation|Translated|Proceedings|Responsible|Introduction)$/.test(m[1]!));
     const imprint = parts.find(p => /\bIRCICA\b/.test(p) && /\b(?:1[89]|20)\d\d\b/.test(p));
-    if (!fields.some(f => f.field === "place")) add("place", placed?.[1] ?? (imprint ? /\b(Istanbul|İstanbul)\b/.exec(imprint)?.[1] : undefined), "künye bildirimi (yer)");
+    if (!fields.some(f => f.field === "place")) add("place", placed?.[1] ?? (imprint ? /(?<!\p{L})(Istanbul|İstanbul)(?!\p{L})/u.exec(imprint)?.[1] : undefined), "künye bildirimi (yer)");
     if (!fields.some(f => f.field === "date")) add("date", placed?.[2] ?? (imprint ? [...imprint.matchAll(/\b((?:1[89]|20)\d\d)\b/g)].at(-1)?.[1] : undefined), "künye bildirimi (yıl)");
     const pages = parts.map(p => p.replace(/\b(?:1[89]|20)\d\d\s*,\s*(?=\d)/g, "")).map(p => /(?:^|[\s,])([\dxivlc]+(?:\s*[+,]\s*[\dxivlc]+)*)\s*(?:pp?\.|pages\b)(?:\s|,|$)/i.exec(p)?.[1]).find(Boolean);
     if (pages && !fields.some(f => f.field === "numPages")) add("numPages", pages.replace(/\s+/g, " "), "künye bildirimi (sayfa)");
