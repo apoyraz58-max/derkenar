@@ -435,7 +435,9 @@ function save(): void {
       "",
     ].join("\n"),
   );
+  last = `bench/results/${name}`;
 }
+let last = "";
 
 /** One scenario; a failure (a timeout in a very large document) is recorded and the run goes on. */
 async function guarded(profile: string, fn: () => Promise<void>): Promise<void> {
@@ -457,6 +459,4 @@ try {
   await browser.close();
   server.close();
 }
-
-
-console.log(`\nSonuç: bench/results/${name}.json, .md`);
+console.log(`\nSonuç: ${last}.json, .md`);
