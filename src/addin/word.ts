@@ -6,6 +6,7 @@
 import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, documentState, parseState, type FoundCitation } from "../core/docstate.js";
 import { LIBRARY_NS } from "../core/librarycopy.js";
 import type { DocState, Segment } from "../core/types.js";
+import { record } from "./perf.js";
 
 const SETTING = "derkenar";
 /** Vefeyât's per-document data (vefeyat/src/addin/word.ts): listed by the cleanup, removed only when chosen. */
@@ -26,11 +27,17 @@ export function loadState(): DocState {
 }
 
 export function saveState(state: DocState): Promise<void> {
+  const t0 = performance.now();
   // Only what formatting needs goes into the document (no notes, tags, collections …).
-  Office.context.document.settings.set(SETTING, JSON.stringify(documentState(state)));
-  return new Promise((resolve, reject) =>
+  const json = JSON.stringify(documentState(state));
+  const built = performance.now();
+  Office.context.document.settings.set(SETTING, json);
+  return new Promise<void>((resolve, reject) =>
     Office.context.document.settings.saveAsync((r) => (r.status === Office.AsyncResultStatus.Succeeded ? resolve() : reject(new Error(r.error?.message ?? "Belge ayarı kaydedilemedi")))),
-  );
+  ).then(() => {
+    // Word's share here is the settings save (saveAsync), not a context.sync.
+    record({ name: "belge ayarı kaydı", at: Math.round(t0), ms: performance.now() - t0, wordMs: performance.now() - built, syncs: 0, detail: { binKarakter: Math.round(json.length / 100) / 10, json: Math.round((built - t0) * 100) / 100 } });
+  });
 }
 
 // ---------------------------------------------------------------- writing runs

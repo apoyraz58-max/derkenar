@@ -5,10 +5,11 @@
 import { SCHEMA_VERSION, isNoteItem, itemTypeLabel } from "../../core/zotero.js";
 import { getMeta, restoreUpgradeBackup, upgradeBackups } from "../store.js";
 import * as word from "../word.js";
-import { $, LARGE_COPY, S, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
+import { $, LARGE_COPY, S, copyText, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
 import { citedKeys } from "./document.js";
 import { sourceName } from "./io.js";
 import { vefeyatFacts } from "./vefeyat.js";
+import { perfReport } from "../perf.js";
 
 declare const __VERSION__: string;
 
@@ -187,6 +188,11 @@ export async function renderSnapshots(): Promise<void> {
 }
 
 export function wireInfo(): void {
+  $("perf-copy").onclick = () =>
+    void run("Kopyalanıyor", async () => {
+      await copyText(perfReport(__VERSION__));
+      setMessage("Performans kaydı panoya kopyalandı (JSON).", "success");
+    });
   $("snap-now").onclick = () =>
     void run("Saklanıyor", async () => {
       await takeSnapshot("manual");

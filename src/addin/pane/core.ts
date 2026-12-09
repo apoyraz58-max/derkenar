@@ -14,6 +14,7 @@ import type { Snapshot } from "../../core/snapshots.js";
 import type { LibraryCopy } from "../../core/librarycopy.js";
 import * as store from "../store.js";
 import * as word from "../word.js";
+import { measure, record } from "../perf.js";
 
 export const S = {
   items: [] as Item[],
@@ -184,8 +185,11 @@ export async function saveLibraryCopy(force = false): Promise<void> {
     const data = copyData();
     const content = copyContent(data);
     if (!force && content === copyWritten) return;
+    const t0 = performance.now();
     const xml = packLibrary(data);
+    const packed = performance.now();
     await word.writeLibraryCopy(xml);
+    record({ name: "CustomXML kütüphane kopyası yazma", at: Math.round(t0), ms: performance.now() - t0, wordMs: performance.now() - packed, syncs: 0, detail: { kayıt: data.items.length, binKarakter: Math.round(xml.length / 100) / 10, paketleme: Math.round((packed - t0) * 10) / 10 } });
     copyWritten = content;
     if (xml.length > LARGE_COPY && !largeCopyTold) {
       largeCopyTold = true;
@@ -278,14 +282,19 @@ export async function adoptCopy(keys?: ReadonlySet<string>): Promise<number> {
 
 export async function loadLibrary(): Promise<void> {
   try {
-    const [items, collections, searches, colors, id, gone] = await Promise.all([
-      store.loadItems(),
-      store.loadCollections(),
-      store.loadSearches(),
-      store.getMeta<{ tag: string; color: string }[]>("tagColors"),
-      store.getMeta<string>("libraryId"),
-      store.getMeta<Record<string, string>>("tombstones"),
-    ]);
+    const [items, collections, searches, colors, id, gone] = await measure(
+      "kütüphane yükleme (IndexedDB)",
+      () =>
+        Promise.all([
+          store.loadItems(),
+          store.loadCollections(),
+          store.loadSearches(),
+          store.getMeta<{ tag: string; color: string }[]>("tagColors"),
+          store.getMeta<string>("libraryId"),
+          store.getMeta<Record<string, string>>("tombstones"),
+        ]),
+      ([it]) => ({ kayıt: it.length }),
+    );
     S.items = items;
     S.collections = collections;
     S.searches = searches;
@@ -355,7 +364,7 @@ export async function putItems(items: readonly Item[], remove: readonly string[]
     const t = now();
     items = items.map((i) => ({ ...i, localEdit: t, ...(i.source.startsWith("zotero:") ? { dirty: true } : {}) }));
   }
-  await store.write("items", items, remove);
+  await measure("kütüphaneye yazma (IndexedDB)", () => store.write("items", items, remove), () => ({ kayıt: items.length, silinen: remove.length }));
   const map = new Map(S.items.map((i) => [i.key, i]));
   for (const k of remove) map.delete(k);
   for (const i of items) map.set(i.key, i);

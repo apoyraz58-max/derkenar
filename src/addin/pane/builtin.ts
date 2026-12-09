@@ -23,6 +23,7 @@ import {
 } from "../../core/builtin.js";
 import type { Item } from "../../core/zotero.js";
 import { DATA_BASE } from "../channel.js";
+import { measure } from "../perf.js";
 
 declare const __VERSION__: string;
 
@@ -142,11 +143,16 @@ async function shardedSearch<R>(
 }
 
 async function searchAll(q: string): Promise<void> {
-  const [d, a, b] = await Promise.all([
-    loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
-    shardedSearch(articleCatalog, rankArticles, q, 15, initialMatch),
-    shardedSearch(bookCatalog, rankBooks, q, 15),
-  ]);
+  const [d, a, b] = await measure(
+    "yerleşik katalog araması",
+    () =>
+      Promise.all([
+        loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
+        shardedSearch(articleCatalog, rankArticles, q, 15, initialMatch),
+        shardedSearch(bookCatalog, rankBooks, q, 15),
+      ]),
+    ([dd, aa, bb]) => ({ dia: dd.length, makale: aa.recs.length, kitap: bb.recs.length }),
+  );
   if (pending !== q) return; // kullanıcı bu arada başka bir şey yazdı
   last = { q, dia: d, articles: a.recs, total: a.total, books: b.recs, bookTotal: b.total };
   onReady?.();

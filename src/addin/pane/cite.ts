@@ -23,6 +23,7 @@ import { cleanDoi, cleanIsbn } from "../../core/importers.js";
 import { checkItem } from "../../core/isnad.js";
 import { openEditor } from "./editor.js";
 import { personIssues } from "./persons.js";
+import { measure, record } from "../perf.js";
 
 let results: Item[] = [];
 let cursor = 0;
@@ -56,11 +57,14 @@ const groupHead = (title: string, n: number, tag: "li" | "div" = "li") =>
   h(tag, { class: "group-head", role: "presentation" }, title, h("span", { class: "group-n" }, String(n)));
 
 export function search(): void {
+  const t0 = performance.now();
   const q = $<HTMLInputElement>("q").value;
   const words = parseQuick(q).words;
   results = q.trim() ? byKind(S.index.search(words, 80).map((x) => x.item).filter((i) => !isNoteItem(i)).slice(0, 60)) : recent();
+  const found = performance.now();
   cursor = 0;
   renderResults();
+  record({ name: "kaynak arama", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { arama: Math.round((found - t0) * 100) / 100, liste: Math.round((performance.now() - found) * 100) / 100, sonuç: results.length, kütüphane: S.index.size } });
 }
 
 /** Without a query: works cited in this document first, then the newest additions. */
@@ -516,6 +520,7 @@ async function preview(): Promise<void> {
   if (!S.basket.length) return;
   try {
     const r = await getRenderer();
+    const t0 = performance.now();
     const items = { ...doc().items };
     for (const b of S.basket) {
       const w = work(b.id);
@@ -524,7 +529,11 @@ async function preview(): Promise<void> {
     const { cslMap, volumesCited } = await import("../../core/docstate.js");
     r.setItems(cslMap(items, volumesCited([...S.basket, ...Object.values(doc().citations).flatMap((c) => c.items)]), r.meta.isnad, r.language, doc().plainTitles === true));
     const p = $("preview");
-    p.replaceChildren(...htmlToSegments(r.preview(S.basket)).map((seg) => h(seg.italic ? "i" : "span", { style: seg.bold ? "font-weight:bold" : undefined }, seg.text)));
+    const t1 = performance.now();
+    const html = r.preview(S.basket);
+    const t2 = performance.now();
+    record({ name: "atıf önizleme", at: Math.round(t0), ms: t2 - t0, wordMs: 0, syncs: 0, detail: { kaynak: S.basket.length, eserler: t1 - t0, biçimleme: t2 - t1 } });
+    p.replaceChildren(...htmlToSegments(html).map((seg) => h(seg.italic ? "i" : "span", { style: seg.bold ? "font-weight:bold" : undefined }, seg.text)));
   } catch (e) {
     $("preview").textContent = e instanceof Error ? e.message : String(e);
   }
@@ -591,9 +600,9 @@ export async function insert(): Promise<void> {
       r.setItems(cslMap(d.items, volumesCited(Object.values(d.citations).flatMap((c) => c.items)), r.meta.isnad, r.language, d.plainTitles === true));
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !point.inNote ? (d.notes ?? "footnote") : "text";
-      const where = await serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want));
+      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want)), (w) => ({ yer: w }));
       word.enableAutoOpen();
-      await refresh(false, true);
+      await measure("atıf ekleme: ardından güncelleme", () => refresh(false, true));
       if (point.inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
       else if (want !== "text" && where === "text") setMessage("Bu Word sürümü dipnot eklemeye izin vermiyor; atıf metne eklendi.", "warning");
       else setMessage("", "info");

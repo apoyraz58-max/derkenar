@@ -6,7 +6,7 @@ import { BUILTIN_STYLES } from "../core/styles.js";
 import * as word from "./word.js";
 import { clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
-import { $, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
+import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
 import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
 import { wireEditor } from "./pane/editor.js";
 import { renderConflicts, renderPushCount, renderSources, restoreZoteroForm, wireIo } from "./pane/io.js";
@@ -19,6 +19,7 @@ import { vefeyatVisible, wireVefeyat } from "./pane/vefeyat.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
 import { IS_TEST } from "./channel.js";
+import { instrumentWord, mark } from "./perf.js";
 
 declare const __VERSION__: string;
 
@@ -125,6 +126,8 @@ async function launch(action: string): Promise<void> {
 }
 
 Office.onReady(async () => {
+  instrumentWord();
+  mark("Office hazır");
   $("version").textContent = `Künye ${__VERSION__}${IS_TEST ? " (deneme)" : ""}`;
   void checkForUpdate();
   for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.onclick = () => showView(b.dataset.view!);
@@ -170,6 +173,7 @@ Office.onReady(async () => {
   doc();
   wireDocData();
   await loadLibrary();
+  mark("kütüphane yüklendi", { kayıt: S.items.length });
   // Before the first refresh: an English document writes the table's persons the EI3 way.
   await loadPersons().catch(() => undefined);
   await loadCatalog().catch(() => undefined);
@@ -189,6 +193,7 @@ Office.onReady(async () => {
   if (action === "vefeyat") showView("vefeyat");
   else await launch(action);
   search();
+  mark("pencere hazır");
   startWatcher();
   if (action !== "vefeyat") void onSelection(action === "insert");
 });

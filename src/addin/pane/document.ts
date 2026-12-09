@@ -11,7 +11,7 @@
  */
 import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
-import { type FoundCitation, commitPlan, emptyState, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
+import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
 import type { CiteRef, CslItem } from "../../core/types.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
@@ -20,6 +20,7 @@ import { type Item, creatorLine, now, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
 import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, removeLibraryCopy, renderSummary, run, saveCustomStyles, saveLibraryCopy, serial, setMessage, styleTitle } from "./core.js";
 import { cleanupAfterUnlink, renderDocData } from "./docdata.js";
+import { clock as perfClock, measure, record } from "../perf.js";
 
 let order: FoundCitation[] = [];
 let orphans = new Set<string>();
@@ -36,7 +37,14 @@ export function refresh(force = false, quiet = false): Promise<void> {
     const d = doc();
     syncWorks(d, (k) => S.byKey.get(k));
     const started = performance.now();
+    const w0 = perfClock.wordMs;
+    const s0 = perfClock.syncs;
+    const timings: PlanTimings = {};
+    let planMs = 0;
+    let readMs = 0;
     const result = await word.refreshDocument((found) => {
+      const planStart = performance.now();
+      readMs = planStart - started;
       const retag = new Map<number, string>();
       const seen = new Set<string>();
       const list = found.map((f, i) => {
@@ -51,7 +59,7 @@ export function refresh(force = false, quiet = false): Promise<void> {
         retag.set(i, fresh);
         return { ...f, id: fresh };
       });
-      const plan = planRefresh(d, list, r, force);
+      const plan = planRefresh(d, list, r, force, timings);
       commitPlan(d, plan);
       order = list;
       orphans = new Set(plan.orphans);
@@ -66,9 +74,21 @@ export function refresh(force = false, quiet = false): Promise<void> {
       const abbrSig = abbr.map((x) => x.join("=")).join("|");
       const abbreviations = abbrSig !== d.abbrSig ? abbr.map(([a, m]) => [{ text: a }, { text: `\t${m}` }]) : null;
       d.abbrSig = abbrSig;
+      planMs = performance.now() - planStart;
       return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyHeadings, abbreviations, retag };
     });
+    const wrote = performance.now();
     await word.saveState(d);
+    // Read (Word) · plan (Künye) · write (Word) · settings save; Word's share from the sync clock.
+    const round = (x: number) => Math.round(x * 10) / 10;
+    record({
+      name: force ? "güncelleme (zorla, tam)" : "güncelleme",
+      at: Math.round(started),
+      ms: performance.now() - started,
+      wordMs: perfClock.wordMs - w0,
+      syncs: perfClock.syncs - s0,
+      detail: { atıf: result.citations, yazılan: result.written, kaynakça: result.bibliography ? 1 : 0, okuma: round(readMs), plan: round(planMs), yazma: round(wrote - started - readMs - planMs), ayar: round(performance.now() - wrote), ...Object.fromEntries(Object.entries(timings).map(([k, v]) => [`plan.${k}`, round(v as number)])) },
+    });
     const secs = ((performance.now() - started) / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
     $("refresh-stat").textContent = `${result.citations} atıf ${secs} sn'de denetlendi; ${result.written} tanesi yeniden yazıldı. ${watcherInfo()}`.trim();
     // Citations in more than one place: "first citation" follows footnotes → endnotes → text (KI-035).
@@ -128,7 +148,7 @@ async function tick(): Promise<void> {
   ticking = true;
   try {
     const started = performance.now();
-    const found = await serial(() => word.readOrder());
+    const found = await measure("izleyici okuması", () => serial(() => word.readOrder()), (f) => ({ atıf: f.length }));
     lastCost = performance.now() - started;
     const sig = signature(found);
     if (lastSignature === null || sig !== lastSignature) {

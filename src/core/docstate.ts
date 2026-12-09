@@ -104,7 +104,33 @@ export interface RefreshPlan {
   readonly edited: Map<string, string>;
 }
 
-export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false): RefreshPlan {
+/**
+ * Where a refresh spends its time (ms), filled in when a `timings` object is
+ * passed: the performance laboratory and the pane's measurement record read
+ * it (docs/BENCHMARKS.md). Passing none costs nothing.
+ */
+export interface PlanTimings {
+  /** Order, orphans, a.mlf. and volume rules. */
+  order?: number;
+  /** Works to CSL (cslMap) and handing them to citeproc. */
+  items?: number;
+  /** citeproc: every citation, in order. */
+  citations?: number;
+  /** Comparing with the text in Word, choosing what to write. */
+  compare?: number;
+  /** citeproc bibliography and its sections. */
+  bibliography?: number;
+}
+
+export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings): RefreshPlan {
+  const clock = timings ? () => performance.now() : () => 0;
+  let t = clock();
+  const lap = (k: keyof PlanTimings) => {
+    if (!timings) return;
+    const now = clock();
+    timings[k] = (timings[k] ?? 0) + (now - t);
+    t = now;
+  };
   const orphans: string[] = [];
   const duplicates: string[] = [];
   const seen = new Set<string>();
@@ -124,9 +150,12 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     const refs = containerVolumeOnce(c.items, state.items);
     ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(refs, state.items, renderer.language) : refs, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
   }
+  lap("order");
   renderer.setItems(cslMap(state.items, volumesCited(ordered.flatMap((c) => c.items)), renderer.meta.isnad, renderer.language, state.plainTitles === true));
+  lap("items");
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
   const html = renderer.renderCitations(ordered, uncited);
+  lap("citations");
   const updates = new Map<string, string>();
   const edited = new Map<string, string>();
   const texts = new Map(found.map((f) => [f.id, f.text]));
@@ -146,12 +175,14 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   // unused lists the works nothing in the text cites now.
   const cited = new Set([...ordered.flatMap((c) => c.items.map((r) => r.id)), ...uncited]);
   const unused = Object.keys(state.items).filter((k) => !cited.has(k));
+  lap("compare");
   const excluded = new Set(state.bibExcluded ?? []);
   const all = renderer.bibliography();
   const raw = all && excluded.size ? { ...all, entries: all.entries.filter((e) => !e.ids.length || !e.ids.every((id) => excluded.has(id))) } : all;
   const bibliography = raw && state.bibSections ? withSections(raw, state.items) : raw;
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
   const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
+  lap("bibliography");
   return { updates, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
 }
 
