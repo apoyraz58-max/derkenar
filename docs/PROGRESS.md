@@ -11,7 +11,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | Kimlik | İş paketi | Statü | Kanıt / not |
 | --- | --- | --- | --- |
 | E0.01 | Proje hafızası | Bağımsız denetim bekliyor | Bu dal: `claude/adim-0-proje-hafizasi`; kullanıcı onayı bekleniyor |
-| E1.01 | Kapsamlı teknik denetim | Başlanmadı | Adım 1; onay bekleniyor |
+| E1.01 | Kapsamlı teknik denetim | Bağımsız denetim bekliyor | `docs/AUDIT-E1.md`; dal `claude/adim-1-denetim`; 30 bulgu (P0: 3, P1: 10) |
 | E1.02 | Bağımlılık güvenliği | Başlanmadı | KI-001, KI-002 |
 | E1.03 | Belge mahremiyeti | Başlanmadı | KI-003, KI-004. Kısmi önlem: kopya 2 MB'ı geçince uyarı (ab1791e) |
 | E1.04 | Veri bütünlüğü ve yedekleme | Başlanmadı | Mevcut: günlük ve toplu işlem öncesi geri yükleme noktaları, belge kopyasından geri yükleme (smoke "geri yüklendi") |
@@ -20,7 +20,9 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E1.07 | Kurulum güvenilirliği | Geliştiriliyor | Betikler ve kurulum sayfası: e5c9b77, 32742c7; Mac betiği taklit ev klasöründe denendi; Windows gerçek doğrulama bekliyor (KI-009) |
 | E1.08 | Gerçek Word doğrulama programı | Başlanmadı | Kullanıcı katılımı gerekir; liste `docs/WORD-DENEME.md` §5 |
 | E1.09 | SharedRuntime ve klavye kısayolları | Başlanmadı | E1.08'e bağlı |
-| E2.01 | Benchmark altyapısı | Başlanmadı | Mevcut ölçümler BENCHMARKS'ta |
+| E1.10 | Arayüz güvenliği | Planlandı | KI-021, KI-025, KI-026; kriterler AC-E1.10 |
+| E1.11 | Dönüştürme ve konum güvenliği | Planlandı | KI-024, KI-034, KI-035; kriterler AC-E1.11 |
+| E2.01 | Benchmark altyapısı | Planlandı | Öne alındı (KI-006 P0); taban ölçüm AUDIT-E1 §2 |
 | E2.02 | Gerçek Word'de ölçüm | Başlanmadı | |
 | E2.03 | Hızlı atıf ekleme | Başlanmadı | |
 | E2.04 | Artımlı güncelleme motoru | Başlanmadı | Bugün: okuma ve biçimleme tam, yazma artımlı (ARCHITECTURE) |
@@ -52,6 +54,12 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-09 — Adım 1 (E1.01 denetimi)
+
+- Denetlenen kod: 32742c7. Rapor: `docs/AUDIT-E1.md` (bulgular F-01…F-30, envanter, risk, gerçek Word listesi, iş sırası).
+- Doğrulanan ağır bulgular: not temizleyicisi aşılıyor (KI-021, Chromium'da); kütüphane her belgeye yazılıp belgeler arasında yayılıyor (KI-003, KI-022); güncelleme maliyeti karesel (KI-006, ölçüldü); dipnot çevirisi yanlış dipnota yazabilir (KI-024).
+- Yeni iş paketleri: E1.10, E1.11. E2.01 öne alındı. KNOWN-ISSUES P0–P3 ölçeğine geçti.
 
 ### 2026-12-09 — Adım 0
 

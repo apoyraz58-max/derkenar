@@ -55,6 +55,8 @@ iş paketlerinin hepsi "Tamamlandı" olmadan ve açık kritik/yüksek sorun vark
 | E1.07 | Kurulum güvenilirliği: Windows/Mac betiklerinin gerçek doğrulaması; imzalı dağıtım ve Microsoft Marketplace yolunun değerlendirmesi | E1.06 |
 | E1.08 | Gerçek Word doğrulama programı: kontrol listesi, sonuç kaydı, büyük tez kopyasıyla deneme | E0.01 (kullanıcı katılımı gerekir) |
 | E1.09 | Paylaşılan çalışma zamanı (SharedRuntime) ve klavye kısayolları | E1.08 |
+| E1.10 | Arayüz güvenliği: not temizleyicisi, bağlantı adresi süzgeci, içerik güvenliği politikası (denetimde eklendi: F-01, F-05, F-06) | E1.01 |
+| E1.11 | Dönüştürme ve konum güvenliği: dipnot çevirisinde hedef doğrulama, metin kutusu/üstbilgi, karışık not sırası (denetimde eklendi: F-04, F-16, F-17) | E1.01 |
 
 ### E2 — Performans mühendisliği
 
@@ -133,5 +135,6 @@ Ayrı zamanlanmış oturumun işidir; günlüğü `docs/KATALOG-ILERLEME.md`, y�
 
 ## Sıradaki adım
 
-Adım 1 = **E1.01 kapsamlı teknik denetim**. Kullanıcı onayı bekleniyor. E1.02 bağımsızdır ve
-E1.01 ile birlikte yürüyebilir.
+E1.01 denetimi tamamlandı (`docs/AUDIT-E1.md`). Adım 2 için önerilen sıra: E1.10, E1.03, E1.02,
+E1.11, E2.01 (yalnız ölçüm altyapısı, P0 performans bulgusu nedeniyle öne alındı), E1.06, E1.04,
+E1.05; E1.08 kullanıcı katılımıyla paralel.

@@ -6,6 +6,14 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 
 ## Otomatik testler
 
+### 2026-12-09 — E1.01 denetimi (commit 32742c7)
+
+Taban sonuçlarla aynı: typecheck, 773/773 test, build, Künye smoke, 152/152 ve 143/143 Vefeyât
+smoke geçti. `npm run report:isnad`: 5/7 rapor geçti, 2'si `REPORT` değişkeni olmadığı için düştü
+(KI-036); depodaki rapor dosyaları yeniden üretimde değişmedi. `npm audit` (geliştirme dahil):
+2 kritik, 2 yüksek, 4 orta (KI-038). Denetim deneyleri (ölçüm, not temizleyici, ayrıştırıcı):
+`docs/AUDIT-E1.md` §2, §7.
+
 ### 2026-12-09 — taban (commit 32742c7, Adım 0 öncesi kod)
 
 | Komut | Sonuç |
