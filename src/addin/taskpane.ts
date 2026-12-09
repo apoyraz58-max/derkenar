@@ -1,6 +1,7 @@
 /**
  * Künye pane entry: wiring and what the ribbon buttons ask for (?action=…).
  */
+import { renderDocData, wireDocData } from "./pane/docdata.js";
 import { BUILTIN_STYLES } from "../core/styles.js";
 import * as word from "./word.js";
 import { clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
@@ -155,7 +156,7 @@ Office.onReady(async () => {
     }
   });
   onShow("kutuphane", refreshLibraryView);
-  onShow("belge", () => (renderDocList(), void checkForeign()));
+  onShow("belge", () => (renderDocList(), void checkForeign(), void renderDocData()));
   onShow("veri", () => void renderInfo());
   onShow("aktar", () => (renderSources(), renderPushCount()));
   onLibraryChange(() => {
@@ -166,6 +167,7 @@ Office.onReady(async () => {
     if (!$("view-veri").hidden) void renderInfo();
   });
   doc();
+  wireDocData();
   await loadLibrary();
   // Before the first refresh: an English document writes the table's persons the EI3 way.
   await loadPersons().catch(() => undefined);

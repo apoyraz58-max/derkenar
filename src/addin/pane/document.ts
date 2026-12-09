@@ -11,14 +11,15 @@
  */
 import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
-import { type FoundCitation, commitPlan, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
+import { type FoundCitation, commitPlan, emptyState, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
 import type { CiteRef, CslItem } from "../../core/types.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
 import { abbreviationList, usedAbbreviations } from "../../core/abbreviations.js";
 import { type Item, creatorLine, now, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, renderSummary, run, saveCustomStyles, saveLibraryCopy, serial, setMessage, styleTitle } from "./core.js";
+import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, removeLibraryCopy, renderSummary, run, saveCustomStyles, saveLibraryCopy, serial, setMessage, styleTitle } from "./core.js";
+import { cleanupAfterUnlink, renderDocData } from "./docdata.js";
 
 let order: FoundCitation[] = [];
 let orphans = new Set<string>();
@@ -324,7 +325,7 @@ function renderPrefs(): void {
   $<HTMLSelectElement>("locale").value = d.locale;
   $<HTMLSelectElement>("notes-kind").value = d.notes ?? "footnote";
   $<HTMLInputElement>("auto").checked = d.auto !== false;
-  $<HTMLInputElement>("keep-library").checked = d.keepLibrary !== false;
+  $<HTMLInputElement>("keep-library").checked = d.keepLibrary === true;
   $<HTMLInputElement>("bib-title").value = d.bibTitle ?? "Kaynakça";
   $<HTMLInputElement>("bib-sections").checked = d.bibSections === true;
   $<HTMLSelectElement>("title-form").value = d.plainTitles ? "plain" : "transcribed";
@@ -430,12 +431,20 @@ function unlink(): void {
   b.textContent = "Düz metne çevir";
   void run("Düz metne çevriliyor", async () => {
     const n = await serial(() => word.unlinkAll());
-    doc().auto = false;
-    await word.saveState(doc());
+    const removed = await cleanupAfterUnlink();
+    if (removed.includes("atıf durumu")) {
+      // Nothing of this document stays in memory either: no later save writes it back.
+      S.doc = emptyState(doc().style, doc().locale);
+      S.doc.auto = false;
+    } else {
+      doc().auto = false;
+      await word.saveState(doc());
+    }
     order = [];
     renderDocList();
     renderPrefs();
-    setMessage(`${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı. Geri almak için Word'de Geri Al.`, "success");
+    void renderDocData();
+    setMessage(`${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""} Geri almak için Word'de Geri Al.`, "success");
   });
 }
 
@@ -474,10 +483,14 @@ export function wireDocument(): void {
     });
   $<HTMLInputElement>("keep-library").onchange = () =>
     void run("Kaydediliyor", async () => {
-      doc().keepLibrary = $<HTMLInputElement>("keep-library").checked;
+      const on = $<HTMLInputElement>("keep-library").checked;
+      doc().keepLibrary = on;
       await word.saveState(doc());
-      if (doc().keepLibrary) await saveLibraryCopy();
-      setMessage(doc().keepLibrary ? "Kütüphanenin kopyası bu belgede saklanıyor." : "Kütüphane kopyası artık bu belgeye yazılmayacak (var olan kopya duruyor).", "success");
+      // Off: the copy already in the document goes too (AC-E1.03-2); citations are not affected.
+      if (on) await saveLibraryCopy(true);
+      else await removeLibraryCopy();
+      void renderDocData();
+      setMessage(on ? "Bütün kütüphanenizin yedeği bu belgede saklanıyor; belgeyi paylaşırsanız kütüphaneniz de paylaşılır." : "Kütüphane yedeği belgeden kaldırıldı; atıflar çalışmaya devam eder.", "success");
     });
   $<HTMLInputElement>("auto").onchange = () =>
     void run("Kaydediliyor", async () => {

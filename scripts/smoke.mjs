@@ -28,7 +28,10 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 const FAKE = String.raw`
 (() => {
-  const doc = (window.__doc = { flow: [], cursor: 0, settings: {}, selected: null, nextId: 1, footnotes: true });
+  // Settings survive a reload only when a test puts them in sessionStorage.__settings (read once).
+  const kept = sessionStorage.getItem("__settings");
+  sessionStorage.removeItem("__settings");
+  const doc = (window.__doc = { flow: [], cursor: 0, settings: kept ? JSON.parse(kept) : {}, selected: null, nextId: 1, footnotes: true });
   const font = () => ({});
   const runText = (runs) => runs.map((r) => r.text).join("");
   function makeCC(kind) {
@@ -193,7 +196,7 @@ const FAKE = String.raw`
     context: {
       requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
       document: {
-        settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), saveAsync: (cb) => cb({ status: "succeeded" }) },
+        settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }) },
         addHandlerAsync: (_t, h) => (selHandler = h),
       },
     },
@@ -266,11 +269,34 @@ try {
   await page.setInputFiles("#file", { name: "kutuphane.rdf", mimeType: "application/rdf+xml", buffer: RDF });
   await page.waitForSelector("#message:has-text('3 kaynak eklendi, 2 koleksiyon')");
 
-  // 1b. Office's add-in storage is wiped (cache cleared, add-in re-added): the library comes back from the document.
+  // 1b. Document privacy (E1.03): by default the library is not written into the document.
+  await page.waitForTimeout(5000);
+  if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("derkenar")) fail("library copy written into the document without being turned on");
+  // Turned on in Belge: the full backup is written.
+  await page.click("#tab-belge");
+  await page.check("#keep-library");
   await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("derkenar"), null, { timeout: 10000 });
+  await page.waitForSelector("#doc-data-list dd:has-text('3 kaynak')", { timeout: 5000 }).catch(() => fail("Belgedeki Künye verisi does not list the backup"));
+  // Opening again with nothing changed writes nothing (AC-E1.03-5).
+  const partsBefore = await page.evaluate(() => sessionStorage.getItem("__xml"));
+  await page.evaluate(() => sessionStorage.setItem("__settings", JSON.stringify(window.__doc.settings)));
+  await page.reload();
+  await page.waitForSelector("#summary:has-text('3 kaynak')");
+  if (!(await page.evaluate(() => JSON.parse(window.__doc.settings.derkenar || "{}").keepLibrary))) fail("test setup: settings not kept over the reload");
+  await page.waitForTimeout(5000);
+  if ((await page.evaluate(() => sessionStorage.getItem("__xml"))) !== partsBefore) fail("unchanged library rewritten into the document on open");
+  // Office's add-in storage is wiped (cache cleared, add-in re-added): the backup is offered, never merged by itself.
   await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("derkenar"); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
   await page.reload();
-  await page.waitForSelector("#message:has-text('geri yüklendi (3 kaynak)')", { timeout: 10000 });
+  await page.waitForSelector("#copy-offer:not([hidden])", { timeout: 10000 }).catch(() => fail("no offer for the document's library backup"));
+  if (!(await page.textContent("#copy-offer-text")).includes("Kütüphaneniz boş")) fail("offer text for an empty library");
+  const dbCount = () => page.evaluate(() => new Promise((r) => { const q = indexedDB.open("derkenar"); q.onsuccess = () => { const c = q.result.transaction("items").objectStore("items").count(); c.onsuccess = () => (r(c.result), q.result.close()); }; q.onerror = () => r(-1); }));
+  if ((await dbCount()) !== 0) fail("library filled from the document before the user chose");
+  await page.click("#copy-offer-show");
+  await page.waitForSelector("#copy-review-list li", { timeout: 5000 });
+  if ((await page.locator("#copy-review-list li").count()) !== 3) fail("backup review does not list the 3 records");
+  await page.click("#copy-adopt");
+  await page.waitForSelector("#message:has-text('3 kaynak kütüphanenize eklendi')", { timeout: 10000 });
 
   // 2. Library: collection tree, editor with roles, İSNAD fix, autosave.
   await page.click("#tab-kutuphane");
@@ -1011,9 +1037,61 @@ try {
   if (!(await page.isVisible("#view-yardim")) || !(await page.textContent("#about-version")).trim()) fail("guide view");
   await page.click("#tab-belge");
 
+  // Document privacy (E1.03).
+  {
+    const state = await page.evaluate(() => window.__doc.settings.derkenar);
+    const works = Object.values(JSON.parse(state).items);
+    if (!works.length) fail("document state has no works");
+    if (works.some((w) => w.notes.length || w.tags.length || w.collections.length || w.attachments) || state.includes("Önemli nüsha")) fail("document state carries notes, tags or collections");
+    // Another library's backup in a document: offered, not merged (AC-E1.03-6).
+    const { gunzipSync, gzipSync, strFromU8, strToU8 } = await import("fflate");
+    const parts = JSON.parse(await page.evaluate(() => sessionStorage.getItem("__xml")));
+    const lib = parts.find((x) => x.xml.includes("/library"));
+    if (!lib) fail("no library backup to work with");
+    const b64 = /<derkenar[^>]*>([^<]+)</.exec(lib.xml)[1];
+    const data = JSON.parse(strFromU8(gunzipSync(Buffer.from(b64, "base64"))));
+    data.owner = "someone-else";
+    data.items.push({ ...data.items[0], key: "FOREIGN1", fields: { ...data.items[0].fields, title: "Yabancı Kütüphanenin Eseri" } });
+    lib.xml = lib.xml.replace(b64, Buffer.from(gzipSync(strToU8(JSON.stringify(data)))).toString("base64"));
+    const before = await dbCount();
+    // A second pane on the same storage opens a document holding that backup.
+    // (A popup shares the storage; its sessionStorage, the fake document's parts, is its own.)
+    const [offerPage] = await Promise.all([page.waitForEvent("popup"), page.evaluate(() => window.open("about:blank"))]);
+    await offerPage.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await offerPage.goto(`${base}taskpane.html?action=library`);
+    await offerPage.evaluate((p) => sessionStorage.setItem("__xml", p), JSON.stringify(parts));
+    await offerPage.reload();
+    await offerPage.waitForSelector("#copy-offer:not([hidden])", { timeout: 10000 }).catch(() => fail("no offer for another library's backup"));
+    if (!(await offerPage.textContent("#copy-offer-text")).includes("1 tanesi sizde yok")) fail(`offer text: ${await offerPage.textContent("#copy-offer-text")}`);
+    if ((await dbCount()) !== before) fail("another library's backup was merged without asking");
+    await offerPage.click("#copy-offer-close");
+    await offerPage.reload();
+    await offerPage.waitForSelector("#summary:has-text('kaynak')");
+    await offerPage.waitForTimeout(500);
+    if (await offerPage.isVisible("#copy-offer")) fail("dismissed offer came back");
+    await offerPage.close();
+    // Turning the backup off removes it from the document; citations keep working (AC-E1.03-2).
+    await page.evaluate(() => sessionStorage.setItem("__xml", "[]"));
+    await page.click("#tab-belge");
+    await page.check("#keep-library");
+    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
+    await page.uncheck("#keep-library");
+    await page.waitForSelector("#message:has-text('Kütüphane yedeği belgeden kaldırıldı')");
+    if ((await page.evaluate(() => sessionStorage.getItem("__xml"))).includes("/library")) fail("backup stayed after turning it off");
+    await page.check("#keep-library");
+    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
+    const scope = await page.textContent("#unlink-scope");
+    if (!scope.includes("kütüphane yedeği silinir") || !scope.includes("Kütüphaneniz")) fail(`cleanup scope: ${scope}`);
+  }
+
   await page.click("#unlink");
   await page.click("#unlink");
   await page.waitForSelector("#message:has-text('düz metne çevrildi')");
+  // After "Düz metne çevir" with the default choice nothing of Künye stays in the document (AC-E1.03-3).
+  await page.waitForTimeout(500);
+  if (await page.evaluate(() => "derkenar" in window.__doc.settings)) fail("citation state left in the document after cleanup");
+  if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("/library")) fail("library backup left in the document after cleanup");
+  if (!(await page.textContent("#message")).includes("kütüphane yedeği, atıf durumu")) fail(`cleanup message: ${await page.textContent("#message")}`);
 
   const unexpected = errors.filter((e) => !/bağımlı\) bir stil/.test(e));
   if (unexpected.length) fail(`page errors: ${unexpected.join(" | ")}`);

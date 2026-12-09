@@ -26,6 +26,13 @@
     </nav>
 
     <p id="message" class="message" hidden role="status"></p>
+    <div id="copy-offer" class="message warning ribbon-update" hidden role="status">
+      <span id="copy-offer-text"></span>
+      <span>
+        <button id="copy-offer-show" type="button" class="link-btn">Göster ve seç</button>
+        <button id="copy-offer-close" type="button" class="link-btn" title="Bu yedek için bir daha gösterme">Yok say</button>
+      </span>
+    </div>
     <div id="ribbon-update" class="message warning ribbon-update" hidden role="status">
       <span>Künye'nin şeridi (düğmeler, simgeler) yenilendi; Word eski şeridi gösteriyor. Görmek için Word'ü kapatıp <a id="ribbon-update-link" href="kur.html" target="_blank" rel="noopener">kurulum adımını</a> yeniden yapın; kütüphaneniz ve atıflarınız yerinde kalır.</span>
       <button id="ribbon-update-close" type="button" class="link-btn" title="Bu sürüm için bir daha gösterme">Kapat</button>
@@ -286,7 +293,8 @@
           <select id="title-form"><option value="transcribed">Transkripsiyonlu (Câmiʿu’ṣ-ṣaḥîḥ)</option><option value="plain">Transkripsiyonsuz (Câmiu’s-sahîh)</option></select>
         </label>
         <label class="inline"><input type="checkbox" id="bib-sections" /> Kaynakçayı türlere ayır (Arşiv Belgeleri, Yazma Eserler, Kitaplar, Makaleler, Tezler …)</label>
-        <label class="inline"><input type="checkbox" id="keep-library" checked /> Kütüphanenin bir kopyasını bu belgede sakla (önbellek silinse de kaybolmaz)</label>
+        <label class="inline"><input type="checkbox" id="keep-library" /> Bütün kütüphanemin yedeğini bu belgede de sakla</label>
+        <p class="muted small">Açıkken belgeyi paylaştığınız herkes kütüphanenizin tamamını (notlar, etiketler, koleksiyonlar dahil) alır. Kapalıyken belgede yalnız atıf yapılan eserlerin künyesi durur; kütüphaneniz için düzenli Künye yedeği alın (Aktar sekmesi).</p>
         <label class="inline"><input type="checkbox" id="auto" checked /> Otomatik güncelle (dipnot eklenince, silinince, taşınınca)</label>
       </section>
       <div class="actions">
@@ -328,9 +336,19 @@
         <button id="hand-check" type="button">Dipnot – kaynakça uyumunu denetle</button>
         <div id="hand-check-result"></div>
       </details>
+      <section id="doc-data">
+        <h2>Belgedeki Künye verisi</h2>
+        <p class="muted small">Belgeyi paylaştığınızda bunlar da gider.</p>
+        <dl id="doc-data-list" class="facts"></dl>
+        <div id="doc-data-actions" class="actions"></div>
+        <div id="copy-review"></div>
+      </section>
       <section>
         <h2>Teslim</h2>
         <p class="muted">Atıfları ve kaynakçayı düz metne çevirir; Künye onları artık güncellemez. Önce belgenin bir kopyasını alın.</p>
+        <ul id="unlink-scope" class="small"></ul>
+        <label class="inline"><input type="checkbox" id="unlink-data" checked /> Künye verisini de belgeden kaldır (atıf durumu ve kütüphane yedeği)</label>
+        <label class="inline"><input type="checkbox" id="unlink-vefeyat" /> Vefeyât'ın bu belgeye özel verisini de kaldır (şahıs listesi, yazım tercihleri, onaylar)</label>
         <button id="unlink" type="button" class="danger">Düz metne çevir</button>
       </section>
     </div>
@@ -461,7 +479,7 @@
       <section>
         <h2>Saklama</h2>
         <dl id="info-storage" class="facts"></dl>
-        <p class="muted small">Kütüphane bu bilgisayarda, Word'ün eklenti deposunda (IndexedDB) durur; hiçbir sunucuya gönderilmez. Office önbelleği temizlenirse ya da eklenti yeniden eklenirse, belgedeki kopyadan kendiliğinden geri yüklenir. Asıl güvence için ara ara <b>Dışa Aktar → Künye yedeği</b> alın.</p>
+        <p class="muted small">Kütüphane bu bilgisayarda, Word'ün eklenti deposunda (IndexedDB) durur; hiçbir sunucuya gönderilmez. Belgeye varsayılan olarak yalnız atıf yapılan eserlerin künyesi yazılır (notlar, etiketler, koleksiyonlar yazılmaz). Bütün kütüphanenin belgede yedeğini isterseniz Belge sekmesinden açın; o zaman önbellek silinirse yedek önerilir, onayınızla geri yüklenir. Asıl güvence için ara ara <b>Dışa Aktar → Künye yedeği</b> alın.</p>
       </section>
       <section>
         <h2>Geri yükleme noktaları</h2>

@@ -9,7 +9,7 @@ import { report, zoteroCsv, zoteroRdf } from "../../core/zoteroexport.js";
 import { type Collection, type Item, creatorLine, emptyItem, now, titleOf } from "../../core/zotero.js";
 import { citedKeys } from "./document.js";
 import { getMeta, setMeta } from "../store.js";
-import { $, S, copyText, doc, download, h, putCollections, putItems, run, setMessage, takeSnapshot } from "./core.js";
+import { $, S, copyText, doc, download, forget, h, putCollections, putItems, run, setMessage, takeSnapshot } from "./core.js";
 import { openEditor } from "./editor.js";
 import { currentView, inCurrentView } from "./library.js";
 import { copyFinder, existingCopy, librarySpelling } from "../../core/library.js";
@@ -208,6 +208,7 @@ async function syncFromZotero(): Promise<void> {
   });
   const stale = since === 0 ? S.items.filter((i) => i.source === source && !page.items.some((p) => p.key === i.key)).map((i) => i.key) : [];
   await putCollections(page.collections);
+  await forget([...stale, ...page.deletedKeys]);
   await putItems(items, [...stale, ...page.deletedKeys]);
   await setMeta("zoteroVersion", { library: cfg.library, base: cfg.base, version: page.version });
   const known = new Set((await getMeta<string[]>("zoteroCollections")) ?? []);

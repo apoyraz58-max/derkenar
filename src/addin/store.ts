@@ -27,7 +27,19 @@ function open(): Promise<IDBDatabase> {
         db.createObjectStore("files");
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Another window opened a newer version: let it upgrade, reopen later.
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onblocked = () => console.warn("Depo yükseltmesi başka bir Künye penceresini bekliyor.");
     req.onerror = () => {
       dbPromise = null;
       reject(req.error ?? new Error("Tarayıcı deposu (IndexedDB) kullanılamıyor."));
@@ -44,6 +56,14 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
+/** Raised when the library cannot be read: never shown as an empty library (KI-023). */
+export class StorageError extends Error {
+  constructor(what: string, cause: unknown) {
+    super(`Künye deposu okunamadı (${what}): ${cause instanceof Error ? cause.message : String(cause)}. Kütüphaneniz silinmiş değildir; Word'ü kapatıp açın. Sürerse Veri sekmesinden yedek alın ya da yedekten geri yükleyin.`);
+    this.name = "StorageError";
+  }
+}
+
 async function all<T>(store: StoreName): Promise<T[]> {
   try {
     const db = await open();
@@ -52,8 +72,8 @@ async function all<T>(store: StoreName): Promise<T[]> {
       req.onsuccess = () => resolve(req.result as T[]);
       req.onerror = () => reject(req.error);
     });
-  } catch {
-    return [];
+  } catch (e) {
+    throw new StorageError(store, e);
   }
 }
 
@@ -71,6 +91,11 @@ export async function write(store: "items" | "collections" | "searches", put: re
   await done(tx);
 }
 
+/**
+ * A small setting. A read error is raised, not turned into "no value": a
+ * caller that then wrote a fresh value (restore points, tombstones, sync
+ * version) would overwrite what could not be read.
+ */
 export async function getMeta<T>(key: string): Promise<T | undefined> {
   try {
     const db = await open();
@@ -79,8 +104,8 @@ export async function getMeta<T>(key: string): Promise<T | undefined> {
       req.onsuccess = () => resolve(req.result as T | undefined);
       req.onerror = () => reject(req.error);
     });
-  } catch {
-    return undefined;
+  } catch (e) {
+    throw new StorageError(key, e);
   }
 }
 

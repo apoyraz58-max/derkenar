@@ -32,6 +32,36 @@ export function parseState(json: string | null | undefined): DocState {
   }
 }
 
+/**
+ * A work as the document keeps it: what formatting needs, nothing personal.
+ * Notes, tags, collections, related items, attachments, the sync source and
+ * the "changed here" mark stay in the library; a shared document never
+ * carries them (KI-003). `extra` stays: CSL reads fields from it.
+ */
+export function docItem(item: Item): Item {
+  return {
+    key: item.key,
+    itemType: item.itemType,
+    fields: { ...item.fields },
+    creators: item.creators.map((c) => ({ ...c })),
+    tags: [],
+    collections: [],
+    relations: [],
+    notes: [],
+    dateAdded: item.dateAdded,
+    dateModified: item.dateModified,
+    source: "belge",
+    ...(item.citeMode ? { citeMode: item.citeMode } : {}),
+  };
+}
+
+/** The state as written into the document's settings: works reduced by `docItem`. */
+export function documentState(state: DocState): DocState {
+  const items: Record<string, Item> = {};
+  for (const [k, w] of Object.entries(state.items)) items[k] = docItem(w);
+  return { ...state, items };
+}
+
 export function newCitationId(): string {
   const r = crypto.getRandomValues(new Uint32Array(2));
   return `${Date.now().toString(36)}${r[0]!.toString(36)}${r[1]!.toString(36)}`.slice(0, 16);

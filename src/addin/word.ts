@@ -3,11 +3,13 @@
  * Word.run with as few context.sync() round trips as possible: that, not the
  * formatting, is where Word add-ins lose their time.
  */
-import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, parseState, type FoundCitation } from "../core/docstate.js";
+import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, documentState, parseState, type FoundCitation } from "../core/docstate.js";
 import { LIBRARY_NS } from "../core/librarycopy.js";
 import type { DocState, Segment } from "../core/types.js";
 
 const SETTING = "derkenar";
+/** Vefeyât's per-document data (vefeyat/src/addin/word.ts): listed by the cleanup, removed only when chosen. */
+const VEFEYAT_SETTINGS = ["vefeyat.persons", "vefeyat.spellings", "vefeyat.exclusions", "vefeyat.audit", "vefeyat.confirmations", "vefeyat.imported", "vefeyat.prefix", "vefeyat.dateForm", "vefeyat.scope", "vefeyat.nameForm", "vefeyat.auditMode"];
 
 export function footnotesSupported(): boolean {
   try {
@@ -24,7 +26,8 @@ export function loadState(): DocState {
 }
 
 export function saveState(state: DocState): Promise<void> {
-  Office.context.document.settings.set(SETTING, JSON.stringify(state));
+  // Only what formatting needs goes into the document (no notes, tags, collections …).
+  Office.context.document.settings.set(SETTING, JSON.stringify(documentState(state)));
   return new Promise((resolve, reject) =>
     Office.context.document.settings.saveAsync((r) => (r.status === Office.AsyncResultStatus.Succeeded ? resolve() : reject(new Error(r.error?.message ?? "Belge ayarı kaydedilemedi")))),
   );
@@ -607,6 +610,50 @@ export function writeLibraryCopy(xml: string): Promise<void> {
       });
     });
   });
+}
+
+/** Deletes every library copy in this document; returns how many parts were removed. */
+export function deleteLibraryCopy(): Promise<number> {
+  const p = parts();
+  if (!p) return Promise.resolve(0);
+  return new Promise((resolve, reject) => {
+    p.getByNamespaceAsync(LIBRARY_NS, (r) => {
+      if (r.status !== Office.AsyncResultStatus.Succeeded) return reject(new Error(r.error?.message ?? "Belgedeki kütüphane yedeği okunamadı"));
+      const found = r.value;
+      let left = found.length;
+      if (!left) return resolve(0);
+      let failed = 0;
+      for (const part of found)
+        part.deleteAsync((d) => {
+          if (d.status !== Office.AsyncResultStatus.Succeeded) failed++;
+          if (--left === 0) (failed ? reject(new Error(`${failed} yedek parçası silinemedi`)) : resolve(found.length));
+        });
+    });
+  });
+}
+
+/** Künye's and Vefeyât's settings in this document, with their size (for the cleanup list). */
+export function documentSettings(): { key: string; size: number }[] {
+  const keys = [SETTING, "Office.AutoShowTaskpaneWithDocument", ...VEFEYAT_SETTINGS];
+  const s = Office.context.document.settings;
+  const out: { key: string; size: number }[] = [];
+  for (const key of keys) {
+    let v: unknown;
+    try {
+      v = s.get(key);
+    } catch {
+      v = null;
+    }
+    if (v !== null && v !== undefined) out.push({ key, size: typeof v === "string" ? v.length : JSON.stringify(v).length });
+  }
+  return out;
+}
+
+/** Removes the listed settings from the document and saves. */
+export function removeSettings(keys: readonly string[]): Promise<void> {
+  const s = Office.context.document.settings;
+  for (const k of keys) s.remove(k);
+  return new Promise((resolve, reject) => s.saveAsync((r) => (r.status === Office.AsyncResultStatus.Succeeded ? resolve() : reject(new Error(r.error?.message ?? "Belge ayarı kaydedilemedi")))));
 }
 
 // ---------------------------------------------------------------- footnotes typed by hand

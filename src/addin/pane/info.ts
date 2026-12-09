@@ -59,9 +59,9 @@ export async function renderInfo(): Promise<void> {
     ["Kaynakça", d.bibliographyHtml ? "Var" : "Yok"],
     ["Otomatik güncelleme", d.auto === false ? "Kapalı" : "Açık"],
   ];
-  facts("info-document", [...docRows, ["Kütüphane kopyası", "Okunuyor…"]]);
-  const copyRow = await libraryCopyRow(d.keepLibrary !== false);
-  facts("info-document", [...docRows, ["Kütüphane kopyası", copyRow]]);
+  facts("info-document", [...docRows, ["Kütüphane yedeği", "Okunuyor…"]]);
+  const copyRow = await libraryCopyRow(d.keepLibrary === true);
+  facts("info-document", [...docRows, ["Kütüphane yedeği", copyRow]]);
   facts("info-vefeyat", [["Katalog", "Okunuyor…"]]);
   void vefeyatFacts()
     .then((rows) => facts("info-vefeyat", rows))

@@ -1,0 +1,117 @@
+// E1.03: what a Word document carries about the user's library.
+import { describe, expect, it } from "vitest";
+import { docItem, documentState, emptyState, parseState, putCitation } from "../src/core/docstate.js";
+import { copyContent, copyOwner, mergeLibrary, packLibrary, unpackLibrary } from "../src/core/librarycopy.js";
+import { emptyItem, type Item } from "../src/core/zotero.js";
+
+function rich(key: string): Item {
+  return {
+    ...emptyItem("book"),
+    key,
+    fields: { title: `Eser ${key}`, publisher: "Dergâh", place: "İstanbul", date: "1982", extra: "original-date: 1377" },
+    creators: [{ creatorType: "author", lastName: "Yazar", firstName: key }],
+    tags: [{ tag: "okunacak" }, { tag: "özel" }],
+    collections: ["TEZ"],
+    relations: ["OTHER"],
+    notes: [{ key: "N1", html: "<p>Danışmanım bu esere güvenmiyor</p>" } as unknown as Item["notes"][number]],
+    attachments: [{ key: "A1", kind: "file", title: "tarama.pdf", dateAdded: "2024-01-01" }],
+    source: "zotero:users/1234567",
+    dirty: true,
+    version: 12,
+    dateModified: "2024-05-01T00:00:00Z",
+  };
+}
+
+describe("document state carries no personal data (KI-003)", () => {
+  it("docItem keeps what formatting needs and drops notes, tags, collections, relations, attachments, source", () => {
+    const d = docItem(rich("A"));
+    expect(d.fields).toEqual(rich("A").fields);
+    expect(d.creators).toEqual(rich("A").creators);
+    expect(d.notes).toEqual([]);
+    expect(d.tags).toEqual([]);
+    expect(d.collections).toEqual([]);
+    expect(d.relations).toEqual([]);
+    expect(d.attachments).toBeUndefined();
+    expect(d.dirty).toBeUndefined();
+    expect(d.version).toBeUndefined();
+    expect(d.source).toBe("belge");
+    expect(d.dateModified).toBe("2024-05-01T00:00:00Z");
+  });
+
+  it("the written state has no note text, tag, account id or file name, even for an old state that had them", () => {
+    const s = emptyState();
+    putCitation(s, "c1", [{ id: "A" }], { A: rich("A") });
+    // An old document: works were stored whole.
+    const old = parseState(JSON.stringify({ ...s, items: { B: rich("B") } }));
+    for (const state of [s, old]) {
+      const json = JSON.stringify(documentState(state));
+      for (const secret of ["Danışmanım", "okunacak", "özel", "TEZ", "1234567", "tarama.pdf", "OTHER"]) expect(json).not.toContain(secret);
+      expect(json).toContain("original-date: 1377");
+    }
+  });
+
+  it("documentState does not change the state in memory", () => {
+    const s = emptyState();
+    putCitation(s, "c1", [{ id: "A" }], { A: rich("A") });
+    documentState(s);
+    expect(s.items.A!.tags).toHaveLength(2);
+  });
+});
+
+describe("library copy: owner, tombstones, no silent merge (KI-022, KI-032)", () => {
+  const mine = [rich("A")];
+  const theirs = { items: [rich("A"), rich("X"), rich("Y")], collections: [{ key: "C2", name: "Onların" }], searches: [], tagColors: [] };
+
+  it("a copy names its library; another library's copy (or an old one without owner) is foreign", () => {
+    const copy = unpackLibrary(packLibrary({ ...theirs, owner: "lib-B", deleted: [] }))!;
+    expect(copyOwner(copy, "lib-B")).toBe("own");
+    expect(copyOwner(copy, "lib-A")).toBe("foreign");
+    expect(copyOwner(copy, undefined)).toBe("foreign");
+    const old = unpackLibrary(packLibrary(theirs))!;
+    expect(copyOwner(old, "lib-A")).toBe("foreign");
+  });
+
+  it("records deleted for good never come back from a copy", () => {
+    const copy = unpackLibrary(packLibrary({ ...theirs, owner: "lib-A" }))!;
+    const m = mergeLibrary({ items: mine, collections: [], searches: [] }, copy, { X: "2024-06-01T00:00:00Z", C2: "2024-06-01T00:00:00Z" });
+    expect(m.items.map((i) => i.key).sort()).toEqual(["A", "Y"]);
+    expect(m.collections).toEqual([]);
+  });
+
+  it("keys the copy lists as deleted are not taken", () => {
+    const copy = unpackLibrary(packLibrary({ ...theirs, owner: "lib-A", deleted: ["Y"] }))!;
+    const m = mergeLibrary({ items: mine, collections: [], searches: [] }, copy);
+    expect(m.items.map((i) => i.key).sort()).toEqual(["A", "X"]);
+  });
+
+  it("taking only the chosen records adds exactly those", () => {
+    const copy = unpackLibrary(packLibrary(theirs))!;
+    const m = mergeLibrary({ items: mine, collections: [], searches: [] }, { ...copy, collections: [] }, {}, new Set(["Y"]));
+    expect(m.items.map((i) => i.key).sort()).toEqual(["A", "Y"]);
+    expect(m.added).toBe(1);
+    expect(m.collections).toEqual([]);
+  });
+
+  it("copy content ignores the write time: an unchanged library is not written again", () => {
+    const data = { ...theirs, owner: "lib-A", deleted: [] };
+    const a = unpackLibrary(packLibrary(data))!;
+    expect(copyContent({ items: a.items, collections: a.collections, searches: a.searches, tagColors: a.tagColors, owner: a.owner, deleted: a.deleted ?? [] })).toBe(copyContent(data));
+    expect(copyContent({ ...data, items: [...data.items, rich("Z")] })).not.toBe(copyContent(data));
+  });
+
+  it("a copy written before 0.3 (no owner, no deleted list) still reads", () => {
+    const xml = packLibrary(theirs);
+    const copy = unpackLibrary(xml)!;
+    expect(copy.items).toHaveLength(3);
+    expect(copy.owner).toBeUndefined();
+    const m = mergeLibrary({ items: [], collections: [], searches: [] }, copy);
+    expect(m.added).toBe(3);
+  });
+});
+
+describe("copy content", () => {
+  it("does not depend on record order", () => {
+    const a = { items: [rich("A"), rich("B")], collections: [], searches: [], tagColors: [], owner: "x", deleted: ["Q", "P"] };
+    expect(copyContent(a)).toBe(copyContent({ ...a, items: [rich("B"), rich("A")], deleted: ["P", "Q"] }));
+  });
+});
