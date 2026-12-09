@@ -37,6 +37,7 @@ it("report metinici", () => {
   const summary: string[] = [];
   let total = 0;
   let ok = 0;
+  let unmatched = 0;
   for (const sec of sections) {
     let n = 0;
     let good = 0;
@@ -59,9 +60,15 @@ it("report metinici", () => {
       const locator = directEx ? strip(directEx).slice((pre ?? "").length, strip(directEx).length - (post ?? "").length) : "";
       const direct = locator ? strip(render(item, locator).cite) : "";
       for (const [kind, want, got] of [["ilk", firstEx ? strip(firstEx) : "", cite], ["doğrudan", directEx ? strip(directEx) : "", direct], ["kaynakça", bibEx, bare.bib]] as const) {
+        // No example of this kind found in the guide for this work: nothing was compared (counted apart, not hidden).
+        if (!want) {
+          unmatched++;
+          lines.push(`  ? ${kind}: kılavuzda eşleşen örnek bulunamadı (derkenar: ${got || "—"})`);
+          continue;
+        }
         n++;
         total++;
-        if (want && (want === got || loose(want) === loose(got))) {
+        if (want === got || loose(want) === loose(got)) {
           good++;
           ok++;
         } else lines.push(`  ✗ ${kind}\n     kılavuz: ${want || "(bulunamadı)"}\n     derkenar: ${got}`);
@@ -70,7 +77,7 @@ it("report metinici", () => {
     summary.push(`${sec.no} ${sec.title} (s. ${sec.page}): ${good}/${n}`);
     if (lines.length) out.push(`## ${sec.no} ${sec.title} (s. ${sec.page})`, ...lines);
   }
-  const head = `Metin içi: ${total} karşılaştırmadan ${ok} uyuşuyor.\n`;
+  const head = `Metin içi: ${total} karşılaştırmadan ${ok} uyuşuyor; ${unmatched} örnek kılavuzda eşleştirilemedi (karşılaştırılmadı).\n`;
   writeFileSync(process.env.REPORT ?? "isnad-metinici.txt", head + summary.join("\n") + "\n\n" + out.join("\n"));
   console.log(head);
 });

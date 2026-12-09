@@ -28,8 +28,8 @@ const mk = (itemType: string, fields: Record<string, string>, creators: Creator[
 const A = (lastName: string, firstName: string, creatorType = "author"): Creator => ({ creatorType, lastName, firstName });
 
 /** Each element is one footnote: [work index, citation] pairs. */
-function notes(works: Item[], seq: [number, Omit<CiteRef, "id">][][]) {
-  const r = new Renderer(readFileSync(new URL("isnad-dipnotlu.csl", styles), "utf8"), locales);
+function notes(works: Item[], seq: [number, Omit<CiteRef, "id">][][], style = "isnad-dipnotlu.csl") {
+  const r = new Renderer(readFileSync(new URL(style, styles), "utf8"), locales);
   const st = emptyState();
   const map = Object.fromEntries(works.map((w) => [w.key, w]));
   seq.forEach((c, i) => putCitation(st, `c${i}`, c.map(([w, x]) => ({ id: works[w]!.key, ...x })), map));
@@ -161,5 +161,22 @@ describe("ansiklopedi-web (s. 97)", () => {
     expect(out.notes[0]).toBe("Shari L. Lowin, “Isrāʾīliyyāt”, Encyclopaedia of Islam (Erişim 13 Temmuz 2019).");
     expect(out.notes[1]).toContain("The Encyclopaedia of Islam, ed. C. E. Bosworth vd. (Leiden: Brill, 1997), 9/127.");
     expect(out.bib.find((b) => b.startsWith("Lowin"))).toContain("ed. Kate Fleet vd.");
+  });
+});
+
+describe("metin içi (s. 139-)", () => {
+  it("tarihsiz eserde ts.; günü ayı belli istatistik ve videoda tam tarih; kitap ve makalede yıl", () => {
+    const sozluk = mk("dictionaryEntry", { title: "ʿabd", dictionaryTitle: "Lisânü’l-ʿArab", place: "Kahire", publisher: "Dârü’l-Maʿârif" }, [A("İbn Manzûr", "Muhammed b. Mükerrem")]);
+    const istatistik = mk("report", { title: "Aylık Bankacılık Sektörü Verileri", date: "Haziran 2019", institution: "Bankacılık Düzenleme ve Denetleme Kurumu" }, [{ creatorType: "author", lastName: "BDDK", firstName: "Bankacılık Düzenleme ve Denetleme Kurumu" }]);
+    const video = mk("videoRecording", { title: "Kitap Bölümüne Atıf", date: "2018-03-31", place: "YouTube", url: "https://example.org/v" }, [A("Tarakçı", "Muhammet")]);
+    const kitap = mk("book", { title: "Kelâm", place: "Ankara", publisher: "TDV", date: "2018-05-02" }, [A("Yavuz", "Yusuf Şevki")]);
+    const out = notes([sozluk, istatistik, video, kitap], [[[0, {}]], [[1, {}]], [[2, {}]], [[3, { locator: "4" }]]], "isnad-metinici.csl");
+    expect(out.notes).toEqual(["(İbn Manzûr, ts.)", "(BDDK, Haziran 2019)", "(Tarakçı, 31 Mart 2018)", "(Yavuz, 2018, 4)"]);
+  });
+  it("kaynakçada e-posta bilgisi parantezsiz (s. 136)", () => {
+    const eposta = mk("email", { subject: "Taslak hk.", date: "2019-09-02" }, [A("Demir", "Abdullah"), A("Kaya", "Emrah", "recipient")]);
+    const { bib } = notes([eposta], [[[0, {}]]], "isnad-metinici.csl");
+    expect(bib[0]).not.toContain("(");
+    expect(bib[0]).toContain("Alıcı Emrah Kaya");
   });
 });
