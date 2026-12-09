@@ -72,6 +72,7 @@ kütüphanesine girer. Pencerenin bağlanabildiği adresler CSP ile bu listeyle 
 1. **Belgelenmemiş** satırlar (İSAM, DergiPark, TR Dizin, DİA üstverisi) için: kurumdan yazılı izin
    istemek, ya da bu kaynakları yayımlanan katalogdan çıkarıp yalnız canlı sorgu/bağlantı olarak
    kullanmak, ya da riski bilerek yayımlamaya devam etmek. Karar verilene kadar KI-030 açık kalır.
+   **2026-12-09 kullanıcı kararı:** şimdilik veriler yayında kalır; karar daha sonra verilecek.
 2. "Doğrulanmalı" satırlar için kaynağın lisans metni bu belgeye bağlantıyla eklenmeli
    (K10plus, Crossref, Wikidata, yayınevi beslemeleri).
 3. Katalog verisi katalog oturumunun alanıdır (`CLAUDE.md` "Alanlar"); kaynak çıkarma ya da ekleme
