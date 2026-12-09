@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -176,6 +176,20 @@ describe("bibliyografik katalog", () => {
     db.job("k10plus", "p", "p");
     db.batch("k10plus", "p", 0, [make("a", "Ayrıntı Yayınları", "1", "1995"), make("b", "Ayrinti", "7. bas", "2022"), make("c", "Ayrıntı", "1. bas", "1995")], true);
     expect(db.stats().counts.editions).toBe(2);
+    expect(db.review(0, 10)).not.toContainEqual(expect.objectContaining({ code: "identifier-conflict" }));
+  });
+
+  it("aynı ISBN'li kayıtta yayınevinin marka adını aynı yayınevi sayar", () => {
+    expect(sameHouse("Timaş", "İlk Genç Timaş")).toBe(true);
+    expect(sameHouse("İş Bankası", "İş Bankası Kültür Yayınları")).toBe(true);
+    expect(sameHouse("Timaş İnanç", "Timaş Tarih")).toBe(false);
+    expect(sameHouse("NA", "Wesanen NA")).toBe(false);
+    const db = catalog();
+    const make = (id: string, publisher: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`, creators: [],
+      fields: Object.entries({ title: "Yiğit Mustafa", ISBN: "9789751604439", place: "İstanbul", publisher, date: "2017" }).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "p", "p");
+    db.batch("k10plus", "p", 0, [make("a", "Timaş"), make("b", "İlk Genç Timaş")], true);
+    expect(db.stats().counts.editions).toBe(1);
     expect(db.review(0, 10)).not.toContainEqual(expect.objectContaining({ code: "identifier-conflict" }));
   });
 

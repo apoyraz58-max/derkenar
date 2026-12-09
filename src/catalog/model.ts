@@ -296,6 +296,19 @@ export function samePublisher(a?: string, b?: string): boolean {
   return samePublisherPlain(a, b);
 }
 
+/**
+ * One house under a longer imprint name: every distinctive word of the shorter name is in the longer one ("Timaş" /
+ * "İlk Genç Timaş", "İş Bankası" / "İş Bankası Kültür", "Can" / "Can Sanat"). Only for records that already share an
+ * identifier; on its own it does not join two publishers. A core under four letters ("na", "j j") is too weak.
+ */
+export function sameHouse(a?: string, b?: string): boolean {
+  if (!a || !b) return true;
+  const core = (v: string) => publisherWords(v).filter(w => !GENERIC_PUBLISHER.has(w));
+  const ca = core(a), cb = core(b);
+  const [short, long] = ca.length <= cb.length ? [ca, cb] : [cb, ca];
+  return short.join("").length >= 4 && short.every(w => long.includes(w));
+}
+
 function samePublisherPlain(a: string, b: string): boolean {
   const wa = publisherWords(a), wb = publisherWords(b);
   if (wa.join(" ") === wb.join(" ")) return true;
