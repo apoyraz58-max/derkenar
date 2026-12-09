@@ -134,8 +134,11 @@ const INIT = `
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__longtasks.push(e.duration); }).observe({ type: "longtask", buffered: true }); } catch {}
 `;
 
+/** Contexts still open: a failed scenario's is closed by guarded(). */
+const open = new Set<{ close(): Promise<void> }>();
 async function openContext() {
   const context = await browser.newContext({ viewport: { width: 380, height: 900 } });
+  open.add(context);
   // No network beyond the local server: online lookups would add noise.
   await context.addInitScript(INIT);
   await context.addInitScript(`if (${latency}) { const t = setInterval(() => { if (window.__doc) { window.__doc.syncDelay = ${latency}; clearInterval(t); } }, 0); }`);
@@ -273,11 +276,11 @@ async function documentRun(p: PageProfile): Promise<void> {
   const notes = () => page.evaluate(() => (window as unknown as { __doc: { flow: { fn?: unknown }[] } }).__doc.flow.map((x, i) => (x.fn ? i : -1)).filter((i) => i >= 0));
 
   // Search in the personal library (typing a query) and the citation preview.
-  await page.click("#tab-atif");
+  await page.click("#tab-atif", { timeout });
   const r = rng(17);
   for (let i = 0; i < 20; i++) {
     const w = works[Math.floor(r() * works.length)]!;
-    await page.fill("#q", `${w.creators[0]?.lastName ?? ""} ${(w.fields.title ?? "").split(" ")[0]}`);
+    await page.fill("#q", `${w.creators[0]?.lastName ?? ""} ${(w.fields.title ?? "").split(" ")[0]}`, { timeout });
   }
   fromSpans("arama", "kaynak arama (kütüphane)", p.id, (await spans(page)).filter((s) => s.name === "kaynak arama").slice(-20));
 
@@ -288,13 +291,13 @@ async function documentRun(p: PageProfile): Promise<void> {
       await page.evaluate((at) => ((window as unknown as { __doc: { cursor: number; noteCursor: null } }).__doc.cursor = at, (window as unknown as { __doc: { noteCursor: null } }).__doc.noteCursor = null), mid);
       const w = works[i + 2]!;
       const before = await spanCount(page, "atıf ekleme: ardından güncelleme");
-      await page.click("#tab-atif");
-      await page.fill("#q", `${w.creators[0]?.lastName ?? ""} ${(w.fields.title ?? "").split(" ")[0]}`);
-      await page.press("#q", "Enter");
+      await page.click("#tab-atif", { timeout });
+      await page.fill("#q", `${w.creators[0]?.lastName ?? ""} ${(w.fields.title ?? "").split(" ")[0]}`, { timeout });
+      await page.press("#q", "Enter", { timeout });
       const previews = await spanCount(page, "atıf önizleme");
-      await page.fill('#basket [data-f="locator"]', String(10 + i));
-      await waitSpan(page, "atıf önizleme", previews, 30_000);
-      await page.click("#insert");
+      await page.fill('#basket [data-f="locator"]', String(10 + i), { timeout });
+      await waitSpan(page, "atıf önizleme", previews, timeout);
+      await page.click("#insert", { timeout });
       await waitSpan(page, "atıf ekleme: ardından güncelleme", before, timeout);
     }
   });
@@ -312,9 +315,9 @@ async function documentRun(p: PageProfile): Promise<void> {
         w.__select(w.__doc.flow.filter((x) => x.fn)[k]!.fn!.controls[0]);
       }, Math.floor(p.citations / 3) + i);
       await page.keyboard.press("Alt+1");
-      await page.waitForSelector("#edit-bar:not([hidden])", { timeout: 30_000 });
-      await page.fill('#basket [data-f="locator"]', String(500 + i));
-      await page.click("#insert");
+      await page.waitForSelector("#edit-bar:not([hidden])", { timeout });
+      await page.fill('#basket [data-f="locator"]', String(500 + i), { timeout });
+      await page.click("#insert", { timeout });
       await waitSpan(page, "güncelleme", before, timeout);
       await page.evaluate(() => (window as unknown as { __select: (c: unknown) => void }).__select(null));
     }
@@ -339,9 +342,9 @@ async function documentRun(p: PageProfile): Promise<void> {
 
   // Forced full update (Belge → Belgeyi güncelle): every citation rewritten.
   await phase(c, p.id, "tam güncelleme", async () => {
-    await page.click("#tab-belge");
+    await page.click("#tab-belge", { timeout });
     const before = await spanCount(page, "güncelleme (zorla, tam)");
-    await page.click("#refresh");
+    await page.click("#refresh", { timeout });
     await waitSpan(page, "güncelleme (zorla, tam)", before, timeout);
   });
   fromSpans("yenileme", "tam güncelleme (zorla, hepsi yazılır)", p.id, (await spans(page)).filter((s) => s.name === "güncelleme (zorla, tam)"));
@@ -353,7 +356,7 @@ async function documentRun(p: PageProfile): Promise<void> {
       d.cursor = d.flow.length;
     });
     const t0 = Date.now();
-    await page.click("#bibliography");
+    await page.click("#bibliography", { timeout });
     await page.waitForSelector("#message:has-text('Kaynakça eklendi')", { timeout });
     return Date.now() - t0;
   });
@@ -361,9 +364,9 @@ async function documentRun(p: PageProfile): Promise<void> {
 
   // Belgeyi denetle (Denetim tab): İSNAD checks of the cited works and the citations.
   const chkMs = await phase(c, p.id, "belge denetimi", async () => {
-    await page.click("#tab-denetim");
+    await page.click("#tab-denetim", { timeout });
     const t0 = Date.now();
-    await page.click("#chk-run");
+    await page.click("#chk-run", { timeout });
     await page.waitForSelector("#chk-summary:has-text('kaynak denetlendi')", { timeout });
     return Date.now() - t0;
   });
@@ -412,30 +415,48 @@ async function libraryRun(n: number): Promise<void> {
 const env = environment();
 env.browser = `Chromium ${browser.version()}`;
 console.log(`Künye taklit Word benchmark · ${env.commit}${env.dirty ? " (kirli)" : ""} · ${env.browser} · gecikme ${latency} ms/gidiş-dönüş`);
+/** Writes what has been measured so far (after every profile: a crash keeps the earlier ones). */
+function save(): void {
+  const stamp = env.date.slice(0, 16).replace(/[-:T]/g, "");
+  const out = new URL("bench/results/", root);
+  mkdirSync(out, { recursive: true });
+  const name = `word-${stamp}-${env.commit}${latency ? `-g${latency}` : ""}${args.get("profile") ? `-${args.get("profile")}` : args.has("full") ? "-full" : ""}`;
+  writeFileSync(new URL(`${name}.json`, out), JSON.stringify({ kind: "fake-word", env, latency, args: Object.fromEntries(args), rows }, null, 1));
+  writeFileSync(
+    new URL(`${name}.md`, out),
+    [
+      `# Taklit Word benchmark ${env.date.slice(0, 10)} (${env.commit}${env.dirty ? ", kirli" : ""})`,
+      "",
+      `Ortam: ${env.browser}, sahte Office.js (düzen ve sayfalama yok), Word gidiş-dönüşü başına ${latency} ms yapay gecikme; Node ${env.node}, ${env.cpu} × ${env.cores}, ${env.memoryGb} GB${env.container ? ", kapsayıcı" : ""}. "Word" sütunu sahte Word'ün süresidir, gerçek Word'ünki değil.`,
+      "",
+      "| Grup | İşlem | Profil | n | Ort. | P50 | P95 | P99 | En kötü | Birim | Ayrıntı (ortalama) |",
+      "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |",
+      ...rows.map((r) => `| ${r.group} | ${r.op} | ${r.profile} | ${r.stats.n} | ${fmt(r.stats.mean)} | ${fmt(r.stats.p50)} | ${fmt(r.stats.p95)} | ${fmt(r.stats.p99)} | ${fmt(r.stats.max)} | ${r.unit} | ${[r.breakdown ? Object.entries(r.breakdown).map(([k, v]) => `${k} ${fmt(v)}`).join(", ") : "", r.note ?? ""].filter(Boolean).join("; ")} |`),
+      "",
+    ].join("\n"),
+  );
+}
+
+/** One scenario; a failure (a timeout in a very large document) is recorded and the run goes on. */
+async function guarded(profile: string, fn: () => Promise<void>): Promise<void> {
+  try {
+    await fn();
+  } catch (e) {
+    const msg = (e instanceof Error ? e.message : String(e)).split("\n")[0]!.slice(0, 160);
+    log({ group: "hata", op: "senaryo yarıda kaldı", profile, unit: "adet", stats: summarize([1]), note: msg });
+  }
+  for (const c of open) await c.close().catch(() => undefined);
+  open.clear();
+  save();
+}
+
 try {
-  if (!args.has("libraries")) for (const p of profiles) await documentRun(p);
-  if (!args.has("profile")) for (const n of [1000, 10000, 50000]) await libraryRun(n);
+  if (!args.has("libraries")) for (const p of profiles) await guarded(p.id, () => documentRun(p));
+  if (!args.has("profile")) for (const n of [1000, 10000, 50000]) await guarded(`kütüphane-${n}`, () => libraryRun(n));
 } finally {
   await browser.close();
   server.close();
 }
 
-const stamp = env.date.slice(0, 16).replace(/[-:T]/g, "");
-const out = new URL("bench/results/", root);
-mkdirSync(out, { recursive: true });
-const name = `word-${stamp}-${env.commit}${latency ? `-g${latency}` : ""}${args.get("profile") ? `-${args.get("profile")}` : args.has("full") ? "-full" : ""}`;
-writeFileSync(new URL(`${name}.json`, out), JSON.stringify({ kind: "fake-word", env, latency, args: Object.fromEntries(args), rows }, null, 1));
-writeFileSync(
-  new URL(`${name}.md`, out),
-  [
-    `# Taklit Word benchmark ${env.date.slice(0, 10)} (${env.commit}${env.dirty ? ", kirli" : ""})`,
-    "",
-    `Ortam: ${env.browser}, sahte Office.js (düzen ve sayfalama yok), Word gidiş-dönüşü başına ${latency} ms yapay gecikme; Node ${env.node}, ${env.cpu} × ${env.cores}, ${env.memoryGb} GB${env.container ? ", kapsayıcı" : ""}. "Word" sütunu sahte Word'ün süresidir, gerçek Word'ünki değil.`,
-    "",
-    "| Grup | İşlem | Profil | n | Ort. | P50 | P95 | P99 | En kötü | Birim | Ayrıntı (ortalama) |",
-    "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |",
-    ...rows.map((r) => `| ${r.group} | ${r.op} | ${r.profile} | ${r.stats.n} | ${fmt(r.stats.mean)} | ${fmt(r.stats.p50)} | ${fmt(r.stats.p95)} | ${fmt(r.stats.p99)} | ${fmt(r.stats.max)} | ${r.unit} | ${[r.breakdown ? Object.entries(r.breakdown).map(([k, v]) => `${k} ${fmt(v)}`).join(", ") : "", r.note ?? ""].filter(Boolean).join("; ")} |`),
-    "",
-  ].join("\n"),
-);
+
 console.log(`\nSonuç: bench/results/${name}.json, .md`);
