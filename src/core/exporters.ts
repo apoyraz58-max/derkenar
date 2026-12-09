@@ -111,17 +111,40 @@ export async function formatAs(items: readonly Item[], format: "ris" | "bibtex" 
   const { Cite } = await import("@citation-js/core");
   await import("@citation-js/plugin-bibtex");
   await import("@citation-js/plugin-ris");
-  const cite = await Cite.async(items.map(toCslForExport));
+  // A malformed DOI ("10.1/x", "doi 10…") makes citation-js's RIS writer throw and the whole file is lost:
+  // such a value goes to the note, where it is kept as text.
+  // Neither writer prints a date it cannot split into numbers ("1374/1955", "Güz 2013"): the
+  // text goes to the note and the milâdî year (the last four-digit number) is kept as the date.
+  const records = items.map(toCslForExport).map((csl) => {
+    let out = csl;
+    const note = (line: string) => [out.note, line].filter(Boolean).join("\n");
+    if (out.DOI !== undefined && !/^10\.\d{4,9}\/\S+$/.test(String(out.DOI).trim())) {
+      const { DOI, ...rest } = out;
+      out = { ...rest, note: note(`DOI: ${String(DOI)}`) } as typeof csl;
+    }
+    const literal = (out.issued as { literal?: string } | undefined)?.literal;
+    if (literal) {
+      const year = literal.match(/\b\d{4}\b/g)?.at(-1);
+      const { issued: _, ...rest } = out;
+      out = { ...rest, ...(year ? { issued: { "date-parts": [[Number(year)]] } } : {}), note: note(`Tarih: ${literal}`) } as typeof csl;
+    }
+    return out;
+  });
+  // BibTeX readers fold a note's line breaks into spaces; its lines go out joined by \par (read back by Künye).
+  const PAR = "\u2029";
+  const cite = await Cite.async(format === "ris" ? records : records.map((r) => (typeof r.note === "string" ? { ...r, note: r.note.replace(/\r?\n/g, PAR) } : r)));
   const output = cite as unknown as {
     format(f: string, options: { format: "text" }): string;
     format(f: "ris", options: { format: "object" }): Record<string, string | readonly string[]>[];
   };
-  if (format !== "ris") return output.format(format, { format: "text" });
+  if (format !== "ris") return output.format(format, { format: "text" }).split(PAR).join("\\par ");
   // Citation.js's text writer wraps mid-word at 70 characters. Its reader
   // inserts a space at those line breaks, changing long titles and URLs.
   return output.format("ris", { format: "object" }).map(({ TY, ...record }) => {
+    // A note's lines ("Tarih: …", role lines) stay apart as separate N1 tags, or they run together.
     const fields = Object.entries(record).flatMap(([tag, values]) => [values].flat()
-      .map(value => `${tag}  - ${String(value).replace(/\r?\n/g, " ")}`));
+      .flatMap((value) => (tag === "N1" ? String(value).split(/\r?\n/).filter((l) => l.trim()) : [String(value)]))
+      .map(value => `${tag}  - ${value.replace(/\r?\n/g, " ")}`));
     return [`TY  - ${TY}`, ...fields, "ER  - "].join("\n");
   }).join("\n");
 }

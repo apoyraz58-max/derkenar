@@ -6,6 +6,7 @@ import type { SavedSearch } from "../../core/searchquery.js";
 import { type BackupExtra, backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
 import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, parseFile, pushToZotero, syncZotero } from "../../core/importers.js";
 import { AUTO, autoFix, checkItem } from "../../core/isnad.js";
+import { exportLosses, lossSummary } from "../../core/exportloss.js";
 import { report, zoteroCsv, zoteroRdf } from "../../core/zoteroexport.js";
 import { type Collection, type Item, creatorLine, emptyItem, now, titleOf } from "../../core/zotero.js";
 import { citedKeys } from "./document.js";
@@ -13,6 +14,7 @@ import { getMeta, setMeta } from "../store.js";
 import { getSecret, setSecret } from "../secret.js";
 import { $, S, copyText, doc, download, forget, h, putCollections, putItems, putSearches, run, setMessage, setTagColors, takeSnapshot } from "./core.js";
 import { openEditor } from "./editor.js";
+import { cleanNoteHtml } from "./notehtml.js";
 import { currentView, inCurrentView } from "./library.js";
 import { copyFinder, existingCopy, librarySpelling } from "../../core/library.js";
 import { diaSpelling } from "./persons.js";
@@ -462,8 +464,31 @@ function exportScope(): Item[] {
   return S.items.filter((i) => !i.deleted);
 }
 
-async function exportText(): Promise<{ name: string; text: string; type: string }> {
+const LOSS_FORMATS: Record<string, string> = { rdf: "RDF", csl: "CSL JSON", ris: "RIS", bibtex: "BibTeX" };
+/** Records read back to find what a format loses; enough to show the pattern without a long wait. */
+const LOSS_SAMPLE = 500;
+
+/**
+ * Reads the exported text back with Künye's own importer and tells what did
+ * not come back (fields, roles, notes, collections). Backup, CSV and report
+ * are not checked: the backup is lossless, the others are not for re-import.
+ */
+async function checkLosses(x: { name: string; text: string }): Promise<{ text: string; lost: boolean } | null> {
+  const format = LOSS_FORMATS[$<HTMLSelectElement>("ex-format").value];
+  if (!format) return null;
   const items = exportScope();
+  try {
+    const sample = items.slice(0, LOSS_SAMPLE);
+    const text = sample.length === items.length ? x.text : (await exportText(sample)).text;
+    const losses = exportLosses(sample, (await parseFile(text, x.name)).items);
+    return { text: lossSummary(format, losses, sample.length, items.length), lost: losses.length > 0 };
+  } catch (e) {
+    return { text: `Dosya geri okunarak denetlenemedi (${e instanceof Error ? e.message : String(e)}).`, lost: true };
+  }
+}
+
+async function exportText(only?: readonly Item[]): Promise<{ name: string; text: string; type: string }> {
+  const items = only ?? exportScope();
   if (!items.length) throw new Error("Dışa aktarılacak kaynak yok.");
   const date = new Date().toISOString().slice(0, 10);
   switch ($<HTMLSelectElement>("ex-format").value) {
@@ -487,7 +512,7 @@ async function exportText(): Promise<{ name: string; text: string; type: string 
     case "csv":
       return { name: `kunye-${date}.csv`, text: zoteroCsv(items), type: "text/csv" };
     case "report":
-      return { name: `kunye-rapor-${date}.html`, text: report(items, S.collections), type: "text/html" };
+      return { name: `kunye-rapor-${date}.html`, text: report(items, S.collections, cleanNoteHtml), type: "text/html" };
     case "csl":
       return { name: `kunye-${date}.json`, text: cslJson(items), type: "application/json" };
     case "ris":
@@ -577,12 +602,14 @@ export function wireIo(): void {
     void run("Hazırlanıyor", async () => {
       const x = await exportText();
       download(x.name, x.text, x.type);
-      setMessage(`${x.name} hazırlandı. İndirme başlamadıysa "Panoya kopyala"yı kullanın.`, "success");
+      const loss = await checkLosses(x);
+      setMessage(`${x.name} hazırlandı. İndirme başlamadıysa "Panoya kopyala"yı kullanın.${loss ? ` ${loss.text}` : ""}`, loss?.lost ? "warning" : "success");
     });
   $("ex-copy").onclick = () =>
     void run("Hazırlanıyor", async () => {
       const x = await exportText();
       await copyText(x.text);
-      setMessage("Panoya kopyalandı.", "success");
+      const loss = await checkLosses(x);
+      setMessage(`Panoya kopyalandı.${loss ? ` ${loss.text}` : ""}`, loss?.lost ? "warning" : "success");
     });
 }
