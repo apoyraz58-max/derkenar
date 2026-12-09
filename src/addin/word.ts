@@ -64,7 +64,32 @@ export type Placement = "footnote" | "endnote" | "text";
  * styles (when Word supports notes), in the text otherwise. With a selection,
  * the citation goes after it and the selected text stays.
  */
+/**
+ * Places whose citations Künye reads back (body, its tables, footnotes,
+ * endnotes). A citation in a text box, header, footer or comment would never
+ * be updated nor counted for "first citation", so none is put there (KI-034).
+ */
+const TRACKED_BODIES = new Set(["MainDoc", "TableCell", "Footnote", "Endnote", "NoteItem", "Section", "Unknown"]);
+
+/** The kind of place the cursor is in, when Word can tell; null when it cannot. */
+async function cursorBody(): Promise<string | null> {
+  try {
+    return await Word.run(async (context) => {
+      const body = context.document.getSelection().parentBody;
+      body.load("type");
+      await context.sync();
+      return String(body.type);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export const UNTRACKED_PLACE = "Atıf buraya eklenmedi: imleç metin kutusunda, üstbilgide, altbilgide ya da açıklamada. Künye oradaki atıfları okuyup güncelleyemez; imleci ana metne ya da bir dipnota alın.";
+
 export async function insertCitation(id: string, segments: readonly Segment[], want: Placement): Promise<Placement> {
+  const place = await cursorBody();
+  if (place && !TRACKED_BODIES.has(place)) throw new Error(UNTRACKED_PLACE);
   if (want === "text") return insertCitationAt(id, segments, "text");
   try {
     return await insertCitationAt(id, segments, want);
@@ -189,10 +214,13 @@ async function locate(context: Word.RequestContext, withText = true): Promise<{ 
   if (noteControls.length) await context.sync();
   const citations: Located[] = [];
   const inNotes = new Set<number>();
+  const footnoteCount = noteSets[0]?.items.length ?? 0;
+  const places = new Set<string>();
   noteControls.forEach((coll, i) => {
     for (const cc of coll.items) {
       const id = citationIdFromTag(cc.tag);
       if (!id) continue;
+      places.add(i < footnoteCount ? "dipnot" : "sonnot");
       inNotes.add(cc.id);
       citations.push({ found: { id, noteIndex: i + 1, text: withText ? cc.text : "" }, control: cc });
     }
@@ -204,10 +232,21 @@ async function locate(context: Word.RequestContext, withText = true): Promise<{ 
     if (cc.tag === TAG_BIBLIOGRAPHY) bibliography.push(cc);
     if (cc.tag === TAG_ABBREVIATIONS) abbreviations.push(cc);
     const id = citationIdFromTag(cc.tag);
-    if (id) citations.push({ found: { id, noteIndex: 0, text: withText ? cc.text : "" }, control: cc });
+    if (id) {
+      places.add("metin");
+      citations.push({ found: { id, noteIndex: 0, text: withText ? cc.text : "" }, control: cc });
+    }
   }
+  citationPlaces = [...places];
   return { citations, bibliography, abbreviations };
 }
+
+/**
+ * Where the citations were found at the last reading (dipnot, sonnot, metin).
+ * More than one: Künye orders them footnotes → endnotes → text, which can
+ * differ from the document's order for "first citation" (KI-035).
+ */
+export let citationPlaces: string[] = [];
 
 /** Citation ids and note numbers in document order (cheap: no text is read). */
 export async function readOrder(): Promise<FoundCitation[]> {
@@ -676,24 +715,43 @@ export async function handNotes(): Promise<{ index: number; text: string }[]> {
   });
 }
 
-/** Replaces each listed footnote's text with a citation (the note and its number stay). */
-export async function replaceNotes(writes: readonly { index: number; id: string; segments: readonly Segment[] }[]): Promise<number> {
+/**
+ * Replaces each listed footnote's text with a citation (the note and its
+ * number stay). A note is written only if it still reads exactly as when it
+ * was scanned (`expect`) and holds no Künye citation: a footnote added,
+ * deleted or edited in between shifts the numbering, and nothing may then be
+ * written over the wrong note (KI-024). Returns the ids written and skipped.
+ */
+export async function replaceNotes(writes: readonly { index: number; id: string; expect: string; segments: readonly Segment[] }[]): Promise<{ written: string[]; skipped: string[] }> {
   return Word.run(async (context) => {
     const notes = context.document.body.footnotes;
     notes.load("items");
     await context.sync();
-    let done = 0;
-    for (const w of writes) {
+    const checks = writes.map((w) => {
       const n = notes.items[w.index];
-      if (!n) continue;
+      if (!n) return { w, n: null, ccs: null };
+      n.body.load("text");
+      const ccs = n.body.contentControls;
+      ccs.load("items/tag");
+      return { w, n, ccs };
+    });
+    await context.sync();
+    const written: string[] = [];
+    const skipped: string[] = [];
+    const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
+    for (const { w, n, ccs } of checks) {
+      if (!n || !ccs || !same(n.body.text, w.expect) || ccs.items.some((cc) => citationIdFromTag(cc.tag))) {
+        skipped.push(w.id);
+        continue;
+      }
       const range = n.body.getRange("Content").insertText(w.segments.map((s) => s.text).join("") || "…", "Replace");
       const cc = range.insertContentControl();
       setupControl(cc, w.id);
       writeRuns(cc, w.segments, true);
-      done++;
+      written.push(w.id);
     }
     await context.sync();
-    return done;
+    return { written, skipped };
   });
 }
 

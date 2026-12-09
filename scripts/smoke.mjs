@@ -447,6 +447,17 @@ try {
   await waitNotes(() => window.__notes()[0].split(" | ").length === 3, "fallback after NotAllowed");
   if ((await notes()).length !== before) fail("a new footnote was opened (3)");
   await page.evaluate(() => { window.__doc.noteCursor = null; window.__doc.noteGap = undefined; window.__doc.bodyType = undefined; });
+  // A text box (or header, comment): no citation Künye could never update again (E1.11, KI-034).
+  {
+    const flowBefore = await page.evaluate(() => window.__doc.flow.length);
+    await page.evaluate(() => { window.__doc.bodyType = "TextBox"; });
+    await cite("yilmaz", undefined, "61");
+    await page.waitForSelector("#message:has-text('Atıf buraya eklenmedi')", { timeout: 8000 }).catch(async () => fail(`text box: ${await page.textContent("#message")}`));
+    if ((await page.evaluate(() => window.__doc.flow.length)) !== flowBefore) fail("a citation was written into a text box");
+    await page.evaluate(() => { window.__doc.bodyType = undefined; });
+    await page.click("#tab-atif");
+    await page.locator("#basket .chip-x, #basket-clear").first().click().catch(() => undefined);
+  }
 
   // 6. İSNAD check of the document.
   await page.click("#tab-denetim");
@@ -919,6 +930,15 @@ try {
   await page.click("#hand-scan");
   await page.waitForSelector("#hand-result:has-text('3 tanesi atıfa çevrilebilir')");
   if (!(await page.textContent("#hand-result")).includes("kalır: künye olarak okunamadı")) fail("hand note with prose should stay");
+  // A footnote added between the scan and the conversion shifts the numbering: nothing is written over the wrong note (E1.11, KI-024).
+  const handBefore = await page.evaluate(() => JSON.stringify(window.__doc.flow.filter((x) => x.fn).map((x) => [x.fn.text, x.fn.controls.map((c) => c.tag)])));
+  await page.evaluate(() => { const i = window.__doc.flow.findIndex((x) => x.fn && x.fn.text.startsWith("Hasan Kâmil")); window.__doc.flow.splice(i, 0, { fn: { controls: [], text: "Araya giren dipnot." } }); });
+  await page.locator("#hand-result button", { hasText: "3 dipnotu atıfa çevir" }).click();
+  await page.waitForSelector("#message:has-text('hiç dokunulmadı')", { timeout: 8000 }).catch(async () => fail(`shifted notes: ${await page.textContent("#message")}`));
+  await page.evaluate(() => { const i = window.__doc.flow.findIndex((x) => x.fn && x.fn.text === "Araya giren dipnot."); window.__doc.flow.splice(i, 1); });
+  if ((await page.evaluate(() => JSON.stringify(window.__doc.flow.filter((x) => x.fn).map((x) => [x.fn.text, x.fn.controls.map((c) => c.tag)])))) !== handBefore) fail("a footnote was changed although the numbering had shifted");
+  await page.click("#hand-scan");
+  await page.waitForSelector("#hand-result:has-text('3 tanesi atıfa çevrilebilir')");
   await page.locator("#hand-result button", { hasText: "3 dipnotu atıfa çevir" }).click();
   await page.waitForSelector("#message:has-text('3 dipnot Künye atıfına çevrildi')");
   const hand = await page.evaluate(() => window.__doc.flow.filter((x) => x.fn).slice(-4).map((x) => ({ cc: x.fn.controls.map((c) => c.text).join(""), text: x.fn.text })));
@@ -1093,7 +1113,7 @@ try {
   if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("/library")) fail("library backup left in the document after cleanup");
   if (!(await page.textContent("#message")).includes("kütüphane yedeği, atıf durumu")) fail(`cleanup message: ${await page.textContent("#message")}`);
 
-  const unexpected = errors.filter((e) => !/bağımlı\) bir stil/.test(e));
+  const unexpected = errors.filter((e) => !/bağımlı\) bir stil|Atıf buraya eklenmedi/.test(e));
   if (unexpected.length) fail(`page errors: ${unexpected.join(" | ")}`);
   // Ribbon fingerprint: an installed manifest with an older ribbon gets the reinstall notice, once.
   {

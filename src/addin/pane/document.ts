@@ -29,6 +29,7 @@ let lastSignature: string | null = null;
  * Re-renders every citation in document order; writes only those whose text
  * changed (and the bibliography when it changed). `force` rewrites everything.
  */
+let mixedTold = false;
 export function refresh(force = false, quiet = false): Promise<void> {
   return serial(async () => {
     const r = await getRenderer();
@@ -70,6 +71,11 @@ export function refresh(force = false, quiet = false): Promise<void> {
     await word.saveState(d);
     const secs = ((performance.now() - started) / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
     $("refresh-stat").textContent = `${result.citations} atıf ${secs} sn'de denetlendi; ${result.written} tanesi yeniden yazıldı. ${watcherInfo()}`.trim();
+    // Citations in more than one place: "first citation" follows footnotes → endnotes → text (KI-035).
+    if (word.citationPlaces.length > 1 && !mixedTold) {
+      mixedTold = true;
+      setMessage(`Bu belgede atıflar birden çok yerde: ${word.citationPlaces.join(", ")}. Künye ilk atıfları önce dipnotlar, sonra sonnotlar, sonra metin sırasıyla belirler; bu sıra belgedekinden farklıysa ilk geçişte tam künye yanlış yere düşebilir. Atıfları tek yerde (ör. hep dipnotta) toplayın.`, "warning");
+    }
     renderDocList();
     if (($("bib-edit") as HTMLDetailsElement).open) renderBibEdit();
     const edited = Object.keys(d.edited ?? {}).length;
