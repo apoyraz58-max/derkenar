@@ -130,7 +130,7 @@ export class Renderer {
   private uncitedSig = "";
   /** Bibliography of the held state; null: to be made again. */
   private bib: Bibliography | null | undefined = undefined;
-  /** Numbered styles: the order of first citations is the bibliography's order. */
+  /** Numbered styles and unsorted bibliographies: the order of first citations is the bibliography's order. */
   private readonly numbered: boolean;
   /** The style's output does not depend on what order citeproc saw the citations in. */
   readonly incrementalSafe: boolean;
@@ -154,7 +154,9 @@ export class Renderer {
     this.sys = sys;
     // English İSNAD writes EI3's article with the surname ("al-Bukhārī, Abū ʿAbdallāh …") and files it under B.
     this.xml = this.meta.isnad && /^en/.test(this.lang) && !/demote-non-dropping-particle=/.test(styleXml) ? styleXml.replace(/<style\b/, '<style demote-non-dropping-particle="sort-only"') : styleXml;
-    this.numbered = /variable="citation-number"/.test(styleXml);
+    // Numbered styles, and bibliographies without a sort, follow the order of first citations.
+    const bibXml = styleXml.slice(styleXml.indexOf("<bibliography"));
+    this.numbered = /variable="citation-number"/.test(styleXml) || (styleXml.includes("<bibliography") && !/<sort\b/.test(bibXml));
     // Given-name disambiguation ("Ş. Doğan") comes out differently citation by citation than in
     // a full run (an editor's surname counts): such styles render in full (test/incremental.test.ts).
     this.incrementalSafe = !/disambiguate-add-givenname="true"/.test(styleXml);

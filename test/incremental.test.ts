@@ -143,9 +143,9 @@ function sequence(id: string, seed: number, citations: number, steps: number, la
     else if (op === "amlf") doc.insert(undefined, [{ id: "KUT1", locator: "12" }, { id: "KUT2", locator: "40" }]);
     else doc.insert(Math.max(1, Math.floor(r() * doc.order.length)), [{ id: doc.works[1]!.key, locator: "3" }], true);
     same(doc.state, doc.found, warm, id, `${step}: ${op}`);
-    // A work's names, dates or titles changed: a full run, by design (Renderer.fullReason).
-    const expected = !warm.incrementalSafe ? "stil" : op === "changeWork" ? "kaynak bilgisi" : undefined;
-    if (warm.lastRun.mode === "full" && warm.lastRun.reason !== expected) fallbacks.push(`${step}: ${op} (${warm.lastRun.reason})`);
+    // A work's names, dates or titles changed: a full run, by design (Renderer.needsFull).
+    const expected = [...(op === "changeWork" ? ["kaynak bilgisi"] : []), ...(warm.incrementalSafe ? [] : ["stil"])];
+    if (warm.lastRun.mode === "full" && !expected.includes(warm.lastRun.reason ?? "")) fallbacks.push(`${step}: ${op} (${warm.lastRun.reason})`);
     if (warm.lastRun.mode === "incremental") incremental++;
   }
   // The incremental path was really used, not the full one each time.
@@ -284,6 +284,25 @@ describe("artımlı motor: kenar durumları (İSNAD dipnotlu)", () => {
     same(doc.state, doc.found, warm, id, "ad değişti");
     doc.state.items[key] = { ...w, creators: [{ creatorType: "author", name: "Şeyh Bedreddin" } as unknown as Item["creators"][number]] };
     same(doc.state, doc.found, warm, id, "tek alanlı ad");
+  });
+
+  it("kaynakçası sıralanmayan stil: dipnot taşınınca kaynakça sırası da tam motorla aynı", () => {
+    // A style whose bibliography follows the order of first citations (no <sort>).
+    const xml = style(id).replace(/(<bibliography[\s\S]*?)<sort>[\s\S]*?<\/sort>/, "$1");
+    expect(xml).not.toBe(style(id));
+    const doc = new Doc(40, 3);
+    const warm = new Renderer(xml, locales);
+    const check = (step: string) => {
+      const got = full(doc.state, doc.found, warm);
+      const want = full(doc.state, doc.found, new Renderer(xml, locales));
+      expect(got, step).toEqual(want);
+    };
+    check("başlangıç");
+    doc.move(doc.order.length - 1, 0);
+    check("sondan başa");
+    expect(warm.lastRun.mode).toBe("incremental");
+    doc.remove(0);
+    check("ilk silindi");
   });
 
   it("hiçbir şey değişmediyse citeproc çağrılmaz; kaynakça önbellekten gelir", () => {

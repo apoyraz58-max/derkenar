@@ -240,6 +240,9 @@ async function documentRun(p: PageProfile): Promise<void> {
   await fillLibrary(c.page, works);
   const cold = await phase(c, p.id, "açılış (soğuk) + ilk güncelleme", () => openPane(c, timeout), true);
   log({ group: "açılış", op: "soğuk: pencere hazır", profile: p.id, unit: "ms", stats: summarize([cold.ready]), breakdown: { "Office hazır": cold.marks["Office hazır"] ?? NaN, "kütüphane yüklendi": cold.marks["kütüphane yüklendi"] ?? NaN, aktarımKB: cold.nav.transferKB, kaynak: cold.nav.resources } });
+  // A long document is rendered in the background first (slices; the pane stays usable), then refreshed.
+  const warmups = () => spans(c.page).then((l) => l.filter((s) => s.name === "atıf motoru: arka planda tam hesap"));
+  fromSpans("yenileme", "açılış: arka planda tam hesap (dilimli)", p.id, await warmups());
   if (cold.firstRefresh) fromSpans("yenileme", "ilk güncelleme (hepsi yazılır)", p.id, [cold.firstRefresh]);
   fromSpans("veritabanı", "kütüphane yükleme (IndexedDB)", p.id, (await spans(c.page)).filter((s) => s.name.startsWith("kütüphane yükleme")));
   const settingsKB = await c.page.evaluate(() => ((window as unknown as { __doc: { settings: Record<string, string> } }).__doc.settings.derkenar ?? "").length / 1024);
@@ -261,6 +264,7 @@ async function documentRun(p: PageProfile): Promise<void> {
   }
   log({ group: "açılış", op: "sıcak: pencere hazır", profile: p.id, unit: "ms", stats: summarize(warm) });
   fromSpans("yenileme", "açılışta güncelleme (değişiklik yok)", p.id, warmRefresh);
+  fromSpans("yenileme", "sıcak açılış: arka planda tam hesap (dilimli)", p.id, await warmups());
   const page = c.page;
 
   // Watcher: cheap read of the citation order (no text), nothing changed.
@@ -343,11 +347,11 @@ async function documentRun(p: PageProfile): Promise<void> {
   // Forced full update (Belge → Belgeyi güncelle): every citation rewritten.
   await phase(c, p.id, "tam güncelleme", async () => {
     await page.click("#tab-belge", { timeout });
-    const before = await spanCount(page, "güncelleme (zorla, tam)");
+    const before = await spanCount(page, "nihai denetim (tam)");
     await page.click("#refresh", { timeout });
-    await waitSpan(page, "güncelleme (zorla, tam)", before, timeout);
+    await waitSpan(page, "nihai denetim (tam)", before, timeout);
   });
-  fromSpans("yenileme", "tam güncelleme (zorla, hepsi yazılır)", p.id, (await spans(page)).filter((s) => s.name === "güncelleme (zorla, tam)"));
+  fromSpans("yenileme", "nihai denetim (baştan, hepsi yazılır)", p.id, (await spans(page)).filter((s) => s.name === "nihai denetim (tam)"));
 
   // Bibliography at the end of the document.
   const bibMs = await phase(c, p.id, "kaynakça", async () => {
