@@ -613,3 +613,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - builtin-export: 210.146 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
 - Kalite: `\b` taraması — Türkçe harf sınırında `\b` kullanan tek kural IRCICA künyesindeki `\b(Istanbul|İstanbul)\b` idi; noktalı "İstanbul" hiç eşleşmiyordu. `(?<!\p{L})…(?!\p{L})` ile düzeltildi. 771 test.
 - Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 9 Aralık 2026 23:08 (TR) — zamanlanmış çalıştırma + yayınevi marka adı kuralı
+- ISAM: kalan diller dilimleri sürüyor; son biten dilim "lastPage": 571; din.jsonl 77556 satır.
+- Kalite: aynı ISBN'i paylaşan, başlık/yazar/yer/yıl uyuşan kayıtlarda yayınevi adının marka biçimi ("Timaş" / "İlk Genç Timaş", "İş Bankası" / "İş Bankası Kültür", "Can" / "Can Sanat") artık aynı yayınevi sayılıyor (`sameHouse`; kısa çekirdek tümüyle uzun adda, en az 4 harf). ISBN'siz eşleşmede (olası mükerrer) kullanılmıyor. Timaş sitesi 28 marka adı kullanıyor.
+- Kurulum: 212.585 baskı, 194.433 eser, ilahiyat 36.456 (önce 36.387). Eşleşme ISAM 4.065→4.201, yayınevi 473→552; inceleme ISAM 5.077→4.947, yayınevi 1.234→1.155; kimlik çatışması 9.272. Geçersiz ISBN 920. 772 test.
+- Kullanıcı kararı bekliyor: yer bilgisi olmayan 6.484 Crossref kitabında Türkiye ISBN grubu (978-975/605/625) kapsam kanıtı sayılsın mı (KKTC çekincesi). Kural otomatik uygulanmadı; deneme değişikliği geri alındı.
+- Sıradaki: kalan diller dilimlerini sürdür; kullanıcı ISBN grubu kararını verirse uygula + kurulum.
