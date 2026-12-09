@@ -6,15 +6,32 @@
 import type { CslItem } from "./types.js";
 import { type Collection, type Item, ISNAD_ROLES, extraLine, toCsl } from "./zotero.js";
 
+/**
+ * Künye backup (open JSON). `derkenar: 1` stays the format mark, so older
+ * Künye versions still read the items and collections; a full library
+ * backup adds `extra` (saved searches, tag colors, the Şahıslar table,
+ * citation templates, uploaded styles, keys deleted for good). Credentials
+ * (API keys) and attachment files are never in it.
+ */
 export interface Backup {
   derkenar: 1;
   exported: string;
   items: Item[];
   collections: Collection[];
+  extra?: BackupExtra;
 }
 
-export function backup(items: readonly Item[], collections: readonly Collection[]): string {
-  const b: Backup = { derkenar: 1, exported: new Date().toISOString(), items: [...items], collections: [...collections] };
+export interface BackupExtra {
+  searches?: unknown[];
+  tagColors?: { tag: string; color: string }[];
+  persons?: unknown;
+  citeTemplates?: unknown;
+  customStyles?: unknown;
+  tombstones?: Record<string, string>;
+}
+
+export function backup(items: readonly Item[], collections: readonly Collection[], extra?: BackupExtra): string {
+  const b: Backup = { derkenar: 1, exported: new Date().toISOString(), items: [...items], collections: [...collections], ...(extra ? { extra } : {}) };
   return JSON.stringify(b, null, 1);
 }
 
@@ -22,10 +39,59 @@ export function isBackup(text: string): boolean {
   return /^\s*\{\s*"derkenar"\s*:\s*1/.test(text);
 }
 
-export function parseBackup(text: string): Backup {
-  const b = JSON.parse(text) as Backup;
-  if (b.derkenar !== 1 || !Array.isArray(b.items)) throw new Error("Künye yedeği okunamadı.");
-  return b;
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const strs = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
+
+/**
+ * A record from a backup made safe to store: required fields present and of
+ * the right type (missing lists become empty), unknown types dropped.
+ * Returns null when the record cannot be a work (no key or type).
+ */
+export function cleanBackupItem(x: unknown): Item | null {
+  if (!isObj(x) || typeof x.key !== "string" || !x.key || typeof x.itemType !== "string" || !x.itemType) return null;
+  const fields: Record<string, string> = {};
+  if (isObj(x.fields)) for (const [k, v] of Object.entries(x.fields)) if (typeof v === "string") fields[k] = v;
+  const creators = (Array.isArray(x.creators) ? x.creators : []).filter(isObj).filter((c) => typeof c.creatorType === "string").map((c) => ({ ...(c as unknown as Item["creators"][number]) }));
+  const tags = (Array.isArray(x.tags) ? x.tags : []).filter((t): t is { tag: string } => isObj(t) && typeof t.tag === "string");
+  const notes = (Array.isArray(x.notes) ? x.notes : []).filter(isObj) as unknown as Item["notes"];
+  const attachments = Array.isArray(x.attachments) ? (x.attachments.filter((a) => isObj(a) && typeof a.key === "string") as unknown as Item["attachments"]) : undefined;
+  const date = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    ...(x as unknown as Item),
+    key: x.key,
+    itemType: x.itemType,
+    fields,
+    creators,
+    tags,
+    collections: strs(x.collections),
+    relations: strs(x.relations),
+    notes,
+    ...(attachments ? { attachments } : {}),
+    dateAdded: date(x.dateAdded),
+    dateModified: date(x.dateModified),
+    source: typeof x.source === "string" ? x.source : "manual",
+  };
+}
+
+/** Reads a Künye backup; damaged records are skipped and counted, a damaged file is refused. */
+export function parseBackup(text: string): Backup & { skipped: number } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error("Künye yedeği okunamadı: dosya bozuk ya da yarım (JSON değil).");
+  }
+  if (!isObj(raw) || raw.derkenar !== 1 || !Array.isArray(raw.items)) throw new Error("Künye yedeği okunamadı: Künye yedeği biçiminde değil.");
+  const items: Item[] = [];
+  let skipped = 0;
+  for (const x of raw.items) {
+    const it = cleanBackupItem(x);
+    if (it) items.push(it);
+    else skipped++;
+  }
+  const collections = (Array.isArray(raw.collections) ? raw.collections : []).filter((c): c is Collection => isObj(c) && typeof c.key === "string" && typeof c.name === "string");
+  const extra = isObj(raw.extra) ? (raw.extra as BackupExtra) : undefined;
+  return { derkenar: 1, exported: typeof raw.exported === "string" ? raw.exported : "", items, collections, ...(extra ? { extra } : {}), skipped };
 }
 
 /** CSL JSON for Zotero: İSNAD roles also as note lines, so Zotero keeps them in Extra. */

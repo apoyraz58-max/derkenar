@@ -403,6 +403,7 @@
           <label class="inline small"><input type="checkbox" id="z-push-new" /> Künye'de girdiğim ve dosyadan aldığım kaynakları da çevrimiçi kütüphaneye ekle</label>
           <p class="muted small">Göndermek için anahtara yazma izni verin. Çevrimiçi kütüphanede de değişmiş bir kaynağın üzerine yazılmaz; önce "Kütüphaneden al". Notlar ve dosyalar gönderilmez.</p>
           <p class="small"><span id="z-status" class="muted"></span> <span id="z-push-count"></span></p>
+          <div id="z-conflicts"></div>
         </form>
       </section>
       <section>
@@ -479,6 +480,7 @@
       <section>
         <h2>Saklama</h2>
         <dl id="info-storage" class="facts"></dl>
+        <div id="info-upgrades"></div>
         <p class="muted small">Kütüphane bu bilgisayarda, Word'ün eklenti deposunda (IndexedDB) durur; hiçbir sunucuya gönderilmez. Belgeye varsayılan olarak yalnız atıf yapılan eserlerin künyesi yazılır (notlar, etiketler, koleksiyonlar yazılmaz). Bütün kütüphanenin belgede yedeğini isterseniz Belge sekmesinden açın; o zaman önbellek silinirse yedek önerilir, onayınızla geri yüklenir. Asıl güvence için ara ara <b>Dışa Aktar → Künye yedeği</b> alın.</p>
       </section>
       <section>

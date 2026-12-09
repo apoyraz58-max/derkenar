@@ -9,7 +9,7 @@ import { runCheck, wireCheck } from "./pane/check.js";
 import { $, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
 import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
 import { wireEditor } from "./pane/editor.js";
-import { renderPushCount, renderSources, restoreZoteroForm, wireIo } from "./pane/io.js";
+import { renderConflicts, renderPushCount, renderSources, restoreZoteroForm, wireIo } from "./pane/io.js";
 import { wireScan } from "./pane/scan.js";
 import { wireHandNotes } from "./pane/handnotes.js";
 import { loadPersons, wirePersons } from "./pane/persons.js";
@@ -158,7 +158,7 @@ Office.onReady(async () => {
   onShow("kutuphane", refreshLibraryView);
   onShow("belge", () => (renderDocList(), void checkForeign(), void renderDocData()));
   onShow("veri", () => void renderInfo());
-  onShow("aktar", () => (renderSources(), renderPushCount()));
+  onShow("aktar", () => (renderSources(), renderPushCount(), void renderConflicts()));
   onLibraryChange(() => {
     renderSummary();
     if (!$("view-atif").hidden) search();

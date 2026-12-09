@@ -131,3 +131,31 @@ describe("hostile library copy (zararlı belge)", () => {
     expect(unpackLibrary(xml.slice(0, xml.length - 40) + "</derkenar>")).toBeNull();
   });
 });
+
+describe("large libraries (20.000 records)", () => {
+  it("pack, unpack, merge and the no-change check stay usable; numbers go to BENCHMARKS", () => {
+    const many = Array.from({ length: 20000 }, (_, i) => ({ ...rich(`K${i}`), fields: { ...rich("x").fields, title: `Eser ${i} ${"uzun başlık ".repeat(4)}` } }));
+    const data = { items: many, collections: [], searches: [], tagColors: [], owner: "lib", deleted: [] };
+    let t = performance.now();
+    const xml = packLibrary(data);
+    const pack = performance.now() - t;
+    t = performance.now();
+    const copy = unpackLibrary(xml)!;
+    const unpack = performance.now() - t;
+    t = performance.now();
+    const content = copyContent(data);
+    const check = performance.now() - t;
+    t = performance.now();
+    const m = mergeLibrary({ items: many.slice(0, 10000), collections: [], searches: [] }, copy, { K15000: "x" });
+    const merge = performance.now() - t;
+    const s = emptyState();
+    for (const it of many.slice(0, 5000)) s.items[it.key] = it;
+    t = performance.now();
+    const stateJson = JSON.stringify(documentState(s));
+    const state = performance.now() - t;
+    console.log(`20k: xml ${(xml.length / 1048576).toFixed(1)} MB, pack ${pack.toFixed(0)} ms, unpack ${unpack.toFixed(0)} ms, no-change check ${check.toFixed(0)} ms, merge ${merge.toFixed(0)} ms; 5k docState ${(stateJson.length / 1048576).toFixed(2)} MB in ${state.toFixed(0)} ms`);
+    expect(copy.items).toHaveLength(20000);
+    expect(m.added).toBe(9999);
+    expect(content.length).toBeGreaterThan(0);
+  }, 60000);
+});

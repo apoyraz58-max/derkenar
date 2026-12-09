@@ -10,11 +10,11 @@
 import { cleanIsbn, lookupIsbn } from "../../core/importers.js";
 import { type PageLine, type PagesRecord, readPage, recordFromPages } from "../../core/pagetext.js";
 import { type Attachment, type Item, creatorLine, newKey, now, titleOf } from "../../core/zotero.js";
-import { getMeta, putFile } from "../store.js";
+import { putFile } from "../store.js";
 import { $, putItems, run, setMessage } from "./core.js";
 import { openEditor } from "./editor.js";
 import { currentView } from "./library.js";
-import { alreadyNote, isnadFix, lookupDoiOrIsbn, showAlready, splitExisting } from "./io.js";
+import { alreadyNote, googleKeyValue, isnadFix, lookupDoiOrIsbn, showAlready, splitExisting } from "./io.js";
 
 const vendor = (path: string) => new URL(`vendor/${path}`, location.href).href;
 
@@ -193,7 +193,7 @@ async function readPdf(file: Blob, name: string): Promise<PageLine[][]> {
 
 /** What the pages say; the catalogue's record for a DOI or ISBN on them, completed from the pages. */
 async function recordFrom(pages: PageLine[][]): Promise<PagesRecord> {
-  const googleKey = (await getMeta<string>("googleBooksKey").catch(() => undefined)) || undefined;
+  const googleKey = (await googleKeyValue()) || undefined;
   return recordFromPages(pages, { doi: (d) => lookupDoiOrIsbn(d), isbn: (i) => lookupIsbn(cleanIsbn(i) ?? i, fetch, googleKey) }, progress);
 }
 

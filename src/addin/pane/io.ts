@@ -2,37 +2,89 @@
  * Aktar: Zotero exports and the Zotero API in, DOI/ISBN lookups, exports out,
  * and the list of where the library's items came from.
  */
-import { backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
+import type { SavedSearch } from "../../core/searchquery.js";
+import { type BackupExtra, backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
 import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, parseFile, pushToZotero, syncZotero } from "../../core/importers.js";
 import { AUTO, autoFix, checkItem } from "../../core/isnad.js";
 import { report, zoteroCsv, zoteroRdf } from "../../core/zoteroexport.js";
 import { type Collection, type Item, creatorLine, emptyItem, now, titleOf } from "../../core/zotero.js";
 import { citedKeys } from "./document.js";
 import { getMeta, setMeta } from "../store.js";
-import { $, S, copyText, doc, download, forget, h, putCollections, putItems, run, setMessage, takeSnapshot } from "./core.js";
+import { getSecret, setSecret } from "../secret.js";
+import { $, S, copyText, doc, download, forget, h, putCollections, putItems, putSearches, run, setMessage, setTagColors, takeSnapshot } from "./core.js";
 import { openEditor } from "./editor.js";
 import { currentView, inCurrentView } from "./library.js";
 import { copyFinder, existingCopy, librarySpelling } from "../../core/library.js";
 import { diaSpelling } from "./persons.js";
 
 
-/** Imports keep existing items: a re-import of the same Zotero export updates them in place. */
-async function importItems(items: Item[], collections: Collection[]): Promise<{ added: number; updated: number }> {
+/**
+ * Imports keep existing items: a re-import of the same Zotero export updates
+ * them in place, except records the user changed in Künye after the file's
+ * version was made: those are kept, never overwritten without asking.
+ */
+async function importItems(items: Item[], collections: Collection[]): Promise<{ added: number; updated: number; kept: number }> {
   let added = 0;
   let updated = 0;
+  let kept = 0;
   const t = now();
-  const merged = items.map((i) => {
+  const merged: Item[] = [];
+  for (const i of items) {
     const old = S.byKey.get(i.key);
     if (!old) {
       added++;
-      return i;
+      merged.push(i);
+      continue;
+    }
+    if (old.localEdit && (!i.dateModified || old.localEdit > i.dateModified)) {
+      kept++;
+      continue;
     }
     updated++;
-    return { ...i, dateAdded: old.dateAdded, dateModified: t, collections: [...new Set([...old.collections, ...i.collections])] };
-  });
+    merged.push({ ...i, dateAdded: old.dateAdded, dateModified: t, collections: [...new Set([...old.collections, ...i.collections])] });
+  }
   if (collections.length) await putCollections(collections);
   await putItems(merged);
-  return { added, updated };
+  return { added, updated, kept };
+}
+
+/** The Google Books key (sealed; an old plain value is moved on first read). */
+export function googleKeyValue(): Promise<string> {
+  return getSecret("googleBooksKey", { read: () => getMeta<string>("googleBooksKey"), clear: () => setMeta("googleBooksKey", undefined) }).catch(() => "");
+}
+
+/** The online library settings with the API key unsealed (old plain keys are moved into sealed storage). */
+async function zoteroSettings(): Promise<{ mode: string; kind: string; id: string; apiKey: string } | undefined> {
+  const z = await getMeta<{ mode: string; kind: string; id: string; apiKey?: string }>("zotero");
+  if (!z) return undefined;
+  const apiKey = await getSecret("zoteroKey", { read: async () => z.apiKey, clear: () => setMeta("zotero", { mode: z.mode, kind: z.kind, id: z.id }) }).catch(() => "");
+  return { mode: z.mode, kind: z.kind, id: z.id, apiKey };
+}
+
+/** What a full backup carries beside the records; only what is missing here is filled in. */
+async function restoreExtra(extra: BackupExtra): Promise<string[]> {
+  const done: string[] = [];
+  if (Array.isArray(extra.searches) && extra.searches.length) {
+    const have = new Set(S.searches.map((x) => x.key));
+    const add = (extra.searches as SavedSearch[]).filter((x) => x && typeof x.key === "string" && !have.has(x.key));
+    if (add.length) {
+      await putSearches(add);
+      done.push(`${add.length} kayıtlı arama`);
+    }
+  }
+  if (Array.isArray(extra.tagColors) && extra.tagColors.length && !S.tagColors.length) {
+    await setTagColors(extra.tagColors.filter((x) => x && typeof x.tag === "string" && typeof x.color === "string"));
+    done.push("etiket renkleri");
+  }
+  for (const [key, label] of [["persons", "Şahıslar tablosu"], ["citeTemplates", "atıf şablonları"], ["customStyles", "yüklenen stiller"]] as const) {
+    const v = extra[key];
+    if (v === undefined || v === null) continue;
+    // Never over the table or settings already here.
+    if ((await getMeta<unknown>(key)) !== undefined) continue;
+    await setMeta(key, v);
+    done.push(key === "persons" ? `${label} (pencere yeniden açılınca görünür)` : label);
+  }
+  return done;
 }
 
 async function importFiles(files: File[]): Promise<void> {
@@ -41,7 +93,10 @@ async function importFiles(files: File[]): Promise<void> {
   const imported: Item[] = [];
   let added = 0;
   let updated = 0;
+  let kept = 0;
   let colls = 0;
+  let skipped = 0;
+  const extras: string[] = [];
   for (const f of files) {
     const text = await f.text();
     if (isBackup(text)) {
@@ -50,7 +105,10 @@ async function importFiles(files: File[]): Promise<void> {
       imported.push(...b.items);
       added += r.added;
       updated += r.updated;
+      kept += r.kept;
       colls += b.collections.length;
+      skipped += b.skipped;
+      if (b.extra) extras.push(...(await restoreExtra(b.extra)));
       continue;
     }
     const r = await parseFile(text, f.name);
@@ -58,9 +116,15 @@ async function importFiles(files: File[]): Promise<void> {
     imported.push(...r.items);
     added += x.added;
     updated += x.updated;
+    kept += x.kept;
     colls += r.collections.length;
   }
-  setMessage(`${added} kaynak eklendi${updated ? `, ${updated} kaynak güncellendi` : ""}${colls ? `, ${colls} koleksiyon alındı` : ""}.${pendingFixes(imported)}`, "success");
+  const notes = [
+    kept ? `${kept} kaynakta Künye'deki daha yeni hâliniz korundu (dosyadaki eski hâl yazılmadı)` : "",
+    skipped ? `${skipped} bozuk kayıt atlandı` : "",
+    extras.length ? `yedekten ayrıca: ${extras.join(", ")}` : "",
+  ].filter(Boolean);
+  setMessage(`${added} kaynak eklendi${updated ? `, ${updated} kaynak güncellendi` : ""}${colls ? `, ${colls} koleksiyon alındı` : ""}.${notes.length ? ` ${notes.join("; ")}.` : ""}${pendingFixes(imported)}`, kept || skipped ? "warning" : "success");
 }
 
 /** After a whole library comes in: how many safe İSNAD fixes wait in Denetim (nothing is changed by itself). */
@@ -198,14 +262,20 @@ async function syncFromZotero(): Promise<void> {
   });
   const source = `zotero:${cfg.library}`;
   // Edits made in Künye and not yet sent are kept unless Zotero changed the item too.
-  const conflicts: string[] = [];
-  const items = page.items.map((i) => {
+  // Changed on both sides: your version stays, the online one waits in "Çakışmalar" for your choice.
+  const conflicts: Item[] = [];
+  const items = page.items.flatMap((i) => {
     const old = S.byKey.get(i.key);
-    if (!old?.dirty) return i;
-    if (old.version === i.version) return old;
-    conflicts.push(i.fields.title ?? i.key);
-    return { ...i, attachments: old.attachments };
+    if (!old?.dirty) return [i];
+    if (old.version === i.version) return [old];
+    conflicts.push({ ...i, attachments: old.attachments });
+    return [];
   });
+  if (conflicts.length) {
+    const waiting = (await getMeta<Record<string, Item>>("syncConflicts")) ?? {};
+    for (const c of conflicts) waiting[c.key] = c;
+    await setMeta("syncConflicts", waiting);
+  }
   const stale = since === 0 ? S.items.filter((i) => i.source === source && !page.items.some((p) => p.key === i.key)).map((i) => i.key) : [];
   await putCollections(page.collections);
   await forget([...stale, ...page.deletedKeys]);
@@ -214,11 +284,13 @@ async function syncFromZotero(): Promise<void> {
   const known = new Set((await getMeta<string[]>("zoteroCollections")) ?? []);
   for (const c of page.collections) known.add(c.key);
   await setMeta("zoteroCollections", [...known]);
-  await setMeta("zotero", { mode: local ? "local" : "web", kind: $<HTMLSelectElement>("z-kind").value, id, apiKey });
+  await setMeta("zotero", { mode: local ? "local" : "web", kind: $<HTMLSelectElement>("z-kind").value, id });
+  await setSecret("zoteroKey", apiKey);
   status.textContent = `Son eşitleme: ${new Date().toLocaleString("tr-TR")}`;
   const msg = since ? `${page.items.length} değişen, ${page.deletedKeys.length} silinen kaynak işlendi.` : `${page.items.length} kaynak ve ${page.collections.length} koleksiyon çevrimiçi kütüphaneden alındı.`;
-  setMessage(conflicts.length ? `${msg} ${conflicts.length} kaynak hem Künye'de hem çevrimiçi kütüphanede değişmişti; çevrimiçi hâli alındı: ${conflicts.slice(0, 3).join("; ")}${conflicts.length > 3 ? "…" : ""}` : msg, conflicts.length ? "warning" : "success");
+  setMessage(conflicts.length ? `${msg} ${conflicts.length} kaynak hem Künye'de hem çevrimiçi kütüphanede değişmişti; Künye'deki hâliniz korundu, hangisinin kalacağını aşağıdaki Çakışmalar listesinden seçin.` : msg, conflicts.length ? "warning" : "success");
   renderPushCount();
+  await renderConflicts();
 }
 
 /** Sends Künye's changes (and, if asked, items entered here) to the Zotero library. */
@@ -239,6 +311,49 @@ async function pushChanges(): Promise<void> {
   if (saved && saved.library === cfg.library && res.version) await setMeta("zoteroVersion", { ...saved, version: Math.max(saved.version, res.version) });
   renderPushCount();
   setMessage(`${res.saved.length} kaynak çevrimiçi kütüphaneye gönderildi.${res.failed.length ? ` ${res.failed.length} kaynak gönderilemedi: ${res.failed[0]!.message}` : ""}`, res.failed.length ? "warning" : "success");
+}
+
+/** Sync conflicts: each record with both versions' titles and the choice. */
+export async function renderConflicts(): Promise<void> {
+  const waiting = (await getMeta<Record<string, Item>>("syncConflicts").catch(() => undefined)) ?? {};
+  const list = Object.values(waiting);
+  const box = $("z-conflicts");
+  if (!list.length) {
+    box.replaceChildren();
+    return;
+  }
+  const settle = async (key: string, take: "online" | "mine") => {
+    const all = (await getMeta<Record<string, Item>>("syncConflicts")) ?? {};
+    const online = all[key];
+    const mine = S.byKey.get(key);
+    if (!online) return;
+    if (take === "online" || !mine) await putItems([online]);
+    // Keeping yours: it takes the online version number, so "Gönder" writes it over the online one.
+    else await putItems([{ ...mine, version: online.version, dirty: true }]);
+    delete all[key];
+    await setMeta("syncConflicts", all);
+    await renderConflicts();
+    renderPushCount();
+  };
+  box.replaceChildren(
+    h("p", { class: "small" }, h("strong", {}, `Çakışmalar (${list.length}): `), "bu kayıtlar hem Künye'de hem çevrimiçi kütüphanede değişti. Seçene kadar Künye'deki hâliniz durur."),
+    h(
+      "ul",
+      { class: "plain-list small", id: "z-conflict-list" },
+      ...list.map((online) => {
+        const mine = S.byKey.get(online.key);
+        return h(
+          "li",
+          {},
+          h("div", {}, `Künye'de: ${mine ? `${creatorLine(mine) || "—"}, ${titleOf(mine)}` : "(silinmiş)"}`),
+          h("div", {}, `Çevrimiçi: ${creatorLine(online) || "—"}, ${titleOf(online)}`),
+          h("button", { type: "button", class: "link", onclick: () => void run("Kaydediliyor", () => settle(online.key, "mine")) }, "Benimkini koru"),
+          " · ",
+          h("button", { type: "button", class: "link", onclick: () => void run("Kaydediliyor", () => settle(online.key, "online")) }, "Çevrimiçi hâlini al"),
+        );
+      }),
+    ),
+  );
 }
 
 export function renderPushCount(): void {
@@ -272,7 +387,7 @@ async function lookup(box = "new-lookup"): Promise<void> {
   const found: Item[] = [];
   const failed: string[] = [];
   const reasons: string[] = [];
-  const googleKey = (await getMeta<string>("googleBooksKey").catch(() => undefined)) || undefined;
+  const googleKey = (await googleKeyValue()) || undefined;
   for (const line of lines) {
     const doi = cleanDoi(line);
     const arxiv = doi ? null : cleanArxiv(line);
@@ -325,7 +440,7 @@ async function lookup(box = "new-lookup"): Promise<void> {
 /** Added from the citation search: by DOI or ISBN; an existing copy is used instead of a second one. */
 export async function addByIdentifier(id: string): Promise<Item[]> {
   const doi = cleanDoi(id);
-  const googleKey = (await getMeta<string>("googleBooksKey").catch(() => undefined)) || undefined;
+  const googleKey = (await googleKeyValue()) || undefined;
   const found = doi ? await lookupDoiOrIsbn(doi) : await lookupIsbn(cleanIsbn(id)!, fetch, googleKey);
   return addParsed([found]);
 }
@@ -353,8 +468,17 @@ async function exportText(): Promise<{ name: string; text: string; type: string 
   const date = new Date().toISOString().slice(0, 10);
   switch ($<HTMLSelectElement>("ex-format").value) {
     case "backup": {
+      if ($<HTMLSelectElement>("ex-scope").value === "library") {
+        // The whole library, losslessly: trash too, and what is kept beside the records (no API keys, no files).
+        const [persons, citeTemplates, customStyles, tombstones] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones"].map((k) => getMeta<unknown>(k)));
+        return {
+          name: `kunye-yedek-${date}.json`,
+          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined }),
+          type: "application/json",
+        };
+      }
       const keys = new Set(items.flatMap((i) => i.collections));
-      return { name: `kunye-yedek-${date}.json`, text: backup(items, S.collections.filter((c) => keys.has(c.key) || $<HTMLSelectElement>("ex-scope").value === "library")), type: "application/json" };
+      return { name: `kunye-yedek-${date}.json`, text: backup(items, S.collections.filter((c) => keys.has(c.key))), type: "application/json" };
     }
     case "rdf": {
       const keys = new Set(items.flatMap((i) => i.collections));
@@ -403,7 +527,7 @@ export function sourceName(source: string): string {
 }
 
 export async function restoreZoteroForm(): Promise<void> {
-  const z = await getMeta<{ mode: string; kind: string; id: string; apiKey: string }>("zotero");
+  const z = await zoteroSettings();
   if (!z) return;
   $<HTMLSelectElement>("z-mode").value = z.mode;
   $<HTMLSelectElement>("z-kind").value = z.kind;
@@ -433,10 +557,11 @@ export function wireIo(): void {
     e.preventDefault();
     void run("Aranıyor", () => lookup("new-lookup"));
   };
-  void getMeta<string>("googleBooksKey").then((k) => ($<HTMLInputElement>("google-key").value = k ?? "")).catch(() => undefined);
+  void googleKeyValue().then((k) => ($<HTMLInputElement>("google-key").value = k));
   $<HTMLInputElement>("google-key").onchange = () =>
     void run("Kaydediliyor", async () => {
-      await setMeta("googleBooksKey", $<HTMLInputElement>("google-key").value.trim());
+      await setSecret("googleBooksKey", $<HTMLInputElement>("google-key").value.trim());
+      await setMeta("googleBooksKey", undefined);
       setMessage("Google Books anahtarı bu bilgisayarda saklandı.", "success");
     });
   $<HTMLFormElement>("new-paste-form").onsubmit = (e) => {

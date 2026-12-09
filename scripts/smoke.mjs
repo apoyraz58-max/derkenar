@@ -233,6 +233,9 @@ page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
 const zoteroPosts = [];
+// The online library's one record; a test may change it (sync conflict).
+let remoteOverride = null;
+const zoteroRemote = () => remoteOverride ?? { key: "ZOTK2345", version: 20, data: { key: "ZOTK2345", itemType: "book", title: "Kitâbü't-Ta'arruf", creators: [{ creatorType: "author", lastName: "Kelâbâzî", firstName: "Ebû Bekir" }], publisher: "Matbaatü's-Saâde", place: "Kahire", date: "1933", tags: [{ tag: "tasavvuf" }], collections: [] } };
 await page.route("https://api.zotero.org/**", async (r) => {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Expose-Headers": "Total-Results, Last-Modified-Version" };
   if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
@@ -245,7 +248,7 @@ await page.route("https://api.zotero.org/**", async (r) => {
   const url = r.request().url();
   const body = url.includes("/collections")
     ? []
-    : [{ key: "ZOTK2345", version: 20, data: { key: "ZOTK2345", itemType: "book", title: "Kitâbü't-Ta'arruf", creators: [{ creatorType: "author", lastName: "Kelâbâzî", firstName: "Ebû Bekir" }], publisher: "Matbaatü's-Saâde", place: "Kahire", date: "1933", tags: [{ tag: "tasavvuf" }], collections: [] } }];
+    : [zoteroRemote()];
   return r.fulfill({ contentType: "application/json", headers: { ...cors, "Total-Results": String(body.length), "Last-Modified-Version": "20" }, body: JSON.stringify(body) });
 });
 const notes = () => page.evaluate(() => window.__notes());
@@ -558,6 +561,11 @@ try {
   await page.fill("#z-key", "x");
   await page.click("#z-sync");
   await page.waitForSelector("#message:has-text('1 kaynak ve 0 koleksiyon')");
+  // The API key is not kept as plain text (KI-041).
+  {
+    const stored = await page.evaluate(() => new Promise((r) => { const q = indexedDB.open("derkenar"); q.onsuccess = () => { const st = q.result.transaction("meta").objectStore("meta"); const a = st.get("zotero"); const b = st.get("secret.zoteroKey"); b.onsuccess = () => (r({ z: a.result, s: b.result ? { sealed: b.result.sealed, type: typeof b.result } : null }), q.result.close()); }; }));
+    if (!stored.z || "apiKey" in stored.z || stored.s?.sealed !== 1) fail(`API key storage: ${JSON.stringify(stored)}`);
+  }
   await page.click("#tab-kutuphane");
   await page.click("#lib-list li.item-row:has-text('Kelâbâzî')");
   await page.fill('[data-field="title"]', "Kitâbü't-Taʿarruf li-mezhebi ehli't-tasavvuf");
@@ -568,11 +576,47 @@ try {
   await page.waitForSelector("#message:has-text('1 kaynak çevrimiçi kütüphaneye')");
   if (zoteroPosts.length !== 1 || zoteroPosts[0][0].version !== 20 || !zoteroPosts[0][0].title.includes("li-mezhebi")) fail(`push: ${JSON.stringify(zoteroPosts)}`);
   if (await page.textContent("#z-push-count")) fail("dirty mark not cleared");
+  // Changed here and online since: the sync keeps yours and asks (E1.04).
+  {
+    const base0 = zoteroRemote();
+    remoteOverride = { ...base0, version: 22, data: { ...base0.data, version: 22, title: "Çevrimiçi Değişmiş Başlık" } };
+    await page.click("#tab-kutuphane");
+    await page.click("#lib-list li.item-row:has-text('Kelâbâzî')");
+    await page.fill('[data-field="title"]', "Künye'de Değişmiş Başlık");
+    await page.waitForTimeout(600);
+    await page.click("#tab-aktar");
+    await page.click("#z-sync");
+    await page.waitForSelector('#message:has-text("hâliniz korundu")', { timeout: 10000 }).catch(async () => fail(`sync conflict: ${await page.textContent("#message")}`));
+    await page.click("#tab-kutuphane");
+    if (!(await page.locator("#lib-list li.item-row", { hasText: "Künye'de Değişmiş Başlık" }).count())) fail("sync overwrote the local edit");
+    await page.click("#tab-aktar");
+    await page.waitForSelector("#z-conflict-list li");
+    await page.click("#z-conflict-list button:has-text('Çevrimiçi hâlini al')");
+    await page.waitForFunction(() => !document.querySelector("#z-conflict-list"));
+    await page.click("#tab-kutuphane");
+    if (!(await page.locator("#lib-list li.item-row", { hasText: "Çevrimiçi Değişmiş Başlık" }).count())) fail("choosing the online version did not take it");
+    remoteOverride = null;
+    await page.click("#tab-aktar");
+  }
   // Zotero RDF export.
   await page.selectOption("#ex-format", "rdf");
   const [rdf] = await Promise.all([page.waitForEvent("download"), page.click("#ex-download")]);
   const rdfText = await readFile(await rdf.path(), "utf8");
   if (!rdfText.includes("<z:Collection") || !rdfText.includes("Tez planı")) fail("RDF export");
+  // Full Künye backup: lossless and without credentials; a damaged backup is refused, nothing half-imported (E1.04).
+  {
+    await page.selectOption("#ex-format", "backup");
+    await page.selectOption("#ex-scope", "library");
+    const [bk] = await Promise.all([page.waitForEvent("download"), page.click("#ex-download")]);
+    const text = await readFile(await bk.path(), "utf8");
+    const b = JSON.parse(text);
+    if (b.derkenar !== 1 || !b.extra || !Array.isArray(b.extra.searches) || !b.items.length) fail("full backup lacks its parts");
+    if (/apiKey|secret\.|googleBooksKey/.test(text)) fail("backup carries credentials");
+    const before = await page.textContent("#summary");
+    await page.setInputFiles("#file", { name: "kunye-yedek-bozuk.json", mimeType: "application/json", buffer: Buffer.from(text.slice(0, Math.floor(text.length / 2))) });
+    await page.waitForSelector("#message:has-text('bozuk ya da yarım')", { timeout: 8000 }).catch(async () => fail(`damaged backup: ${await page.textContent("#message")}`));
+    if ((await page.textContent("#summary")) !== before) fail("damaged backup changed the library");
+  }
 
   // 8. Export (download) and the stored document state.
   await page.click("#tab-aktar");
@@ -1113,7 +1157,7 @@ try {
   if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("/library")) fail("library backup left in the document after cleanup");
   if (!(await page.textContent("#message")).includes("kütüphane yedeği, atıf durumu")) fail(`cleanup message: ${await page.textContent("#message")}`);
 
-  const unexpected = errors.filter((e) => !/bağımlı\) bir stil|Atıf buraya eklenmedi/.test(e));
+  const unexpected = errors.filter((e) => !/bağımlı\) bir stil|Atıf buraya eklenmedi|bozuk ya da yarım/.test(e));
   if (unexpected.length) fail(`page errors: ${unexpected.join(" | ")}`);
   // Ribbon fingerprint: an installed manifest with an older ribbon gets the reinstall notice, once.
   {
@@ -1137,6 +1181,43 @@ try {
       const text = await (await fetch(base + file)).text();
       if (text.includes("{{") || !text.includes("apoyraz58-max.github.io/derkenar/")) fail(`${file} not filled in`);
     }
+  }
+
+  // Data safety (E1.04) in Chromium's IndexedDB: schema upgrade keeps a copy first and can go back; a multi-store write is all or nothing.
+  {
+    const { build } = await import("esbuild");
+    const bundle = await build({ entryPoints: [new URL("../src/addin/store.ts", import.meta.url).pathname], bundle: true, write: false, format: "iife", globalName: "__store" });
+    const lab = await browser.newPage();
+    await lab.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await lab.goto(`${base}commands.html`);
+    await lab.evaluate(new Function(`${bundle.outputFiles[0].text}; window.__st = __store;`));
+    const r = await lab.evaluate(async () => {
+      const st = window.__st;
+      const out = {};
+      // An old (version 1) library.
+      await new Promise((res, rej) => {
+        const q = indexedDB.open("derkenar", 1);
+        q.onupgradeneeded = () => { const db = q.result; db.createObjectStore("items", { keyPath: "key" }); db.createObjectStore("collections", { keyPath: "key" }); db.createObjectStore("meta"); };
+        q.onsuccess = () => { const db = q.result; const tx = db.transaction(["items", "meta"], "readwrite"); tx.objectStore("items").put({ key: "OLD1", itemType: "book", fields: { title: "Eski 1" } }); tx.objectStore("items").put({ key: "OLD2", itemType: "book", fields: { title: "Eski 2" } }); tx.objectStore("meta").put("x", "persons"); tx.oncomplete = () => (db.close(), res()); tx.onerror = rej; };
+        q.onerror = rej;
+      });
+      out.afterUpgrade = (await st.loadItems()).length;
+      const backups = await st.upgradeBackups();
+      out.backups = backups.map((b) => [b.from, b.to, b.count]);
+      // All or nothing: the second record has no key, so nothing is written.
+      try { await st.writeAll([{ store: "items", put: [{ key: "NEW1", itemType: "book", fields: {} }] }, { store: "collections", put: [{ name: "anahtarsız" }] }]); out.atomic = "no error"; } catch { out.atomic = (await st.loadItems()).some((i) => i.key === "NEW1") ? "partly written" : "ok"; }
+      // A faulty change after the upgrade, then back to the copy.
+      await st.write("items", [], ["OLD1", "OLD2"]);
+      await st.restoreUpgradeBackup(backups[0].id);
+      out.restored = (await st.loadItems()).map((i) => i.key).sort().join(",");
+      out.meta = await st.getMeta("persons");
+      // Opening an up-to-date library makes no new copy.
+      await st.loadItems();
+      out.backupsAfter = (await st.upgradeBackups()).length;
+      return out;
+    });
+    await lab.close();
+    if (r.afterUpgrade !== 2 || JSON.stringify(r.backups) !== "[[1,2,2]]" || r.atomic !== "ok" || r.restored !== "OLD1,OLD2" || r.meta !== "x" || r.backupsAfter !== 1) fail(`data safety: ${JSON.stringify(r)}`);
   }
 
   // Interface security (E1.10): the note sanitizer in Chromium's own parser,

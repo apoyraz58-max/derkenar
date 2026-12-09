@@ -248,9 +248,11 @@ async function restoreFromDocument(): Promise<string> {
 
 async function commitMerge(merged: { items: Item[]; collections: Collection[]; searches: SavedSearch[] }): Promise<void> {
   await takeSnapshot("before-import").catch(() => undefined);
-  await store.write("items", merged.items);
-  await store.write("collections", merged.collections);
-  await store.write("searches", merged.searches);
+  await store.writeAll([
+    { store: "items", put: merged.items },
+    { store: "collections", put: merged.collections },
+    { store: "searches", put: merged.searches },
+  ]);
   S.items = merged.items;
   S.collections = merged.collections;
   S.searches = merged.searches;
@@ -349,7 +351,10 @@ export function showCopyOffer(): void {
  * the user changed them here, so Zotero items get the mark for "Zotero'ya gönder".
  */
 export async function putItems(items: readonly Item[], remove: readonly string[] = [], local = false): Promise<void> {
-  if (local) items = items.map((i) => (i.source.startsWith("zotero:") ? { ...i, dirty: true } : i));
+  if (local) {
+    const t = now();
+    items = items.map((i) => ({ ...i, localEdit: t, ...(i.source.startsWith("zotero:") ? { dirty: true } : {}) }));
+  }
   await store.write("items", items, remove);
   const map = new Map(S.items.map((i) => [i.key, i]));
   for (const k of remove) map.delete(k);
@@ -534,11 +539,22 @@ export async function restoreSnapshot(saved: string): Promise<{ trashed: number;
   if (!copy) throw new Error("Geri yükleme noktası okunamadı.");
   await takeSnapshot("before-restore");
   const plan = restorePlan({ items: S.items }, copy, now());
-  await putItems(plan.items);
   const keepC = new Set(plan.collections.map((c) => c.key));
-  await putCollections(plan.collections, S.collections.filter((c) => !keepC.has(c.key)).map((c) => c.key));
   const keepS = new Set(plan.searches.map((x) => x.key));
-  await putSearches(plan.searches, S.searches.filter((x) => !keepS.has(x.key)).map((x) => x.key));
+  const dropC = S.collections.filter((c) => !keepC.has(c.key)).map((c) => c.key);
+  const dropS = S.searches.filter((x) => !keepS.has(x.key)).map((x) => x.key);
+  // One transaction: an interrupted restore leaves the library as it was.
+  await store.writeAll([
+    { store: "items", put: plan.items },
+    { store: "collections", put: plan.collections, remove: dropC },
+    { store: "searches", put: plan.searches, remove: dropS },
+  ]);
+  const items = new Map(S.items.map((i) => [i.key, i]));
+  for (const i of plan.items) items.set(i.key, i);
+  S.items = [...items.values()];
+  S.collections = plan.collections;
+  S.searches = plan.searches;
+  libraryChanged();
   return { trashed: plan.trashed, count: copy.items.filter((i) => !i.deleted).length };
 }
 
