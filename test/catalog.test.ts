@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -475,7 +475,7 @@ describe("bibliyografik katalog", () => {
         author: [{ given: "Ayşe", family: "YILMAZ", sequence: "additional" }, { given: "Ali", family: "Kaya", sequence: "first" }],
         editor: [{ name: "Örnek Enstitüsü", sequence: "first" }], translator: [{ given: "Deniz", family: "Ak", sequence: "first" }],
         reference: [{ key: "atılmalı" }] },
-      { DOI: "10.1234/kitap.2", type: "book", title: ["Yersiz Kitap"], publisher: "Örnek Yayınları", ISBN: ["9789753381086"],
+      { DOI: "10.1234/kitap.2", type: "book", title: ["Yersiz Kitap"], publisher: "Örnek Yayınları", ISBN: ["9780306406157"],
         issued: { "date-parts": [[2019]] }, author: [{ given: "Can", family: "Demir", sequence: "first" }] },
       { DOI: "10.1234/bolum", type: "book-chapter", title: ["Bölüm"] },
     ];
@@ -599,7 +599,7 @@ describe("bibliyografik katalog", () => {
       "print_identifier", "online_identifier", "date_monograph_published_print", "date_monograph_published_online",
       "monograph_volume", "monograph_edition", "first_author", "first_editor"];
     const row = ["monograph", "Kitap", "Özgür Yayınları", "https://www.ozguryayinlari.com/site/catalog/book/1",
-      "10.1111/example", "9789751604439", "9786054791712", "2018", "2026", "", "", "Yazar Soyadı", "Editör Soyadı"];
+      "10.1111/example", "9780306406157", "9783161484100", "2018", "2026", "", "", "Yazar Soyadı", "Editör Soyadı"];
     const tsv = [columns, row].map(cells => cells.join("\t")).join("\n");
     const file = join(temp, "publisher.tsv");
     const mock: typeof fetch = async url => {
@@ -619,6 +619,18 @@ describe("bibliyografik katalog", () => {
     expect(db.review(0, 25).map(x => (x as { code: string }).code)).toEqual(["scope-unknown", "scope-unknown"]);
   });
 
+  it("yayın yeri yoksa Türkiye ISBN grubunu kapsam kanıtı sayar; yazılı yer önce gelir", () => {
+    expect(turkishIsbn("9789751604439")).toBe(true);
+    expect(turkishIsbn("975-16-0443-5")).toBe(true);
+    expect(turkishIsbn("9786054791712, 9780306406157")).toBe(false);
+    expect(turkishIsbn("not-an-isbn")).toBe(false);
+    expect(publicationScope({ ISBN: "9786054791712" })).toBe("TR");
+    expect(publicationScope({ ISBN: "9780306406157" })).toBe("unknown");
+    expect(publicationScope({ ISBN: "9789751604439", place: "Lefkoşa" })).not.toBe("TR");
+    expect(publicationScope({ ISBN: "9789751604439", place: "Kahire" })).toBe("unknown");
+    expect(publicationScope({ ISBN: "9789751604439", country: "DE" })).toBe("outside");
+  });
+
   it("kapsamı kanıtlanan ham kaydı kaynağıyla bağlar ve ISBN çelişkisini korur", () => {
     const db = catalog();
     const record = (id: string, fields: Record<string, string>): RecordInput => ({
@@ -626,11 +638,11 @@ describe("bibliyografik katalog", () => {
       fields: Object.entries({ title: "Bir Kitap", ...fields }).map(([field, value]) => ({ field, value, path: field })),
     });
     const doi = "10.1111/example";
-    const isbn = "9789751604439";
+    const isbn = "9780306406157";
     db.job("ozgur-kbart", "sample", "sample");
     db.batch("ozgur-kbart", "sample", 0, [
       record("verified", { DOI: doi, ISBN: isbn, publisher: "Özgür Yayınları" }),
-      record("different-isbn", { DOI: doi, ISBN: "9786054791712" }),
+      record("different-isbn", { DOI: doi, ISBN: "9783161484100" }),
       record("unknown", { DOI: "10.1111/other", ISBN: "not-an-isbn" }),
     ], true);
     db.job("ozgur-kunye", "proof", "proof");

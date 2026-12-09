@@ -341,7 +341,16 @@ export function publicationScope(fields: Record<string, string>): "TR" | "outsid
   if (fields.country && turkish) return "conflict";
   if (fields.country) return "outside";
   if (turkish) return "TR";
+  // With no place or country, a Türkiye ISBN group (978-975, 978-605, 978-625) is scope evidence (user decision,
+  // 9 December 2026). A written place always comes first; KKTC houses share the group, so rare stragglers are accepted.
+  if (!fields.place && turkishIsbn(fields.ISBN)) return "TR";
   return "unknown";
+}
+
+/** Every valid ISBN in the statement is in a Türkiye group (978-975, 978-605, 978-625; ISBN-10 975, 605). */
+export function turkishIsbn(value?: string): boolean {
+  const isbns = (value ?? "").split(/[,;|]+|\s+(?=(?:ISBN\b|[0-9-]{10,}))/iu).map(validIsbn).filter((v): v is string => !!v);
+  return isbns.length > 0 && isbns.every(i => /^978(?:975|605|625)/.test(i));
 }
 
 export function authorKey(creators: readonly Creator[]): string {
