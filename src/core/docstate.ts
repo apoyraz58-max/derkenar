@@ -121,7 +121,8 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     }
     seen.add(f.id);
     // a.mlf. in footnotes and in in-text citations alike (guide s. 65 and s. 139).
-    ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(c.items, state.items, renderer.language) : c.items, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
+    const refs = containerVolumeOnce(c.items, state.items);
+    ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(refs, state.items, renderer.language) : refs, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
   }
   renderer.setItems(cslMap(state.items, volumesCited(ordered.flatMap((c) => c.items)), renderer.meta.isnad, renderer.language, state.plainTitles === true));
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
@@ -162,6 +163,22 @@ export function commitPlan(state: DocState, plan: RefreshPlan): void {
 
 function structuredCloneItem(item: Item): Item {
   return JSON.parse(JSON.stringify(item)) as Item;
+}
+
+/** Item types whose record carries the container's Cilt (journal, encyclopedia, dictionary). */
+const CONTAINER_VOLUME_ITEMS = new Set(["journalArticle", "magazineArticle", "newspaperArticle", "encyclopediaArticle", "dictionaryEntry"]);
+
+/**
+ * A DİA article whose record already has Cilt 13: a Cilt typed again in the
+ * citation would print "13/13/490". The record's Cilt is printed once.
+ */
+export function containerVolumeOnce(refs: readonly CiteRef[], items: Record<string, Item>): CiteRef[] {
+  return refs.map((r) => {
+    const it = items[r.id];
+    if (!r.volume?.trim() || !it || !CONTAINER_VOLUME_ITEMS.has(it.itemType) || !it.fields.volume?.trim()) return r;
+    const { volume: _v, ...rest } = r;
+    return rest;
+  });
 }
 
 /** Types whose Cilt belongs to the container (journal, encyclopedia): never replaced by the citation's cilt. */

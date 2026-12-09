@@ -1,4 +1,5 @@
-Toplam 414 karşılaştırma: 281 birebir, 40 yalnız dizgi farkıyla, 93 farklı.
+Toplam 414 karşılaştırma: 282 birebir, 40 yalnız dizgi farkıyla, 92 farklı.
+Farkların 94 tanesi incelendi ve gerekçelendi (≈, test/fixtures/isnad/guide-differences.json); gerekçesiz: 0 (✗).
 2.1 Kitap-Yazarsız ve Anonim (s. 68): 5/6
 2.2 Kitap-Tek Yazarlı (s. 68): 6/6
 2.3 Kitap-İki Yazarlı (s. 69): 6/6
@@ -22,7 +23,7 @@ Toplam 414 karşılaştırma: 281 birebir, 40 yalnız dizgi farkıyla, 93 farkl�
 10.2 Kadı Sicili-Arşivde (s. 94): 2/3
 11.1 Ansiklopedi-Matbu (s. 95): 8/9
 11.2 Ansiklopedi-Yazarsız (s. 96): 3/3
-11.3 Ansiklopedi-Web (s. 97): 8/9
+11.3 Ansiklopedi-Web (s. 97): 9/9
 12.1 Sözlük-Arap Harfli (s. 98): 6/12
 12.2 Sözlük-Latin Harfli (s. 99): 13/15
 12.3 Sözlük-Web (s. 100): 6/9
@@ -71,327 +72,417 @@ Toplam 414 karşılaştırma: 281 birebir, 40 yalnız dizgi farkıyla, 93 farkl�
 41 Ambalaj (s. 137): 0/3
 
 ## 2.1 Kitap-Yazarsız ve Anonim (s. 68)
-  ✗ sonraki
+  ≈ sonraki
      kılavuz: İş Kanunları ve İlgili Mevzuatı, 32.
      derkenar: İş Kanunları, İlgili Mevzuatı, 32.
+     [veri] Kayıtta kısa başlık var (“İş Kanunları”); kılavuz sonraki atıfta tam başlığı yazmış. Künye kısa başlık kuralını uygular (s. 66).
 ## 2.4 Kitap-Çok Yazarlı (s. 70)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Mitchell L. Eisen vd., Memory and Suggestibility in the Forensic Interview (Mahwah, NJ: L. Erlbaum Assoicates, 2002), 65.
      derkenar: Mitchell L. Eisen vd., Memory and Suggestibility in the Forensic Interview (Mahwah, NJ: L. Erlbaum Associates, 2002).
+     [kılavuz] Kılavuzda yazım hatası: “Assoicates”; kayıtta “Associates”.
 ## 2.6 Kitap-Elektronik (s. 72)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Şule Yüksel Şenler, Huzur Sokağı (Epub: Timaş Yayınları, 2016), 56.
      derkenar: Şule Yüksel Şenler, Huzur Sokağı (ePub: Timaş Yayınları, 2016).
-  ✗ kaynakça
+     [veri] Kayıtta yayın biçimi “ePub”; kılavuz “Epub” yazmış.
+  ≈ kaynakça
      kılavuz: Şenler, Şule Yüksel. Huzur Sokağı. Epub: Timaş Yayınları, 2016.
      derkenar: Şenler, Şule Yüksel. Huzur Sokağı. ePub: Timaş Yayınları, 2016.
+     [veri] Kayıtta yayın biçimi “ePub”; kılavuz “Epub” yazmış.
 ## 2.7 Kitap-Çeviri (s. 73)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Francis Dvornik, Konsiller Tarihi, İznik’ten II. Vatikan’a, çev. Mehmet Aydın (Ankara: Türk Tarih Kurumu Yayınları, 1990), 11.
      derkenar: Francis Dvornik, Konsiller Tarihi İznik’ten II. Vatikan’a, çev. Mehmet Aydın (Ankara: Türk Tarih Kurumu Yayınları, 1990).
+     [veri] Kayıttaki başlıkta virgül yok (“Konsiller Tarihi İznik’ten…”).
 ## 2.8 Kitap-Neşir (s. 74)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Sa‘deddîn et-Teftâzânî, Şerḥu’l-ʿAḳāʾidi’n-Nesefiyye, nşr. Ahmed Hicâzî es-Sekkā (Kahire: Mektebetü’l-Külliyyâti’l-Ezheriyye, 1408/1988), 43.
      derkenar: Sa‘deddîn Teftâzânî, Şerḥu’l-ʿAḳāʾidi’n-Nesefiyye, nşr. Ahmed Hicâzî es-Sekkā (Kahire: Mektebetü’l-Külliyyâti’l-Ezheriyye, 1408/1988).
+     [veri] Kayıtta harf-i tarif yok (soyadı “Teftâzânî”); kılavuz “et-Teftâzânî” yazmış. Künye’nin İSNAD denetimi eksik harf-i tarifi önerir (nisba-article).
 ## 3.2 Kitap Bölümü-Neşredilen Eserde (s. 78)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Hişam İbrahim Mahmud, “Mukaddime”, Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd, mlf. Ebû İshâk İbrâhim ez-Zâhid es-Saffâr (Kahire: Dâru’s-Selâm, 1431/2010), 14.
-     derkenar: Ebû İshâk İbrâhim ez-Zâhid es-Saffâr, Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd, thk. Angelika Brodersen (Beyrut: el-Ma‘hedü’l-Almânî li’l-Ebhâsi’l-Şarkiyye, 1432/2011).
-  ✗ sonraki
-     kılavuz: (bulunamadı)
-     derkenar: Saffâr, Telḫîṣü’l-edille.
-  ✗ kaynakça
+     derkenar: Hişam İbrahim Mahmud, “Mukaddime”, Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd, mlf. Ebû İshâk İbrâhim ez-Zâhid es-Saffâr (Kahire: Dâru’s-Selâm, 1431/2010), 5-44.
+     [veri] Kayıtta Cilt 1 var, kılavuz cilt yazmamış (1/5-44 ~ 5-44); ilk atıfta sayfa bu yüzden ayrıştırılamadı.
+  ≈ sonraki
+     kılavuz: Mahmud, “Mukaddime”, 34.
+     derkenar: Mahmud, “Mukaddime”, 1/34.
+     [veri] Kayıtta Cilt 1 var, kılavuz cilt yazmamış.
+  ≈ kaynakça
      kılavuz: Mahmud, Hişam İbrahim. “Mukaddime”. Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd. mlf. Ebû İshâk İbrâhim ez-Zâhid es-Saffâr. 5-44. Kahire: Dâru’s-Selâm, 1431/2010.
-     derkenar: Saffâr, Ebû İshâk İbrâhim ez-Zâhid. Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd. thk. Angelika Brodersen. 2 Cilt. Beyrut: el-Ma‘hedü’l-Almânî li’l-Ebhâsi’l-Şarkiyye, 1432/2011.
+     derkenar: Mahmud, Hişam İbrahim. “Mukaddime”. Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd. mlf. Ebû İshâk İbrâhim ez-Zâhid es-Saffâr. 1/5-44. Kahire: Dâru’s-Selâm, 1431/2010.
+     [veri] Kayıtta Cilt 1 var, kılavuz cilt yazmamış (1/5-44 ~ 5-44); ilk atıfta sayfa bu yüzden ayrıştırılamadı.
 ## 4.1 Meâl-Basılı (s. 79)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Kur’an Mesajı: Meal-Tefsir, çev. Muhammed Esed, Türkçeye çev. Cahit Koytak - Ahmet Ertürk (Ankara: İşaret Yayınları, 2002), el-Bakara 2/4.
      derkenar: Kur’an Mesajı: Meal-Tefsir, çev. Muhammed Esed vd. (Ankara: İşaret Yayınları, 2002).
-  ✗ kaynakça
+     [sınır] Kayıtta üç mütercim aynı rolde; “Türkçeye çev.” ayrımı kayıtta yok. Künye’de bu rol “turkceye” olarak girilirse kılavuzdaki gibi basılır (isnad-guide testi “çeviriden çeviri”).
+  ≈ kaynakça
      kılavuz: Kur’an Mesajı: Meal-Tefsir. çev. Muhammed Esed, Türkçeye çev. Cahit Koytak - Ahmet Ertürk. Ankara: İşaret Yayınları, 2002.
      derkenar: Kur’an Mesajı: Meal-Tefsir. çev. Muhammed Esed vd. Ankara: İşaret Yayınları, 2002.
+     [sınır] Kayıtta üç mütercim aynı rolde; “Türkçeye çev.” ayrımı kayıtta yok. Künye’de bu rol “turkceye” olarak girilirse kılavuzdaki gibi basılır (isnad-guide testi “çeviriden çeviri”).
 ## 4.2 Meâl-Web (s. 83)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Kur’ân Yolu (Erişim 16 Nisan 2019), el-Bakara 2/12.
      derkenar: Kur’ân Yolu (Erişim 16 Nisan 2018).
+     [veri] Kayıtta erişim yılı 2018, kılavuzda 2019.
 ## 5.1 Kitâb-ı Mukaddes-Basılı (s. 84)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Kutsal Kitap: Tevrat, Zebur İncil (İstanbul: Kitabı Mukaddes Şirketi - Yeni Yaşam Yayınları, 2009), Elç.12:10-12.
      derkenar: Kutsal Kitap: Tevrat, Zebur, İncil (İstanbul: Kitabı Mukaddes Şirketi - Yeni Yaşam Yayınları, 2009).
-  ✗ kaynakça
+     [kılavuz] Kılavuzda virgül eksik (“Zebur İncil”); kayıtta “Zebur, İncil”.
+  ≈ kaynakça
      kılavuz: Kutsal Kitap: Tevrat, Zebur İncil. İstanbul: Kitabı Mukaddes Şirketi - Yeni Yaşam Yayınları, 2009.
      derkenar: Kutsal Kitap: Tevrat, Zebur, İncil. İstanbul: Kitabı Mukaddes Şirketi - Yeni Yaşam Yayınları, 2009.
+     [kılavuz] Kılavuzda virgül eksik (“Zebur İncil”); kayıtta “Zebur, İncil”.
 ## 7.1 Yazma Eser-Müellifi Bilinmeyen (s. 90)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Tefsîru suveri'l-Ḳur’ân (Ankara: Milli Kütüphane, Yazmalar, 363/2), 51a.
      derkenar: Tefsîru suveri’l-Kur’ân (Ankara: Milli Kütüphane, Yazmalar, 363/2).
+     [veri] Kayıtta “Kur’ân” (ḳ’sız) yazılmış.
   ? eşleşmedi: Kitâbu’z-zekât ve’l-buyûʿ mine’l-fıkh (Bursa: Bursa İnebey Yazma Eser Kütüphanesi, Orhan Camii, 473), 17a.
+     [veri] Kayıtta başlık yazım hatalı (“Kitâbuz’z-zekât”), eşleşmedi.
 ## 7.2 Yazma Eser-Müellifi Bilinen (s. 91)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Ebû Şekûr Muhammed b. Abdüsseyyid es-Sâlimî el-Keşşî, et-Temhîd fî beyâni’t-tevḥîd (İstanbul: Süleymaniye Kütüphanesi, Şehit Ali Paşa, 1153), 77b.
      derkenar: Ebû Şekûr Muhammed b. Abdüsseyyid es-Sâlimî Keşşî, et-Temhîd fî beyâni’t-tevḥîd (İstanbul: Süleymaniye Kütüphanesi, Şehit Ali Paşa, 1153).
-  ✗ ilk
+     [veri] Kayıtta harf-i tarif yok; Künye denetimi “el-” eklemeyi önerir (isnad-guide “nisbede harf-i tarif”).
+  ≈ ilk
      kılavuz: Hüsâmeddin Hüseyin b. Ali es-Siğnâkī, et-Tesdîd fî şerḥi’t-Temhîd li-ḳavâʿidi’t-tevḥîd (İstanbul: Süleymaniye Kütüphanesi, Esad Efendi, 3893), 1a.
      derkenar: Hüsâmeddin Hüseyin b. Ali Siğnâkī, et-Tesdîd fî şerḥi’t-Temhîd li-ḳavâʿidi’t-tevḥîd (İstanbul: Süleymaniye Kütüphanesi, Esad Efendi, 3893).
+     [veri] Kayıtta harf-i tarif yok (“es-Siğnâkī”).
 ## 8 Yunan ve Roma Klasikleri (s. 92)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Aristoteles, Metaphysics, çev. Richard Hope (USA: The University of Michigan Press: Ann Arbor Paperbacks, 1960), 139 (1031a 15-20).
      derkenar: Aristoteles, Metaphysics, çev. Richard Hope (Ann Arbor, Michigan, USA: The University of Michigan Press, 1960).
-  ✗ kaynakça
+     [veri] Kayıttaki yayın yeri “Ann Arbor, Michigan, USA”; kılavuz farklı yazmış.
+  ≈ kaynakça
      kılavuz: Aristoteles. Metaphysics. çev. Richard Hope. USA: The University of Michigan Press: Ann Arbor Paperbacks, 1960.
      derkenar: Aristoteles. Metaphysics. çev. Richard Hope. Ann Arbor, Michigan, USA: The University of Michigan Press, 1960.
-  ✗ sonraki
+     [veri] Kayıttaki yayın yeri “Ann Arbor, Michigan, USA”; kılavuz farklı yazmış.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Aquinas, Commentary on the Metaphysics of Aristotle.
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda bu eserin sonraki atıf örneği eşleştirilemedi.
+  ≈ kaynakça
      kılavuz: Thomas Aquinas. Commentary on the Metaphysics of Aristotle. çev. John P. Roman. 2 Cilt. Chicago: Henry Regnery Company, 1961.
      derkenar: Aquinas, Thomas. Commentary on the Metaphysics of Aristotle. çev. John P. Roman. 2 Cilt. Chicago: Henry Regnery Company, 1961.
-  ✗ ilk
+     [veri] Kayıtta ad iki alanda (Aquinas, Thomas); kılavuz tek alan gibi yazmış.
+  ≈ ilk
      kılavuz: Aristoteles, Metafizik, çev. Ahmet Arslan (İstanbul: Sosyal Yayınlar, Kasım 1996), 171 (III.4 999b 5-7).
      derkenar: Aristoteles, Metafizik, çev. Ahmet Arslan (İstanbul: Sosyal Yayınlar, 1996).
-  ✗ kaynakça
+     [sınır] Kayıtta tarih “Kasım 1996”; Künye kitapta yalnız yılı basar. Kılavuzda kitap tarihine ay yazılan tek örnek bu; kural olarak alınmadı (KI-010).
+  ≈ kaynakça
      kılavuz: Aristoteles. Metafizik. çev. Ahmet Arslan. İstanbul: Sosyal Yayınlar, Kasım 1996.
      derkenar: Aristoteles. Metafizik. çev. Ahmet Arslan. İstanbul: Sosyal Yayınlar, 1996.
+     [sınır] Kayıtta tarih “Kasım 1996”; Künye kitapta yalnız yılı basar. Kılavuzda kitap tarihine ay yazılan tek örnek bu; kural olarak alınmadı (KI-010).
 ## 10.1 Kadı Sicili-Matbu (s. 94)
-  ✗ sonraki
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: İstanbul Kadı Sicilleri Eyüb Mahkemesi 49 Numaralı Sicil.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf örneği yok.
 ## 10.2 Kadı Sicili-Arşivde (s. 94)
-  ✗ kaynakça
+  ≈ kaynakça
      kılavuz: Kayseri Sancağı Şer'îye Sicil Defteri (1334-1336). Milli Kütüphane, No. 06 Mil Yz C 39/3, 68-90. https://kasif.mkutup.gov.tr/SonucDetay.aspx?MakId=857 602
      derkenar: Kayseri Sancağı Şer’îye Sicil Defteri (1334-1336). Milli Kütüphane, No. 06 Mil Yz C 39/3. https://kasif.mkutup.gov.tr/SonucDetay.aspx?MakId=857602
+     [veri] Kayıtta sayfa (68-90) yok; kılavuzdaki adres satır sonunda bölünmüş.
 ## 11.1 Ansiklopedi-Matbu (s. 95)
-  ✗ kaynakça
+  ≈ kaynakça
      kılavuz: İnalcık, Halil. “Selīm I”. The Encyclopaedia of Islam (New Edition). ed. C. E. Bosworth vd. 9/127-131. Leiden: Brill, 1997.
      derkenar: İnalcık, Halil. “Selīm I”. The Encyclopaedia of Islam (New Edition). ed. C. E. Bosworth vd. 9/117-118. Leiden: Brill, 1997.
-## 11.3 Ansiklopedi-Web (s. 97)
-  ✗ ilk
-     kılavuz: Shari L. Lowin, “Isrāʾīliyyāt”, Encyclopaedia of Islam (Erişim 13 Temmuz 2019).
-     derkenar: Shari L. Lowin, “Isrāʾīliyyāt”, Encyclopaedia of Islam, ed. Kate Fleet vd. (Erişim 13 Temmuz 2019).
+     [veri] Kayıtta sayfa 117-118, kılavuzda 127-131.
 ## 12.1 Sözlük-Arap Harfli (s. 98)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Muhammed Fuâd Abdülbâkī, el-Muʿcemü’l-müfehres li-elfâẓi’l-Ḳurʾâni’l-Kerîm (Kahire-Beyrut: y.y., 1364/1945), “ecl”, 332.
      derkenar: Muhammed Fuâd Abdülbâkī, el-Muʿcemü’l-müfehres li-elfâẓi’l-Ḳurʾâni’l-Kerîm (Kahire-Beyrut: y.y., 1364/1945), “ecl”, 2/332.
-  ✗ sonraki
+     [veri] Kayıtta Cilt 2 var, kılavuz cilt yazmamış.
+  ≈ sonraki
      kılavuz: Abdülbâkī, “ecl”, 337.
      derkenar: Abdülbâkī, “ecl”, 2/337.
-  ✗ ilk
+     [veri] Kayıtta Cilt 2 var, kılavuz cilt yazmamış.
+  ≈ ilk
      kılavuz: Muhammed Aʿlâ b. Ali et-Tehânevî, Keşşâfü ıṣṭılâḥâti’l-fünûn ve’l-‘ulûm, nşr. Ali Dahrûc - Abdullah Hâlidî (Beyrut: Mektebetü Lübnan, 1996), “delîl”, 1/793-799.
      derkenar: Muhammed Ali b. Ali Tehânevî, Keşşâfü ıṣṭılâḥâti’l-fünûn ve’l-‘ulûm, nşr. Ali Dahrûc - Abdullah Hâlidî (Beyrut: Mektebetü Lübnan, 1996).
-  ✗ ilk
+     [veri] Kayıtta “Muhammed Ali”, kılavuzda “Muhammed Aʿlâ”; kayıtta harf-i tarif yok.
+  ≈ ilk
      kılavuz: Hayreddin ez-Ziriklî, el-Aʿlâm: Ḳāmûsü terâcim, nşr. Züheyr Fethullah (Beyrut: Dârü’l-İlm li’l-Melâyin, 2002), “Ahmed Emîn”, 1/101.
      derkenar: Hayreddin Ziriklî, el-Aʿlâm: Ḳāmûsü terâcim, nşr. Züheyr Fethullah (Beyrut: Dârü’l-İlm li’l-Melâyin, 2002), “Ahmed Emîn”.
-  ✗ ilk
+     [veri] Kayıtta harf-i tarif yok (“ez-Ziriklî”); bu yüzden sayfa da ayrıştırılamadı.
+  ≈ ilk
      kılavuz: Muhammed b. Mükerrem İbn Manzûr, Lisânü’l-ʿArab, nşr. Abdullah Ali el-Kebîr (Kahire: Dârü’l-Maârif, ts.), “ʿabd”, 4/2776.
      derkenar: Muhammed b. Mükerrem İbn Manzûr, Lisânü’l-ʿArab, nşr. Abdullah Ali el-Kebîr (Kahire: Dârü’l-Maârif, ts.), “abd”.
-  ✗ sonraki
+     [veri] Kayıttaki madde adı “abd” (ayn’sız).
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: İbn Manzûr, “abd”.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 12.2 Sözlük-Latin Harfli (s. 99)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Şükrü Halûk Akalın vd., Türkçe Sözlük (Ankara: Türk Dil Kurumu, 11. Basım, 2011), “isnat”, 1029.
      derkenar: Şükrü Haluk Akalın vd., Türkçe Sözlük (Ankara: Türk Dil Kurumu, 2011), “isnat”.
-  ✗ kaynakça
+     [kılavuz] Kayıtta “Haluk”; ayrıca kılavuz yalnız bu sözlük örneğinde baskıyı dipnota yazmış, öteki sözlük ve kitap örneklerinde baskı yalnız kaynakçada (s. 68, 99). Künye baskıyı yalnız kaynakçaya yazar.
+  ≈ kaynakça
      kılavuz: (bulunamadı)
      derkenar: Akalın, Şükrü Haluk vd. Türkçe Sözlük. Ankara: Türk Dil Kurumu, 11. Basım, 2011.
+     [veri] Kayıtta “Haluk”, kılavuzda “Halûk”; kaynakça satırı eşleşmedi.
 ## 12.3 Sözlük-Web (s. 100)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Güncel Türkçe Sözlük, “Mukallit (Erişim 8 Temmuz 2019).
      derkenar: Güncel Türkçe Sözlük, “Mukallit” (Erişim 8 Temmuz 2019).
-  ✗ ilk
+     [kılavuz] Kılavuzda kapanış tırnağı eksik.
+  ≈ ilk
      kılavuz: Arabic Ontology, “‫( ”آمن‬Erişim 31 Ağustos 2019).
      derkenar: Arabic Ontology, “آمن” (Erişim 31 Ağustos 2019).
-  ✗ sonraki
+     [kılavuz] Kılavuz metninde sağdan sola yön işaretleri; Künye çıktısı doğru sırada.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Arabic Ontology, “آمن”.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 14.1 Makale-Araştırma (Tek Yazarlı-Çok Yazarlı) (s. 106)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Ali Ayten vd., “Dini Başa Çıkma, Şükür ve Hayat Memnuniyeti ilişkisi: Hastalar, Hasta Yakınları ve Hastane Çalışanları Üzerine Bir Araştırma”, Dinbilimleri Akademik Araştırma Dergisi 12/2 (2012), 45-79.
      derkenar: Ali Ayten vd., “Dini Başa Çıkma, Şükür ve Hayat Memnuniyeti İlişkisi: Hastalar, Hasta Yakınları ve Hastane Çalışanları Üzerine Bir Araştırma”, Dinbilimleri Akademik Araştırma Dergisi 12/2 (2012), 45-79.
+     [kılavuz] Kılavuzda “ilişkisi” küçük harfle; başlığın öteki sözcükleri büyük harfle başlıyor.
 ## 14.3 Makale-Tahkik/Neşir (s. 109)
-  ✗ sonraki
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: İbrahim el-Halebî, Risâle fi hakkı ebeveyi’r-Resûl.
-  ✗ kaynakça
+     [eşleştirme] Kayıtta yazar tek alanda; kılavuzun sonraki atıfı eşleştirilemedi.
+  ≈ kaynakça
      kılavuz: Halebî, İbrahim. Risâle fi hakkı ebeveyi’r-Resûl. nşr. Kadir Gömbeyaz. “Ebeveyn-i Resûl Meselesine Özgün Yaklaşımlar: İbrahim el-Halebî’ye (ö. 956/1549) Nispet Edilen Bir Risalenin Neşri ve Analizi”. Bilimname 38 (2019), 57-81. https://doi.org/10.28949/bilimname.592278
      derkenar: İbrahim el-Halebî. Risâle fi hakkı ebeveyi’r-Resûl. “Ebeveyn-i Resûl Meselesine Özgün Yaklaşımlar: İbrahim el-Halebî’ye (ö. 956/1549) Nispet Edilen Bir Risalenin Neşri ve Analizi”. nşr. Kadir Gömbeyaz. Bilimname 38 (2019), 57-81. https://doi.org/10.28949/bilimname.592278
-  ✗ ilk
+     [kılavuz] Kayıtta yazar tek alanda (“İbrahim el-Halebî”). Ayrıca kılavuz bu kaynakçada “nşr.”yi makale adından önce, aynı bölümdeki Şuhâvî örneğinde “thk.”yı sonra yazmış; Künye ikisinde de sonra yazar (dipnot örnekleriyle aynı).
+  ≈ ilk
      kılavuz: Bedreddin eş- Şuhâvî. et-Tırâzu’l-müzheb, “Bedreddin eş-Şuhâvî’nin et-Tırâzu’l-müzheb Adlı Eserinin Tahkik ve Tercümesi”, thk. Osman Bayder, Tahkik İslami İlimler Araştırma ve Neşir Dergisi 2/1 (Haziran 2019), 229
      derkenar: Bedreddin eş-Şuhâvî, et-Tırâzu’l-müzheb, “Bedreddin eş-Şuhâvî’nin et-Tırâzu’l-müzheb Adlı Eserinin Tahkik ve Tercümesi”, thk. Osman Bayder, Tahkik İslami İlimler Araştırma ve Neşir Dergisi 2/1 (Haziran 2019), 211-257.
+     [kılavuz] Kılavuzda “eş- Şuhâvî.” (boşluk, nokta) ve sayfa sonunda nokta yok.
 ## 14.5 Makale-İnternette (s. 110)
-  ✗ sonraki
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Karcher - Zumstein, “Citation Styles: History, Practice, and Future”.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 17.1 Rapor-Yazarsız (s. 113)
-  ✗ sonraki
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: MAK, Başta Cinsel İstismar Olmak Üzere Çocuklara Yönelik Her Türlü İstismar Olaylarının Araştırılarak Alınması Gereken Önlemlerin Belirlenmesi Amacıyla Kurulan Meclis Araştırması Komisyonu Raporu.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 17.2 Rapor-Yazarlı (s. 114)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Mustafa Aydıntepe - İzzettin Artokça, Yemen Raporu (TASAM, 2013), 14,
      derkenar: Mustafa Aydıntepe - İzzettin Artokça, Yemen Raporu (TASAM, 2018).
+     [veri] Kayıtta yıl 2018, kılavuzda 2013; kılavuzda nokta yerine virgül.
 ## 19 İstatistik (s. 115)
-  ✗ kaynakça
+  ≈ kaynakça
      kılavuz: TCMB, Türkiye Cumhuriyet Merkez Bankası. Bankalarca Açılan Kredilere Uygulanan Ağırlıklı Ortalama Faiz Oranları (16 Ağustos 2019). https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCM B+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Bank alarca+Acilan+Kredi
      derkenar: TCMB, Türkiye Cumhuriyet Merkez Bankası. Bankalarca Açılan Kredilere Uygulanan Ağırlıklı Ortalama Faiz Oranları (16 Ağustos 2019). https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Bankalarca+Acilan+Kredi
-  ✗ ilk
+     [kılavuz] Kılavuzdaki adres satır sonlarında bölünmüş.
+  ≈ ilk
      kılavuz: Türkiye İstatistik Kurumu (TUİK), Sanayi Üretim Endeksi-Genel (Haziran 2019).
      derkenar: Türkiye İstatistik Kurumu (TÜİK), Sanayi Üretim Endeksi (Haziran 2019).
-  ✗ sonraki
+     [veri] Kayıtta “TÜİK” ve başlıkta “-Genel” yok.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: TÜİK, Sanayi Üretim Endeksi.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 20.3 Katalog-Editörlü (s. 117)
-  ✗ sonraki
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Roper, World Survey of Islamic Manuscripts.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 22.1 Mevzuat-Resmî Gazete’de (s. 121)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Commission Decision (EU) 2017/1002 of 7 June 2017 on the proposed citizens' initiative entitled Stop extremism (Stop extremism), Official Journal of the European Union L 152/1 (15 June 2017), 2.
      derkenar: Commission Decision (EU) 2017/1002 of 7 June 2017 on the proposed citizens’ initiative entitled Stop extremism. (Stop extremism), Official Journal of the European Union L 152/1 (15 June 2017).
+     [veri] Kayıttaki mevzuat adı nokta ile bitiyor (“…Stop extremism.”).
 ## 23 Standard (s. 123)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Türk Standardları Enstitüsü (TSE), Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz (Türkiye: Türk Standardları Enstitüsü, Kabul 05 Haziran 2012, TS OIC/SMIIC 2/T1).
      derkenar: Türk Standardları Enstitüsü (TSE), Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz (Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1).
-  ✗ kaynakça
+     [kılavuz] Kılavuz bu örnekte günü sıfırla yazmış (05 Haziran); öteki örneklerde sıfırsız (2 Eylül, 9 Temmuz). Künye sıfırsız yazar.
+  ≈ kaynakça
      kılavuz: TSE, Türk Standardları Enstitüsü. Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz. Türkiye: Türk Standardları Enstitüsü, Kabul 05 Haziran 2012, TS OIC/SMIIC 2/T1.
      derkenar: TSE, Türk Standardları Enstitüsü. Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz. Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1.
+     [kılavuz] Kılavuz günü sıfırla yazmış (05 Haziran); öteki örneklerde sıfırsız.
 ## 24 Mahkeme Kararı (s. 123)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Anayasa Mahkemesi (AYM) K. 2015/19953 (26 Haziran 2019).
      derkenar: Anayasa Mahkemesi (AYM), K. 2015/19953 (26 Haziran 2019).
+     [kılavuz] Kılavuz aynı bölümün Yargıtay örneğinde kısaltmadan sonra virgül koymuş (“(Yargıtay), K.”), bunda koymamış. Künye ikisinde de virgül koyar.
 ## 26 Veri Tabanı (s. 125)
-  ✗ kaynakça
+  ≈ kaynakça
      kılavuz: DAVET, Dini Araştırmalar Veri Tabanı İlahiyat Atıf Dizini. “Aranan: Oruç      İbadeti”.     Erişim      12      Eylül      2019. https://www.davet.org.tr
      derkenar: DAVET, Dini Araştırmalar Veri Tabanı İlahiyat Atıf Dizini. “Aranan: Oruç İbadeti”. Erişim 12 Eylül 2019. www.davet.org.tr
-  ✗ sonraki
+     [veri] Kılavuzda fazla boşluklar; kayıttaki adres “www.davet.org.tr”.
+  ≈ sonraki
      kılavuz: EBSCO, “Aranan: Mehmet Akif Ersoy” ALMANHAL, “Aranan: ‫”إسناد‬.
      derkenar: EBSCO, “Aranan: Mehmet Akif Ersoy”, ALMANHAL, “Aranan: ‫”إسناد‬.
-  ✗ ilk
+     [kılavuz] Kılavuzda iki kaynak arasında ayraç eksik.
+  ≈ ilk
      kılavuz: AlManhal eLibrary (ALMANHAL), “Aranan: ‫( ”إسناد‬Erişim 9 Temmuz 2019).
      derkenar: Al Manhal (eLibrary ALMANHAL), “Aranan: إسناد” (Erişim 9 Temmuz 2019).
-  ✗ sonraki
+     [veri] Kayıtta ad “Al Manhal”, kısaltma “eLibrary ALMANHAL”; kılavuz metninde yön işaretleri.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: ALMANHAL, “Aranan: إسناد”.
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
      kılavuz: ALMANHAL, Al Manhal eLibrary. “Aranan: ‫”إسناد‬. Erişim 9 Temmuz 2019. http://platform.almanhal.com
      derkenar: ALMANHAL, Al Manhal eLibrary. “Aranan: إسناد”. Erişim 9 Temmuz 2019. http://platform.almanhal.com
+     [kılavuz] Kılavuz metninde sağdan sola yön işaretleri.
 ## 27 Yazılım (s. 126)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Islamic Calendar Converter (Yazılım, ABD: Muslim Student Association of UMR - Waleed A. Muhanna, 1955).
-     derkenar: Ebü’l-Hüseyn Müslim b. el-Haccâc, el-Câmiʿu’ṣ-ṣaḥîḥ, nşr. Muhammed Fuâd Abdülbâkī (Kahire: y.y., 1374-75/1955-56).
-  ✗ sonraki
-     kılavuz: Islamic Calendar Converter.
-     derkenar: Müslim, Müslim.
-  ✗ kaynakça
+     derkenar: Islamic calendar converter (Yazılım, Rolla, ABD: Muslim Student Association of UMR - Waleed A. Muhanna, 1995).
+     [veri] Kayıtta yıl 1995, yer “Rolla, ABD”; kılavuzda 1955 ve farklı yer.
+  ≈ sonraki
      kılavuz: (bulunamadı)
-     derkenar: Müslim, Ebü’l-Hüseyn Müslim b. el-Haccâc. el-Câmiʿu’ṣ-ṣaḥîḥ. nşr. Muhammed Fuâd Abdülbâkī. Kahire: y.y., 1374-75/1955-56.
-  ✗ ilk
+     derkenar: Islamic calendar converter.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
+     kılavuz: Islamic calendar converter. Yazılım. Rolla - ABD: Muslim Student Association of UMR - Waleed A. Muhanna, 1955. https://www.loc.gov/item/2003556315
+     derkenar: Islamic calendar converter. Yazılım. Rolla, ABD: Muslim Student Association of UMR - Waleed A. Muhanna, 1995. https://www.loc.gov/item/2003556315
+     [veri] Kayıtta yıl 1995, yer “Rolla, ABD”; kılavuzda 1955 ve farklı yer.
+  ≈ ilk
      kılavuz: Microsoft Word (Yazılım, ABD: Microsoft Corporation, 16.29, 2019).
      derkenar: Microsoft Word 16.29 (Yazılım, ABD: Microsoft Corporation, 2019).
+     [kılavuz] Kılavuz sürümü ilk atıfta yayıncıdan sonra, sonraki atıf ve kaynakçada başlıktan sonra yazmış (“Microsoft Word 16.29”). Künye üçünde de başlıktan sonra yazar.
 ## 28 Patent (s. 127)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Mehmet Fişek, Chair for Performing the Rituel Prayers of Islam to People Having Physical Illnesses (Patent, World Intellectual Property Organization, Patent No. WO2014/011125, Tarih 16 Ocak 2014).
      derkenar: Mehmet Fişek, Chair For Performing The Rituel Prayers of Islam to People Having Physical Illnesses (Patent, World Intellectual Property Organization, No. WO2014/011125, Tarih 16 Ocak 2014).
-  ✗ sonraki
+     [veri] Kayıttaki başlık “Chair For Performing The …” biçiminde; kılavuzda “Patent No.”/“No.” tutarsız.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Fişek, Chair For Performing The Rituel Prayers of Islam to People Having Physical Illnesses.
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
      kılavuz: Fişek, Mehmet. Chair for Performing the Rituel Prayers of Islam to People Having Physical Illnesses. Patent. World Intellectual Property Organization, No. WO2014/011125, Tarih 16 Ocak 2014. https://patentscope.wipo.int/search/en/detail.jsf?docI d=WO2014011125&tab=PCTBIBLIO&_cid=P22-K0LCW3-92000-1
      derkenar: Fişek, Mehmet. Chair For Performing The Rituel Prayers of Islam to People Having Physical Illnesses. Patent. World Intellectual Property Organization, No. WO2014/011125, Tarih 16 Ocak 2014. https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2014011125&tab=PCTBIBLIO&_cid=P22-K0LCW3-92000-1
+     [veri] Kayıttaki başlık “Chair For Performing The …” biçiminde; kılavuzda “Patent No.”/“No.” tutarsız.
 ## 29 Sosyal Medya (s. 128)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Abdullah Demir, “İSNAD Yaygınlaşıyor”, Facebook (12 Mart 2019, 20:30).
      derkenar: Abdullah Demir, “İSNAD yaygınlaşıyor”, Facebook (12 Mart 2019, 20:30).
-  ✗ sonraki
+     [veri] Kayıttaki başlık “İSNAD yaygınlaşıyor”; kılavuz büyük harfle yazmış.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Demir, “İSNAD yaygınlaşıyor” (12 Mart 2019, 20:30).
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 30 Film (s. 129)
-  ✗ sonraki
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Darabont, The Shawshank Redemption.
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
 ## 31 TV Yayını (s. 129)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Cenksu Üçer, “Mizan”, Diyanet TV (06 Temmuz 2019), 00:22:05-00:30:10.
      derkenar: Cenksu Üçer, “Mizan”, Diyanet TV (6 Temmuz 2019).
-  ✗ kaynakça
+     [kılavuz] Kılavuz günü sıfırla yazmış (06 Temmuz); ayrıca ilk atıfta süre (00:22:05-00:30:10) kayıtta yok.
+  ≈ kaynakça
      kılavuz: Üçer, Cenksu. “Mizan”. Diyanet TV. Yayın Tarihi 06 Temmuz 2019. https://www.diyanet.tv/mizan/video/mizan--58-bolum
      derkenar: Üçer, Cenksu. “Mizan”. Diyanet TV. Yayın Tarihi 6 Temmuz 2019. https://www.diyanet.tv/mizan/video/mizan--58-bolum
+     [kılavuz] Kılavuz günü sıfırla yazmış (06 Temmuz).
 ## 32 Video Kaydı (s. 129)
-  ✗ kaynakça
+  ≈ kaynakça
      kılavuz: Tarakçı, Muhammet. “İSNAD-Kitap Bölümüne Atıf”. YouTube. Yayın Tarihi 31 Mart 2018. https://youtu.be/watch?v=QwJe7fJfGYI
      derkenar: Tarakçı, Muhammet. “İSNAD-Kitap Bölümüne Atıf”. YouTube. Yayın Tarihi 31 Mart 2018. https://www.youtube.com/watch?v=QwJe7fJfGYI
+     [veri] Kayıttaki adres www.youtube.com; kılavuzda youtu.be.
 ## 33 Ses Kaydı (s. 130)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Taner Şener, “Derman Kâr Eylemez”, Gönül Plak (1980), 00:04:50-00:06:20.
      derkenar: Taner Şener, “Derman Kâr Eylemez”, Gönül Plak (1970).
+     [veri] Kayıtta yıl 1970, kılavuzda 1980.
 ## 34 Nota Kâğıdı (s. 131)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kâğıdı, ts.), İstanbul: İSAM Kütüphanesi, Kemal Batanay Müzik Arşivi, No. KB: 1-37-130.
      derkenar: Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kağıdı, ts.), İstanbul: İSAM Kütüphanesi, Kemal Batanay Müzik Arşivi, No. KB: 1-37-130.
-  ✗ sonraki
+     [veri] Kayıttaki tür “Nota Kağıdı” (ince a’sız); kılavuz “Kâğıdı”.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kağıdı, ts.).
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
      kılavuz: Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kâğıdı, ts.). İstanbul: İSAM Kütüphanesi, Kemal Batanay Müzik Arşivi, No. KB: 1-37-130. http://isamveri.org
      derkenar: Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kağıdı, ts.). İstanbul: İSAM Kütüphanesi, Kemal Batanay Müzik Arşivi, No. KB: 1-37-130. http://isamveri.org
+     [veri] Kayıttaki tür “Nota Kağıdı” (ince a’sız); kılavuz “Kâğıdı”.
 ## 35 Sınav Kâğıdı (s. 132)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Öğrenci 1, İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kâğıdı, 20 Mart 2019), Sivas Cumhuriyet Üniversitesi, Mimarlık Fakültesi, Öğretici 1.
      derkenar: Öğrenci 1, İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kağıdı, 20 Mart 2019), Sivas Cumhuriyet Üniversitesi, Mimarlık Fakültesi, Öğretici 1.
-  ✗ sonraki
+     [veri] Kayıttaki tür “Sınav Kağıdı”; kılavuz “Kâğıdı”.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Öğrenci 1, İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kağıdı, 20 Mart 2019).
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
      kılavuz: Öğrenci 1. İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kâğıdı, 20 Mart 2019). Sivas Cumhuriyet Üniversitesi, Mimarlık Fakültesi, Öğretici 1.
      derkenar: Öğrenci 1. İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kağıdı, 20 Mart 2019). Sivas Cumhuriyet Üniversitesi, Mimarlık Fakültesi, Öğretici 1.
-  ✗ ilk
+     [veri] Kayıttaki tür “Sınav Kağıdı”; kılavuz “Kâğıdı”.
+  ≈ ilk
      kılavuz: Öğrenci 2, Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kâğıdı, 12 Nisan 2019), Selçuk Üniversitesi, İktisadi İdari Bilimler Fakültesi, Öğretici 2.
      derkenar: Öğrenci 2, Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kağıdı, 12 Nisan 2019), Selçuk Üniversitesi, İktisadi İdari Bilimler Fakültesi, Öğretici 2.
-  ✗ sonraki
+     [veri] Kayıttaki tür “Sınav Kağıdı”; kılavuz “Kâğıdı”.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Öğrenci 2, Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kağıdı, 12 Nisan 2019).
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
      kılavuz: Öğrenci 2. Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kâğıdı, 12 Nisan 2019). Selçuk Üniversitesi, İktisadi İdari Bilimler Fakültesi, Öğretici 2.
      derkenar: Öğrenci 2. Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kağıdı, 12 Nisan 2019). Selçuk Üniversitesi, İktisadi İdari Bilimler Fakültesi, Öğretici 2.
-  ✗ ilk
+     [veri] Kayıttaki tür “Sınav Kağıdı”; kılavuz “Kâğıdı”.
+  ≈ ilk
      kılavuz: Öğrenci 3, Türkçe Dersi Ara Sınav (Sınav Kâğıdı, 10 Ekim 2018), Ankara Üniversitesi, Eğitim Fakültesi, Öğretici 3.
      derkenar: Öğrenci 3, Türkçe Dersi Ara Sınav (Sınav Kağıdı, 10 Ekim 2018), Ankara Üniversitesi, Eğitim Fakültesi, Öğretici 3.
-  ✗ sonraki
+     [veri] Kayıttaki tür “Sınav Kağıdı”; kılavuz “Kâğıdı”.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Öğrenci 3, Türkçe Dersi Ara Sınav (Sınav Kağıdı, 10 Ekim 2018).
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
      kılavuz: Öğrenci 3. Türkçe Dersi Ara Sınav (Sınav Kâğıdı, 10 Ekim 2018). Ankara Üniversitesi, Eğitim Fakültesi, Öğretici 3.
      derkenar: Öğrenci 3. Türkçe Dersi Ara Sınav (Sınav Kağıdı, 10 Ekim 2018). Ankara Üniversitesi, Eğitim Fakültesi, Öğretici 3.
+     [veri] Kayıttaki tür “Sınav Kağıdı”; kılavuz “Kâğıdı”.
 ## 36 Sanat Eseri ve Tarihî Eser (s. 133)
   ? eşleşmedi: Ud (Ahşap, 20. yüzyıl, İstanbul: Vehbi Koç Vakfı Sadberk Hanım Müzesi, Türk-İslam Koleksiyonu), No. 18138.
-  ✗ sonraki
+     [eşleştirme] “Ud” başlığı rapor eşleştirmesi için çok kısa.
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Direnoğlu, Alparslan Portresi, No. 000511.
-  ✗ ilk
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ ilk
      kılavuz: Abdullah Fréres, Istanbul walls (Foto, 1880-1893, Washington: Library of Congress, Prints and Photographs Division), No. LOT 9528/12.
      derkenar: Abdullah Fréres, Istanbul walls (Fotoğraf, 1880-1893, Washington: Library of Congress, Abdul-Hamid II Collection), No. LOT 9528/12.
+     [veri] Kayıtta tür “Fotoğraf” ve koleksiyon “Abdul-Hamid II Collection”.
 ## 38.2 Harita-Web (s. 136)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Google, Google Maps (Erişim Ocak 2019).
      derkenar: Google, Google Maps (Erişim 12 Ocak 2019).
-  ✗ kaynakça
+     [veri] Kayıtta erişim tarihi gün içeriyor (12 Ocak 2019).
+  ≈ kaynakça
      kılavuz: David Rumsey Map Collection. Istanbul Vilayeti. 19 Eylül 2019. https://www.davidrumsey.com
      derkenar: David Rumsey Map Collection. Istanbul Vilayeti. Erişim 19 Eylül 2019. https://www.davidrumsey.com
+     [kılavuz] Kılavuz bu kaynakçada “Erişim” sözünü yazmamış; dipnot örneğinde var.
 ## 39 E-Posta (s. 136)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Abdullah Demir, İSNAD Atıf Sistemi 2. Edisyon Taslağı hk. (E-Posta 2 Eylül 2019, Alıcı: Emrah Kaya).
      derkenar: Abdullah Demir, İSNAD Atıf Sistemi 2. Edisyon Taslağı hk. (E-Posta 2 Eylül 2019, Alıcı Emrah Kaya).
+     [kılavuz] Kılavuz e-postada “Alıcı:” (iki nokta), kısa mesajda “Alıcı” yazmış; Künye ikisinde de iki noktasız.
 ## 40 Kısa Mesaj (s. 137)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Yusuf Doğan, İlahiyat Atıf Dizini hk. (Kısa Mesaj 2 Eylül 2019, Alıcı Emrah Kaya).
      derkenar: Yusuf Doğan, İlahiyat Atıf Dizini hk. (Kısa Mesaj 2 Eylül 2019, Alıcı Sami Şahin).
+     [veri] Kayıtta alıcı “Sami Şahin”, kılavuzda “Emrah Kaya”.
 ## 41 Ambalaj (s. 137)
-  ✗ ilk
+  ≈ ilk
      kılavuz: Kırınkıl Çubuk Kraker 150 gr. (Plastik Ambalaj, Ağustos 2019), İstanbul: BİM, Seri No. 291, Barkod No. 8695077001153.
      derkenar: Kırınkıl Çubuk Kraker 150 gr (Plastik Ambalaj, Ağustos 2019), İstanbul: BİM, Seri No. 291, Barkod No. 8695077001153.
-  ✗ sonraki
+     [veri] Kayıttaki başlık “150 gr” (noktasız).
+  ≈ sonraki
      kılavuz: (bulunamadı)
      derkenar: Kırınkıl Çubuk Kraker 150 gr (Plastik Ambalaj, Ağustos 2019).
-  ✗ kaynakça
+     [eşleştirme] Kılavuzda eşleşen sonraki atıf yok.
+  ≈ kaynakça
      kılavuz: Kırınkıl Çubuk Kraker 150 gr. (Plastik Ambalaj, Ağustos 2019). İstanbul: BİM, Seri No. 291, Barkod No. 8695077001153.
      derkenar: Kırınkıl Çubuk Kraker 150 gr (Plastik Ambalaj, Ağustos 2019). İstanbul: BİM, Seri No. 291, Barkod No. 8695077001153.
+     [veri] Kayıttaki başlık “150 gr” (noktasız).

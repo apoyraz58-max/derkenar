@@ -6,6 +6,22 @@ import CSL from "citeproc";
 import { composeLocator } from "./isnadmodes.js";
 import type { CiteRef, CslItem } from "./types.js";
 
+/**
+ * Sort form of a name or title: the ayn and hamza signs and apostrophes do not
+ * count ("ʿAbduh" under A, not after Z), nor does a leading Arabic article
+ * ("el-Mustaṣfâ" under M), as in DİA and library catalogues.
+ */
+export function sortForm(s: string): string {
+  return s.replace(/[ʿʾ‘’'`ʼʻ]/g, "").replace(/^\s*(?:el|er|ez|es|eş|en|et|ed|eṭ|eṣ|eḍ|eẓ|eż|al|ar|az|as|an|at|ad)-(?=\p{L})/iu, "");
+}
+type Compare = (a: string, b: string) => number;
+const csl = CSL as { getSortCompare: (this: unknown, locale?: string) => Compare };
+const baseCompare = csl.getSortCompare;
+csl.getSortCompare = function (this: unknown, locale?: string) {
+  const cmp = baseCompare.call(this, locale);
+  return (a: string, b: string) => cmp(sortForm(a), sortForm(b));
+};
+
 export interface StyleMeta {
   readonly title: string;
   readonly note: boolean;
