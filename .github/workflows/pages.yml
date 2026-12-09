@@ -1,10 +1,22 @@
 name: pages
-# Publishes the add-in (dist/addin) to GitHub Pages from main.
-# One-time setup: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+# Publishes Künye to GitHub Pages in two channels (docs/SURUM.md):
+#   kararlı  site root      the release tag named in release.json ("kararli"); while that is
+#                           empty, main (the behaviour before channels)
+#   deneme   deneme/        main, as a separate add-in ("Künye (deneme)", own library)
+# The large built-in data (data/) is published once, with the stable build; the test build
+# reads it from there (SHARED_DATA), so the site stays under the Pages limit (KI-015).
+# Rollback: write the previous tag into release.json (with approval) or, at once, run this
+# workflow by hand with "kararli" set to that tag. One-time setup: Settings -> Pages ->
+# Source: GitHub Actions.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      kararli:
+        description: "Bu çalıştırmada kökte yayımlanacak etiket (boş: release.json). Geri dönüş için."
+        required: false
+        default: ""
 permissions:
   contents: read
   pages: write
@@ -12,15 +24,31 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
+env:
+  SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Kararlı etiketi
+        id: stable
+        env:
+          INPUT_TAG: ${{ github.event.inputs.kararli }}
+        run: |
+          tag="${INPUT_TAG:-$(node -p 'require("./release.json").kararli || ""')}"
+          if [ -n "$tag" ]; then
+            case "$tag" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "Geçersiz etiket: $tag"; exit 1 ;; esac
+            git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "Etiket yok: $tag"; exit 1; }
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Kararlı: ${tag:-main (etiket yok)}"
       - run: npm ci
       # Nothing is published with a high/critical dependency warning or a failing smoke (E1.02, E1.06).
       - run: npm audit --audit-level=high
@@ -29,9 +57,32 @@ jobs:
       - run: npm install --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke
+      - name: Kök (kararlı)
+        env:
+          TAG: ${{ steps.stable.outputs.tag }}
+        run: |
+          mkdir -p dist/site
+          if [ -z "$TAG" ]; then
+            cp -R dist/addin/. dist/site/
+          else
+            git worktree add ../kararli "$TAG"
+            (cd ../kararli && npm ci && RELEASE_VERSION="${TAG#v}" BASE_URL="$SITE" npm run build)
+            cp -R ../kararli/dist/addin/. dist/site/
+          fi
+      - name: Deneme kanalı (main)
+        run: |
+          CHANNEL=deneme SHARED_DATA=../ BASE_URL="${SITE}deneme/" npm run build
+          test ! -e dist/addin/data
+          mkdir -p dist/site/deneme
+          cp -R dist/addin/. dist/site/deneme/
+      - name: Site boyutu
+        run: |
+          size=$(du -sm dist/site | cut -f1)
+          echo "Site: ${size} MB"
+          [ "$size" -lt 950 ] || { echo "GitHub Pages sınırına yakın (1 GB)"; exit 1; }
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/addin
+          path: dist/site
   deploy:
     needs: build
     runs-on: ubuntu-latest

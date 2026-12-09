@@ -22,10 +22,11 @@ import {
   shardOf,
 } from "../../core/builtin.js";
 import type { Item } from "../../core/zotero.js";
+import { DATA_BASE } from "../channel.js";
 
 declare const __VERSION__: string;
 
-const url = (p: string) => `data/${p}?v=${encodeURIComponent(typeof __VERSION__ === "string" ? __VERSION__ : "0")}`;
+const url = (p: string) => `${DATA_BASE}data/${p}?v=${encodeURIComponent(typeof __VERSION__ === "string" ? __VERSION__ : "0")}`;
 
 async function json<T>(p: string): Promise<T> {
   const r = await fetch(url(p));

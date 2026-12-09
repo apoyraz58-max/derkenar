@@ -5,8 +5,10 @@
  */
 import type { SavedSearch } from "../core/searchquery.js";
 import type { Collection, Item } from "../core/zotero.js";
+import { IS_TEST } from "./channel.js";
 
-const DB = "derkenar";
+/** The stable library is "derkenar" (kept for compatibility); the test channel never opens it. */
+const DB = IS_TEST ? "derkenar-deneme" : "derkenar";
 const STORES = ["items", "collections", "meta", "searches", "files"] as const;
 type StoreName = (typeof STORES)[number];
 
@@ -14,7 +16,7 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 /** Schema version of the library database. Raise it only together with a step in `upgrade`. */
 export const DB_VERSION = 2;
 /** Where a copy of the library is kept before a schema upgrade (see backupBeforeUpgrade). */
-const SAFETY_DB = "derkenar-guvenlik";
+const SAFETY_DB = IS_TEST ? "derkenar-deneme-guvenlik" : "derkenar-guvenlik";
 
 function upgrade(db: IDBDatabase, oldVersion: number): void {
   if (oldVersion < 1) {

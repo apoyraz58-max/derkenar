@@ -18,6 +18,7 @@ import { renderInfo, wireInfo } from "./pane/info.js";
 import { vefeyatVisible, wireVefeyat } from "./pane/vefeyat.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
+import { IS_TEST } from "./channel.js";
 
 declare const __VERSION__: string;
 
@@ -124,14 +125,14 @@ async function launch(action: string): Promise<void> {
 }
 
 Office.onReady(async () => {
-  $("version").textContent = `Künye ${__VERSION__}`;
+  $("version").textContent = `Künye ${__VERSION__}${IS_TEST ? " (deneme)" : ""}`;
   void checkForUpdate();
   for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.onclick = () => showView(b.dataset.view!);
   $("go-new").onclick = () => showView("yeni");
   $("go-import").onclick = () => showView("aktar");
   $("go-info").onclick = () => showView("veri");
   $("go-help").onclick = () => showView("yardim");
-  $("about-version").textContent = __VERSION__;
+  $("about-version").textContent = IS_TEST ? `${__VERSION__} (deneme kanalı: ayrı kütüphane)` : __VERSION__;
   wireCite();
   wireLibrary();
   wireEditor();

@@ -98,6 +98,10 @@ Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, Dİ
 
 ## 5. Gerçek Word'de denenmesi gerekenler
 
+Sürüm ölçütü olarak izlenen tablo: `docs/GERCEK-WORD-KONTROL.md` (platform başına sonuç).
+Yeni özellikleri önceden denemek için deneme kanalı: `…/derkenar/deneme/kur.html` (ayrı
+eklenti, ayrı kütüphane; bkz. `docs/SURUM.md`).
+
 Bunlar geliştirme sırasında yalnız taklit bir Word'de denendi. Bir kopya belgede deneyip
 sonucu bildirirseniz çok işe yarar:
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Künye kurulumu</title>
+<title>{{NAME}} kurulumu</title>
 <link rel="icon" href="assets/logo/kunye-mark.svg" type="image/svg+xml">
 <style>
 :root{--bg:#fff;--ink:#111827;--mute:#4b5563;--line:#e5e7eb;--code:#f3f4f6;--accent:#0e7490}
@@ -30,8 +30,9 @@ kbd{font:13px Consolas,Menlo,monospace;border:1px solid var(--line);border-botto
 </head>
 <body>
 <main>
-  <header><img src="assets/logo/kunye-mark.svg" alt=""><h1>Künye kurulumu</h1></header>
+  <header><img src="assets/logo/kunye-mark.svg" alt=""><h1>{{NAME}} kurulumu</h1></header>
   <p class="lede">Atıf, kaynakça ve ölüm tarihleri için Word eklentisi. Kurulum bir dakika sürer; aynı adımlar güncelleme için de geçerlidir.</p>
+  {{CHANNEL_NOTE}}
 
   <h2>Windows</h2>
   <ol>
@@ -53,7 +54,7 @@ kbd{font:13px Consolas,Menlo,monospace;border:1px solid var(--line);border-botto
 
   <h2>Word Online</h2>
   <ol>
-    <li><a href="manifest.xml" download="kunye-manifest.xml">Manifesti indirin</a>.</li>
+    <li><a href="manifest.xml" download="{{FILE}}-manifest.xml">Manifesti indirin</a>.</li>
     <li>Word Online'da bir belge açın → <b>Giriş → Eklentiler → Eklentilerim → Eklentimi Karşıya Yükle</b> → indirdiğiniz dosya.</li>
   </ol>
 

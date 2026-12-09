@@ -11,10 +11,10 @@ BASE='{{BASE_URL}}'
 WORD="$HOME/Library/Containers/com.microsoft.Word/Data"
 WEF="$WORD/Documents/wef"
 CACHE="$WORD/Library/Application Support/Microsoft/Office/16.0/Wef"
-TARGET="$WEF/kunye.manifest.xml"
+TARGET="$WEF/{{FILE}}.manifest.xml"
 
 say() { printf '  %s\n' "$1"; }
-printf '\n\033[36mKünye\033[0m\n'
+printf '\n\033[36m{{NAME}}\033[0m\n'
 
 if [ ! -d "$WORD" ]; then
   say "Word bu Mac'te bulunamadı (ya da hiç açılmadı). Word'ü bir kez açıp kapatın, sonra yeniden deneyin."
@@ -44,7 +44,7 @@ remove_copies() {
 if [ "${KUNYE_KALDIR:-}" != "" ]; then
   remove_copies
   clear_cache
-  say "Künye kaldırıldı. Belgelerinizdeki atıflar ve kütüphaneniz silinmedi."
+  say "{{NAME}} kaldırıldı. Belgelerinizdeki atıflar ve kütüphaneniz silinmedi."
   exit 0
 fi
 
@@ -70,6 +70,6 @@ VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$TMP" | head -n 1)"
 remove_copies
 cp "$TMP" "$TARGET"
 clear_cache
-say "Künye $VERSION hazır. Word'ü açın: şeritte Künye sekmesi görünür."
-say "Görünmezse: Ekle > Eklentilerim > Künye."
+say "{{NAME}} $VERSION hazır. Word'ü açın: şeritte {{NAME}} sekmesi görünür."
+say "Görünmezse: Ekle > Eklentilerim > {{NAME}}."
 printf '\n'

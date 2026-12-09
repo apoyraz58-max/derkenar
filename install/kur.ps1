@@ -14,14 +14,14 @@ $Id = '{{ADDIN_ID}}'
 $Base = '{{BASE_URL}}'
 $Office = 'HKCU:\Software\Microsoft\Office\16.0\WEF'
 if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA tanımlı değil; kurulum yapılmadı.' }
-$Dir = Join-Path $env:LOCALAPPDATA 'Kunye'
+$Dir = Join-Path $env:LOCALAPPDATA '{{DIR}}'
 $Manifest = Join-Path $Dir 'manifest.xml'
 $Wef = Join-Path $env:LOCALAPPDATA 'Microsoft\Office\16.0\Wef'
 
 function Say($text) { Write-Host "  $text" }
 
 Write-Host ''
-Write-Host 'Künye' -ForegroundColor Cyan
+Write-Host '{{NAME}}' -ForegroundColor Cyan
 
 while (Get-Process -Name WINWORD -ErrorAction SilentlyContinue) {
   Say 'Word açık. Belgelerinizi kaydedip Word''ü kapatın, sonra Enter''a basın.'
@@ -61,7 +61,7 @@ if ($env:KUNYE_KALDIR) {
   foreach ($copy in Find-CatalogCopies) { Remove-Item -LiteralPath $copy -Force; Say "Silindi: $copy" }
   Clear-AddinCache
   Remove-Item Env:\KUNYE_KALDIR
-  Say 'Künye kaldırıldı. Belgelerinizdeki atıflar ve kütüphaneniz silinmedi.'
+  Say '{{NAME}} kaldırıldı. Belgelerinizdeki atıflar ve kütüphaneniz silinmedi.'
   return
 }
 
@@ -90,6 +90,6 @@ if ($copies.Count -gt 0) {
 }
 
 Clear-AddinCache
-Say "Künye $version hazır. Word'ü açın: şeritte Künye sekmesi görünür."
-Say 'Görünmezse: Ekle > Eklentilerim > Geliştirici Eklentileri (ya da Paylaşılan Klasör) > Künye.'
+Say "{{NAME}} $version hazır. Word'ü açın: şeritte {{NAME}} sekmesi görünür."
+Say 'Görünmezse: Ekle > Eklentilerim > Geliştirici Eklentileri (ya da Paylaşılan Klasör) > {{NAME}}.'
 Write-Host ''
