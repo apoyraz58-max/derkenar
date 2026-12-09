@@ -11,17 +11,17 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | Kimlik | İş paketi | Statü | Kanıt / not |
 | --- | --- | --- | --- |
 | E0.01 | Proje hafızası | Bağımsız denetim bekliyor | Bu dal: `claude/adim-0-proje-hafizasi`; kullanıcı onayı bekleniyor |
-| E1.01 | Kapsamlı teknik denetim | Bağımsız denetim bekliyor | `docs/AUDIT-E1.md`; dal `claude/adim-1-denetim`; 30 bulgu (P0: 3, P1: 10). Dış denetim (2026-12-09) iki eksik buldu: inceleme kapsamı listesi yoktu → §1a eklendi; bağımsız smoke yoktu → CI 48344827437 geçti (§2a). Kapanış: kullanıcı onayı |
-| E1.02 | Bağımlılık güvenliği | Başlanmadı | KI-001, KI-002 |
-| E1.03 | Belge mahremiyeti | Başlanmadı | KI-003, KI-004. Kısmi önlem: kopya 2 MB'ı geçince uyarı (ab1791e) |
-| E1.04 | Veri bütünlüğü ve yedekleme | Başlanmadı | Mevcut: günlük ve toplu işlem öncesi geri yükleme noktaları, belge kopyasından geri yükleme (smoke "geri yüklendi") |
+| E1.01 | Kapsamlı teknik denetim | Tamamlandı | `docs/AUDIT-E1.md`; dal `claude/adim-1-denetim`; 30 bulgu (P0: 3, P1: 10). Dış denetimin iki eksiği giderildi (§1a, CI 48344827437). Kullanıcı Adım 2'yi başlattı (2026-12-09) |
+| E1.02 | Bağımlılık güvenliği | Bağımsız denetim bekliyor | b3f394b: xmldom 0.8.15, fflate 0.8.4, vitest 4.1.12, esbuild 0.28.2; `npm audit` 0 uyarı; CI ve yayında `npm audit --audit-level=high`. AC-E1.02-1/2 karşılandı |
+| E1.03 | Belge mahremiyeti | Gerçek ortam doğrulaması bekliyor | 2ba8aaf: belgede kişisel veri yok, tam yedek isteğe bağlı, yabancı yedek onaysız eklenmez, silme izi, teslim temizliği kapsamı. AC-E1.03-1…7 taklit Word'de; CustomXML silme ve ayar silme gerçek Word'de denenmedi |
+| E1.04 | Veri bütünlüğü ve yedekleme | Gerçek ortam doğrulaması bekliyor | beec531: depo hatası görünür, şema geçişi öncesi kopya ve geri dönüş, bölünemez yazım, tam yedek, bozuk yedek reddi, eşitleme çakışması kullanıcıya sorulur, anahtar mühürlü. Chromium IndexedDB'de smoke; WebView2/WKWebView'de denenmedi |
 | E1.05 | İSNAD doğruluğu | Başlanmadı | Taban: kaynakça 138/144, serbest künye 149/150 (TEST-REPORT) |
-| E1.06 | Kararlı sürüm yönetimi | Başlanmadı | KI-008 |
-| E1.07 | Kurulum güvenilirliği | Geliştiriliyor | Betikler ve kurulum sayfası: e5c9b77, 32742c7; Mac betiği taklit ev klasöründe denendi; Windows gerçek doğrulama bekliyor (KI-009) |
+| E1.06 | Kararlı sürüm yönetimi | Geliştiriliyor | Wikidata iş akışı onaysız yayımlamıyor, yayın smoke ve audit'e bağlı (AC-E1.06-4/5). Kanal ayrımı ve sürüm etiketi yok (KI-008) |
+| E1.07 | Kurulum güvenilirliği | Geliştiriliyor | Betikler manifest adresini denetliyor, Windows'ta denetimden sonra yerine koyuyor; Mac betiği sahte manifestle denendi; Windows gerçek doğrulama bekliyor (KI-009) |
 | E1.08 | Gerçek Word doğrulama programı | Başlanmadı | Kullanıcı katılımı gerekir; liste `docs/WORD-DENEME.md` §5 |
 | E1.09 | SharedRuntime ve klavye kısayolları | Başlanmadı | E1.08'e bağlı |
-| E1.10 | Arayüz güvenliği | Planlandı | KI-021, KI-025, KI-026; kriterler AC-E1.10 |
-| E1.11 | Dönüştürme ve konum güvenliği | Planlandı | KI-024, KI-034, KI-035; kriterler AC-E1.11 |
+| E1.10 | Arayüz güvenliği | Gerçek ortam doğrulaması bekliyor | 5e997fd: not temizleyici yeniden yazıldı (34 XSS vektörü Chromium'da), tek URL süzgeci, CSP, ek dosyası açma. AC-E1.10-1…3 karşılandı; AC-E1.10-4 (CSP gerçek Word'de) bekliyor |
+| E1.11 | Dönüştürme ve konum güvenliği | Gerçek ortam doğrulaması bekliyor | 4903722: dipnot çevirisi doğrular (AC-E1.11-1), izlenemeyen yere atıf yok (AC-E1.11-2), karışık yerde uyarı (AC-E1.11-3 kısmen: belge sırası hesaplanmıyor) |
 | E2.01 | Benchmark altyapısı | Planlandı | Öne alındı (KI-006 P0); taban ölçüm AUDIT-E1 §2 |
 | E2.02 | Gerçek Word'de ölçüm | Başlanmadı | |
 | E2.03 | Hızlı atıf ekleme | Başlanmadı | |
@@ -54,6 +54,13 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-09 — Adım 2 (güvenlik ve veri bütünlüğü)
+
+- Dal `claude/adim-2-guvenlik` (main'e birleştirilmedi). Rapor: `docs/RAPOR-ADIM-2.md`.
+- Giderilen P0: KI-021 (XSS), KI-003 ve KI-022 (belgede kütüphane, yabancı yedeğin sessiz birleşmesi). P0 KI-006 (performans) bu adımın konusu değil; E2'de.
+- Giderilen P1: KI-001, KI-004, KI-024, KI-025, KI-026, KI-029. Açık P1: KI-005 (gerçek Word), KI-008 (kanal), KI-012 (İSNAD ad), KI-030 (lisans: kullanıcı kararı), KI-031 (ölçülecek).
+- Testler: 820 birim, Künye smoke (yeni: XSS, CSP, mahremiyet, yedek, şema, çakışma, dipnot kayması, metin kutusu), Vefeyât 152/152.
 
 ### 2026-12-09 — E1.01 dış denetim düzeltmeleri
 

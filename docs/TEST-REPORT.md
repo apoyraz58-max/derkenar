@@ -6,6 +6,18 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 
 ## Otomatik testler
 
+### 2026-12-09 — Adım 2 (dal `claude/adim-2-guvenlik`)
+
+- `npm run typecheck` temiz; `npm test` 820 test geçti; `npm audit` 0 uyarı.
+- `npm run smoke` (taklit Word, Chromium): Künye geçti, Vefeyât gömülü 152/152. Yeni denetimler:
+  34 XSS vektörü, CSP satır içi betiği engelliyor, pencerede güvensiz adres yok; belgeye varsayılan
+  yedek yazılmıyor, değişmeyen yedek yeniden yazılmıyor, yabancı yedek onaysız eklenmiyor, teslim
+  temizliği; IndexedDB v1→v2 yükseltmesinde yedek ve geri dönüş, bölünemez yazım; API anahtarı düz
+  metin değil; eşitleme çakışması; tam yedek içeriği; bozuk yedek reddi; dipnot kayması; metin kutusu.
+- Birim: `privacy`, `backup` (20.000 kayıt), `safeurl`, `xmlsafety` (XXE, milyar kahkaha).
+- Mac kurulum betiği sahte `curl` ile: doğru manifest kabul, yanlış adresli manifest ret.
+- Gerçek Word'de bu adımın hiçbir denetimi yapılmadı.
+
 ### 2026-12-09 — Bağımsız CI smoke (be45df2)
 
 GitHub Actions [48344827437](https://github.com/apoyraz58-max/derkenar/actions/runs/48344827437): `core` (typecheck, test, build) ve yeni

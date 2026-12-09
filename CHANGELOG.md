@@ -11,6 +11,27 @@ sürüm yoktur (bkz. KNOWN-ISSUES KI-008, iş paketi E1.06); `main`'e her gönde
   `docs/ACCEPTANCE.md`, `docs/PROGRESS.md`, `docs/BENCHMARKS.md`, `docs/TEST-REPORT.md`,
   `docs/KNOWN-ISSUES.md`, bu dosya.
 
+## Yayımlanmamış (`claude/adim-2-guvenlik` dalı)
+
+### Güvenlik
+- Not temizleyicisi yeniden yazıldı; bütün adresler tek süzgeçten geçer; pencerelerde CSP.
+- Bağımlılık uyarıları giderildi (xmldom, fflate, vitest, esbuild); CI ve yayında `npm audit`.
+- Wikidata yenilemesi doğrudan yayımlamaz, PR açar; yayın smoke testine bağlı.
+- Kurulum betikleri manifest adresini denetler.
+
+### Değişen
+- Belgeye yalnız atıf yapılan eserlerin künyesi yazılır; tam kütüphane yedeği isteğe bağlı
+  (varsayılan kapalı). Başka kütüphanenin yedeği yalnız onayla, seçilen kayıtlarla eklenir.
+- Teslim temizliği belgedeki Künye ayarlarını ve yedeği kaldırır, kapsamını gösterir.
+- Tam yedek çöp kutusunu, aramaları, şahısları, stilleri içerir; bozuk yedek reddedilir.
+- Eşitleme çakışmasında yerel değişiklik korunur, kullanıcıya sorulur.
+- Çevrimiçi kütüphane anahtarı şifreli saklanır.
+
+### Düzeltilen
+- Depo hatası artık boş kütüphane gibi görünmez; şema yükseltmesinden önce yedek alınır.
+- El yazısı dipnot çevirisi metni değişmiş dipnota yazmaz; metin kutusuna atıf eklenmez.
+- Kalıcı silinen kayıtlar eski belge yedeğinden geri gelmez.
+
 ## 0.3 (main üzerinde yayımlananlar, 2026-12)
 
 ### Eklenen

@@ -32,9 +32,22 @@ Bilinen mimari riskler `docs/KNOWN-ISSUES.md`'de "mimari" etiketiyle durur.
 - **Belge durumu:** belge ayarlarında (`Office.context.document.settings`) JSON: atıflar
   (kaynak kimlikleri, yer bilgisi), atıf yapılan eserlerin kopyası, son yazılan metinler,
   kaynakça ayarları. Atıflar belgede `DERKENAR:` etiketli içerik denetimleridir.
-- **Belgedeki kütüphane kopyası:** bütün kütüphanenin sıkıştırılmış kopyası CustomXML
-  bölümünde (ad alanı `LIBRARY_NS`), her değişiklikten 4 sn sonra yeniden yazılır. Önbellek
-  silinince kütüphane buradan geri gelir. Mahremiyet sorunu: KNOWN-ISSUES KI-003.
+- **Belge durumu içeriği:** `documentState` atıf yapılan eserlerin yalnız künyesini yazar
+  (etiket, koleksiyon, not, ek yok; `src/core/docstate.ts`).
+- **Belgedeki kütüphane yedeği (isteğe bağlı, varsayılan kapalı):** bütün kütüphanenin
+  sıkıştırılmış kopyası CustomXML bölümünde (ad alanı `LIBRARY_NS`). Kopya `owner`
+  (kütüphane kimliği, `meta.libraryId`) ve `deleted` (silme izleri) taşır; içerik değişmediyse
+  yeniden yazılmaz. Kendi yedeğiniz sessizce birleşir; başka kütüphanenin yedeği yalnız
+  listeden seçilen kayıtlarla eklenir (`restoreFromDocument`, `adoptCopy`). Açma 200 MB ile
+  sınırlı (`gunzipLimited`). Belge verisi ve teslim temizliği: `pane/docdata.ts`.
+- **Depo güvenliği (`store.ts`):** okuma/yazma hatası `StorageError` olarak yükselir ve yazımı
+  durdurur; şema yükseltmesinden önce bütün depolar `derkenar-guvenlik` veri tabanına kopyalanır
+  ve Bilgi sekmesinden geri yüklenebilir; çok depolu yazım `writeAll` ile tek işlemde.
+  Çevrimiçi kütüphane anahtarı AES-GCM ile mühürlü (`secret.ts`, dışa aktarılamaz anahtar).
+- **Arayüz güvenliği:** dış veriden gelen bütün adresler `src/core/safeurl.ts` süzgecinden
+  geçer (`h()` URL öznitelikleri dahil); not HTML'i `pane/notehtml.ts` ile yeni bir ağaçta
+  kurulur; pencerelerde CSP (`scripts/csp.mjs`, derlemede eklenir, `connect-src` servis
+  listesi `docs/VERI-LISANSLARI.md` ile aynı).
 - **Yerleşik katalog:** DİA tek dosya; makale ve kitap katalogları sözcüklerin ilk üç harfine
   göre dizin parçaları (`t/<abc>.json`) ve 250'şer kayıtlık kayıt parçaları (`r/<n>.json`).
   Pencere yalnız aranan sözcüğün parçalarını indirir ve oturum boyunca saklar.

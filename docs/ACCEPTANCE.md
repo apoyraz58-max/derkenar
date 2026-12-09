@@ -89,3 +89,17 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 Kriterler iş paketi "Planlandı" statüsüne geçerken bu dosyaya eklenir. Genel şartlar:
 bibliyografik ve biyografik veri kaynaklandırılır; ihtilaflı bilgi işaretlenir; yapay zekâ isteğe
 bağlıdır; Word eklentisinin temel işlevleri masaüstü uygulamasına bağımlı değildir.
+
+## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-E1.02-1, -2 | Karşılandı | `npm audit` 0 uyarı; `test.yml` ve `pages.yml`'de `npm audit --audit-level=high` (b3f394b, 0c09f4c) |
+| AC-E1.03-1…7 | Taklit Word'de karşılandı | `test/privacy.test.ts`; smoke "belge mahremiyeti" bölümü (2ba8aaf). Gerçek Word bekliyor |
+| AC-E1.04-1, -2 | Taklit Word / Chromium'da karşılandı | `test/backup.test.ts`; smoke IndexedDB, yedek, çakışma bölümleri (beec531). Ek dosyaları yedekte yok (KI-043) |
+| AC-E1.06-4, -5 | Karşılandı | `wikidata.yml` PR açar; `pages.yml` smoke ve audit geçmeden yayımlamaz (0c09f4c) |
+| AC-E1.06-1…3 | Karşılanmadı | KI-008 |
+| AC-E1.10-1…3 | Karşılandı | `test/fixtures/xss-vectors.mjs` (34 vektör), `test/safeurl.test.ts`, smoke CSP denetimi (5e997fd) |
+| AC-E1.10-4 | Bekliyor | Gerçek Word gerekiyor |
+| AC-E1.11-1, -2 | Taklit Word'de karşılandı | smoke dipnot kayması ve metin kutusu (4903722) |
+| AC-E1.11-3 | Kısmen (uyarı yolu) | Karışık yerleşimde uyarı; birleşik belge sırası yok (KI-035) |

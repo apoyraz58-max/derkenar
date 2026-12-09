@@ -29,6 +29,7 @@ Hedef belge: 700–1.500 sayfa, 5.000–20.000 atıf.
 | 2026-12-09 | B-08 | `planRefresh` (İSNAD dipnotlu, citeproc tam yeniden kurma): 1.000 atıf 1.325 ms; 5.000 atıf 16.961 ms; 10.000 atıf 66.873 ms. Hiçbir şey değişmeden ikinci güncelleme aynı maliyette (1.432 / 16.489 / 69.468 ms); ortaya bir atıf ekleyince 1.057 / 16.216 / 77.202 ms. Karesel büyüme | birim (Node 22, Word yok) | `docs/AUDIT-E1.md` §2, §7 |
 | 2026-12-09 | — | Belge durumu JSON: 1.000 atıf 0,20 MB; 5.000 atıf 1,02 MB; 10.000 atıf 2,06 MB | birim | aynı |
 | 2026-12-09 | B-07 | Vefeyât şahıs dökümü, 3.000 paragraf: gömülü: döküm 350 ms, en uzun donma 106 ms; tek başına: 383 / 103 ms (aynı ölçüm daha önce 522 / 146 ms) | taklit Word | `npm run smoke:vefeyat` |
+| 2026-12-09 | — | 20.000 kayıtlık kütüphane yedeği: XML 0,3 MB (sıkıştırılmış), paketleme 249 ms, açma 186 ms, "değişmedi" denetimi 65 ms, birleştirme 14 ms. 5.000 atıflı belge durumu (yalnız künye) 2,03 MB, 13 ms | birim (Node 22) | `test/privacy.test.ts` |
 
 Gerçek Word'de hiçbir ölçüm yok. Otomatik güncellemede pencere, son belge okumasının süresini
 gösterir ("bir okuma N ms"); bu, gerçek Word'de ilk ölçüm kaynağı olabilir (E2.02).

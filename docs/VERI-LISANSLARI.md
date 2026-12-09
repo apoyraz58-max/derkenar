@@ -1,0 +1,78 @@
+# Veri kaynakları ve yeniden dağıtım izinleri
+
+Bu belge, Künye'nin **herkese açık yayımladığı** verinin (GitHub Pages'teki yerleşik katalog,
+Vefeyât katalogları) ve pencerenin **canlı sorguladığı** servislerin kullanım ve yeniden dağıtım
+dayanağını kaydeder (KI-030, F-11). Ayrıntılı kaynak araştırması ve bağlantılar
+`docs/BIBLIYOGRAFIK-KATALOG.md` "Kaynak araştırması" bölümündedir.
+
+Kural (CLAUDE.md): lisansı belgelenmemiş veri "izinli" sayılmaz. Bu belgede "belgeli" yalnız
+kaynağın kendi açıklamasıyla dayanağı depoda kayıtlı olanlar için yazılır. "Doğrulanmalı":
+yaygın olarak bilinen ama bu depoda kaynağın kendi metniyle kaydedilmemiş durum. "Belgelenmemiş":
+dayanak yok; yayımlamaya devam etmek **kullanıcının kararıdır**.
+
+Kayıt sayıları 2026-12-09 tarihli `data/builtin/` dosyalarından sayıldı (bir kayıt birden çok
+kaynakta bulunabilir).
+
+## 1. Yeniden dağıtılan veri (herkese açık yayın)
+
+### Kitap kataloğu (`data/builtin/kitap-*.jsonl.gz`, 208.941 kayıt)
+
+| Kaynak | Kayıt | Dayanak | Durum |
+| --- | ---: | --- | --- |
+| K10plus/GVK (MARCXML, SRU) | 166.313 | Kaynak "açık üstveri" olarak yayımlıyor (BIBLIYOGRAFIK-KATALOG.md'deki bağlantı); lisans adı (CC0 olduğu biliniyor) depoda kaynağın metniyle kayıtlı değil | Doğrulanmalı |
+| İSAM Kütüphanesi kataloğu | 21.892 | Toplu yeniden kullanım koşulu bulunamadı; BIBLIYOGRAFIK-KATALOG.md "otomatik arşivleme yetkisi ayrıca değerlendirilmeli" diyor | **Belgelenmemiş** |
+| Yayınevlerinin katalog beslemeleri (`yayinevi`, Özgür) | 12.907 + 1.152 | Yayınevleri MARC/KBART dosyalarını kataloglara aktarım için yayımlıyor (bağlantılar BIBLIYOGRAFIK-KATALOG.md'de); bir eklentide yeniden dağıtım açıkça yazılı değil | Doğrulanmalı |
+| Crossref | 5.698 | Crossref üstverisinin serbestçe yeniden kullanılabildiği biliniyor; kaynağın metni depoda kayıtlı değil | Doğrulanmalı |
+| DNB | 3.169 | CC0 (kaynağın belgesi bağlantılı) | Belgeli |
+| DergiPark (kitap) | 325 | Bkz. makale kataloğu | **Belgelenmemiş** |
+| DOAB | 69 | CC0 (kaynağın SSS'si bağlantılı) | Belgeli |
+
+### Makale kataloğu (`data/builtin/makale-*.jsonl.gz`, 1.244.662 kayıt)
+
+Kayıtların bağlantı alanındaki önekler sayıldı: DergiPark (p:, d:) ≈ 797.000, TR Dizin (t:)
+258.897, İSAM (i:) 134.036, yayıncı bağlantısı (u:, Crossref kaydından) 54.873.
+
+| Kaynak | Dayanak | Durum |
+| --- | --- | --- |
+| DergiPark | Makale üstverisinin toplu yeniden dağıtımı için yazılı koşul bulunamadı | **Belgelenmemiş** |
+| TR Dizin (ULAKBİM) | Toplu yeniden dağıtım koşulu bulunamadı | **Belgelenmemiş** |
+| İSAM makale veritabanı | Toplu yeniden dağıtım koşulu bulunamadı | **Belgelenmemiş** |
+| Crossref (DOI doğrulaması, yayıncı bağlantısı) | Yukarıdaki gibi | Doğrulanmalı |
+
+### DİA madde listesi (`data/builtin/dia.rdf.gz` → `dia.json`)
+
+Madde adı, müellif, cilt/sayfa ve DİA sayfasına bağlantı. Kullanıcı kuralı: DİA adları yerleşik
+kataloğa girebilir. Madde metni dağıtılmaz. TDV'nin üstveri için yazılı yeniden dağıtım koşulu
+depoda yok: **Belgelenmemiş** (kullanıcı kararıyla yayımlanıyor).
+
+### Vefeyât katalogları (`vefeyat/data/`)
+
+| Veri | Dayanak | Durum |
+| --- | --- | --- |
+| Wikidata alan katalogları (`wikidata/`) | Wikidata yapısal verisi CC0 | Doğrulanmalı (kaynağın metni depoda bağlantılı değil) |
+| `catalog.csv` (DİA'dan şahıs adları ve vefat tarihleri) | Kullanıcı kuralı: DİA adları girebilir | Kullanıcı kararı |
+
+## 2. Canlı sorgulanan servisler (veri yeniden dağıtılmaz)
+
+Kullanıcının yazdığı DOI/ISBN/ad yalnız istendiğinde sorgulanır, sonuç kullanıcının kendi
+kütüphanesine girer. Pencerenin bağlanabildiği adresler CSP ile bu listeyle sınırlıdır
+(`scripts/csp.mjs`).
+
+| Servis | Gönderilen | Not |
+| --- | --- | --- |
+| api.crossref.org, doi.org, data.crossref.org, api.datacite.org, data.datacite.org | DOI | |
+| eutils.ncbi.nlm.nih.gov, export.arxiv.org | PubMed no, arXiv no | |
+| sru.k10plus.de, services.dnb.de, openlibrary.org | ISBN | |
+| www.googleapis.com | ISBN (anahtarla ya da anahtarsız) | Google Books şartları sonuçların saklanmasını sınırlar; sonuç yalnız kullanıcının kütüphanesine girer, Künye yayımlamaz |
+| api.zotero.org, localhost:23119 | Kullanıcının kendi kütüphane kimliği ve anahtarı | Yalnız kullanıcı eşitleme yapınca |
+| www.wikidata.org, query.wikidata.org | Vefeyât'ta aranan şahıs adı | KI-042: arayüzde belirtilmiyor |
+
+## 3. Karar bekleyenler (kullanıcı)
+
+1. **Belgelenmemiş** satırlar (İSAM, DergiPark, TR Dizin, DİA üstverisi) için: kurumdan yazılı izin
+   istemek, ya da bu kaynakları yayımlanan katalogdan çıkarıp yalnız canlı sorgu/bağlantı olarak
+   kullanmak, ya da riski bilerek yayımlamaya devam etmek. Karar verilene kadar KI-030 açık kalır.
+2. "Doğrulanmalı" satırlar için kaynağın lisans metni bu belgeye bağlantıyla eklenmeli
+   (K10plus, Crossref, Wikidata, yayınevi beslemeleri).
+3. Katalog verisi katalog oturumunun alanıdır (`CLAUDE.md` "Alanlar"); kaynak çıkarma ya da ekleme
+   orada yapılır.

@@ -114,6 +114,20 @@ sonucu bildirirseniz çok işe yarar:
    Sonunda sayfası olan eski usul bir dipnot da olur ("…, Dergâh Yay., İstanbul 2005, s. 45.").
 7. **Stil değiştirme, iki atıflı dipnot:** bir dipnotta iki ayrı atıf olsun (yalnız atıf, açıklama
    yok). İSNAD metin içine geçince metinde tek atıf "(…; …)" olmalı; dipnotluya dönünce tek dipnot.
+8. **Pencere açılıyor mu (CSP):** Windows, Mac ve Word Online'da Künye ve Vefeyât sekmeleri
+   açılmalı, katalog araması ve DOI sorgusu çalışmalı. Açılmazsa hata metnini bildirin.
+9. **Belge verisi ve teslim temizliği:** Belge sekmesinde "Belgede saklanan veriler" listesini
+   açın; "Kütüphane yedeği"ni açıp kapatın (kapatınca yedek silinmeli). Bir kopyada "Düz Metne
+   Çevir" sonrası belgede Künye ayarı ve yedeği kalmamalı (Dosya > Bilgi > Özellikler ya da
+   .docx içindeki `customXml` klasörü).
+10. **Başkasının belgesi:** yedekli bir belgeyi başka bir bilgisayarda açın; kayıtlar
+    kendiliğinden eklenmemeli, yalnız bir bildirim ve seçim listesi çıkmalı.
+11. **Metin kutusu:** imleç metin kutusundayken atıf eklemek reddedilmeli.
+12. **El yazısı dipnot çevirisi:** taradıktan sonra araya bir dipnot ekleyip çevirin; hiçbir
+    dipnot yanlış metinle değişmemeli.
+13. **Güncelleme sonrası:** yeni sürüm ilk açılışta kütüphaneyi kaybetmemeli; Bilgi sekmesinde
+    "şema yükseltmesi yedeği" görünüyorsa geri yükleme denenebilir.
+14. **Windows kurulum betiği:** `kur.ps1` gerçek makinede (KI-009).
 
 ## Bilinen sınırlar
 
