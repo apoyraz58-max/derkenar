@@ -28,6 +28,10 @@ npm run bench:docx -- --citations=1000   # atıf sayısına göre (sayfa ≈ at�
 | s1500 | 1.500 | 10.500 |
 | s1500-yogun | 1.500 | 20.000 |
 
+Üretilen dosyalar 0,1 MB (s100) ile 2,8 MB (s1500-yogun) arasındadır; yapay metnin sözcük
+dağarcığı küçük olduğundan gerçek bir tezden daha iyi sıkışır. Belgelerin Word'de açıldığı henüz
+denenmedi (yalnız XML geçerliliği ve alan kodlarının okunabilirliği denetlendi).
+
 Belgeler tohumla üretilir; her makinede aynıdır ve depoya konmaz. İçerik yapaydır: Türkçe
 akademik metin, beş paragrafta bir Arapça alıntı, dipnotlarda 1–3 kaynak (çok ciltli eser cilt/
 sayfa, yazma eser varak, DİA maddesi, makale, kitap bölümü, tez). Atıflar yaygın kaynak

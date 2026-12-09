@@ -6,6 +6,19 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 
 ## Otomatik testler
 
+### 2026-12-09 — Adım 4 (dal `claude/adim-4-performans`)
+
+- `npm run typecheck` temiz (artık `bench/` dahil); `npm test` 850 test geçti (43 dosya);
+  `npm audit` 0 uyarı; `npm run build` kararlı kanal.
+- `npm run smoke` (taklit Word, Chromium): 152/152; ortak sahte Office.js (`scripts/fakeword.mjs`)
+  ve pencere ölçüm kaydı smoke'u bozmuyor.
+- Benchmark araçları çalıştı: `bench:core` (100–5.000, 10.000, 20.000), `bench:word` (s100–s700,
+  s1000, 1k/10k/50k kütüphane, 25 ms gecikmeli s100), `bench:docx` (7 profil). Sonuçlar
+  `docs/BENCHMARKS.md`, ham kayıt `bench/results/`.
+- Deneme belgeleri: XML geçerli, 700 dipnotun 700'ünün alan kodu JSON olarak okunuyor (s100). Word'de
+  açılmadı.
+- Gerçek Word'de bu adımın hiçbir ölçümü ya da denetimi yapılmadı.
+
 ### 2026-12-09 — Adım 3 (dal `claude/adim-3-akademik`)
 
 - `npm run typecheck` temiz; `npm test` 850 test geçti (43 dosya); `npm audit` 0 uyarı.

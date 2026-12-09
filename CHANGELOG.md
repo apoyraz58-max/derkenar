@@ -4,6 +4,20 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — performans laboratuvarı (`claude/adim-4-performans` dalı)
+
+### Eklenen
+- Performans laboratuvarı: `npm run bench:core` (çekirdek motor), `npm run bench:word` (taklit
+  Word), `npm run bench:docx` (gerçek Word deneme belgeleri, 100–1.500 tahmini sayfa); tohumlu
+  yapay derlem; sonuçlar `bench/results/`.
+- Bilgi sekmesinde "Performans kaydı": her işlemin Word ve Künye süresi, Word gidiş-dönüş sayısı,
+  panoya kopyalanır (yalnız bellekte tutulur, hiçbir yere gönderilmez).
+- `docs/GERCEK-WORD-OLCUM.md`; `docs/BENCHMARKS.md` taban ölçüm, darboğazlar, önerilen sıra.
+
+### Bilinen sorunlar
+- KI-051…KI-056 (donma, önizleme, kaynakça düğmesi, büyük kütüphanede arama; gerçek Word ölçümü
+  yok). Performans iyileştirmesi bu dalda yapılmadı.
+
 ## 0.4.0-rc.1 (aday; etiketlenmedi, yayımlanmadı — `claude/adim-3-akademik` dalı)
 
 İlk kararlı sürüm adayı. Etiket ve kökte yayın kullanıcı onayıyla yapılır (`docs/SURUM.md`).

@@ -23,7 +23,8 @@ Bilinen mimari riskler `docs/KNOWN-ISSUES.md`'de "mimari" etiketiyle durur.
 | Pencere | `src/addin/pane/` | Sekmeler: Atıf (`cite.ts`), Kütüphane (`library.ts`, `editor.ts`), Belge ve otomatik güncelleme (`document.ts`), Denetim (`check.ts`), Aktar (`io.ts`), Veri bilgisi (`info.ts`), Vefeyât köprüsü (`vefeyat.ts`), yerleşik katalog araması (`builtin.ts`) |
 | Vefeyât | `vefeyat/` | Ayrı çekirdek (`vefeyat/src/core`) ve pencere (`vefeyat/src/addin`); Künye penceresinde `#vefeyat-host` gölge DOM'unda tembel yüklenir. `vefeyat/src/addin/host.ts` gömülü çalışmayı bildirir |
 | Katalog araçları | `src/catalog/`, `katalog/`, `scripts/builtin.ts` | Toplama, doğrulama, birleştirme (Node/Python); derlemede pencerenin okuyacağı parçalar üretilir |
-| Derleme ve dağıtım | `scripts/` | `build.mjs` (esbuild, manifest, sürüm, şerit parmak izi, kurulum betikleri), `manifest.mjs` (şerit), `ribbon-fit.mjs` (şerit genişlik bütçesi), `icons.mjs`, `smoke.mjs` |
+| Derleme ve dağıtım | `scripts/` | `build.mjs` (esbuild, manifest, sürüm, şerit parmak izi, kurulum betikleri), `manifest.mjs` (şerit), `ribbon-fit.mjs` (şerit genişlik bütçesi), `icons.mjs`, `smoke.mjs`, `fakeword.mjs` (smoke ve benchmark için ortak sahte Office.js) |
+| Performans laboratuvarı | `bench/`, `scripts/bench.mjs`, `src/addin/perf.ts` | Tohumlu yapay derlem (`bench/lib/corpus.ts`), çekirdek motor ölçümü (`bench/core.ts`), taklit Word ölçümü (`bench/fakeword.ts`), gerçek Word deneme belgeleri (`bench/docx.ts`); sonuçlar `bench/results/`. Pencere içi ölçüm kaydı `perf.ts`: her `Word.run`'da `context.sync` süresi ve sayısı, işlem süreleri; Bilgi sekmesinden panoya kopyalanır. Yöntem: `docs/BENCHMARKS.md`, `docs/GERCEK-WORD-OLCUM.md` |
 
 ## Veri
 
@@ -61,8 +62,9 @@ Bilinen mimari riskler `docs/KNOWN-ISSUES.md`'de "mimari" etiketiyle durur.
    ve gerekirse kaynakçayı yazılacaklar listesine koyar; elle değiştirilmiş atıfları korur.
 4. Yalnız değişenler Word'e yazılır.
 
-Sonuç: yazma artımlı, okuma ve biçimleme tam. 5.000–20.000 atıfta bu yapı ölçülmedi; hedefler ve
-ölçüm planı `docs/BENCHMARKS.md`, iş paketleri E2.03 ve E2.04.
+Sonuç: yazma artımlı, okuma ve biçimleme tam. Biçimlemenin maliyeti atıf sayısıyla karesel
+büyür ve değişiklik olmasa da ödenir (taban ölçüm `docs/BENCHMARKS.md`; iş paketleri E2.03 ve
+E2.04).
 
 ## Yayın kanalları ve aktarım denetimi
 

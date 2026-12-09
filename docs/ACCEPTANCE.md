@@ -71,6 +71,11 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-E2.01-2 | Z | Künye işlem maliyeti (biçimleme, plan, durum kaydı) Word'den ayrı ölçülüp BENCHMARKS'ta |
 | AC-E2.01-3 | Z | Gerileme eşikleri testlerde |
 | AC-E2.01-4 | Z | Denetimdeki taban ölçüm (1.000: 1,3 sn, 5.000: 17 sn, 10.000: 67–77 sn; `docs/AUDIT-E1.md` §2) aynı betikle yeniden üretilebilir |
+| AC-E2.01-5 | Z | Sayfa profilleri (100–1.500 tahmini sayfa) ve atıf profilleri (100–20.000) tohumlu üreticiyle; çok kaynaklı dipnot, çok ciltli eser, yazma eser varak atfı, yoğun Türkçe/Arapça metin içerir; kullanıcı verisi içermez |
+| AC-E2.01-6 | Z | Çekirdek, taklit Word ve gerçek Word sonuçları ayrı kategorilerde; her sonuçta ortam (commit, donanım, Node/tarayıcı, Word sürümü) ve ortalama, P50, P95, P99 (n ≥ 100), en kötü |
+| AC-E2.01-7 | Z | Pencere içi ölçüm kaydı: Word gidiş-dönüş süresi ve sayısı, Künye işlem süresi, IndexedDB, belge ayarı ve CustomXML yazımı ayrı; panoya kopyalanabilir; davranışı değiştirmez (smoke ve birim testleri geçer) |
+| AC-E2.01-8 | Z | Gerçek Word için deneme belgeleri (`npm run bench:docx`) ve ölçüm protokolü; sayfa sayısının Word'de doğrulanacağı yazılı |
+| AC-E2.01-9 | Z | Taban ölçüm, darboğazlar ve önerilen optimizasyon sırası BENCHMARKS'ta; iyileşme iddiası yok |
 | AC-E2.02-1 | Z | Gerçek Word'de B-04, B-05, B-06 ölçülmüş; Word ve Künye süreleri ayrı |
 | AC-E2.03-1 | Z | B-04 < 1 sn (5.000 atıflık belgede, gerçek Word) |
 | AC-E2.04-1 | Z | B-06 1–2 sn (20.000 atıflık belgede); sonuçlar tam güncellemeyle birebir aynı (eşdeğerlik testi) |

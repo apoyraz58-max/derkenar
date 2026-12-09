@@ -22,8 +22,8 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E1.09 | SharedRuntime ve klavye kısayolları | Başlanmadı | E1.08'e bağlı |
 | E1.10 | Arayüz güvenliği | Gerçek ortam doğrulaması bekliyor | 5e997fd: not temizleyici yeniden yazıldı (34 XSS vektörü Chromium'da), tek URL süzgeci, CSP, ek dosyası açma. AC-E1.10-1…3 karşılandı; AC-E1.10-4 (CSP gerçek Word'de) bekliyor |
 | E1.11 | Dönüştürme ve konum güvenliği | Gerçek ortam doğrulaması bekliyor | 4903722: dipnot çevirisi doğrular (AC-E1.11-1), izlenemeyen yere atıf yok (AC-E1.11-2), karışık yerde uyarı (AC-E1.11-3 kısmen: belge sırası hesaplanmıyor) |
-| E2.01 | Benchmark altyapısı | Planlandı | Öne alındı (KI-006 P0); taban ölçüm AUDIT-E1 §2 |
-| E2.02 | Gerçek Word'de ölçüm | Başlanmadı | |
+| E2.01 | Benchmark altyapısı | Bağımsız denetim bekliyor | Dal `claude/adim-4-performans`: `bench/` (çekirdek, taklit Word, gerçek Word belgeleri), `src/addin/perf.ts` pencere kaydı, taban ölçüm `docs/BENCHMARKS.md`. AC-E2.01-1, 2, 5–9 karşılandı; AC-E2.01-3 mevcut eşik testleriyle (yeni eşik eklenmedi); AC-E2.01-4 kısmen: denetimdeki ölçüm başka üreticiyle yapılmıştı, aynı sayılar yeniden üretilmedi, aynı sonuç (karesele yakın büyüme) üretildi. Ölçülmeyen: taklit Word s1500 ve s1500-yogun (araç hazır) |
+| E2.02 | Gerçek Word'de ölçüm | Planlandı | Protokol `docs/GERCEK-WORD-OLCUM.md`, deneme belgeleri `npm run bench:docx`, pencere kaydı Bilgi sekmesinde. Ölçüm yok; kullanıcı katılımı gerekir |
 | E2.03 | Hızlı atıf ekleme | Başlanmadı | |
 | E2.04 | Artımlı güncelleme motoru | Başlanmadı | Bugün: okuma ve biçimleme tam, yazma artımlı (ARCHITECTURE) |
 | E2.05 | Çalışma kipleri | Başlanmadı | |
@@ -54,6 +54,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-09 — Adım 4 (E2.01 performans laboratuvarı)
+
+- Dal `claude/adim-4-performans`. Araçlar: `npm run bench:core`, `bench:word`, `bench:docx`;
+  pencere içi kayıt (`src/addin/perf.ts`, Bilgi → Performans kaydı).
+- Taban ölçüm (çekirdek, d3e527e/898f690; taklit Word, 85833ed): değişiklik olmayan güncelleme
+  1.000 atıfta 2,2 sn, 5.000'de 51 sn, 10.000'de 130 sn, 20.000'de 508 sn; taklit Word s700'de her işlemden sonra
+  22–40 sn ve o süre boyunca donma. Word gidiş-dönüşü işlem başına 2–3 (belge boyutundan bağımsız).
+- Yeni bulgular: KI-051…KI-056. Optimizasyon yapılmadı; önerilen sıra BENCHMARKS'ta.
+- Ölçüm sırasında pencere kaydında bir sayım hatası bulundu ve düzeltildi (yeniden kullanılan
+  bağlamda gidiş-dönüş birden çok sayılıyordu; yalnız taklit Word'ü etkiliyordu).
 
 ### 2026-12-09 — Adım 3 (akademik doğruluk ve kararlı sürüm adayı)
 
