@@ -38,12 +38,13 @@ if [ -f data/catalog/yayinevleri/bloklar.json ]; then cat harvest-prefixes > /de
 rm -f "$tmp" "$tmp-shm" "$tmp-wal"
 
 # Özgür: KBART ilk 200, PDF künyeleri, MARC ilk 200 ve başlık kararları (docs/BIBLIYOGRAFIK-KATALOG.md tablosu).
-cat ingest --db "$tmp" --source ozgur-kbart --file work/ozgur.tsv --limit 200
+# PDF künyeleri önce: ISBN grubu kuralından (9 Aralık 2026) sonra KBART kayıtları da baskı açar; künye baskıları 1–73 kalır.
 cat ingest --db "$tmp" --source ozgur-kunye --file data/catalog/pilot/ozgur-kunye.jsonl
+cat ingest --db "$tmp" --source ozgur-kbart --file work/ozgur.tsv --limit 200
 cat recheck --db "$tmp" --source ozgur-kbart
-cat approve-title --db "$tmp" --raw-id 2 --id 11 --reason "KBART ve MARCXML 245 (ozgur1447): 'Purchase Intentions'; PDF s. 2 künyesi: 'Purchase Intention'. ISBN 9786255019318 ve DOI 10.58830/ozgur.pub1447 aynı baskıyı gösteriyor; fark tekil/çoğul yazım varyantı."
-cat approve-title --db "$tmp" --raw-id 143 --id 36 --reason "KBART ve MARCXML 245 (ozgur1287) alt başlığı iki nokta ve virgüllerle veriyor; PDF s. 1–2 künyesi noktalamasız ve 've' bağlacı olmadan. ISBN 9786258998535 ve DOI 10.58830/ozgur.pub1287 aynı baskıyı gösteriyor; fark noktalamadan ibaret."
-cat approve-title --db "$tmp" --raw-id 150 --id 37 --reason "KBART ve MARCXML 245 (ozgur1279): 'Antioxidant Defense, and'; PDF s. 1–2 künyesi: 'Antioxidant Defence and'. ISBN 9786258998634 ve DOI 10.58830/ozgur.pub1279 aynı baskıyı gösteriyor; fark Amerikan/İngiliz yazımı ve virgül."
+cat approve-title --db "$tmp" --raw-id 75 --id 11 --reason "KBART ve MARCXML 245 (ozgur1447): 'Purchase Intentions'; PDF s. 2 künyesi: 'Purchase Intention'. ISBN 9786255019318 ve DOI 10.58830/ozgur.pub1447 aynı baskıyı gösteriyor; fark tekil/çoğul yazım varyantı."
+cat approve-title --db "$tmp" --raw-id 216 --id 36 --reason "KBART ve MARCXML 245 (ozgur1287) alt başlığı iki nokta ve virgüllerle veriyor; PDF s. 1–2 künyesi noktalamasız ve 've' bağlacı olmadan. ISBN 9786258998535 ve DOI 10.58830/ozgur.pub1287 aynı baskıyı gösteriyor; fark noktalamadan ibaret."
+cat approve-title --db "$tmp" --raw-id 223 --id 37 --reason "KBART ve MARCXML 245 (ozgur1279): 'Antioxidant Defense, and'; PDF s. 1–2 künyesi: 'Antioxidant Defence and'. ISBN 9786258998634 ve DOI 10.58830/ozgur.pub1279 aynı baskıyı gösteriyor; fark Amerikan/İngiliz yazımı ve virgül."
 cat ingest --db "$tmp" --source ozgur --file work/ozgur.xml --limit 200
 cat recheck --db "$tmp" --source ozgur-kbart
 cat approve-title --db "$tmp" --raw-id 416 --id 36 --reason "MARCXML 245 (ozgur1287) KBART başlığıyla aynı; PDF s. 1–2 künyesinden farkı yalnız noktalama ve 've' bağlacı. ISBN 9786258998535 ve DOI 10.58830/ozgur.pub1287 aynı baskıyı gösteriyor."
