@@ -150,6 +150,12 @@ function engineBench(n: number): void {
       delete s.rendered[id];
       return { s, f: found };
     }, !big],
+    ["eser düzenleme, yayınevi (en çok atıf yapılan)", () => {
+      const s = clone(base);
+      const top = th.works[0]!.key;
+      s.items[top] = { ...s.items[top]!, fields: { ...s.items[top]!.fields, publisher: "Yeni Yayınevi" } };
+      return { s, f: found };
+    }, !big],
     ["eser düzenleme (en çok atıf yapılan)", () => {
       const s = clone(base);
       const top = th.works[0]!.key;
@@ -157,19 +163,25 @@ function engineBench(n: number): void {
       return { s, f: found };
     }, !big],
   ];
+  // Every repetition starts from the same warm state: citeproc holds the base document
+  // (the incremental engine would otherwise see the previous repetition's change as done).
+  const reset = () => void planRefresh(clone(base), found, renderer);
   for (const [op, setup, run] of ops) {
     if (!run) continue;
     let updates = 0;
-    const res = time(reps, setup, ({ s, f }, t) => {
+    let modes = new Set<string>();
+    const res = time(reps, () => (reset(), setup()), ({ s, f }, t) => {
       const plan = planRefresh(s, f, renderer, false, t);
       updates = plan.updates.size;
+      modes.add(renderer.lastRun.mode + (renderer.lastRun.reason ? ` (${renderer.lastRun.reason})` : ""));
       commitPlan(s, plan);
     });
-    log({ group: "yenileme", op, size: n, unit: "ms", ...res, note: `yazılacak atıf: ${updates}` });
+    log({ group: "yenileme", op, size: n, unit: "ms", ...res, note: `yazılacak atıf: ${updates}; motor: ${[...modes].join(", ")}` });
+    modes = new Set();
   }
 
   // Bibliography alone (citeproc state from the last render).
-  log({ group: "kaynakça", op: "kaynakça oluşturma", size: n, unit: "ms", ...time(big ? 1 : reps, () => null, () => void renderer.bibliography()) });
+  log({ group: "kaynakça", op: "kaynakça (son çalışmadan sonra yeniden istenince)", size: n, unit: "ms", ...time(big ? 1 : reps, () => null, () => void renderer.bibliography()) });
 
   // The pane's work around planRefresh on every refresh.
   log({ group: "pencere-js", op: "çalıştırma, düz metin, Kısaltmalar", size: n, unit: "ms", ...time(big ? 1 : reps, () => null, () => paneExtras(base, found, plan0.updates, plan0.bibliography?.entries)) });
