@@ -1,0 +1,39 @@
+# Test raporu
+
+Her çalıştırma tarih, commit ve ortamla yazılır; en yeni üstte. "Taklit Word" = Chromium +
+sahte Office.js (Word gecikmesi ve Word'e özgü davranış yok). Gerçek Word sonuçları ayrı
+bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
+
+## Otomatik testler
+
+### 2026-12-09 — taban (commit 32742c7, Adım 0 öncesi kod)
+
+| Komut | Sonuç |
+| --- | --- |
+| `npm run typecheck` (Künye + Vefeyât) | Geçti |
+| `npm test` (vitest) | 37/37 dosya, 773/773 test geçti (Künye çekirdeği ve Vefeyât birim testleri) |
+| `npm run build` | Geçti |
+| `node scripts/smoke.mjs` (Künye, taklit Word) | Geçti ("smoke ok") |
+| `npm run smoke:vefeyat` (Künye içindeki Vefeyât, taklit Word) | 152/152 denetim |
+| `vefeyat/scripts/smoke.mjs` (Vefeyât tek başına, taklit Word) | 143/143 denetim (bu denetimlerden biri zaman zaman kararsız, KI-018) |
+| `npm audit --omit=dev` | 1 yüksek (`@xmldom/xmldom`), 1 orta (`fflate`): KI-001, KI-002 |
+
+### İSNAD karşılaştırma raporları (`npm run report:isnad`)
+
+Raporlar depoda: `bibliography-report.txt`, `freetext-report.txt`, `isnad-report.txt`,
+`isnad-handnotes.txt`, `isnad-metinici.txt`. Bu oturumda yeniden üretilmedi; sayılar depodaki
+dosyalardan.
+
+| Rapor | Sonuç |
+| --- | --- |
+| Kılavuz kaynakçası | 148 satırdan 144'ü okundu; 138'i kılavuzdakiyle birebir (%95,8). Farklar KI-010 |
+| Serbest künye | 150 metinden 149'u okundu. Başlık 149/149, yazar 113/115, dergi 43/43, tarih 133/133, yer 108/108, yayınevi 106/106, cilt 28/32, sayı 16/19. Farklar KI-011 |
+
+## Gerçek Word
+
+Kayıtlı, ayrıntılı bir gerçek Word deneme sonucu henüz yok (KI-005). Kullanıcının bildirdikleri:
+
+| Tarih | Ortam | Deneme | Sonuç |
+| --- | --- | --- | --- |
+| 2026-12 | Windows, Word (Microsoft 365) | Şerit yerleşimi (ekran görüntüleri) | Gruplar sıkışıyordu; düzeltildi (bed543d), düzeltme sonrası yeniden doğrulama bekleniyor |
+| 2026-12-08 | Windows 11 | İndirilen kurulum dosyası (`.cmd`) | Akıllı Uygulama Denetimi engelledi; PowerShell yoluna geçildi, yeniden deneme bekleniyor |

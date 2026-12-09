@@ -122,6 +122,14 @@ ve taşınmasından sonra otomatik güncelleme, kütüphanedeki düzeltmenin at�
 düzenleme, denetim, kaynakça, dışa aktarma ve düz metne çevirme. Word'de denemek için
 `docs/WORD-DENEME.md`.
 
+## Proje belgeleri
+
+Geliştirme kuralları `CLAUDE.md` (ajanlar için `AGENTS.md`); yol haritası ve iş paketleri
+`docs/ROADMAP.md`; güncel durum `docs/PROGRESS.md`; mimari `docs/ARCHITECTURE.md`; kabul
+kriterleri `docs/ACCEPTANCE.md`; ölçümler `docs/BENCHMARKS.md`; test sonuçları
+`docs/TEST-REPORT.md`; bilinen sorunlar `docs/KNOWN-ISSUES.md`; değişiklikler `CHANGELOG.md`.
+Katalog günlüğü `docs/KATALOG-ILERLEME.md`.
+
 ## Lisans
 
 AGPL-3.0-or-later. Açık kaynak bileşenler: citeproc-js (CPAL-1.0 / AGPL-1.0); kaynak türleri
