@@ -22,8 +22,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Nothing is published with a high/critical dependency warning or a failing smoke (E1.02, E1.06).
+      - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/addin

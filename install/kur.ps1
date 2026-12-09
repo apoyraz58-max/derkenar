@@ -13,6 +13,7 @@ $ErrorActionPreference = 'Stop'
 $Id = '{{ADDIN_ID}}'
 $Base = '{{BASE_URL}}'
 $Office = 'HKCU:\Software\Microsoft\Office\16.0\WEF'
+if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA tanımlı değil; kurulum yapılmadı.' }
 $Dir = Join-Path $env:LOCALAPPDATA 'Kunye'
 $Manifest = Join-Path $Dir 'manifest.xml'
 $Wef = Join-Path $env:LOCALAPPDATA 'Microsoft\Office\16.0\Wef'
@@ -66,9 +67,15 @@ if ($env:KUNYE_KALDIR) {
 
 New-Item -ItemType Directory -Path $Dir -Force | Out-Null
 # No .NET calls here: under Smart App Control PowerShell runs in Constrained Language Mode.
-Invoke-WebRequest -Uri "$($Base)manifest.xml?t=$(Get-Date -Format yyyyMMddHHmmss)" -OutFile $Manifest -UseBasicParsing
-$text = Get-Content -LiteralPath $Manifest -Raw
-if (-not ($text -like "*<Id>$Id</Id>*")) { throw 'İndirilen dosya Künye manifesti değil; bağlantınızı kontrol edip yeniden deneyin.' }
+# Downloaded beside the installed manifest; it replaces it only after the checks.
+$Download = "$Manifest.yeni"
+Invoke-WebRequest -Uri "$($Base)manifest.xml?t=$(Get-Date -Format yyyyMMddHHmmss)" -OutFile $Download -UseBasicParsing
+$text = Get-Content -LiteralPath $Download -Raw
+if (-not ($text -like "*<Id>$Id</Id>*")) { Remove-Item -LiteralPath $Download -Force; throw 'İndirilen dosya Künye manifesti değil; bağlantınızı kontrol edip yeniden deneyin.' }
+# The pane must load from Künye's own address, over https.
+$src = if ($text -match '<SourceLocation DefaultValue="([^"]+)"') { $Matches[1] } else { '' }
+if (-not $src.StartsWith($Base) -or ($text -like '*DefaultValue="http://*')) { Remove-Item -LiteralPath $Download -Force; throw "İndirilen manifest Künye'nin güvenli adresini göstermiyor ($src); kurulmadı." }
+Move-Item -LiteralPath $Download -Destination $Manifest -Force
 $version = if ($text -match '<Version>([^<]+)</Version>') { $Matches[1] } else { '?' }
 
 $copies = @(Find-CatalogCopies)

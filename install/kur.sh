@@ -56,6 +56,16 @@ if ! grep -q "<Id>$ID</Id>" "$TMP"; then
   say "İndirilen dosya Künye manifesti değil; bağlantınızı kontrol edip yeniden deneyin."
   exit 1
 fi
+# The pane must load from Künye's own address, over https (nothing else is written to Word's folder).
+SRC="$(sed -n 's:.*<SourceLocation DefaultValue="\([^"]*\)".*:\1:p' "$TMP" | head -n 1)"
+case "$SRC" in
+  "$BASE"*) ;;
+  *) say "İndirilen manifest Künye'nin adresini göstermiyor ($SRC); kurulmadı."; exit 1 ;;
+esac
+if grep -q 'DefaultValue="http://' "$TMP"; then
+  say "İndirilen manifestte şifresiz (http) adres var; kurulmadı."
+  exit 1
+fi
 VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$TMP" | head -n 1)"
 remove_copies
 cp "$TMP" "$TARGET"
