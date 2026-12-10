@@ -1,0 +1,94 @@
+/**
+ * Arayüz ile ana süreç arasındaki çağrı sözleşmesi. Arayüz yalnız buradaki adları çağırabilir;
+ * ana süreç her çağrıyı izin listesine göre denetler (bilinmeyen ad reddedilir).
+ *
+ * - WORKER: veri işçisinde LibraryService / CatalogService / Word eşitlemesi yöntemleri.
+ * - MAIN: dosya seçme/kaydetme pencereleri, eki açma, dış bağlantı, pencere ve güncelleme gibi
+ *   yalnız ana sürecin yapabildiği işler (dosya yolları arayüze verilmez, arayüzden alınmaz).
+ */
+export const WORKER_METHODS = [
+  "overview",
+  "list",
+  "get",
+  "save",
+  "create",
+  "trash",
+  "purge",
+  "emptyTrash",
+  "setCollection",
+  "setTag",
+  "renameTag",
+  "saveCollection",
+  "deleteCollection",
+  "saveSearch",
+  "deleteSearch",
+  "duplicates",
+  "merge",
+  "preview",
+  "addLink",
+  "removeAttachment",
+  "catalogSearch",
+  "catalogAdd",
+  "vefeyatSearch",
+  "conflicts",
+  "resolveConflict",
+  "backups",
+  "autoBackup",
+  "settings",
+  "setSettings",
+  "status",
+] as const;
+
+export const MAIN_METHODS = [
+  "importFiles",
+  "exportFile",
+  "fullBackup",
+  "restore",
+  "addFile",
+  "openAttachment",
+  "openLink",
+  "wordReceive",
+  "wordPackage",
+  "newWindow",
+  "checkUpdate",
+  "appInfo",
+] as const;
+
+export type WorkerMethod = (typeof WORKER_METHODS)[number];
+export type MainMethod = (typeof MAIN_METHODS)[number];
+export type Method = WorkerMethod | MainMethod;
+
+export const isWorkerMethod = (m: unknown): m is WorkerMethod => typeof m === "string" && (WORKER_METHODS as readonly string[]).includes(m);
+export const isMainMethod = (m: unknown): m is MainMethod => typeof m === "string" && (MAIN_METHODS as readonly string[]).includes(m);
+
+/** İşçiye giden ve gelen iletiler. */
+export interface WorkerRequest {
+  id: number;
+  method: string;
+  args: unknown[];
+}
+export interface WorkerResponse {
+  id: number;
+  ok: boolean;
+  value?: unknown;
+  error?: string;
+  /** Veri değişti: açık pencereler yenilenir. */
+  changed?: boolean;
+}
+
+/** Kütüphaneyi değiştiren yöntemler: yanıttan sonra pencerelere "değişti" yayılır. */
+export const MUTATING = new Set<string>([
+  "save", "create", "trash", "purge", "emptyTrash", "setCollection", "setTag", "renameTag", "saveCollection", "deleteCollection",
+  "saveSearch", "deleteSearch", "merge", "addLink", "removeAttachment", "catalogAdd", "resolveConflict",
+  "importText", "addFile", "wordReceive", "restore",
+]);
+
+export interface AppSettings {
+  /** Yerleşik katalog parçaları ağdan indirilebilir mi (çevrimdışı: yalnız önbellek ve uygulamayla gelen). */
+  onlineCatalog: boolean;
+  /** Atıf önizlemesinin stili ve dili. */
+  style: string;
+  locale: string;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = { onlineCatalog: true, style: "isnad-dipnotlu", locale: "tr-TR" };

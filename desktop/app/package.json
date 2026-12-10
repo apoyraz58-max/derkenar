@@ -1,0 +1,20 @@
+{
+  "name": "kunye-masaustu",
+  "productName": "Künye",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Künye Masaüstü: yerel öncelikli akademik kaynak yönetimi",
+  "author": "Künye",
+  "license": "AGPL-3.0-or-later",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "derle": "node derle.mjs",
+    "basla": "node derle.mjs && electron .",
+    "paketle:win": "node derle.mjs && electron-builder --win nsis --x64 --publish never",
+    "paketle:dir": "node derle.mjs && electron-builder --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.0.12"
+  }
+}

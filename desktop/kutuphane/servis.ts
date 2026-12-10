@@ -23,6 +23,7 @@ import { zoteroCsv, zoteroRdf } from "../../src/core/zoteroexport.js";
 import { type Attachment, type Collection, type Item, emptyItem, newKey, now } from "../../src/core/zotero.js";
 import { type Envelope, stable } from "../veri/esitleme.js";
 import { SqliteStore } from "../veri/sqlite-depo.js";
+import { checkBackup, copyTree, restoreInto } from "./geri-yukle.js";
 
 export type ListView =
   | { kind: "all" }
@@ -620,44 +621,9 @@ export class LibraryService {
     return dir;
   }
 
-  /**
-   * Geri yükleme hazırlığı: dosyanın Künye veri tabanı olduğu ve açılabildiği denetlenir.
-   * Asıl değiştirme veri tabanı kapalıyken `restoreInto` ile yapılır (işçi yeniden başlar).
-   */
-  static checkBackup(file: string): { items: number; schema: number } {
-    const s = new SqliteStore({ path: file, migrations: [] });
-    try {
-      const v = s.schemaVersion;
-      if (!v) throw new Error("Bu dosya bir Künye veri tabanı değil.");
-      return { items: s.count("item"), schema: v };
-    } finally {
-      s.close();
-    }
-  }
-
-  /**
-   * Kapalı veri klasörüne geri yükler. Önce mevcut veri tabanının kopyası alınır (geri dönüş).
-   * `source` bir .sqlite dosyası ya da tam yedek klasörüdür.
-   */
-  static restoreInto(dir: string, source: string): { previous: string } {
-    const db = existsSync(join(source, "kunye.sqlite")) ? join(source, "kunye.sqlite") : source;
-    LibraryService.checkBackup(db);
-    const path = join(dir, "kunye.sqlite");
-    const backupDir = join(dir, "yedekler");
-    mkdirSync(backupDir, { recursive: true });
-    const previous = join(backupDir, `kunye-geri-yukleme-oncesi-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`);
-    if (existsSync(path)) {
-      const cur = new SqliteStore({ path, migrations: [] });
-      try {
-        cur.backup(previous);
-      } finally {
-        cur.close();
-      }
-    }
-    SqliteStore.restore(db, path);
-    if (db !== source && existsSync(join(source, "ekler"))) copyTree(join(source, "ekler"), join(dir, "ekler"));
-    return { previous };
-  }
+  /** Bkz. geri-yukle.ts (ana süreç kütüphane servisini yüklemeden kullanır). */
+  static checkBackup = checkBackup;
+  static restoreInto = restoreInto;
 
   // ------------------------------------------------------------ ekler
 
@@ -769,14 +735,3 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
 };
-
-function copyTree(from: string, to: string): void {
-  if (!existsSync(from)) return;
-  mkdirSync(to, { recursive: true });
-  for (const name of readdirSync(from)) {
-    const a = join(from, name);
-    const b = join(to, name);
-    if (statSync(a).isDirectory()) copyTree(a, b);
-    else copyFileSync(a, b);
-  }
-}
