@@ -6,10 +6,10 @@ geliştirmesine geçilmez. Genel bakış: `docs/MASAUSTU-MIMARI.md`.
 
 | Klasör | İçerik |
 | --- | --- |
-| `prototip/veri/esitleme.ts` | Eşitleme çekirdeği: UUIDv7 kimlik, üç yönlü birleştirme, mezar taşı, anahtar çakışması (platformdan bağımsız) |
-| `prototip/veri/uzak-esitleme.ts` | Merkez–uç eşitleme protokolü (tabanlar yalnız merkezde, onaylı tur) |
-| `prototip/veri/sqlite-depo.ts` | SQLite + FTS5 deposu, şema geçişi, geçiş öncesi kopya, dönen yedek |
-| `prototip/yerel-api/` | 127.0.0.1 yerel API: eşleştirme, origin/Host denetimi, kapsam; eklenti istemcisi |
+| `veri/esitleme.ts` | Eşitleme çekirdeği: UUIDv7 kimlik, üç yönlü birleştirme, mezar taşı, anahtar çakışması (platformdan bağımsız) |
+| `veri/uzak-esitleme.ts` | Merkez–uç eşitleme protokolü (tabanlar yalnız merkezde, onaylı tur) |
+| `veri/sqlite-depo.ts` | SQLite + FTS5 deposu, şema geçişi, geçiş öncesi kopya, dönen yedek |
+| `yerel-api/` | 127.0.0.1 yerel API: eşleştirme, origin/Host denetimi, kapsam; eklenti istemcisi |
 | `prototip/ortak/` | İki kabuğun yüklediği aynı arayüz paketi (Künye çekirdeği değiştirilmeden) |
 | `prototip/kabuk/electron/`, `prototip/kabuk/tauri/` | İki kabuk; kendi bağımlılıklarıyla, ana pakete bağımlılık eklemez |
 | `prototip/olcum/` | Ölçüm betikleri ve sonuçları (`sonuc/`) |

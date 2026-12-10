@@ -1,10 +1,10 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { MemoryStore } from "../../desktop/prototip/veri/esitleme.js";
-import { Hub } from "../../desktop/prototip/veri/uzak-esitleme.js";
-import { type RequestRecord, LocalApi } from "../../desktop/prototip/yerel-api/sunucu.js";
-import { bulunan, type DenemeSonucu, eslestirVeDene, rapor, sonuc, yokla } from "../../desktop/prototip/yerel-api/tani.js";
+import { MemoryStore } from "../../desktop/veri/esitleme.js";
+import { Hub } from "../../desktop/veri/uzak-esitleme.js";
+import { type RequestRecord, LocalApi } from "../../desktop/yerel-api/sunucu.js";
+import { bulunan, type DenemeSonucu, eslestirVeDene, rapor, sonuc, yokla } from "../../desktop/yerel-api/tani.js";
 
 const ADDIN = "https://kunye.example.org";
 const closers: (() => Promise<void>)[] = [];

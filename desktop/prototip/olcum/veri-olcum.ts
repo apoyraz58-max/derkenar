@@ -9,8 +9,8 @@ import { library } from "../../../bench/lib/corpus.js";
 import { summarize } from "../../../bench/lib/stats.js";
 import { SearchIndex } from "../../../src/core/search.js";
 import type { Item } from "../../../src/core/zotero.js";
-import { MemoryStore, syncPair } from "../veri/esitleme.js";
-import { SqliteStore, type Tokenizer } from "../veri/sqlite-depo.js";
+import { MemoryStore, syncPair } from "../../veri/esitleme.js";
+import { SqliteStore, type Tokenizer } from "../../veri/sqlite-depo.js";
 
 const arg = process.argv.find((a) => a.startsWith("--n="));
 const SIZES = arg ? arg.slice(4).split(",").map(Number) : [10_000, 50_000, 200_000];

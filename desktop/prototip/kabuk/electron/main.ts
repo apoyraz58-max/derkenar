@@ -7,9 +7,9 @@ import { app, BrowserWindow, ipcMain, session } from "electron";
 import { join } from "node:path";
 import { appendFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { Hub } from "../../veri/uzak-esitleme.js";
-import { SqliteStore } from "../../veri/sqlite-depo.js";
-import { LocalApi } from "../../yerel-api/sunucu.js";
+import { Hub } from "../../../veri/uzak-esitleme.js";
+import { SqliteStore } from "../../../veri/sqlite-depo.js";
+import { LocalApi } from "../../../yerel-api/sunucu.js";
 
 const t0 = Date.now() - Math.round(process.uptime() * 1000);
 const mark = (event: string, extra: Record<string, unknown> = {}) => {

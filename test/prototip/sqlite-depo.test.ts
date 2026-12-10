@@ -2,8 +2,8 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { MemoryStore, syncPair } from "../../desktop/prototip/veri/esitleme.js";
-import { MIGRATIONS, SqliteStore } from "../../desktop/prototip/veri/sqlite-depo.js";
+import { MemoryStore, syncPair } from "../../desktop/veri/esitleme.js";
+import { MIGRATIONS, SqliteStore } from "../../desktop/veri/sqlite-depo.js";
 import { SearchIndex } from "../../src/core/search.js";
 import type { Item } from "../../src/core/zotero.js";
 import { library } from "../../bench/lib/corpus.js";
@@ -18,11 +18,14 @@ const item = (key: string, title: string, last: string, extra: Partial<Item> = {
 });
 const asData = (i: Item) => i as unknown as Record<string, unknown>;
 
+/** Yalnız ilk şema: geçiş denemeleri v1'den başlar. */
+const V1 = MIGRATIONS("unicode61").filter((m) => m.to === 1);
+
 describe("SQLite deposu", () => {
-  it("şema v1 kurulur, yeniden açılışta kopya kimliği ve sıra korunur", () => {
+  it("güncel şema kurulur, yeniden açılışta kopya kimliği ve sıra korunur", () => {
     const d = tmp();
     const s = new SqliteStore({ path: join(d, "k.sqlite"), replicaId: "masaustu" });
-    expect(s.schemaVersion).toBe(1);
+    expect(s.schemaVersion).toBe(MIGRATIONS("unicode61").length);
     s.put("item", "AAAA0001", asData(item("AAAA0001", "İhyâ", "Gazzâlî")));
     const seq = s.seq();
     s.close();
@@ -108,12 +111,12 @@ describe("SQLite deposu", () => {
   it("başarısız şema geçişi veri tabanını değiştirmez; geçiş öncesi kopya alınır ve geri yüklenebilir", () => {
     const d = tmp();
     const path = join(d, "k.sqlite");
-    const s = new SqliteStore({ path, backupDir: d });
+    const s = new SqliteStore({ path, backupDir: d, migrations: V1 });
     s.put("item", "A1", asData(item("A1", "İhyâ", "Gazzâlî")));
     s.close();
-    const bad = [...MIGRATIONS("unicode61"), { to: 2, name: "bozuk", up: (db: import("node:sqlite").DatabaseSync) => { db.exec("ALTER TABLE records ADD COLUMN yeni TEXT"); throw new Error("deneme hatası"); } }];
+    const bad = [...V1, { to: 2, name: "bozuk", up: (db: import("node:sqlite").DatabaseSync) => { db.exec("ALTER TABLE records ADD COLUMN yeni TEXT"); throw new Error("deneme hatası"); } }];
     expect(() => new SqliteStore({ path, backupDir: d, migrations: bad })).toThrow(/değiştirilmedi/);
-    const again = new SqliteStore({ path, backupDir: d });
+    const again = new SqliteStore({ path, backupDir: d, migrations: V1 });
     expect(again.schemaVersion).toBe(1);
     expect(again.count()).toBe(1);
     const cols = (again.db.prepare("PRAGMA table_info(records)").all() as { name: string }[]).map((c) => c.name);
@@ -125,16 +128,16 @@ describe("SQLite deposu", () => {
   it("başarılı geçiş sonrası kopyadan eski şemaya geri dönülür", () => {
     const d = tmp();
     const path = join(d, "k.sqlite");
-    const s = new SqliteStore({ path, backupDir: d });
+    const s = new SqliteStore({ path, backupDir: d, migrations: V1 });
     s.put("item", "A1", asData(item("A1", "İhyâ", "Gazzâlî")));
     s.close();
-    const v2 = [...MIGRATIONS("unicode61"), { to: 2, name: "fiş tablosu", up: (db: import("node:sqlite").DatabaseSync) => db.exec("CREATE TABLE fis_ek(uid TEXT PRIMARY KEY)") }];
+    const v2 = [...V1, { to: 2, name: "fiş tablosu", up: (db: import("node:sqlite").DatabaseSync) => db.exec("CREATE TABLE fis_ek(uid TEXT PRIMARY KEY)") }];
     const t = new SqliteStore({ path, backupDir: d, migrations: v2 });
     expect(t.schemaVersion).toBe(2);
     const backup = t.meta("gecis_oncesi_v1")!;
     t.close();
     SqliteStore.restore(backup, path);
-    const u = new SqliteStore({ path, backupDir: d });
+    const u = new SqliteStore({ path, backupDir: d, migrations: V1 });
     expect(u.schemaVersion).toBe(1);
     expect(u.count()).toBe(1);
     u.close();

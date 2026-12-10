@@ -6,9 +6,9 @@
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { MemoryStore } from "../veri/esitleme.js";
-import { Hub } from "../veri/uzak-esitleme.js";
-import { LocalApi } from "../yerel-api/sunucu.js";
+import { MemoryStore } from "../../veri/esitleme.js";
+import { Hub } from "../../veri/uzak-esitleme.js";
+import { LocalApi } from "../../yerel-api/sunucu.js";
 
 // Playwright ortamda genel olarak kurulu; pakete bağımlılık değildir (bkz. bench/lib/playwright.ts).
 declare const require: (m: string) => unknown;

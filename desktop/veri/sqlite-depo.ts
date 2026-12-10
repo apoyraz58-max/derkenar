@@ -15,8 +15,8 @@ import { createRequire } from "node:module";
 import { copyFileSync, existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync as DB } from "node:sqlite";
-import { type SearchEntry, type SortKey, compareSortKeys, fold, scoreWords, searchEntry, sortKey } from "../../../src/core/search.js";
-import type { Item } from "../../../src/core/zotero.js";
+import { type SearchEntry, type SortKey, compareSortKeys, fold, scoreWords, searchEntry, sortKey } from "../../src/core/search.js";
+import { type Item, creatorLine, titleOf, yearOf } from "../../src/core/zotero.js";
 import { type Conflict, type Envelope, type Kind, type SyncStore, SCHEMA, newUid, shared } from "./esitleme.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
@@ -61,7 +61,56 @@ export const MIGRATIONS = (tokenizer: Tokenizer): Migration[] => [
       `);
     },
   },
+  {
+    to: 2,
+    name: "kütüphane dizinleri (sıralama, koleksiyon, etiket)",
+    up(db) {
+      db.exec(`
+        -- Orta bölme listesi: JSON çözmeden süzme, sıralama ve satır özeti.
+        CREATE TABLE item_meta(rowid INTEGER PRIMARY KEY, deleted INTEGER NOT NULL, item_type TEXT NOT NULL,
+          title TEXT NOT NULL, creator TEXT NOT NULL, year TEXT NOT NULL, added TEXT NOT NULL, modified TEXT NOT NULL,
+          title_sort TEXT NOT NULL, creator_sort TEXT NOT NULL, year_sort TEXT NOT NULL, files INTEGER NOT NULL, notes INTEGER NOT NULL);
+        CREATE INDEX item_meta_title ON item_meta(deleted, title_sort);
+        CREATE INDEX item_meta_creator ON item_meta(deleted, creator_sort, title_sort);
+        CREATE INDEX item_meta_year ON item_meta(deleted, year_sort, title_sort);
+        CREATE INDEX item_meta_added ON item_meta(deleted, added);
+        CREATE INDEX item_meta_modified ON item_meta(deleted, modified);
+        CREATE TABLE item_coll(coll TEXT NOT NULL, rowid INTEGER NOT NULL, PRIMARY KEY(coll, rowid)) WITHOUT ROWID;
+        CREATE INDEX item_coll_row ON item_coll(rowid);
+        CREATE TABLE item_tag(tag TEXT NOT NULL, rowid INTEGER NOT NULL, automatic INTEGER NOT NULL, PRIMARY KEY(tag, rowid)) WITHOUT ROWID;
+        CREATE INDEX item_tag_row ON item_tag(rowid);
+      `);
+      // Var olan kayıtlar (v1 veri tabanı) dizine alınır.
+      const rows = db.prepare("SELECT rowid, data FROM records WHERE kind='item' AND data IS NOT NULL").all() as { rowid: number; data: string }[];
+      for (const r of rows) indexItem(db, r.rowid, JSON.parse(r.data) as Item);
+    },
+  },
 ];
+
+/** Sıralama anahtarı: eklentinin `sortItems`'ıyla aynı normalleştirme (fold); boş yazar sona. */
+const sortText = (s: string) => fold(s);
+const yearSort = (item: Item) => (yearOf(item).split("/").pop() ?? "").padStart(4, "0");
+
+/** Bir kaydın liste dizini satırları (item_meta, item_coll, item_tag). */
+export function indexItem(db: DB, rowid: number, raw: Item) {
+  db.prepare("DELETE FROM item_meta WHERE rowid=?").run(rowid);
+  db.prepare("DELETE FROM item_coll WHERE rowid=?").run(rowid);
+  db.prepare("DELETE FROM item_tag WHERE rowid=?").run(rowid);
+  const it: Item = { ...raw, fields: raw.fields ?? {}, creators: raw.creators ?? [], tags: raw.tags ?? [], notes: raw.notes ?? [], collections: raw.collections ?? [] };
+  const title = titleOf(it), creator = creatorLine(it);
+  db.prepare("INSERT INTO item_meta(rowid,deleted,item_type,title,creator,year,added,modified,title_sort,creator_sort,year_sort,files,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").run(
+    rowid, it.deleted ? 1 : 0, it.itemType ?? "", title, creator, yearOf(it), it.dateAdded ?? "", it.dateModified ?? "",
+    sortText(title), sortText(creator) || "\uffff", yearSort(it), (it.attachments ?? []).length, it.notes.length,
+  );
+  const coll = db.prepare("INSERT OR IGNORE INTO item_coll(coll,rowid) VALUES(?,?)");
+  for (const c of new Set(it.collections)) if (typeof c === "string") coll.run(c, rowid);
+  const tag = db.prepare("INSERT OR IGNORE INTO item_tag(tag,rowid,automatic) VALUES(?,?,?)");
+  for (const t of it.tags) if (t && typeof t.tag === "string" && t.tag) tag.run(t.tag, rowid, t.type === 1 ? 1 : 0);
+}
+
+function unindexItem(db: DB, rowid: number) {
+  for (const t of ["item_meta", "item_coll", "item_tag"]) db.prepare(`DELETE FROM ${t} WHERE rowid=?`).run(rowid);
+}
 
 interface Row {
   rowid: number;
@@ -103,12 +152,15 @@ export class SqliteStore implements SyncStore {
   readonly replicaId: string;
   readonly tokenizer: Tokenizer;
   private counter: number;
+  /** Liste dizinleri (şema v2) var mı. */
+  readonly indexed: boolean;
 
   constructor(readonly opts: OpenOptions) {
     this.tokenizer = opts.tokenizer ?? "unicode61";
     this.db = new DatabaseSync(opts.path);
     this.db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY NOT NULL, v TEXT NOT NULL);");
     this.migrate(opts.migrations ?? MIGRATIONS(this.tokenizer));
+    this.indexed = this.schemaVersion >= 2;
     this.replicaId = this.meta("replica_id") ?? opts.replicaId ?? `masaustu-${newUid()}`;
     this.setMeta("replica_id", this.replicaId);
     this.counter = Number(this.meta("seq") ?? 0);
@@ -205,6 +257,10 @@ export class SqliteStore implements SyncStore {
     } else {
       rowid = Number(this.st("INSERT INTO records(uid,kind,key,schema,data,changed_at,changed_by,seq) VALUES(?,?,?,?,?,?,?,?)").run(e.uid, e.kind, e.key, e.schema, data, e.changedAt, e.changedBy, seq).lastInsertRowid);
     }
+    if (this.indexed && e.kind === "item") {
+      if (e.data) indexItem(this.db, rowid, e.data as unknown as Item);
+      else unindexItem(this.db, rowid);
+    }
     const s = searchText(e);
     if (s) {
       const x = s.entry;
@@ -256,6 +312,12 @@ export class SqliteStore implements SyncStore {
     return (this.st("SELECT * FROM conflicts WHERE resolved=0 ORDER BY id").all() as { uid: string; kind: string; path: string; local: string; remote: string; chosen: string }[])
       .map((r) => ({ uid: r.uid, kind: r.kind as Conflict["kind"], path: r.path, local: JSON.parse(r.local), remote: JSON.parse(r.remote), chosen: JSON.parse(r.chosen) }));
   }
+  /** Açık çakışmalar kimlikleriyle (çakışma çözme arayüzü için). */
+  conflictRows(): (Conflict & { id: number; at: string })[] {
+    return (this.st("SELECT * FROM conflicts WHERE resolved=0 ORDER BY id").all() as { id: number; at: string; uid: string; kind: string; path: string; local: string; remote: string; chosen: string }[])
+      .map((r) => ({ id: r.id, at: r.at, uid: r.uid, kind: r.kind as Conflict["kind"], path: r.path, local: JSON.parse(r.local), remote: JSON.parse(r.remote), chosen: JSON.parse(r.chosen) }));
+  }
+  resolveConflict(id: number) { this.st("UPDATE conflicts SET resolved=1 WHERE id=?").run(id); }
   addKeyAlias(kind: Kind, oldKey: string, uid: string) { this.st("INSERT OR REPLACE INTO key_aliases(kind,old_key,uid) VALUES(?,?,?)").run(kind, oldKey, uid); }
   resolveKey(kind: Kind, key: string): Envelope | undefined {
     const live = this.byKey(kind, key);
@@ -295,6 +357,12 @@ export class SqliteStore implements SyncStore {
    * ve 3+ harfli sözcükler) sonuç çekirdekle birebir aynıdır.
    */
   search(query: string, limit = 50): Item[] {
+    const get = this.st("SELECT data FROM records WHERE rowid=?");
+    return this.searchRowids(query, limit).map((rowid) => JSON.parse((get.get(rowid) as { data: string }).data) as Item);
+  }
+
+  /** Aramayla eşleşen kayıtların satır kimlikleri, puan sırasıyla (JSON çözülmez). */
+  searchRowids(query: string, limit = 50): number[] {
     const words = fold(query).split(" ").filter(Boolean);
     if (!words.length) return [];
     const q = this.matchQuery(words);
@@ -308,8 +376,7 @@ export class SqliteStore implements SyncStore {
       if (score !== null) hits.push({ r, score });
     }
     hits.sort((a, b) => b.score - a.score || compareSortKeys({ line: a.r.line, year: a.r.year_sort }, { line: b.r.line, year: b.r.year_sort }));
-    const get = this.st("SELECT data FROM records WHERE rowid=?");
-    return hits.slice(0, limit).map((h) => JSON.parse((get.get(h.r.rowid) as { data: string }).data) as Item);
+    return hits.slice(0, limit).map((h) => h.r.rowid);
   }
 
   fileSize(): number {

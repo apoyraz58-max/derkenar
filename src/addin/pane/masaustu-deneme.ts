@@ -4,7 +4,7 @@
  * dene"ye basar, masaüstünün gösterdiği kodu yazar ve çıkan raporu gönderir
  * (docs/KI-066-DENEME.md). Kütüphaneye dokunmaz; deneme bitince bu modül kaldırılır.
  */
-import { bulunan, type DenemeSonucu, eslestirVeDene, rapor, yerelAgIzni, yokla } from "../../../desktop/prototip/yerel-api/tani.js";
+import { bulunan, type DenemeSonucu, eslestirVeDene, rapor, yerelAgIzni, yokla } from "../../../desktop/yerel-api/tani.js";
 import { IS_TEST } from "../channel.js";
 import { $, copyText } from "./core.js";
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MemoryStore, SCHEMA, SchemaError, isUid, mergeData, newUid, stable, syncPair } from "../../desktop/prototip/veri/esitleme.js";
+import { MemoryStore, SCHEMA, SchemaError, isUid, mergeData, newUid, stable, syncPair } from "../../desktop/veri/esitleme.js";
 // @ts-expect-error: düz JavaScript betiği
 import { SURFACES, stripCode } from "../../scripts/core-boundary.mjs";
 
@@ -228,7 +228,7 @@ describe("eşitleme turu", () => {
 
 describe("platform bağımsızlığı", () => {
   it("eşitleme modülü Office, DOM, IndexedDB ve ağ kullanmaz", () => {
-    const code = stripCode(readFileSync(new URL("../../desktop/prototip/veri/esitleme.ts", import.meta.url), "utf8"));
+    const code = stripCode(readFileSync(new URL("../../desktop/veri/esitleme.ts", import.meta.url), "utf8"));
     for (const [name, re] of Object.entries(SURFACES as Record<string, RegExp>)) expect(re.test(code), name).toBe(false);
   });
 });

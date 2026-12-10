@@ -2,7 +2,7 @@
 
 - **Statü:** Kabul edildi (2026-12-10, kullanıcı onayı). İlk öneri: 2026-12-10
 - **İş paketi:** E3.02 (prototip), E3.05 (uygulama, onaydan sonra)
-- **Kanıt:** `desktop/prototip/yerel-api/sunucu.ts`, `desktop/prototip/yerel-api/istemci.ts`,
+- **Kanıt:** `desktop/yerel-api/sunucu.ts`, `desktop/yerel-api/istemci.ts`,
   `test/prototip/yerel-api.test.ts` (14 test), `desktop/prototip/olcum/sonuc/tarayici-guvenlik.txt`
   (gerçek Chromium 153)
 

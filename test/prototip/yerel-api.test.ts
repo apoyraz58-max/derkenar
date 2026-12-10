@@ -1,9 +1,9 @@
 import { request } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
-import { MemoryStore } from "../../desktop/prototip/veri/esitleme.js";
-import { Hub, type SpokeStore, syncWithHub } from "../../desktop/prototip/veri/uzak-esitleme.js";
-import { LocalClient } from "../../desktop/prototip/yerel-api/istemci.js";
-import { LocalApi } from "../../desktop/prototip/yerel-api/sunucu.js";
+import { MemoryStore } from "../../desktop/veri/esitleme.js";
+import { Hub, type SpokeStore, syncWithHub } from "../../desktop/veri/uzak-esitleme.js";
+import { LocalClient } from "../../desktop/yerel-api/istemci.js";
+import { LocalApi } from "../../desktop/yerel-api/sunucu.js";
 
 const ADDIN = "https://kunye.example.org";
 const EVIL = "https://kotu.example.com";

@@ -10,10 +10,10 @@ import { app, BrowserWindow, clipboard, ipcMain, session } from "electron";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Hub } from "../../../veri/uzak-esitleme.js";
-import { SqliteStore } from "../../../veri/sqlite-depo.js";
-import { PORTS } from "../../../yerel-api/istemci.js";
-import { LocalApi, type RequestRecord } from "../../../yerel-api/sunucu.js";
+import { Hub } from "../../../../veri/uzak-esitleme.js";
+import { SqliteStore } from "../../../../veri/sqlite-depo.js";
+import { PORTS } from "../../../../yerel-api/istemci.js";
+import { LocalApi, type RequestRecord } from "../../../../yerel-api/sunucu.js";
 
 /** Eklentinin yayımlandığı origin (GitHub Pages; kararlı ve deneme kanalı aynı origin). */
 const ORIGINS = (process.env.KUNYE_IZINLI_ORIGIN ?? "https://apoyraz58-max.github.io").split(",").map((s) => s.trim()).filter(Boolean);

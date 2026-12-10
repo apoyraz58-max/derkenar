@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "noEmit": true },
-  "include": ["prototip/**/*.ts", "../src/types/*.d.ts", "../test/prototip/**/*.ts", "../test/core-boundary.test.ts"],
+  "include": ["prototip/**/*.ts", "veri/**/*.ts", "yerel-api/**/*.ts", "kutuphane/**/*.ts", "../test/masaustu/**/*.ts", "../src/types/*.d.ts", "../test/prototip/**/*.ts", "../test/core-boundary.test.ts"],
   "exclude": ["**/node_modules", "prototip/kabuk/electron"]
 }

@@ -2,7 +2,7 @@
 
 - **Statü:** Kabul edildi (2026-12-10, kullanıcı onayı). İlk öneri: 2026-12-10
 - **İş paketi:** E3.02 (tasarım ve prototip), E3.05 (uygulama, onaydan sonra)
-- **Kanıt:** `desktop/prototip/veri/esitleme.ts`, `desktop/prototip/veri/uzak-esitleme.ts`,
+- **Kanıt:** `desktop/veri/esitleme.ts`, `desktop/veri/uzak-esitleme.ts`,
   `test/prototip/esitleme.test.ts` (18 test), `test/prototip/yerel-api.test.ts` "eşitleme" (3 test),
   `test/prototip/sqlite-depo.test.ts` (IndexedDB taklidi ↔ SQLite)
 

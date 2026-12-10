@@ -5,22 +5,18 @@
  * eşleşen maddeler ve makaleler kütüphanede yoksa tek tıkla eklenip atıfa konur.
  */
 import {
-  type ArticleMeta,
   type ArticleRec,
   type BookRec,
   type DiaData,
   type DiaEntry,
-  decodePostings,
   initialMatch,
   matchArticle,
-  intersect,
-  postingsFor,
   queryWords,
   rankArticles,
   rankBooks,
   searchDia,
-  shardOf,
 } from "../../core/builtin.js";
+import { ShardedCatalog, shardedSearch } from "../../core/sharded.js";
 import type { Item } from "../../core/zotero.js";
 import { DATA_BASE } from "../channel.js";
 import { measure } from "../perf.js";
@@ -38,37 +34,8 @@ async function json<T>(p: string): Promise<T> {
 let dia: Promise<DiaData | null> | null = null;
 const loadDia = () => (dia ??= json<DiaData>("dia.json").catch(() => null));
 
-/** Parçalı katalog (makale/, kitap/): meta, dizin parçaları ve kayıt parçaları gerektikçe iner. */
-class Sharded<R> {
-  private meta: Promise<ArticleMeta | null> | null = null;
-  private terms = new Map<string, Promise<Record<string, string>>>();
-  private chunks = new Map<number, Promise<R[]>>();
-  constructor(private dir: string) {}
-  loadMeta() {
-    return (this.meta ??= json<ArticleMeta>(`${this.dir}/meta.json`).catch(() => null));
-  }
-  term(s: string): Promise<Record<string, string>> {
-    let p = this.terms.get(s);
-    if (!p) {
-      p = json<Record<string, string>>(`${this.dir}/t/${s}.json`).catch(() => ({}));
-      this.terms.set(s, p);
-    }
-    return p;
-  }
-  chunk(n: number): Promise<R[]> {
-    let p = this.chunks.get(n);
-    if (!p) {
-      p = json<R[]>(`${this.dir}/r/${n}.json`).catch(() => {
-        this.chunks.delete(n);
-        return [];
-      });
-      this.chunks.set(n, p);
-    }
-    return p;
-  }
-}
-const articleCatalog = new Sharded<ArticleRec>("makale");
-const bookCatalog = new Sharded<BookRec>("kitap");
+const articleCatalog = new ShardedCatalog<ArticleRec>("makale", json);
+const bookCatalog = new ShardedCatalog<BookRec>("kitap", json);
 
 export interface BuiltinHits {
   q: string;
@@ -89,57 +56,6 @@ let onReady: (() => void) | null = null;
 /** Sonuçlar indikçe Atıf listesini yeniden çizmek için. */
 export function onBuiltinReady(fn: () => void): void {
   onReady = fn;
-}
-
-async function shardedSearch<R>(
-  cat: Sharded<R>,
-  rank: (q: string, recs: readonly R[]) => R[],
-  q: string,
-  limit: number,
-  /** Az sonuçta: bir sözcük çıkarılarak bulunan kayıtlardan hangisi o sözcükle de tutar (ör. baş harfle yazılmış ad). */
-  loose?: (r: R, word: string, rest: string[]) => boolean,
-): Promise<{ recs: R[]; total: number }> {
-  const words = queryWords(q).filter((w) => w.length >= 3);
-  if (!words.length) return { recs: [], total: 0 };
-  const m = await cat.loadMeta();
-  if (!m) return { recs: [], total: 0 };
-  const have = new Set(m.shards);
-  if (words.some((w) => !have.has(shardOf(w)))) return { recs: [], total: 0 };
-  const shards = await Promise.all(words.map((w) => cat.term(shardOf(w))));
-  const inter = (lists: number[][]) => {
-    const l = [...lists].sort((a, b) => a.length - b.length);
-    return l.slice(1).reduce((acc, x) => intersect(acc, x), l[0] ?? []);
-  };
-  // Önek eşleşmesi ("poy" -> Poyraz, Poyrazoğlu) ve tam eşleşme ("poyraz"): tam tutanlar önce.
-  const ids = inter(words.map((w, i) => postingsFor(w, shards[i]!)));
-  const exact = inter(words.map((w, i) => (shards[i]![w] ? decodePostings(shards[i]![w]!) : postingsFor(w, shards[i]!))));
-  const ex = new Set(exact);
-  const ordered = [...exact, ...ids.filter((id) => !ex.has(id))];
-  // Sıralama için ilk 40 aday indirilir (aynı parçadakiler tek istekte), tam tutan yazar/başlık öne alınır.
-  const top = ordered.slice(0, 40);
-  const get = async (id: number) => (await cat.chunk(Math.floor(id / m.per)))[id % m.per]!;
-  const recs = (await Promise.all(top.map(get))).filter(Boolean);
-  const ranked = rank(q, recs);
-  // Az sonuç: yazar adı kaynakta baş harfle yazılmış olabilir ("sabri erturhan" -> "Erturhan, S.").
-  // Bir sözcük çıkarılıp aranır; yalnız o sözcükle de tutan (loose) kayıtlar eklenir.
-  let extra = 0;
-  if (loose && ordered.length < limit && words.length >= 2) {
-    const seen = new Set(ordered);
-    for (let i = 0; i < words.length; i++) {
-      const rest = words.filter((_, j) => j !== i);
-      const cand = inter(words.map((w, j) => (j === i ? null : postingsFor(w, shards[j]!))).filter((x): x is number[] => !!x))
-        .filter((id) => !seen.has(id))
-        .slice(0, 40);
-      cand.forEach((id) => seen.add(id));
-      for (const r of (await Promise.all(cand.map(get))).filter(Boolean)) {
-        if (loose(r, words[i]!, rest)) {
-          ranked.push(r);
-          extra++;
-        }
-      }
-    }
-  }
-  return { recs: ranked.slice(0, limit), total: ordered.length + extra };
 }
 
 async function searchAll(q: string): Promise<void> {
