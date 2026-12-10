@@ -1054,10 +1054,9 @@
           <date variable="issued" form="text"/>
         </group>
       </if>
+      <!-- Kaynakçada e-posta ve kısa mesaj bilgisi parantezsiz (kılavuz s. 136-137; dipnotlu stille aynı). -->
       <else-if type="personal_communication">
-        <group prefix="(" suffix=")">
-          <text macro="recipient"/>
-        </group>
+        <text macro="recipient"/>
       </else-if>
     </choose>
   </macro>
@@ -1133,6 +1132,11 @@
             <else-if type="legislation" variable="number" match="all">
               <date variable="issued" form="text"/>
             </else-if>
+            <!-- Yayın türlerinde yıl; istatistik, rapor, belge, video, yönetmelik gibi günü ayı belli kaynaklarda tarih tam
+                 (kılavuz metin içi: "(BDDK, Haziran 2019)", "(Tarakçı, 31 Mart 2018)", "(Öğrenci 1, Sınav Kâğıdı, 20 Mart 2019)"). -->
+            <else-if type="book chapter article-journal article-magazine thesis entry-dictionary entry-encyclopedia paper-conference manuscript graphic map song interview" match="none">
+              <date variable="issued" form="text"/>
+            </else-if>
             <else>
               <date variable="original-date" form="text" date-parts="year" prefix="[" suffix="]"/>
               <date variable="issued">
@@ -1148,6 +1152,12 @@
       <else-if type="book webpage map entry-dictionary entry-encyclopedia" variable="accessed" match="all">
         <date variable="accessed" form="text"/>
       </else-if>
+      <!-- Tarihsiz eser: kaynakçadaki gibi "ts." (kılavuz: "(İbn Manzûr, ts.)", "(Biçer, ts.)"). -->
+      <else-if variable="accessed URL" match="any"/>
+      <else-if type="broadcast manuscript graphic" match="any"/>
+      <else>
+        <text term="no date" form="short"/>
+      </else>
     </choose>
   </macro>
   <macro name="in-text-middle">

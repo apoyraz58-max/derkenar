@@ -1,0 +1,50 @@
+// Hostile note HTML for the note sanitizer (scripts/smoke.mjs runs these in
+// Chromium's real parser). Every vector tries to set window.__pwned.
+const deep = (n, inner) => "<font><center><marquee><blink><nobr>".repeat(n) + inner;
+const nest = (n, inner) => Array.from({ length: n }, (_, i) => `<x${i}>`).join("") + inner + Array.from({ length: n }, (_, i) => `</x${n - 1 - i}>`).join("");
+export const XSS = [
+  `<img src=x onerror="window.__pwned=1">`,
+  `<font><font><font><img src=x onerror="window.__pwned=1"></font></font></font>`,
+  nest(5, `<img src=x onerror="window.__pwned=1">`),
+  nest(12, `<svg onload="window.__pwned=1">`),
+  nest(80, `<img src=x onerror="window.__pwned=1">`),
+  deep(20, `<img src=x onerror="window.__pwned=1">`),
+  `<script>window.__pwned=1</script>`,
+  `<p onclick="window.__pwned=1" onmouseover="window.__pwned=1">a</p>`,
+  `<a href="javascript:window.__pwned=1">a</a>`,
+  `<a href=" java\tscript:window.__pwned=1">a</a>`,
+  `<a href="JaVaScRiPt:window.__pwned=1">a</a>`,
+  `<a href="data:text/html,<script>window.__pwned=1</script>">a</a>`,
+  `<a href="vbscript:msgbox(1)">a</a>`,
+  `<svg><script>window.__pwned=1</script></svg>`,
+  `<svg><animate onbegin="window.__pwned=1" attributeName=x dur=1s>`,
+  `<math><mtext><table><mglyph><style><img src=x onerror="window.__pwned=1">`,
+  `<noscript><p title="</noscript><img src=x onerror=window.__pwned=1>">`,
+  `<template><img src=x onerror="window.__pwned=1"></template>`,
+  `<iframe srcdoc="<script>parent.__pwned=1</script>"></iframe>`,
+  `<object data="javascript:window.__pwned=1"></object>`,
+  `<embed src="javascript:window.__pwned=1">`,
+  `<form><button formaction="javascript:window.__pwned=1">x</button></form>`,
+  `<style>@import "javascript:window.__pwned=1";</style>`,
+  `<div style="background:url(javascript:window.__pwned=1)">x</div>`,
+  `<!--<img src=x onerror="window.__pwned=1">-->`,
+  `<b><i><u><img src=x onerror="window.__pwned=1"></u></i></b>`,
+  `<textarea><img src=x onerror="window.__pwned=1"></textarea>`,
+  `<xmp><img src=x onerror="window.__pwned=1"></xmp>`,
+  `<base href="javascript:window.__pwned=1//">`,
+  `<meta http-equiv="refresh" content="0;url=javascript:window.__pwned=1">`,
+  `<details open ontoggle="window.__pwned=1">`,
+  `<video><source onerror="window.__pwned=1">`,
+  `<input autofocus onfocus="window.__pwned=1">`,
+  `<a href="https://example.org/" onclick="window.__pwned=1">a</a>`,
+];
+/** Formatting that must survive. */
+export const KEEP = [
+  [`<p><b>Kalın</b> ve <i>italik</i></p>`, `<p><b>Kalın</b> ve <i>italik</i></p>`],
+  [`<a href="https://example.org/x">bağ</a>`, `<a href="https://example.org/x">bağ</a>`],
+  [`<a href="zotero://select/items/ABCD">kayıt</a>`, `<a href="zotero://select/items/ABCD">kayıt</a>`],
+  [`<div>satır</div>`, `<p>satır</p>`],
+  [`<ul><li>a</li></ul>`, `<ul><li>a</li></ul>`],
+  [`<span style="color:red" class="x">metin</span>`, `<span>metin</span>`],
+  [`<font color=red>yazı</font>`, `yazı`],
+];

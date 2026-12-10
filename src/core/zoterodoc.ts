@@ -15,7 +15,14 @@ export interface ZoteroFieldWork {
 }
 
 export type ZoteroField =
-  | { readonly kind: "citation"; readonly works: ZoteroFieldWork[]; readonly text: string; readonly noteIndex: number }
+  | {
+      readonly kind: "citation";
+      readonly works: ZoteroFieldWork[];
+      readonly text: string;
+      readonly noteIndex: number;
+      /** The user changed the citation's text by hand in Word (Zotero's dontUpdate): the text is theirs. */
+      readonly edited?: true;
+    }
   | { readonly kind: "bibliography" };
 
 export function isZoteroFieldCode(code: string): boolean {
@@ -57,7 +64,7 @@ interface ZCitation {
     suffix?: string;
     "suppress-author"?: boolean;
   }[];
-  properties?: { plainCitation?: string; formattedCitation?: string; noteIndex?: number };
+  properties?: { plainCitation?: string; formattedCitation?: string; noteIndex?: number; dontUpdate?: boolean };
 }
 
 export function parseZoteroField(code: string): ZoteroField | null {
@@ -85,5 +92,5 @@ export function parseZoteroField(code: string): ZoteroField | null {
     return [{ ...(key ? { key: key.toUpperCase() } : {}), data: ci.itemData, ref }];
   });
   if (!works.length) return null;
-  return { kind: "citation", works, text: json.properties?.plainCitation ?? "", noteIndex: json.properties?.noteIndex ?? 0 };
+  return { kind: "citation", works, text: json.properties?.plainCitation ?? "", noteIndex: json.properties?.noteIndex ?? 0, ...(json.properties?.dontUpdate ? { edited: true as const } : {}) };
 }

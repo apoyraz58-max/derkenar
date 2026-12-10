@@ -1,14 +1,15 @@
 /**
  * Künye pane entry: wiring and what the ribbon buttons ask for (?action=…).
  */
+import { renderDocData, wireDocData } from "./pane/docdata.js";
 import { BUILTIN_STYLES } from "../core/styles.js";
 import * as word from "./word.js";
 import { clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
-import { $, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
+import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
 import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
 import { wireEditor } from "./pane/editor.js";
-import { renderPushCount, renderSources, restoreZoteroForm, wireIo } from "./pane/io.js";
+import { renderConflicts, renderPushCount, renderSources, restoreZoteroForm, wireIo } from "./pane/io.js";
 import { wireScan } from "./pane/scan.js";
 import { wireHandNotes } from "./pane/handnotes.js";
 import { loadPersons, wirePersons } from "./pane/persons.js";
@@ -17,6 +18,8 @@ import { renderInfo, wireInfo } from "./pane/info.js";
 import { vefeyatVisible, wireVefeyat } from "./pane/vefeyat.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
+import { IS_TEST } from "./channel.js";
+import { instrumentWord, mark } from "./perf.js";
 
 declare const __VERSION__: string;
 
@@ -26,15 +29,41 @@ declare const __VERSION__: string;
  * it names a newer build, the pane reloads itself once with that version in
  * the address, which also fetches the new script (its URL carries it).
  */
+/**
+ * Word draws the ribbon from the manifest it installed. The manifest's pane addresses carry
+ * the fingerprint of that ribbon (rib=…); version.json carries the published one. When they
+ * differ the user has to install the manifest again, which the pane says until dismissed.
+ */
+export function showRibbonNotice(installed: string | null, published: string | undefined): void {
+  const box = document.getElementById("ribbon-update");
+  if (!box || !installed || !published || installed === published) return;
+  const key = `kunye.ribbonNotice.${published}`;
+  try {
+    if (localStorage.getItem(key)) return;
+  } catch {
+    /* storage blocked: show it every time */
+  }
+  box.hidden = false;
+  document.getElementById("ribbon-update-close")?.addEventListener("click", () => {
+    box.hidden = true;
+    try {
+      localStorage.setItem(key, "1");
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
 async function checkForUpdate(): Promise<void> {
   try {
     const response = await fetch(`version.json?t=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) return;
-    const { version } = (await response.json()) as { version?: string };
+    const { version, ribbon } = (await response.json()) as { version?: string; ribbon?: string };
+    showRibbonNotice(new URL(window.location.href).searchParams.get("rib"), ribbon);
     if (!version || version === __VERSION__) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("_v") === version) {
-      setMessage(`Yeni sürüm (${version}) yayında ama Word eski kopyayı açtı (${__VERSION__}). Word'ü kapatıp açın; düzelmezse Office önbelleğini temizleyin (Dosya → Seçenekler → Güven Merkezi → Güvenilen Eklenti Katalogları → "önbelleği temizle" kutusu).`, "warning");
+      setMessage(`Yeni sürüm (${version}) yayında ama Word eski kopyayı açtı (${__VERSION__}). Word'ü kapatıp açın; düzelmezse Word kapalıyken kurulum adımını yeniden yapın (Kullanım kılavuzu → Diğer; kütüphaneniz yerinde kalır).`, "warning");
       return;
     }
     url.searchParams.set("_v", version);
@@ -97,14 +126,16 @@ async function launch(action: string): Promise<void> {
 }
 
 Office.onReady(async () => {
-  $("version").textContent = `Künye ${__VERSION__}`;
+  instrumentWord();
+  mark("Office hazır");
+  $("version").textContent = `Künye ${__VERSION__}${IS_TEST ? " (deneme)" : ""}`;
   void checkForUpdate();
   for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.onclick = () => showView(b.dataset.view!);
   $("go-new").onclick = () => showView("yeni");
   $("go-import").onclick = () => showView("aktar");
   $("go-info").onclick = () => showView("veri");
   $("go-help").onclick = () => showView("yardim");
-  $("about-version").textContent = __VERSION__;
+  $("about-version").textContent = IS_TEST ? `${__VERSION__} (deneme kanalı: ayrı kütüphane)` : __VERSION__;
   wireCite();
   wireLibrary();
   wireEditor();
@@ -129,9 +160,9 @@ Office.onReady(async () => {
     }
   });
   onShow("kutuphane", refreshLibraryView);
-  onShow("belge", () => (renderDocList(), void checkForeign()));
+  onShow("belge", () => (renderDocList(), void checkForeign(), void renderDocData()));
   onShow("veri", () => void renderInfo());
-  onShow("aktar", () => (renderSources(), renderPushCount()));
+  onShow("aktar", () => (renderSources(), renderPushCount(), void renderConflicts()));
   onLibraryChange(() => {
     renderSummary();
     if (!$("view-atif").hidden) search();
@@ -140,7 +171,9 @@ Office.onReady(async () => {
     if (!$("view-veri").hidden) void renderInfo();
   });
   doc();
+  wireDocData();
   await loadLibrary();
+  mark("kütüphane yüklendi", { kayıt: S.items.length });
   // Before the first refresh: an English document writes the table's persons the EI3 way.
   await loadPersons().catch(() => undefined);
   await loadCatalog().catch(() => undefined);
@@ -160,6 +193,7 @@ Office.onReady(async () => {
   if (action === "vefeyat") showView("vefeyat");
   else await launch(action);
   search();
+  mark("pencere hazır");
   startWatcher();
   if (action !== "vefeyat") void onSelection(action === "insert");
 });

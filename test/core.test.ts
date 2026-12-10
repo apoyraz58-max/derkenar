@@ -743,6 +743,13 @@ describe("Zotero ile yazılmış belge", async () => {
     expect(f.works[1]!.ref).toEqual({ locator: "12", "suppress-author": true });
     expect(f.works[1]!.data.title).toBe('Bir "tırnaklı" makale {x}');
   });
+  it("elle düzenlenmiş atıf (dontUpdate) işaretlenir; düzenlenmemiş işaretlenmez", () => {
+    const f = parseZoteroField(code.replace('"noteIndex":3', '"noteIndex":3,"dontUpdate":true').replace('"plainCitation":"Gazzâlî, İhyâ, 1/45."', '"plainCitation":"Gazzâlî, İhyâ, I, 45 (elle)."'))!;
+    expect(f.kind === "citation" && f.edited).toBe(true);
+    expect(f.kind === "citation" && f.text).toBe("Gazzâlî, İhyâ, I, 45 (elle).");
+    const g = parseZoteroField(code)!;
+    expect(g.kind === "citation" && g.edited).toBeFalsy();
+  });
   it("kaynakça alanı; başka alanlar değil", () => {
     expect(parseZoteroField('ADDIN ZOTERO_BIBL {"uncited":[],"omitted":[],"custom":[]} CSL_BIBLIOGRAPHY')).toEqual({ kind: "bibliography" });
     expect(parseZoteroField("PAGE \\* MERGEFORMAT")).toBeNull();

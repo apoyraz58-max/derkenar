@@ -1,0 +1,139 @@
+# Kabul kriterleri
+
+Her kriterin kimliği `AC-<iş paketi>-<sıra>` biçimindedir. Bir iş paketi, zorunlu (Z) kriterlerinin
+hepsi karşılanıp kanıtı `docs/PROGRESS.md`'ye yazılmadan "Tamamlandı" olamaz. Kanıt: dosya, test
+adı ve sonucu, ölçüm satırı (`docs/BENCHMARKS.md`) ya da commit kimliği. Kriterler iş paketi
+başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse gerekçesiyle yazılır.
+
+## Her iş paketi için ortak kriterler
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-ORTAK-1 | Z | `npm run typecheck`, `npm test`, `npm run build`, `npm run smoke` geçer; test beklentisi gevşetilmemiştir |
+| AC-ORTAK-2 | Z | Yeni davranış için birim ya da smoke testi vardır |
+| AC-ORTAK-3 | Z | Eski belgeler ve eski kütüphane verisi açılır (geriye uyumluluk testi ya da gerekçe) |
+| AC-ORTAK-4 | Z | Belgeler (README, ilgili docs, CHANGELOG) güncellenmiştir; kalan sorunlar KNOWN-ISSUES'tadır |
+| AC-ORTAK-5 | Z | Performansı etkileyebilen değişiklikte ölçüm BENCHMARKS'a yazılmıştır |
+| AC-ORTAK-6 |  | Gerçek Word'de doğrulama gerekiyorsa statü "Gerçek ortam doğrulaması bekliyor" olarak kalır |
+
+## E0.01 — Proje hafızası
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E0.01-1 | Z | CLAUDE.md, AGENTS.md, ROADMAP, ARCHITECTURE, ACCEPTANCE, PROGRESS, BENCHMARKS, TEST-REPORT, KNOWN-ISSUES, CHANGELOG depoda |
+| AC-E0.01-2 | Z | Her iş paketinin kalıcı kimliği ve bağımlılığı ROADMAP'te, statüsü PROGRESS'te |
+| AC-E0.01-3 | Z | Mevcut katalog günlüğü ve önceki belgeler korunmuş, yeni dosyalardan bağlanmış |
+
+## E1 — Teknik sağlamlaştırma
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E1.01-1 | Z | Denetim raporu (`docs/AUDIT-E1.md`): her modül için incelenen dosyalar, bulgular, önem dereceleri |
+| AC-E1.01-2 | Z | Her bulgu KNOWN-ISSUES'ta kimlikli ve bir iş paketine bağlı |
+| AC-E1.01-3 | Z | Güvenlik yüzeyi listelenmiş: HTML'e yazılan dış veri, içe aktarılan dosyalar, ağ istekleri, belgeye yazılan veri |
+| AC-E1.02-1 | Z | `npm audit --omit=dev` yüksek ve kritik uyarı vermez |
+| AC-E1.02-2 | Z | CI'da bağımlılık denetimi adımı; yüksek/kritik uyarıda başarısız olur |
+| AC-E1.03-1 | Z | Belgeye varsayılan olarak yalnız o belgede atıf yapılan (ve kaynakçaya elle eklenen) eserler yazılır; testle |
+| AC-E1.03-2 | Z | Kopyayı kapatmak belgedeki kopyayı siler; testle |
+| AC-E1.03-3 | Z | Teslim temizliği ve "Düz Metne Çevir" sonrası belgede kütüphane kopyası ve atıf durumu kalmaz (kullanıcıya seçenek sunulur); testle |
+| AC-E1.03-4 | Z | Eski belgelerdeki tam kopyadan geri yükleme çalışmaya devam eder |
+| AC-E1.03-5 | Z | Pencere açılışında kütüphane değişmediyse belgeye yazım yapılmaz; testle |
+| AC-E1.03-6 | Z | Belgedeki başka bir kütüphaneden gelen kayıtlar kullanıcıya listelenmeden ve onay alınmadan kütüphaneye eklenmez (kütüphane boşken geri yükleme hariç); testle |
+| AC-E1.03-7 | Z | Kalıcı silinen kayıtlar belge kopyasından geri gelmez; testle |
+| AC-E1.04-1 | Z | Senaryolar testli: IndexedDB silinmesi, belge kopyasından geri yükleme, iki bilgisayarda çakışan değişiklik, yarım kalan toplu işlem, geri yükleme noktasına dönüş |
+| AC-E1.04-2 | Z | Hiçbir senaryoda kayıt sessizce kaybolmaz; kayıp olasılığı kullanıcıya söylenir |
+| AC-E1.05-1 | Z | Kılavuz kaynakça örneklerinin okunabilenlerinin hepsi birebir, ya da her fark kılavuzla gerekçelendirilmiş istisna |
+| AC-E1.05-2 | Z | Serbest künyede cilt ve sayı ≥ %95, yazar ≥ %99 (raporun örnekleminde) |
+| AC-E1.05-3 | Z | Klasik müellif adları (künye, nesep, nisbe, lakap) için test kümesi; atıfta esas ad DİA'ya uygun |
+| AC-E1.06-1 | Z | Kararlı ve deneme kanalları ayrı adreslerde; kullanıcı kanal seçebilir |
+| AC-E1.06-2 | Z | Her kararlı sürüm etiketli, sürüm notu CHANGELOG'da ve GitHub Releases'te |
+| AC-E1.06-3 | Z | Bir önceki kararlı sürüme dönüş belgelenmiş ve denenmiş |
+| AC-E1.06-4 | Z | Otomatik iş akışları (Wikidata, katalog) kararlı kanala onaysız yayın yapmaz |
+| AC-E1.06-5 | Z | Taklit Word smoke testleri CI'da çalışır ve başarısızlıkta yayını durdurur |
+| AC-E1.07-1 | Z | Windows ve Mac betikleri en az bir gerçek makinede baştan sona çalıştırılmış, sonuç kaydedilmiş |
+| AC-E1.07-2 |  | İmzalı dağıtım ve Microsoft Marketplace için gereksinim ve maliyet raporu |
+| AC-E1.08-1 | Z | `docs/WORD-DENEME.md` §5 listesinin her maddesi için gerçek Word sonucu (sürüm, işletim sistemi, tarih) |
+| AC-E1.08-2 | Z | En az bir büyük tez kopyasında (≥ 1.000 atıf) atıf ekleme, düzenleme, taşıma, kaynakça |
+| AC-E1.09-1 | Z | Klavye kısayolları Windows ve Mac'te gerçek Word'de çalışır |
+| AC-E1.10-1 | Z | Not temizleyicisi iç içe (≥5 kat) izinsiz etiket, olay öznitelikleri, `javascript:` bağlantı, SVG/MathML ve bilinen XSS kalıplarından oluşan test kümesinde hiçbir çalıştırılabilir içerik bırakmaz; testler Chromium'da (smoke) da koşar |
+| AC-E1.10-2 | Z | Arayüzde dış veriden gelen bütün `href`/`src` değerleri tek süzgeçten geçer; yalnız `https:`, `http:`, `mailto:` (ve uygulamanın kendi `blob:` adresleri) kabul edilir; testle |
+| AC-E1.10-3 | Z | Künye ve Vefeyât pencerelerinde CSP (`script-src` yalnız kendi kaynağı ve Office.js, `object-src 'none'`, `base-uri 'none'`); smoke ihlal raporlamadan geçer |
+| AC-E1.10-4 |  | CSP gerçek Word'de (Windows, Mac, Online) pencerenin yüklenmesini bozmaz (statü: Gerçek ortam doğrulaması bekliyor) |
+| AC-E1.11-1 | Z | Dipnot çevirisi her hedef dipnotun metnini taramadaki metinle karşılaştırır; tutmayanlara yazmaz ve listeler; taklit Word testinde tarama sonrası eklenen dipnot hiçbir dipnotu bozmaz |
+| AC-E1.11-2 | Z | Dipnot eklenemeyen konumda (metin kutusu, üstbilgi, yorum) atıf ya izlenen biçimde eklenir ya da kullanıcıya söylenerek eklenmez; izlenmeyen atıf oluşmaz |
+| AC-E1.11-3 | Z | Dipnot + sonnot + gövde atıflı belgede "ilk atıf" sırası belge sırasıdır ya da karışık kullanım uyarıyla engellenir; testle |
+
+## E2 — Performans
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E2.01-1 | Z | Sentetik 1.000 / 5.000 / 20.000 atıflık belge üreticisi ve ölçüm betiği depoda |
+| AC-E2.01-2 | Z | Künye işlem maliyeti (biçimleme, plan, durum kaydı) Word'den ayrı ölçülüp BENCHMARKS'ta |
+| AC-E2.01-3 | Z | Gerileme eşikleri testlerde |
+| AC-E2.01-4 | Z | Denetimdeki taban ölçüm (1.000: 1,3 sn, 5.000: 17 sn, 10.000: 67–77 sn; `docs/AUDIT-E1.md` §2) aynı betikle yeniden üretilebilir |
+| AC-E2.01-5 | Z | Sayfa profilleri (100–1.500 tahmini sayfa) ve atıf profilleri (100–20.000) tohumlu üreticiyle; çok kaynaklı dipnot, çok ciltli eser, yazma eser varak atfı, yoğun Türkçe/Arapça metin içerir; kullanıcı verisi içermez |
+| AC-E2.01-6 | Z | Çekirdek, taklit Word ve gerçek Word sonuçları ayrı kategorilerde; her sonuçta ortam (commit, donanım, Node/tarayıcı, Word sürümü) ve ortalama, P50, P95, P99 (n ≥ 100), en kötü |
+| AC-E2.01-7 | Z | Pencere içi ölçüm kaydı: Word gidiş-dönüş süresi ve sayısı, Künye işlem süresi, IndexedDB, belge ayarı ve CustomXML yazımı ayrı; panoya kopyalanabilir; davranışı değiştirmez (smoke ve birim testleri geçer) |
+| AC-E2.01-8 | Z | Gerçek Word için deneme belgeleri (`npm run bench:docx`) ve ölçüm protokolü; sayfa sayısının Word'de doğrulanacağı yazılı |
+| AC-E2.01-9 | Z | Taban ölçüm, darboğazlar ve önerilen optimizasyon sırası BENCHMARKS'ta; iyileşme iddiası yok |
+| AC-E2.02-1 | Z | Gerçek Word'de B-04, B-05, B-06 ölçülmüş; Word ve Künye süreleri ayrı |
+| AC-E2.03-1 | Z | B-04 < 1 sn (5.000 atıflık belgede, gerçek Word) |
+| AC-E2.04-1 | Z | B-06 1–2 sn (20.000 atıflık belgede); sonuçlar tam güncellemeyle birebir aynı (eşdeğerlik testi) |
+| AC-E2.05-1 | Z | Üç kip arayüzde, kip değişince sonuçların tutarlılığı testli |
+| AC-E2.06-1 | Z | B-01 ve B-03 ≈100 ms; yerleşik katalogda ilk sonuç süresi ölçülmüş |
+| AC-E2.07-1 | Z | Aynı belge ve kaynaklarla Zotero karşılaştırması: yöntem ve sonuç |
+
+## Denetim bulgularının kapanması
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E1.01-4 | Z | E1 evresi, P0 ve P1 statülü KI kayıtlarının hepsi "Giderildi" ya da kullanıcı onaylı "Kabul edildi" olmadan tamamlanmış sayılmaz |
+
+## E3–E6 ve K
+
+Kriterler iş paketi "Planlandı" statüsüne geçerken bu dosyaya eklenir. Genel şartlar:
+bibliyografik ve biyografik veri kaynaklandırılır; ihtilaflı bilgi işaretlenir; yapay zekâ isteğe
+bağlıdır; Word eklentisinin temel işlevleri masaüstü uygulamasına bağımlı değildir.
+
+## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-E1.02-1, -2 | Karşılandı | `npm audit` 0 uyarı; `test.yml` ve `pages.yml`'de `npm audit --audit-level=high` (b3f394b, 0c09f4c) |
+| AC-E1.03-1…7 | Taklit Word'de karşılandı | `test/privacy.test.ts`; smoke "belge mahremiyeti" bölümü (2ba8aaf). Gerçek Word bekliyor |
+| AC-E1.04-1, -2 | Taklit Word / Chromium'da karşılandı | `test/backup.test.ts`; smoke IndexedDB, yedek, çakışma bölümleri (beec531). Ek dosyaları yedekte yok (KI-043) |
+| AC-E1.06-4, -5 | Karşılandı | `wikidata.yml` PR açar; `pages.yml` smoke ve audit geçmeden yayımlamaz (0c09f4c) |
+| AC-E1.06-1…3 | Karşılanmadı | KI-008 |
+| AC-E1.10-1…3 | Karşılandı | `test/fixtures/xss-vectors.mjs` (34 vektör), `test/safeurl.test.ts`, smoke CSP denetimi (5e997fd) |
+| AC-E1.10-4 | Bekliyor | Gerçek Word gerekiyor |
+| AC-E1.11-1, -2 | Taklit Word'de karşılandı | smoke dipnot kayması ve metin kutusu (4903722) |
+| AC-E1.11-3 | Kısmen (uyarı yolu) | Karışık yerleşimde uyarı; birleşik belge sırası yok (KI-035) |
+
+## Adım 3 sonuçları (2026-12-09, dal `claude/adim-3-akademik`)
+
+Ek kriterler (bu adımda yazıldı):
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E1.05-4 | Z | Dipnotlu kılavuzla her fark ya birebir ya da `guide-differences.json`'da gerekçeli; gerekçe yalnız çıktı kayıtlı çıktıyla aynıysa geçerli |
+| AC-E1.05-5 | Z | Denetim listesi (ilk/sonraki, a.mlf., çok cilt, çok kaynak, roller, yazma ve varak, eksik alan, sıralama) birim testlerinde |
+| AC-E1.05-6 | Z | Dışa aktarımda taşınamayan bilgiler kullanıcıya sayısıyla bildirilir; dışa aktarım bozuk veride çökmez |
+| AC-E1.05-7 | Z | Yeniden içe aktarma ve eşitleme, biçimin taşımadığı kullanıcı verisini silmez; başka programda elle düzenlenmiş atıf korunur |
+| AC-E1.06-6 | Z | Deneme kanalı kararlı kütüphaneyi açmaz; site boyutu Pages sınırının altında denetlenir |
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-E1.05-1 | Kısmen | Kaynakça 138/144; 6 fark incelendi, ayrı gerekçe kaydı yok (KI-010) |
+| AC-E1.05-2 | Karşılanmadı | Yazar 114/115 (%99,1) karşılandı; cilt 28/32, sayı 16/19 eşiğin altında: tek numara tahmin edilmez, belirsiz işaretlenir (KI-011) |
+| AC-E1.05-3 | Karşılandı | `test/isnad-checklist.test.ts` (Müslim, Ebû Dâvûd, Teftâzânî, nesep, harf-i tarif) |
+| AC-E1.05-4 | Karşılandı | `isnad-report.txt`: 414 karşılaştırma, 94 fark gerekçeli, gerekçesiz 0 (974b91d) |
+| AC-E1.05-5 | Karşılandı | `test/isnad-checklist.test.ts` 20 test |
+| AC-E1.05-6 | Karşılandı | `test/exportloss.test.ts` (015eeb7) |
+| AC-E1.05-7 | Karşılandı (birim) | `test/exportloss.test.ts`, `test/core.test.ts` dontUpdate (5af5b53); gerçek Word bekliyor |
+| AC-E1.06-1 | Kodlandı | Kök/deneme ayrı adres ve ayrı eklenti (5b12967); Pages'te çalışmadı |
+| AC-E1.06-2 | Bekliyor | Etiket ve GitHub Releases kullanıcı onayıyla; sürüm notu CHANGELOG'da hazır |
+| AC-E1.06-3 | Belgelendi, denenmedi | `docs/SURUM.md` §5 |
+| AC-E1.06-4 | Kısmen | Etiket konunca `main`'e giden otomatik değişiklikler yalnız deneme kanalına çıkar; `release.json` boşken kök hâlâ `main`'den yapılır |
+| AC-E1.06-6 | Karşılandı (yerel) | Deneme derlemesi `derkenar-deneme` kullanır, `data/` üretmez (65 MB); iş akışı 950 MB'ta durur |
+| AC-E1.08-1 | Bekliyor | `docs/GERCEK-WORD-KONTROL.md` hazır, satırlar boş |
+

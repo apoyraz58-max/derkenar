@@ -1,4 +1,5 @@
 /** Vefeyât pane — İşlem geçmişi list, Toplu düzeltme, Belge istisnaları, Kimlik eşleşmeleri, Denetim kapsamı, Tercihler. */
+import { ribbonPath } from "../host.js";
 import { NameIndex, personKey, textName } from "../../core/index.js";
 import { type SettingName, listConfirmations, dateTag } from "../logic.js";
 import { type InventoryRow, buildInventoryAsync } from "../inventory.js";
@@ -268,7 +269,7 @@ export function renderSpellings(): void {
   const entries = Object.entries(map);
   $("spellings-summary").textContent = entries.length
     ? `${entries.length} şahıs için belgeye özgü yazım var.`
-    : "Yazım tercihi yok. Bir adı seçip Vefeyât → Ayarlar → Seçili yazımı tercih et ile ekleyebilirsiniz.";
+    : `Yazım tercihi yok. Bir adı seçip ${ribbonPath("Vefeyât → Ayarlar", "Tercihler → Diğer ayarlar")} → Seçili yazımı tercih et ile ekleyebilirsiniz.`;
   $("spellings-clear").hidden = entries.length === 0;
   const out = $("spellings-list");
   out.replaceChildren();

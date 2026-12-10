@@ -14,7 +14,8 @@ import { isnadFix } from "./io.js";
 import { copyFinder } from "../../core/library.js";
 import { parseReference } from "../../core/freetext.js";
 
-let plan: HandNote[] = [];
+/** Scanned notes with the text read at scan time (checked again before writing). */
+let plan: (HandNote & { original: string })[] = [];
 
 const short = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
@@ -31,7 +32,7 @@ async function scan(): Promise<void> {
   }
   // The notes are read in order, so "a.g.e." and short forms find the work cited before them.
   const read = readHandNotes(notes.map((n) => n.text), S.items);
-  plan = read.map((r, i) => ({ ...r, index: notes[i]!.index }));
+  plan = read.map((r, i) => ({ ...r, index: notes[i]!.index, original: notes[i]!.text }));
   const ok = plan.filter((p) => p.refs);
   const kept = plan.filter((p) => !p.refs && p.text);
   const fresh = new Set(ok.flatMap((p) => p.refs!.filter((r) => r.isNew).map((r) => r.item)));
@@ -62,20 +63,27 @@ async function convert(): Promise<void> {
   const fixedNote = isnadFix(fixed);
   const byKey = new Map<string, Item>(fixed.map((i) => [i.key, i]));
   if (fixed.length) await putItems(fixed);
-  const writes: { index: number; id: string; segments: { text: string }[] }[] = [];
+  const writes: { index: number; id: string; expect: string; segments: { text: string }[] }[] = [];
   for (const p of ok) {
     const refs: CiteRef[] = p.refs!.map((r) => ({ id: r.item.key, ...(r.volume ? { volume: r.volume } : {}), ...(r.locator ? { locator: r.locator } : {}), ...(r.label ? { label: r.label } : {}), ...(r.kitap ? { kitap: r.kitap, bab: r.bab, cumle: r.cumle } : {}), ...(r.kitab ? { kitab: r.kitab, ...(r.bab ? { bab: r.bab } : {}), ...(r.hadisNo ? { hadisNo: r.hadisNo } : {}) } : {}), ...(r.sure ? { sure: r.sure, ayet: r.ayet } : {}), ...(r.madde ? { madde: r.madde } : {}), ...(r.prefix ? { prefix: r.prefix } : {}) }));
     const works = Object.fromEntries(refs.map((r) => [r.id, byKey.get(r.id) ?? S.byKey.get(r.id) ?? d.items[r.id]!]));
     const id = newCitationId();
     putCitation(d, id, refs, works);
-    writes.push({ index: p.index, id, segments: [{ text: p.text }] });
+    writes.push({ index: p.index, id, expect: p.original, segments: [{ text: p.text }] });
   }
-  const done = await serial(() => word.replaceNotes(writes));
+  const { written, skipped } = await serial(() => word.replaceNotes(writes));
+  // Notes that changed since the scan were not touched: their citations are dropped again.
+  for (const id of skipped) delete d.citations[id];
+  const done = written.length;
   await word.saveState(d);
   // İSNAD's first full, then short references (never a.g.e.) are written by the refresh.
   await refresh(false, true);
   plan = [];
   $("hand-result").replaceChildren();
+  if (skipped.length) {
+    setMessage(`${done} dipnot çevrildi. ${skipped.length} dipnot taramadan sonra değiştiği (dipnot eklendi, silindi ya da düzeltildi) için hiç dokunulmadı; yeniden Tara ile sırayı tazeleyip tekrar çevirin.`, "warning");
+    return;
+  }
   const others = ok.flatMap((p) => p.refs!.filter((r) => r.unsure?.length)).length;
   setMessage(`${done} dipnot Künye atıfına çevrildi; ilk geçişler tam, sonrakiler kısa künye oldu (İSNAD gereği a.g.e. kullanılmaz).${fresh.length ? ` ${fresh.length} eser kütüphaneye eklendi.` : ""}${fixedNote} ${others ? ` ${others} eser "vd." ile anılmıştı: diğer yazarlarını kütüphanede ekleyin, yoksa atıfta "vd." çıkmaz.` : ""} Eski elle yazılmış kaynakçayı silip Kaynakça ekle ile Künye'ninkini koyabilirsiniz.`, others ? "warning" : "success");
 }

@@ -32,6 +32,36 @@ export function parseState(json: string | null | undefined): DocState {
   }
 }
 
+/**
+ * A work as the document keeps it: what formatting needs, nothing personal.
+ * Notes, tags, collections, related items, attachments, the sync source and
+ * the "changed here" mark stay in the library; a shared document never
+ * carries them (KI-003). `extra` stays: CSL reads fields from it.
+ */
+export function docItem(item: Item): Item {
+  return {
+    key: item.key,
+    itemType: item.itemType,
+    fields: { ...item.fields },
+    creators: item.creators.map((c) => ({ ...c })),
+    tags: [],
+    collections: [],
+    relations: [],
+    notes: [],
+    dateAdded: item.dateAdded,
+    dateModified: item.dateModified,
+    source: "belge",
+    ...(item.citeMode ? { citeMode: item.citeMode } : {}),
+  };
+}
+
+/** The state as written into the document's settings: works reduced by `docItem`. */
+export function documentState(state: DocState): DocState {
+  const items: Record<string, Item> = {};
+  for (const [k, w] of Object.entries(state.items)) items[k] = docItem(w);
+  return { ...state, items };
+}
+
 export function newCitationId(): string {
   const r = crypto.getRandomValues(new Uint32Array(2));
   return `${Date.now().toString(36)}${r[0]!.toString(36)}${r[1]!.toString(36)}`.slice(0, 16);
@@ -74,7 +104,33 @@ export interface RefreshPlan {
   readonly edited: Map<string, string>;
 }
 
-export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false): RefreshPlan {
+/**
+ * Where a refresh spends its time (ms), filled in when a `timings` object is
+ * passed: the performance laboratory and the pane's measurement record read
+ * it (docs/BENCHMARKS.md). Passing none costs nothing.
+ */
+export interface PlanTimings {
+  /** Order, orphans, a.mlf. and volume rules. */
+  order?: number;
+  /** Works to CSL (cslMap) and handing them to citeproc. */
+  items?: number;
+  /** citeproc: every citation, in order. */
+  citations?: number;
+  /** Comparing with the text in Word, choosing what to write. */
+  compare?: number;
+  /** citeproc bibliography and its sections. */
+  bibliography?: number;
+}
+
+export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings): RefreshPlan {
+  const clock = timings ? () => performance.now() : () => 0;
+  let t = clock();
+  const lap = (k: keyof PlanTimings) => {
+    if (!timings) return;
+    const now = clock();
+    timings[k] = (timings[k] ?? 0) + (now - t);
+    t = now;
+  };
   const orphans: string[] = [];
   const duplicates: string[] = [];
   const seen = new Set<string>();
@@ -91,11 +147,15 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     }
     seen.add(f.id);
     // a.mlf. in footnotes and in in-text citations alike (guide s. 65 and s. 139).
-    ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(c.items, state.items, renderer.language) : c.items, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
+    const refs = containerVolumeOnce(c.items, state.items);
+    ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(refs, state.items, renderer.language) : refs, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
   }
+  lap("order");
   renderer.setItems(cslMap(state.items, volumesCited(ordered.flatMap((c) => c.items)), renderer.meta.isnad, renderer.language, state.plainTitles === true));
+  lap("items");
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
   const html = renderer.renderCitations(ordered, uncited);
+  lap("citations");
   const updates = new Map<string, string>();
   const edited = new Map<string, string>();
   const texts = new Map(found.map((f) => [f.id, f.text]));
@@ -115,12 +175,14 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   // unused lists the works nothing in the text cites now.
   const cited = new Set([...ordered.flatMap((c) => c.items.map((r) => r.id)), ...uncited]);
   const unused = Object.keys(state.items).filter((k) => !cited.has(k));
+  lap("compare");
   const excluded = new Set(state.bibExcluded ?? []);
   const all = renderer.bibliography();
   const raw = all && excluded.size ? { ...all, entries: all.entries.filter((e) => !e.ids.length || !e.ids.every((id) => excluded.has(id))) } : all;
   const bibliography = raw && state.bibSections ? withSections(raw, state.items) : raw;
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
   const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
+  lap("bibliography");
   return { updates, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
 }
 
@@ -132,6 +194,22 @@ export function commitPlan(state: DocState, plan: RefreshPlan): void {
 
 function structuredCloneItem(item: Item): Item {
   return JSON.parse(JSON.stringify(item)) as Item;
+}
+
+/** Item types whose record carries the container's Cilt (journal, encyclopedia, dictionary). */
+const CONTAINER_VOLUME_ITEMS = new Set(["journalArticle", "magazineArticle", "newspaperArticle", "encyclopediaArticle", "dictionaryEntry"]);
+
+/**
+ * A DİA article whose record already has Cilt 13: a Cilt typed again in the
+ * citation would print "13/13/490". The record's Cilt is printed once.
+ */
+export function containerVolumeOnce(refs: readonly CiteRef[], items: Record<string, Item>): CiteRef[] {
+  return refs.map((r) => {
+    const it = items[r.id];
+    if (!r.volume?.trim() || !it || !CONTAINER_VOLUME_ITEMS.has(it.itemType) || !it.fields.volume?.trim()) return r;
+    const { volume: _v, ...rest } = r;
+    return rest;
+  });
 }
 
 /** Types whose Cilt belongs to the container (journal, encyclopedia): never replaced by the citation's cilt. */

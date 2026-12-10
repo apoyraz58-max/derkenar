@@ -12,7 +12,7 @@ import { report } from "../../core/zoteroexport.js";
 import { type Item, emptyItem, itemTypeLabel, itemTypes, newKey, now } from "../../core/zotero.js";
 import { addToBasket, resultRow } from "./cite.js";
 import { citedKeys, refresh } from "./document.js";
-import { $, S, copyText, doc, download, getRenderer, h, putCollections, putItems, putSearches, run, setMessage, setTagColors, showView } from "./core.js";
+import { $, S, copyText, doc, download, forget, getRenderer, h, putCollections, putItems, putSearches, run, setMessage, setTagColors, showView } from "./core.js";
 import { openEditor } from "./editor.js";
 
 let sortKey: SortKey = "creator";
@@ -345,7 +345,7 @@ async function bulk(action: string, value?: string): Promise<void> {
       return;
     }
     case "report":
-      download(`derkenar-rapor-${new Date().toISOString().slice(0, 10)}.html`, report(items, S.collections), "text/html");
+      download(`kunye-rapor-${new Date().toISOString().slice(0, 10)}.html`, report(items, S.collections), "text/html");
       setMessage(`${items.length} kaynağın raporu hazırlandı.`, "success");
       return;
     case "export":
@@ -373,6 +373,7 @@ async function bulk(action: string, value?: string): Promise<void> {
       setMessage(`${items.length} kaynak geri yüklendi.`, "success");
       return;
     case "purge":
+      await forget(items.map((i) => i.key));
       await putItems([], items.map((i) => i.key));
       S.selected.clear();
       setMessage(`${items.length} kaynak kalıcı olarak silindi.`, "success");
@@ -434,6 +435,7 @@ async function collectionAction(kind: "new" | "sub" | "rename" | "delete"): Prom
     const t = now();
     const touched = S.items.filter((i) => i.collections.some((c) => drop.includes(c))).map((i) => ({ ...i, collections: i.collections.filter((c) => !drop.includes(c)), dateModified: t }));
     await putItems(touched, [], true);
+    await forget(drop);
     await putCollections([], drop);
     S.libView = "all";
     setMessage(`"${current!.name}" silindi; içindeki kaynaklar kütüphanede duruyor.`, "success");

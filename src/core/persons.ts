@@ -54,7 +54,7 @@ function colIndex(ref: string): number {
 
 /** The first sheet of an .xlsx file as rows of text. */
 export function readXlsx(bytes: Uint8Array): string[][] {
-  const files = unzipSync(bytes, { filter: (f) => /^xl\/(sharedStrings\.xml|worksheets\/sheet1\.xml|workbook\.xml)$/.test(f.name) });
+  const files = unzipSync(bytes, { filter: (f) => /^xl\/(sharedStrings\.xml|worksheets\/sheet1\.xml|workbook\.xml)$/.test(f.name) && f.originalSize < 200 * 1024 * 1024 });
   const dec = new TextDecoder();
   const shared = files["xl/sharedStrings.xml"] ? [...dec.decode(files["xl/sharedStrings.xml"]).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]!)) : [];
   const sheet = files["xl/worksheets/sheet1.xml"];

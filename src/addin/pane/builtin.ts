@@ -22,10 +22,12 @@ import {
   shardOf,
 } from "../../core/builtin.js";
 import type { Item } from "../../core/zotero.js";
+import { DATA_BASE } from "../channel.js";
+import { measure } from "../perf.js";
 
 declare const __VERSION__: string;
 
-const url = (p: string) => `data/${p}?v=${encodeURIComponent(typeof __VERSION__ === "string" ? __VERSION__ : "0")}`;
+const url = (p: string) => `${DATA_BASE}data/${p}?v=${encodeURIComponent(typeof __VERSION__ === "string" ? __VERSION__ : "0")}`;
 
 async function json<T>(p: string): Promise<T> {
   const r = await fetch(url(p));
@@ -141,11 +143,16 @@ async function shardedSearch<R>(
 }
 
 async function searchAll(q: string): Promise<void> {
-  const [d, a, b] = await Promise.all([
-    loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
-    shardedSearch(articleCatalog, rankArticles, q, 15, initialMatch),
-    shardedSearch(bookCatalog, rankBooks, q, 15),
-  ]);
+  const [d, a, b] = await measure(
+    "yerleşik katalog araması",
+    () =>
+      Promise.all([
+        loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
+        shardedSearch(articleCatalog, rankArticles, q, 15, initialMatch),
+        shardedSearch(bookCatalog, rankBooks, q, 15),
+      ]),
+    ([dd, aa, bb]) => ({ dia: dd.length, makale: aa.recs.length, kitap: bb.recs.length }),
+  );
   if (pending !== q) return; // kullanıcı bu arada başka bir şey yazdı
   last = { q, dia: d, articles: a.recs, total: a.total, books: b.recs, bookTotal: b.total };
   onReady?.();
@@ -158,9 +165,34 @@ export function builtinHits(q: string): BuiltinHits {
   if (last.q === query) return last;
   if (pending !== query) {
     pending = query;
-    void searchAll(query).catch(() => undefined);
+    // Yazarken her harfte değil, yazmaya ara verilince aranır (her arama birkaç parça indirir).
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => {
+      if (pending === query) void searchAll(query).catch(() => undefined);
+    }, SEARCH_DELAY);
   }
   return empty(query);
+}
+
+const SEARCH_DELAY = 220;
+let searchTimer = 0;
+
+/** Kütüphane listesindeki bağlantı aramaları sırayla, en çok ikisi aynı anda yapılır. */
+const LOOKUPS_AT_ONCE = 2;
+let lookupsRunning = 0;
+const lookupQueue: (() => void)[] = [];
+function limited<T>(task: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const start = () => {
+      lookupsRunning++;
+      task().then(resolve, reject).finally(() => {
+        lookupsRunning--;
+        lookupQueue.shift()?.();
+      });
+    };
+    if (lookupsRunning < LOOKUPS_AT_ONCE) start();
+    else lookupQueue.push(start);
+  });
 }
 
 const linkLookups = new Map<string, Promise<ArticleRec | null>>();
@@ -175,7 +207,7 @@ export function builtinArticleFor(item: Item): Promise<ArticleRec | null> {
     const words = [...new Set(queryWords(item.fields.title ?? "").filter((w) => w.length >= 4))].sort((a, b) => b.length - a.length).slice(0, 4);
     p = words.length < 2
       ? Promise.resolve(null)
-      : shardedSearch(articleCatalog, rankArticles, words.join(" "), 40).then((x) => matchArticle(item, x.recs)).catch(() => null);
+      : limited(() => shardedSearch(articleCatalog, rankArticles, words.join(" "), 40)).then((x) => matchArticle(item, x.recs)).catch(() => null);
     linkLookups.set(item.key, p);
   }
   return p;

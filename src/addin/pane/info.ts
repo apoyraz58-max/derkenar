@@ -3,11 +3,13 @@
  * carries (citations, library copy) and which components render the output.
  */
 import { SCHEMA_VERSION, isNoteItem, itemTypeLabel } from "../../core/zotero.js";
-import { getMeta } from "../store.js";
+import { getMeta, restoreUpgradeBackup, upgradeBackups } from "../store.js";
 import * as word from "../word.js";
-import { $, S, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
+import { $, LARGE_COPY, S, copyText, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
 import { citedKeys } from "./document.js";
 import { sourceName } from "./io.js";
+import { vefeyatFacts } from "./vefeyat.js";
+import { perfReport } from "../perf.js";
 
 declare const __VERSION__: string;
 
@@ -58,9 +60,13 @@ export async function renderInfo(): Promise<void> {
     ["Kaynakça", d.bibliographyHtml ? "Var" : "Yok"],
     ["Otomatik güncelleme", d.auto === false ? "Kapalı" : "Açık"],
   ];
-  facts("info-document", [...docRows, ["Kütüphane kopyası", "Okunuyor…"]]);
-  const copyRow = await libraryCopyRow(d.keepLibrary !== false);
-  facts("info-document", [...docRows, ["Kütüphane kopyası", copyRow]]);
+  facts("info-document", [...docRows, ["Kütüphane yedeği", "Okunuyor…"]]);
+  const copyRow = await libraryCopyRow(d.keepLibrary === true);
+  facts("info-document", [...docRows, ["Kütüphane yedeği", copyRow]]);
+  facts("info-vefeyat", [["Katalog", "Okunuyor…"]]);
+  void vefeyatFacts()
+    .then((rows) => facts("info-vefeyat", rows))
+    .catch(() => facts("info-vefeyat", [["Katalog", "Okunamadı"]]));
 
   const storage: [string, string][] = [];
   try {
@@ -76,6 +82,7 @@ export async function renderInfo(): Promise<void> {
   storage.push(["Çevrimiçi kütüphane", z ? (z.mode === "local" ? "Bu bilgisayardaki atıf programı" : `${z.kind === "groups" ? "grup" : "kişisel"} ${z.id}`) : "Yok"]);
   if (zv) storage.push(["Son eşitleme", `${zv.library}, sürüm ${zv.version}`]);
   facts("info-storage", storage);
+  void renderUpgradeBackups();
 
   void renderSnapshots();
   facts("info-components", [
@@ -95,10 +102,39 @@ async function libraryCopyRow(keep: boolean): Promise<string> {
     const copy = unpackLibrary(xml);
     if (!copy) return `Okunamadı (${size(xml.length)})`;
     const k = copy.items.filter((i) => !i.deleted).length;
-    return `${n(k)} kaynak, ${size(xml.length)}, ${when(copy.saved)}${keep ? "" : " (artık güncellenmiyor)"}`;
+    const large = keep && xml.length > LARGE_COPY ? " · büyük: her değişiklikte belgeye yeniden yazılır, gerekmiyorsa Belge sekmesinden kapatılabilir" : "";
+    return `${n(k)} kaynak, ${size(xml.length)}, ${when(copy.saved)}${keep ? "" : " (artık güncellenmiyor)"}${large}`;
   } catch {
     return "Okunamadı";
   }
+}
+
+/** Copies kept before a storage schema upgrade, with a way back. */
+async function renderUpgradeBackups(): Promise<void> {
+  const list = await upgradeBackups().catch(() => []);
+  const box = $("info-upgrades");
+  let armedId: IDBValidKey | null = null;
+  box.replaceChildren(
+    ...list.map((b) =>
+      h("p", { class: "small" }, `Depo şeması ${b.from} → ${b.to} yükseltilmeden önceki kopya: ${n(b.count)} kaynak, ${when(b.saved)}. `, h("button", {
+        type: "button",
+        class: "link",
+        onclick: (e: Event) => {
+          const btn = e.target as HTMLButtonElement;
+          if (armedId !== b.id) {
+            armedId = b.id;
+            btn.textContent = "Emin misiniz? Şimdiki kayıtların yerini bu kopya alır";
+            return;
+          }
+          void run("Geri dönülüyor", async () => {
+            await takeSnapshot("before-restore");
+            await restoreUpgradeBackup(b.id);
+            setMessage("Depo, yükseltmeden önceki kopyaya döndü. Pencereyi kapatıp açın.", "success");
+          });
+        },
+      }, "Bu kopyaya dön")),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- restore points
@@ -142,7 +178,7 @@ export async function renderSnapshots(): Promise<void> {
           class: "link",
           onclick: () =>
             void run("Hazırlanıyor", async () => {
-              download(`derkenar-yedek-${sn.saved.slice(0, 10)}.json`, await snapshotBackup(sn.saved));
+              download(`kunye-yedek-${sn.saved.slice(0, 10)}.json`, await snapshotBackup(sn.saved));
             }),
         }, "İndir"),
       ),
@@ -152,6 +188,11 @@ export async function renderSnapshots(): Promise<void> {
 }
 
 export function wireInfo(): void {
+  $("perf-copy").onclick = () =>
+    void run("Kopyalanıyor", async () => {
+      await copyText(perfReport(__VERSION__));
+      setMessage("Performans kaydı panoya kopyalandı (JSON).", "success");
+    });
   $("snap-now").onclick = () =>
     void run("Saklanıyor", async () => {
       await takeSnapshot("manual");

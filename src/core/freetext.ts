@@ -107,6 +107,15 @@ function nameInOrder(raw: string, creatorType: string): Creator {
     const last2 = words.splice(-2).join(" ");
     return { creatorType, lastName: last2, firstName: words.join(" ") };
   }
+  // "Ebû Dâvûd", "Ebû Hanîfe", "Ebü’l-Leys": a künye alone is the name the author is known by.
+  if (words.length === 2 && /^(Ebû|Ebu|Ebü|Ebî|Ümmü|Ümm)$/u.test(words[0]!)) return { creatorType, name: n };
+  // "Ebü’l-Hüseyn Müslim b. el-Haccâc": a name ending in its nesep is known by the ism before the first "b."
+  // (DİA: MÜSLİM b. HACCÂC; İSNAD's own record has the surname Müslim), not by the father's name.
+  if (words.length >= 4 && /^(b\.|bin|bint)$/i.test(words[words.length - 2]!)) {
+    const first = words.findIndex((w) => /^(b\.|bin|bint)$/i.test(w));
+    const ism = first > 0 ? words[first - 1]! : "";
+    if (ism && !ARTICLES.test(ism)) return { creatorType, lastName: ism, firstName: n };
+  }
   const last = words.pop()!;
   const art = ARTICLES.exec(last);
   if (art) return { creatorType, lastName: last.slice(art[0].length), firstName: `${words.join(" ")} ${art[0].toLocaleLowerCase("tr")}` };
@@ -959,7 +968,8 @@ const LIBRARY = /(Kütüphane\w*|Library|Bibliothe\w*|Arşiv\w*|Archiv\w*|Müze\
  * — the parenthesis holds a library and a shelf mark, not a publisher and a year.
  */
 function manuscript(s: string): ParsedReference | null {
-  const m = /^(.+?)\s*\((?:([^:()]{2,40}):\s*)?([^,()]{3,80}),\s*([^()]{1,80})\)\.?$/u.exec(s.trim());
+  // A footnote ends with the folio cited: "…, Ayasofya, 1234), 12b." (varak, a/b side) — the place, not the work.
+  const m = /^(.+?)\s*\((?:([^:()]{2,40}):\s*)?([^,()]{3,80}),\s*([^()]{1,80})\)(?:,\s*\d+[ab](?:\s*[-–]\s*\d+[ab])?)?\.?$/u.exec(s.trim());
   if (!m || !LIBRARY.test(m[3]!) || /\b(yayın\w*|press|verlag)\b/i.test(m[3]!)) return null;
   const item = emptyItem("manuscript", "serbest");
   const parts = topSplit(m[1]!, ",");
@@ -1367,6 +1377,14 @@ function markAuthority(r: ParsedReference, s: string): ParsedReference {
 
 /** What the reading of any form settles at the end: a map, a symposium paper. */
 function finish(best: ParsedReference): void {
+  // "Bilimname 38 (2019)": one number after a journal is a cilt in some journals (AÜİFD 37) and a sayı in others
+  // (Bilimname 38). The citation reads the same either way; the record's field is the user's to confirm.
+  const jf = best.item.fields;
+  if (best.item.itemType === "journalArticle" && jf.volume && !jf.issue && /^\d+$/.test(jf.volume)) best.unsure.push("cilt mi sayı mı (tek numara)");
+  // A surname taken from a nesep ("Müslim" of "… Müslim b. el-Haccâc"): the user should confirm the name it is known by.
+  for (const c of best.item.creators) {
+    if (c.lastName && c.firstName && /\s(b\.|bin|bint)\s/i.test(c.firstName) && c.firstName.split(/\s+/).includes(c.lastName)) best.unsure.push(`yazar (bilinen adı "${c.lastName}" mi?)`);
+  }
   // A map (İSNAD 38): "Piri Reis Haritası", "Vilayet Yolları Haritasıdır", "Google Maps", "Atlas".
   if ((best.item.itemType === "book" || best.item.itemType === "report") && /(Harita\p{L}*|(?<!\p{L})Maps?(?!\p{L})|(?<!\p{L})Atlas\p{L}*)/iu.test(best.item.fields.title ?? "")) {
     const it = best.item;
@@ -1423,9 +1441,16 @@ export function parseReference(raw: string): ParsedReference | null {
   return again ? markAuthority(again, stripLeading(raw)) : null;
 }
 
+/**
+ * A short (later) reference — "Buhârî, “Îmân”, 2.", "Kara, “Makale”, 45." —
+ * names no work in full: there is nothing to make a record of.
+ */
+export const SHORT_REFERENCE = /^[^“”"()]+,\s*[“"][^”"]+[”"],\s*\d[\d/\-–ab ]*(?:\s*\((?:no\.?|hadis\s+no\.?)\s*[\d-]+\))?\.?$/iu;
+
 function readReference(raw: string): ParsedReference | null {
   const s = stripLeading(raw);
   if (s.length < 8) return null;
+  if (SHORT_REFERENCE.test(s)) return null;
   const ms = labeled(s) ?? socialPost(s) ?? manuscript(s) ?? archiveRecord(s) ?? newspaper(s) ?? legislation(s) ?? courtCase(s) ?? standard(s) ?? institution(s) ?? institutionBib(s);
   if (ms) {
     finish(ms);

@@ -1,7 +1,7 @@
 /**
  * Vefeyât pane entry: launch and wiring. The views live in ./pane/.
  */
-import { host, paneRoot } from "./host.js";
+import { host, paneRoot, ribbonPath } from "./host.js";
 import { personKey } from "../core/index.js";
 import { type Launch, earlierSpellings, parseLaunch, quickInsertBlocker, sourceLabel } from "./logic.js";
 import { GO_FUNCTIONS, goQuery, register, registerSettingCommands } from "./actions.js";
@@ -106,7 +106,8 @@ export async function checkForUpdate(): Promise<void> {
   }
 }
 
-export function initialise(): void {
+/** Wires the pane and starts; `search` is the ribbon query (Künye passes the window it opens Vefeyât on). */
+export function initialise(search = window.location.search): void {
   watchErrors();
   if (!host.embedded) void checkForUpdate();
   $("version").textContent = __VERSION__;
@@ -301,13 +302,13 @@ export function initialise(): void {
   $("audit-stop").addEventListener("click", () => {
     state.audit = null;
     renderAudit();
-    setMessage("Denetim duraklatıldı. Kaldığınız yerden sürdürmek için Vefeyât → Denetime devam et.", "info");
+    setMessage(`Denetim duraklatıldı. Kaldığınız yerden sürdürmek için ${ribbonPath("Vefeyât → Denetime devam et", "şeritte Vefeyât → Diğer araçlar → Denetime devam et")}.`, "info");
   });
   $("search-form").addEventListener("submit", (event) => {
     event.preventDefault();
     runSearch();
   });
-  const request = parseLaunch(window.location.search);
+  const request = parseLaunch(search);
   showView(request.view);
   ready = restoreCatalog()
     .then(() => loadExtras())

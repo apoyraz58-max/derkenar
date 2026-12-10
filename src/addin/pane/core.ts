@@ -5,13 +5,16 @@
 import { DEFAULT_STYLE } from "../../core/docstate.js";
 import { Renderer } from "../../core/engine.js";
 import { SearchIndex } from "../../core/search.js";
+import { safeUrl, URL_ATTRS } from "../../core/safeurl.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
 import type { CiteRef, DocState } from "../../core/types.js";
 import type { SavedSearch } from "../../core/searchquery.js";
 import { type Collection, type Item, now } from "../../core/zotero.js";
 import type { Snapshot } from "../../core/snapshots.js";
+import type { LibraryCopy } from "../../core/librarycopy.js";
 import * as store from "../store.js";
 import * as word from "../word.js";
+import { measure, record } from "../perf.js";
 
 export const S = {
   items: [] as Item[],
@@ -32,19 +35,31 @@ export const S = {
   libView: "all",
   /** "Sırayla düzelt": the records to go through, and where we are. */
   review: null as { keys: string[]; at: number } | null,
+  /** A library copy in this document that is not this library's own: offered, never merged by itself. */
+  copyOffer: null as { copy: LibraryCopy; fresh: number; empty: boolean; saved: string } | null,
 };
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-/** Small element builder: h("button", { class: "link", onclick }, "Sil"). */
+/**
+ * Small element builder: h("button", { class: "link", onclick }, "Sil").
+ * URL attributes (href, src …) pass through `safeUrl`: a `javascript:` or
+ * other unsafe address from a record is dropped, never set.
+ */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...kids: (Node | string | null | undefined | false)[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith("on") && typeof v === "function") (el as unknown as Record<string, unknown>)[k] = v;
+    if (k.startsWith("on")) {
+      // Handlers are functions only; a string would be inline script.
+      if (typeof v === "function") (el as unknown as Record<string, unknown>)[k] = v;
+    }
     else if (k === "class") el.className = String(v);
     else if (k === "value" || k === "checked" || k === "selected" || k === "hidden" || k === "disabled") (el as unknown as Record<string, unknown>)[k] = v;
-    else el.setAttribute(k, v === true ? "" : String(v));
+    else if (URL_ATTRS.has(k.toLowerCase())) {
+      const url = safeUrl(v, location.href);
+      if (url) el.setAttribute(k, url);
+    } else el.setAttribute(k, v === true ? "" : String(v));
   }
   for (const kid of kids) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
   return el;
@@ -132,62 +147,212 @@ export function libraryChanged(): void {
 
 let copyTimer = 0;
 let copyReady = false;
+/** Content of the copy last written or found in this document: equal → no write. */
+let copyWritten = "";
+/** The library could not be read: nothing is written from the (empty) memory. */
+let storageFailed = false;
+export const storageBroken = (): boolean => storageFailed;
+
+/** Id of this library (written into its document copies), and keys deleted for good. */
+let libraryId: string | undefined;
+let tombstones: Record<string, string> = {};
+
+/**
+ * The full-library backup is written only into documents where the user
+ * turned it on (`keepLibrary === true`); before 0.3 it was on by default.
+ */
+export const copyEnabled = (): boolean => doc().keepLibrary === true;
+
 /** A few seconds after the last change, the document's library copy is refreshed. */
 function scheduleCopy(): void {
-  if (!copyReady || doc().keepLibrary === false) return;
+  if (!copyReady || storageFailed || !copyEnabled()) return;
   window.clearTimeout(copyTimer);
   copyTimer = window.setTimeout(() => void saveLibraryCopy(), 4000);
 }
 
-export async function saveLibraryCopy(): Promise<void> {
+/** Above this the copy is rewritten into the .docx on every change; on OneDrive that is felt. */
+export const LARGE_COPY = 2 * 1024 * 1024;
+let largeCopyTold = false;
+
+function copyData() {
+  return { items: S.items, collections: S.collections, searches: S.searches, tagColors: S.tagColors, owner: libraryId, deleted: Object.keys(tombstones) };
+}
+
+export async function saveLibraryCopy(force = false): Promise<void> {
+  if (storageFailed) return;
   try {
-    const { packLibrary } = await import("../../core/librarycopy.js");
-    await word.writeLibraryCopy(packLibrary({ items: S.items, collections: S.collections, searches: S.searches, tagColors: S.tagColors }));
+    const { packLibrary, copyContent } = await import("../../core/librarycopy.js");
+    const data = copyData();
+    const content = copyContent(data);
+    if (!force && content === copyWritten) return;
+    const t0 = performance.now();
+    const xml = packLibrary(data);
+    const packed = performance.now();
+    await word.writeLibraryCopy(xml);
+    record({ name: "CustomXML kütüphane kopyası yazma", at: Math.round(t0), ms: performance.now() - t0, wordMs: performance.now() - packed, syncs: 0, detail: { kayıt: data.items.length, binKarakter: Math.round(xml.length / 100) / 10, paketleme: Math.round((packed - t0) * 10) / 10 } });
+    copyWritten = content;
+    if (xml.length > LARGE_COPY && !largeCopyTold) {
+      largeCopyTold = true;
+      setMessage(`Belgedeki kütüphane yedeği büyüdü (${(xml.length / 1048576).toFixed(1)} MB); her değişiklikte belgeye yeniden yazılır ve OneDrive eşitlemesini yavaşlatabilir. Gerekmiyorsa Belge sekmesinde kapatın; o zaman düzenli Künye yedeği alın.`, "info");
+    }
   } catch (e) {
     console.warn("Kütüphane belgeye yazılamadı", e);
+    setMessage(`Kütüphane yedeği belgeye yazılamadı: ${e instanceof Error ? e.message : String(e)}`, "warning");
   }
 }
 
+/** Removes the library copy from this document; citations keep working (their works are in the citation state). */
+export async function removeLibraryCopy(): Promise<number> {
+  window.clearTimeout(copyTimer);
+  const n = await word.deleteLibraryCopy();
+  copyWritten = "";
+  S.copyOffer = null;
+  return n;
+}
+
+/** Records keys deleted for good: a document copy never brings them back (KI-032). */
+export async function forget(keys: readonly string[]): Promise<void> {
+  if (!keys.length) return;
+  const t = new Date().toISOString();
+  tombstones = { ...tombstones };
+  for (const k of keys) tombstones[k] = t;
+  await store.setMeta("tombstones", tombstones);
+}
+
 /**
- * Brings back what the document's copy has and this computer's storage lacks
- * (cleared cache, re-added add-in, another computer). Returns a message or "".
+ * Reads the document's copy. This library's own copy brings back what
+ * storage lacks (cleared cache, re-added add-in) except what was deleted for
+ * good. Any other copy (someone else's document, or a copy too old to name
+ * its library) is only offered: nothing is added without the user's choice
+ * (KI-022). Returns a message or "".
  */
 async function restoreFromDocument(): Promise<string> {
   const xml = await word.readLibraryCopy().catch(() => null);
   if (!xml) return "";
-  const { unpackLibrary, mergeLibrary } = await import("../../core/librarycopy.js");
+  const { unpackLibrary, mergeLibrary, copyOwner, copyContent } = await import("../../core/librarycopy.js");
   const copy = unpackLibrary(xml);
   if (!copy) return "";
-  const merged = mergeLibrary({ items: S.items, collections: S.collections, searches: S.searches }, copy);
+  if (copyOwner(copy, libraryId) === "foreign") {
+    const have = new Set(S.items.map((i) => i.key));
+    const fresh = copy.items.filter((i) => !i.deleted && !have.has(i.key) && !tombstones[i.key]);
+    S.copyOffer = { copy, fresh: fresh.length, empty: S.items.length === 0, saved: copy.saved };
+    return "";
+  }
+  copyWritten = copyContent({ items: copy.items, collections: copy.collections, searches: copy.searches, tagColors: copy.tagColors, owner: copy.owner, deleted: copy.deleted ?? [] });
+  const merged = mergeLibrary({ items: S.items, collections: S.collections, searches: S.searches }, copy, tombstones);
   if (!merged.added && !merged.updated && merged.collections.length === S.collections.length && merged.searches.length === S.searches.length) return "";
   const wasEmpty = S.items.length === 0;
-  await store.write("items", merged.items);
-  await store.write("collections", merged.collections);
-  await store.write("searches", merged.searches);
-  S.items = merged.items;
-  S.collections = merged.collections;
-  S.searches = merged.searches;
+  await commitMerge(merged);
   if (!S.tagColors.length && copy.tagColors?.length) {
     S.tagColors = copy.tagColors;
     await store.setMeta("tagColors", S.tagColors);
   }
-  return wasEmpty ? `Kütüphane bu belgedeki kopyadan geri yüklendi (${merged.items.length} kaynak).` : merged.added ? `Belgedeki kütüphane kopyasından ${merged.added} kaynak eklendi.` : "";
+  return wasEmpty ? `Kütüphane bu belgedeki yedekten geri yüklendi (${merged.items.length} kaynak).` : merged.added ? `Belgedeki kütüphane yedeğinden ${merged.added} kaynak geri geldi.` : "";
+}
+
+async function commitMerge(merged: { items: Item[]; collections: Collection[]; searches: SavedSearch[] }): Promise<void> {
+  await takeSnapshot("before-import").catch(() => undefined);
+  await store.writeAll([
+    { store: "items", put: merged.items },
+    { store: "collections", put: merged.collections },
+    { store: "searches", put: merged.searches },
+  ]);
+  S.items = merged.items;
+  S.collections = merged.collections;
+  S.searches = merged.searches;
+}
+
+/**
+ * The user chose to take records from another library's copy in this
+ * document: all of them, or the listed keys. A restore point is taken first.
+ */
+export async function adoptCopy(keys?: ReadonlySet<string>): Promise<number> {
+  const offer = S.copyOffer;
+  if (!offer) return 0;
+  const { mergeLibrary } = await import("../../core/librarycopy.js");
+  // Only records this library lacks: a foreign copy never overwrites one of yours.
+  const have = new Set(S.items.map((i) => i.key));
+  const only = new Set(offer.copy.items.filter((i) => !have.has(i.key) && (!keys || keys.has(i.key))).map((i) => i.key));
+  const merged = mergeLibrary({ items: S.items, collections: S.collections, searches: S.searches }, { ...offer.copy, collections: offer.empty ? offer.copy.collections : [], searches: offer.empty ? offer.copy.searches : [] }, tombstones, only);
+  await commitMerge(merged);
+  S.copyOffer = null;
+  libraryChanged();
+  return merged.added;
 }
 
 export async function loadLibrary(): Promise<void> {
-  const [items, collections, searches, colors] = await Promise.all([store.loadItems(), store.loadCollections(), store.loadSearches(), store.getMeta<{ tag: string; color: string }[]>("tagColors")]);
-  S.items = items;
-  S.collections = collections;
-  S.searches = searches;
-  S.tagColors = colors ?? [];
-  const restored = await restoreFromDocument();
+  try {
+    const [items, collections, searches, colors, id, gone] = await measure(
+      "kütüphane yükleme (IndexedDB)",
+      () =>
+        Promise.all([
+          store.loadItems(),
+          store.loadCollections(),
+          store.loadSearches(),
+          store.getMeta<{ tag: string; color: string }[]>("tagColors"),
+          store.getMeta<string>("libraryId"),
+          store.getMeta<Record<string, string>>("tombstones"),
+        ]),
+      ([it]) => ({ kayıt: it.length }),
+    );
+    S.items = items;
+    S.collections = collections;
+    S.searches = searches;
+    S.tagColors = colors ?? [];
+    tombstones = gone ?? {};
+    libraryId = id;
+    if (!libraryId) {
+      libraryId = crypto.randomUUID();
+      await store.setMeta("libraryId", libraryId);
+    }
+  } catch (e) {
+    // The library is there but unreadable now: say so, write nothing from an empty memory.
+    storageFailed = true;
+    console.error(e);
+    setMessage(e instanceof Error ? e.message : String(e), "error");
+    libraryChanged();
+    return;
+  }
+  const restored = await restoreFromDocument().catch((e) => (console.warn(e), ""));
   copyReady = true;
   libraryChanged();
   if (restored) setMessage(restored, "success");
+  else if (S.copyOffer) showCopyOffer();
   // A restore point a day (kept a week): Veri bilgisi → Geri yükleme noktaları.
   window.setTimeout(() => void takeSnapshot("daily").catch(() => undefined), 3000);
   // Ask the browser not to evict the add-in's storage under disk pressure.
   void navigator.storage?.persist?.().catch(() => undefined);
+}
+
+/** The notice for a library copy from elsewhere in this document (Belge → Belgedeki kütüphane yedeği). */
+export function dismissCopyOffer(): void {
+  try {
+    if (S.copyOffer) localStorage.setItem(`kunye.copyOffer.${S.copyOffer.saved}`, "1");
+  } catch {
+    /* ignore */
+  }
+  const box = document.getElementById("copy-offer");
+  if (box) box.hidden = true;
+}
+
+export function showCopyOffer(): void {
+  const box = document.getElementById("copy-offer");
+  const offer = S.copyOffer;
+  if (!box) return;
+  let dismissed = false;
+  try {
+    dismissed = Boolean(offer && localStorage.getItem(`kunye.copyOffer.${offer.saved}`));
+  } catch {
+    /* storage blocked: show it */
+  }
+  // Nothing this library lacks (e.g. your own copy from before 0.3): no notice.
+  box.hidden = !offer || offer.fresh === 0 || dismissed;
+  if (box.hidden || !offer) return;
+  const text = document.getElementById("copy-offer-text");
+  if (text)
+    text.textContent = offer.empty
+      ? `Kütüphaneniz boş; bu belgede ${offer.copy.items.length} kaynaklık bir kütüphane yedeği var. Sizin yedeğinizse geri yükleyebilirsiniz.`
+      : `Bu belgede başka bir kütüphanenin ya da eski bir sürümün yazdığı kütüphane yedeği var (${offer.copy.items.length} kaynak, ${offer.fresh} tanesi sizde yok). Kütüphanenize kendiliğinden eklenmedi.`;
 }
 
 /**
@@ -195,8 +360,11 @@ export async function loadLibrary(): Promise<void> {
  * the user changed them here, so Zotero items get the mark for "Zotero'ya gönder".
  */
 export async function putItems(items: readonly Item[], remove: readonly string[] = [], local = false): Promise<void> {
-  if (local) items = items.map((i) => (i.source.startsWith("zotero:") ? { ...i, dirty: true } : i));
-  await store.write("items", items, remove);
+  if (local) {
+    const t = now();
+    items = items.map((i) => ({ ...i, localEdit: t, ...(i.source.startsWith("zotero:") ? { dirty: true } : {}) }));
+  }
+  await measure("kütüphaneye yazma (IndexedDB)", () => store.write("items", items, remove), () => ({ kayıt: items.length, silinen: remove.length }));
   const map = new Map(S.items.map((i) => [i.key, i]));
   for (const k of remove) map.delete(k);
   for (const i of items) map.set(i.key, i);
@@ -363,6 +531,7 @@ export async function snapshots(): Promise<Snapshot[]> {
 export async function takeSnapshot(reason: "daily" | "before-restore" | "before-fix" | "before-import" | "manual"): Promise<void> {
   const { snapshotDue, pruneSnapshots } = await import("../../core/snapshots.js");
   const list = await snapshots();
+  if (storageFailed) return;
   if (reason === "daily" && (!snapshotDue(list) || !S.items.length)) return;
   const { packLibrary } = await import("../../core/librarycopy.js");
   const packed = packLibrary({ items: S.items, collections: S.collections, searches: S.searches, tagColors: S.tagColors });
@@ -379,11 +548,22 @@ export async function restoreSnapshot(saved: string): Promise<{ trashed: number;
   if (!copy) throw new Error("Geri yükleme noktası okunamadı.");
   await takeSnapshot("before-restore");
   const plan = restorePlan({ items: S.items }, copy, now());
-  await putItems(plan.items);
   const keepC = new Set(plan.collections.map((c) => c.key));
-  await putCollections(plan.collections, S.collections.filter((c) => !keepC.has(c.key)).map((c) => c.key));
   const keepS = new Set(plan.searches.map((x) => x.key));
-  await putSearches(plan.searches, S.searches.filter((x) => !keepS.has(x.key)).map((x) => x.key));
+  const dropC = S.collections.filter((c) => !keepC.has(c.key)).map((c) => c.key);
+  const dropS = S.searches.filter((x) => !keepS.has(x.key)).map((x) => x.key);
+  // One transaction: an interrupted restore leaves the library as it was.
+  await store.writeAll([
+    { store: "items", put: plan.items },
+    { store: "collections", put: plan.collections, remove: dropC },
+    { store: "searches", put: plan.searches, remove: dropS },
+  ]);
+  const items = new Map(S.items.map((i) => [i.key, i]));
+  for (const i of plan.items) items.set(i.key, i);
+  S.items = [...items.values()];
+  S.collections = plan.collections;
+  S.searches = plan.searches;
+  libraryChanged();
   return { trashed: plan.trashed, count: copy.items.filter((i) => !i.deleted).length };
 }
 

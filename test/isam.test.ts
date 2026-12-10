@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY, ISLAMIC_LAW_TITLE } from "../src/catalog/sources/isam.js";
 import { isTheologyCode } from "../src/catalog/model.js";
-import { isTheologyCode } from "../src/catalog/model.js";
 
 const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
 <div class='card mb-3 kutu ' data-recordid='1${demirbas}' data-demirbas="${demirbas}" data-eseradi="${statement}" data-birliktelik="">

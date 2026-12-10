@@ -2,8 +2,10 @@
 //   BASE_URL  where taskpane.html will be served (default: GitHub Pages).
 //             Example for a local server: BASE_URL=https://localhost:3000/ npm run build
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { CSP_META } from "./csp.mjs";
 
 const root = new URL("../", import.meta.url);
 const out = new URL("dist/addin/", root);
@@ -13,10 +15,25 @@ let baseUrl = process.env.BASE_URL ?? "https://apoyraz58-max.github.io/derkenar/
 if (!baseUrl.endsWith("/")) baseUrl += "/";
 if (!baseUrl.startsWith("https://") && !process.env.ALLOW_HTTP) throw new Error("BASE_URL must use https:// (Office requires it).");
 
+// Release channel (docs/SURUM.md): "kararli" at the site root, "deneme" under deneme/. The test
+// channel is a second add-in (its own Id and name) so both can be installed side by side, keeps
+// its library in its own database, and with SHARED_DATA reads the large built-in data (data/)
+// from the stable build instead of publishing a second copy (GitHub Pages limit, KI-015).
+const channel = process.env.CHANNEL ?? "kararli";
+if (!["kararli", "deneme"].includes(channel)) throw new Error(`CHANNEL must be "kararli" or "deneme", not "${channel}".`);
+const sharedData = process.env.SHARED_DATA ?? "";
+if (sharedData && !/^(\.\.\/)+$/.test(sharedData)) throw new Error(`SHARED_DATA must be a relative parent path such as "../", not "${sharedData}".`);
+/** The test channel's add-in Id: fixed, so an update replaces the installed test add-in. */
+const DENEME_ID = "5d0c3a8e-9f41-4b7a-a2c6-31e8f04b9d17";
+
 // Manifest versions are four numbers: 0.1.<CI run>.0, so Word replaces its cached ribbon.
-const numbers = pkg.version.split(/[.-]/).filter((p) => /^\d+$/.test(p)).slice(0, 2);
-const manifestVersion = [...numbers, process.env.GITHUB_RUN_NUMBER ?? "0", "0"].join(".");
-const version = process.env.GITHUB_RUN_NUMBER ? `${pkg.version.replace(/-dev$/, "")}.${process.env.GITHUB_RUN_NUMBER}` : pkg.version;
+// A stable build is made from a release tag (RELEASE_VERSION=0.4.0-rc.1, from v0.4.0-rc.1): that is
+// its version, and its manifest version is 0.4.0.<CI run>.
+const release = process.env.RELEASE_VERSION ?? "";
+if (release && !/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(release)) throw new Error(`RELEASE_VERSION must look like 0.4.0 or 0.4.0-rc.1, not "${release}".`);
+const numbers = (release || pkg.version).split(/[.-]/).filter((p) => /^\d+$/.test(p)).slice(0, release ? 3 : 2);
+const manifestVersion = [...numbers, process.env.GITHUB_RUN_NUMBER ?? "0", ...(release ? [] : ["0"])].join(".");
+const version = release || (process.env.GITHUB_RUN_NUMBER ? `${pkg.version.replace(/-dev$/, "")}.${process.env.GITHUB_RUN_NUMBER}` : pkg.version);
 
 await rm(out, { recursive: true, force: true });
 await mkdir(new URL("assets/", out), { recursive: true });
@@ -35,7 +52,7 @@ for (const entry of ["taskpane", "commands"]) {
     minify: true,
     sourcemap: true,
     legalComments: "external",
-    define: { __VERSION__: JSON.stringify(version) },
+    define: { __VERSION__: JSON.stringify(version), __CHANNEL__: JSON.stringify(channel), __DATA_BASE__: JSON.stringify(sharedData) },
     // The Vefeyât tab reads vefeyat/src/addin/taskpane.html as text.
     loader: { ".html": "text" },
     logLevel: "warning",
@@ -46,10 +63,12 @@ await cp(new URL("src/addin/taskpane.css", root), new URL("taskpane.css", out));
 for (const file of ["taskpane.html", "commands.html"]) {
   const html = (await readFile(new URL(`src/addin/${file}`, root), "utf8")).replace(/(src|href)="(taskpane|commands)\.(js|css)"/g, `$1="$2.$3?v=${version}"`)
     // Logos and icons too: a new version is a new address, so Word cannot show a cached old picture.
-    .replace(/(src|href|srcset)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`);
+    .replace(/(src|href|srcset)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`)
+    // Content Security Policy (scripts/csp.mjs), first thing after the charset.
+    .replace(/(<meta charset="utf-8" \/>)/, `$1\n    ${CSP_META}`);
+  if (!html.includes("Content-Security-Policy")) throw new Error(`${file}: CSP eklenemedi`);
   await writeFile(new URL(file, out), html);
 }
-await writeFile(new URL("version.json", out), JSON.stringify({ version }));
 await cp(new URL("assets/icons/", root), new URL("assets/icons/", out), { recursive: true });
 for (const f of await readdir(new URL("assets/", root))) if (/^icon-\d+\.png$/.test(f)) await cp(new URL(`assets/${f}`, root), new URL(`assets/${f}`, out));
 await cp(new URL("assets/logo/", root), new URL("assets/logo/", out), { recursive: true });
@@ -69,7 +88,9 @@ for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs"]) await cp(nm(`pdfjs-dist/l
 await cp(new URL("data/styles/", root), new URL("styles/", out), { recursive: true });
 
 // Yerleşik veritabanı (DİA maddeleri, Künye makale kataloğu): data/builtin/ kaynaklarından parçalar.
-{
+// With SHARED_DATA the pane reads them from the stable build (see channel above).
+if (sharedData) console.log(`Yerleşik veritabanı: ${sharedData}data/ (kararlı sürümünki) kullanılır`);
+else {
   const tmp = new URL("dist/builtin-gen.mjs", root);
   await build({ entryPoints: [new URL("scripts/builtin.ts", root).pathname], outfile: tmp.pathname, bundle: true, platform: "node", format: "esm", logLevel: "warning" });
   const { writeBuiltin } = await import(tmp.href);
@@ -88,7 +109,7 @@ await cp(new URL("data/catalog/", root), new URL("catalog/", out), { recursive: 
   await mkdir(vout, { recursive: true });
   let css = (await readFile(new URL("src/addin/taskpane.css", vf), "utf8")).replace(/:root\b/g, ":host").replace(/^body\s*\{/m, ".vf-body {");
   // Künye's pane already has its padding and background.
-  css += "\n.vf-body { padding: 0; background: transparent; }\n";
+  css += "\n.vf-body { padding: 0; background: transparent; }\n/* Texts that name Künye's ribbon instead of Vefeyât's own tab. */\n.vf-own { display: none !important; }\n.vf-kunye { display: inline !important; }\n";
   await writeFile(new URL("taskpane.css", vout), css);
   await cp(new URL("assets/logo/", vf), new URL("assets/logo/", vout), { recursive: true });
   await cp(new URL("assets/icons/", vf), new URL("assets/icons/", vout), { recursive: true });
@@ -104,6 +125,45 @@ await cp(new URL("data/catalog/", root), new URL("catalog/", out), { recursive: 
   if (existsSync(new URL("docs/vefeyat-deneme.docx", vf))) await cp(new URL("docs/vefeyat-deneme.docx", vf), new URL("vefeyat-deneme.docx", vout));
 }
 
-const template = await readFile(new URL("manifest/manifest.template.xml", root), "utf8");
-await writeFile(new URL("manifest.xml", out), template.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{VERSION}}", manifestVersion));
-console.log(`Built Künye ${version} (manifest ${manifestVersion}) for ${baseUrl}`);
+const sourceTemplate = await readFile(new URL("manifest/manifest.template.xml", root), "utf8");
+const template = channel === "deneme"
+  ? sourceTemplate
+      .replace(/<Id>[^<]+<\/Id>/, `<Id>${DENEME_ID}</Id>`)
+      .replace('<DisplayName DefaultValue="Künye"/>', '<DisplayName DefaultValue="Künye (deneme)"/>')
+      .replace('<bt:String id="Tab" DefaultValue="Künye"/>', '<bt:String id="Tab" DefaultValue="Künye (deneme)"/>')
+      .replace('<bt:String id="Ctx" DefaultValue="Künye"/>', '<bt:String id="Ctx" DefaultValue="Künye (deneme)"/>')
+  : sourceTemplate;
+if (channel === "deneme" && (!template.includes(DENEME_ID) || (template.match(/Künye \(deneme\)/g) ?? []).length !== 3)) throw new Error("deneme manifest could not be made");
+const addinId = template.match(/<Id>([^<]+)<\/Id>/)[1];
+
+// Word draws the ribbon from the manifest it installed, not the published one. The pane
+// addresses in the manifest carry a fingerprint of the ribbon (its XML and its icons);
+// version.json carries the published one, so the pane can say when to install again.
+const ribbon = createHash("sha256").update(template);
+for (const dir of ["assets/icons/", "assets/"]) {
+  for (const f of (await readdir(new URL(dir, root))).sort()) if (/\.png$/.test(f)) ribbon.update(f).update(await readFile(new URL(dir + f, root)));
+}
+const ribbonId = ribbon.digest("hex").slice(0, 10);
+const pane = `${baseUrl}taskpane.html`;
+await writeFile(new URL("manifest.xml", out), template.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{VERSION}}", manifestVersion)
+  .replaceAll(`${pane}?`, `${pane}?rib=${ribbonId}&amp;`).replaceAll(`${pane}"`, `${pane}?rib=${ribbonId}"`));
+await writeFile(new URL("version.json", out), JSON.stringify({ version, ribbon: ribbonId, channel }));
+
+// One-step install and update: a page and the scripts it hands out (install/).
+// The test channel installs beside the stable one: its own name, folder and manifest file.
+const test = channel === "deneme";
+const channelNote = test
+  ? '<p class="note"><b>Deneme kanalı.</b> Henüz kararlı sürüme girmemiş değişiklikleri dener; hata içerebilir. Kararlı Künye\'nin yanına ayrı bir eklenti olarak kurulur ve <b>ayrı bir kütüphane</b> kullanır: kararlı kütüphanenize dokunmaz. Kaynaklarınızı denemek için kararlı Künye\'den "Künye yedeği" alıp burada içe aktarın. Kararlı sürüm: <a href="../kur.html">kur.html</a>.</p>'
+  : '<p class="note">Yeni özellikleri kararlı sürümden önce denemek isteyenler için ayrı bir <a href="deneme/kur.html">deneme kanalı</a> vardır; ayrı kütüphane kullanır.</p>';
+const fill = (text) => text.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{ADDIN_ID}}", addinId)
+  .replaceAll("{{NAME}}", test ? "Künye (deneme)" : "Künye").replaceAll("{{DIR}}", test ? "Kunye-deneme" : "Kunye")
+  .replaceAll("{{FILE}}", test ? "kunye-deneme" : "kunye").replaceAll("{{CHANNEL_NOTE}}", channelNote);
+const install = (name) => readFile(new URL(`install/${name}`, root), "utf8").then(fill).then((t) => {
+  const left = /\{\{\w+\}\}/.exec(t);
+  if (left) throw new Error(`install/${name}: ${left[0]} doldurulmadı`);
+  return t;
+});
+await writeFile(new URL("kur.html", out), (await install("kur.html")).replace(/(src|href)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`));
+await writeFile(new URL("kur-windows.txt", out), await install("kur.ps1"));
+await writeFile(new URL("kur-mac.sh", out), (await install("kur.sh")).replace(/\r\n/g, "\n"));
+console.log(`Built Künye ${version} [${channel}] (manifest ${manifestVersion}) for ${baseUrl}`);

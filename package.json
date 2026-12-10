@@ -1,6 +1,6 @@
 {
   "name": "derkenar",
-  "version": "0.3.0-dev",
+  "version": "0.4.0-dev",
   "private": true,
   "description": "Künye: Word için hızlı atıf ve kaynakça eklentisi (Office.js, citeproc-js, CSL)",
   "type": "module",
@@ -10,12 +10,15 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p vefeyat/tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bench.json --noEmit && tsc -p vefeyat/tsconfig.json --noEmit",
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs && npm run smoke:vefeyat",
     "smoke:vefeyat": "EMBED=1 node vefeyat/scripts/smoke.mjs",
     "report:isnad": "vitest run --config vitest.report.config.ts",
-    "catalog": "node scripts/catalog.mjs"
+    "catalog": "node scripts/catalog.mjs",
+    "bench:core": "node scripts/bench.mjs core",
+    "bench:word": "node scripts/bench.mjs word",
+    "bench:docx": "node scripts/bench.mjs docx"
   },
   "dependencies": {
     "@citation-js/core": "0.7.18",
@@ -23,9 +26,9 @@
     "@citation-js/plugin-ris": "0.7.18",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/tur": "1.0.0",
-    "@xmldom/xmldom": "0.8.10",
+    "@xmldom/xmldom": "0.8.15",
     "citeproc": "2.4.63",
-    "fflate": "0.8.2",
+    "fflate": "0.8.4",
     "pdfjs-dist": "4.10.38",
     "tesseract.js": "6.0.1",
     "tesseract.js-core": "6.0.0"
@@ -33,8 +36,8 @@
   "devDependencies": {
     "@types/node": "22.10.2",
     "@types/office-js": "1.0.617",
-    "esbuild": "0.24.0",
+    "esbuild": "0.28.2",
     "typescript": "5.6.3",
-    "vitest": "2.1.8"
+    "vitest": "4.1.12"
   }
 }

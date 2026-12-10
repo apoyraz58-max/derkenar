@@ -4,7 +4,7 @@
  * birbirinden ayırır. Kod sekme ilk açıldığında ayrı bir parça olarak yüklenir;
  * Office'i Künye başlatır, sürüm denetimini de Künye yapar.
  */
-import { $, onShow, setMessage } from "./core.js";
+import { $, onShow, setMessage, showView } from "./core.js";
 import { importOldVefeyat } from "./vefeyat-import.js";
 import { onPersonTable, personTable } from "./persons.js";
 
@@ -14,6 +14,8 @@ declare const __VERSION__: string;
 export const VEFEYAT_LABEL = "Vefeyât";
 
 let mounted: Promise<void> | null = null;
+/** The window Vefeyât starts on when another part of the pane opens it (openVefeyat). */
+let startQuery: string | null = null;
 
 export const vefeyatVisible = (): boolean => !$("view-vefeyat").hidden;
 
@@ -53,7 +55,7 @@ export function mountVefeyat(): Promise<void> {
     // Before Vefeyât reads the document's settings: the old add-in's data, once per document.
     const note = await importOldVefeyat(true).catch(() => "");
     const { initialise } = await import("../../../vefeyat/src/addin/taskpane.js");
-    initialise();
+    initialise(startQuery ?? window.location.search);
     if (note) await say(note, "success");
   })();
   return mounted;
@@ -84,7 +86,45 @@ async function reloadCatalog(): Promise<void> {
   if (vefeyatVisible()) await refresh(true).catch(() => undefined);
 }
 
+/** Opens one of the Vefeyât tab's windows (katalog, yardim …) from elsewhere in the pane. */
+export async function openVefeyat(view: string): Promise<void> {
+  const query = `?view=${view}`;
+  if (!mounted) {
+    startQuery = query;
+    showView("vefeyat"); // mounts Vefeyât, which starts on that window
+    return mounted ?? undefined;
+  }
+  showView("vefeyat");
+  await mounted;
+  const [{ launch }, { parseLaunch }] = await Promise.all([import("../../../vefeyat/src/addin/taskpane.js"), import("../../../vefeyat/src/addin/logic.js")]);
+  await launch(parseLaunch(query));
+}
+
+/** Veri bilgisi → Ölüm tarihi kataloğu: what Vefeyât works with. */
+export async function vefeyatFacts(): Promise<[string, string][]> {
+  const [{ readSettings }, { settingsSummary }] = await Promise.all([import("../../../vefeyat/src/addin/word.js"), import("../../../vefeyat/src/addin/logic.js")]);
+  const rows: [string, string][] = [];
+  const table = personTable();
+  if (!mounted) rows.push(["Katalog", "Vefeyât sekmesi ilk açıldığında yüklenir (DİA, 7.900'ü aşkın şahıs)."]);
+  else {
+    await mounted.catch(() => undefined);
+    const [{ host }, { state }] = await Promise.all([import("../../../vefeyat/src/addin/host.js"), import("../../../vefeyat/src/addin/pane/core.js")]);
+    const status = (host.root as ShadowRoot | null)?.getElementById("catalog-status")?.textContent?.trim();
+    rows.push(["Katalog", status || "Yükleniyor…"]);
+    if (state.catalog) rows.push(["Çalışma kataloğu (ek kataloglar, Şahıslar tablosu ve kendi şahıslarınızla)", `${state.catalog.people.length.toLocaleString("tr-TR")} şahıs`]);
+  }
+  rows.push(["Şahıslar tablosu", table ? `${table.persons.filter((p) => p.death).length.toLocaleString("tr-TR")} kişinin ölüm tarihi (DİA'da aynı adla olmayanlar Vefeyât'a girer)` : "Yüklü değil"]);
+  try {
+    rows.push(["Bu belgedeki tarih ayarları", settingsSummary(readSettings())]);
+  } catch {
+    /* Office settings not available */
+  }
+  return rows;
+}
+
 export function wireVefeyat(): void {
   onShow("vefeyat", () => void mountVefeyat());
   $("vefeyat-import").onclick = () => void importByHand();
+  $("info-vefeyat-open").onclick = () => void openVefeyat("katalog");
+  $("help-vefeyat-open").onclick = () => void openVefeyat("yardim");
 }

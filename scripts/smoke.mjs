@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
+import { FAKE } from "./fakeword.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -26,196 +27,6 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const FAKE = String.raw`
-(() => {
-  const doc = (window.__doc = { flow: [], cursor: 0, settings: {}, selected: null, nextId: 1, footnotes: true });
-  const font = () => ({});
-  const runText = (runs) => runs.map((r) => r.text).join("");
-  function makeCC(kind) {
-    const cc = { id: doc.nextId++, tag: "", title: "", appearance: "", kind, runs: [], paras: [[]], deleted: false,
-      load() { return cc; },
-      get text() { return kind === "block" ? cc.paras.map(runText).join("\r") : runText(cc.runs); },
-      insertText(t, where) {
-        const run = { text: t, font: {} };
-        if (kind === "block") { const p = cc.paras[cc.paras.length - 1]; if (where === "Replace") p.length = 0; p.push(run); }
-        else { if (where === "Replace") cc.runs = []; cc.runs.push(run); }
-        return { font: run.font };
-      },
-      getRange(loc) { return {
-        select() { doc.selected = null; const i = doc.flow.findIndex((x) => x.cc === cc || (x.fn && x.fn.controls.includes(cc))); doc.cursor = i + 1; },
-        compareLocationWith() { return { value: "Before" }; },
-        insertFootnote() {
-          const fn = { controls: [], text: "" };
-          const i = doc.flow.findIndex((x) => x.cc === cc);
-          doc.flow.splice(i + 1, 0, { fn });
-          return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; fn.controls.push(n); return n; } }; } }; } } };
-        },
-        expandTo() { return { text: doc.noteGap ?? "", load() { return this; } }; },
-      }; },
-      select() { doc.selected = cc; },
-      clear() { cc.paras = [[]]; cc.runs = []; },
-      get paragraphs() { return { getFirst: () => para(cc, 0) }; },
-      insertParagraph(t, where) { cc.paras.push(t ? [{ text: t, font: {} }] : []); return para(cc, cc.paras.length - 1); },
-      delete(keep) {
-        cc.deleted = true;
-        if (keep === false) {
-          const i = doc.flow.findIndex((x) => x.cc === cc);
-          if (i >= 0) { doc.flow.splice(i, 1); return; }
-          for (const x of doc.flow) if (x.fn) { const j = x.fn.controls.indexOf(cc); if (j >= 0) { x.fn.controls.splice(j, 1); return; } }
-        }
-        for (const x of doc.flow) {
-          if (x.cc === cc) { x.kind = "text"; x.text = cc.text; delete x.cc; }
-          if (x.fn) { const i = x.fn.controls.indexOf(cc); if (i >= 0) { x.fn.controls.splice(i, 1); x.fn.text += cc.text; } }
-        }
-      },
-    };
-    return cc;
-  }
-  function para(cc, i) {
-    return { leftIndent: 0, firstLineIndent: 0, insertText(t) { const run = { text: t, font: {} }; cc.paras[i].push(run); return { font: run.font }; } };
-  }
-  const collection = (items) => ({ items, load() { return this; } });
-  const bodyControls = () => doc.flow.filter((x) => x.cc).map((x) => x.cc);
-  function insertAtCursor(entry) { doc.flow.splice(doc.cursor, 0, entry); doc.cursor++; }
-  const noteAtCursor = () => (doc.noteCursor == null ? null : doc.flow.filter((x) => x.fn)[doc.noteCursor].fn);
-  const selection = {
-    get text() { return doc.selText ?? ""; },
-    search(t, o) { return body.search(t, o); },
-    load() { return this; },
-    insertText(t) {
-      const sel = doc.fieldSel;
-      if (!sel && doc.plainInsert) {
-        // Plain text typed at the cursor (a person's name with the death date).
-        insertAtCursor({ kind: "text", text: t });
-        return { insertParagraph(p) { insertAtCursor({ kind: "text", text: p }); return { getRange() { return this; } }; } };
-      }
-      if (!sel) throw new Error("no field selected");
-      doc.fieldSel = null;
-      return {
-        insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; sel.replace({ cc }); return cc; },
-        paragraphs: { getFirst() { return { styleBuiltIn: "", insertContentControl() { const cc = makeCC("block"); cc.paras = [[{ text: t, font: {} }]]; sel.replace({ cc, block: true }); return cc; } }; } },
-      };
-    },
-    get parentBody() {
-      const fn = noteAtCursor();
-      return {
-        type: doc.bodyType ?? (fn ? "Footnote" : "MainDoc"),
-        load() { return this; },
-        contentControls: collection(fn ? fn.controls : []),
-        getRange() { return { expandTo() { return { text: fn ? fn.controls.map((c) => c.text).join("") + fn.text + (doc.noteGap ?? "") : "", load() { return this; } }; } }; },
-      };
-    },
-    getRange() {
-      return {
-        insertText(t) {
-          const fn = noteAtCursor();
-          if (fn) return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.text += doc.noteGap ?? ""; fn.controls.push(cc); return cc; } };
-          return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; insertAtCursor({ cc }); return cc; } };
-        },
-        insertFootnote() {
-          if (noteAtCursor()) throw Object.assign(new Error("Word: NotAllowed"), { code: "NotAllowed" });
-          const fn = { controls: [], text: "" };
-          insertAtCursor({ fn });
-          return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.controls.push(cc); return cc; } }; } }; } } };
-        },
-      };
-    },
-    get parentContentControlOrNullObject() {
-      const cc = doc.selected;
-      return cc ? Object.assign(cc, { isNullObject: false }) : { isNullObject: true, load() { return this; } };
-    },
-    get paragraphs() {
-      const paragraph = () => ({
-        styleBuiltIn: "",
-        insertParagraph(t) {
-          const p = paragraph();
-          p.text = t;
-          p.insertContentControl = () => { const cc = makeCC("block"); cc.paras = [[{ text: t, font: {} }]]; insertAtCursor({ cc }); return cc; };
-          Promise.resolve().then(() => { if (!p.wrapped && p.styleBuiltIn !== "Normal") insertAtCursor({ kind: "text", text: "\n# " + t + "\n" }); });
-          const orig = p.insertContentControl;
-          p.insertContentControl = () => { p.wrapped = true; return orig(); };
-          return p;
-        },
-      });
-      return { getLast: () => paragraph() };
-    },
-  };
-  // Fields of another citation program: in the text and in footnotes.
-  const fieldProxy = (code, replace) => ({ code, select() { doc.fieldSel = { replace }; }, load() { return this; } });
-  const body = {
-    get text() { return doc.flow.map((x) => (x.cc ? x.cc.text : x.fn ? "" : x.text ?? "")).join(""); },
-    load() { return this; },
-    get fields() {
-      return collection(doc.flow.filter((x) => x.field).map((x) => fieldProxy(x.field.code, (n) => { const i = doc.flow.indexOf(x); doc.flow[i] = n.block ? { cc: n.cc } : { cc: n.cc }; })));
-    },
-    get contentControls() {
-      const c = collection(bodyControls());
-      c.getByTag = (tag) => collection(bodyControls().filter((x) => x.tag === tag));
-      return c;
-    },
-    get footnotes() {
-      return collection(doc.flow.filter((x) => x.fn).map((x) => {
-        const ccs = collection(x.fn.controls);
-        ccs.getByTag = (tag) => collection(x.fn.controls.filter((c) => c.tag === tag));
-        return {
-          body: { getRange() { return { insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
-          delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
-          reference: { insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
-        };
-      }));
-    },
-    get endnotes() { return collection([]); },
-    // Word's search over the plain text of the body (not inside controls); a range re-finds its occurrence when replaced.
-    search(t) {
-      const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; let i = 0; while ((i = x.text.indexOf(t, i)) >= 0) { out.push({ x, off: i }); i += t.length; } return out; });
-      return collection(occurrences().map((_, n) => ({
-        parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } },
-        insertText(nt, where) {
-          const { x, off } = occurrences()[n];
-          if (where === "After") { x.text = x.text.slice(0, off + t.length) + nt + x.text.slice(off + t.length); return {}; }
-          const after = x.text.slice(off + t.length);
-          x.text = x.text.slice(0, off);
-          const cc = makeCC("inline");
-          cc.runs = [{ text: nt, font: {} }];
-          doc.flow.splice(doc.flow.indexOf(x) + 1, 0, { cc }, { kind: "text", text: after });
-          return { insertContentControl() { return cc; } };
-        },
-      })));
-    },
-  };
-  const context = { document: { body, getSelection: () => selection }, sync: async () => undefined };
-  window.Word = { run: async (fn) => fn(context), Style: { heading1: "Heading1", normal: "Normal" } };
-  let selHandler = null;
-  window.Office = {
-    onReady: (cb) => Promise.resolve().then(() => cb({ host: "Word" })),
-    AsyncResultStatus: { Succeeded: "succeeded" },
-    EventType: { DocumentSelectionChanged: "sel" },
-    context: {
-      requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
-      document: {
-        settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), saveAsync: (cb) => cb({ status: "succeeded" }) },
-        addHandlerAsync: (_t, h) => (selHandler = h),
-      },
-    },
-  };
-  window.__makeCC = makeCC;
-  const xmlParts = () => JSON.parse(sessionStorage.getItem("__xml") || "[]");
-  const saveParts = (p) => sessionStorage.setItem("__xml", JSON.stringify(p));
-  Office.context.document.customXmlParts = {
-    addAsync(xml, cb) { const p = xmlParts(); const id = Math.random().toString(36).slice(2); p.push({ id, xml }); saveParts(p); cb({ status: "succeeded", value: {} }); },
-    getByNamespaceAsync(ns, cb) {
-      const found = xmlParts().filter((x) => x.xml.includes(ns)).map((x) => ({
-        getXmlAsync: (c) => c({ status: "succeeded", value: x.xml }),
-        deleteAsync: (c) => { saveParts(xmlParts().filter((y) => y.id !== x.id)); c && c({ status: "succeeded" }); },
-      }));
-      cb({ status: "succeeded", value: found });
-    },
-  };
-  window.__select = (cc) => { doc.selected = cc; selHandler && selHandler(); };
-  window.__text = () => doc.flow.map((x) => x.cc ? (x.cc.kind === "block" ? "\n[KAYNAKÇA]\n" + x.cc.paras.map(runText).join("\n") + "\n" : "{" + x.cc.text + "}") : x.fn ? "[^" + x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => "<" + f.text + ">").join("") + "]" : x.field ? "<" + x.field.text + ">" : x.text).join("");
-  window.__notes = () => doc.flow.filter((x) => x.fn).map((x) => x.fn.controls.map((c) => c.text).join(" | ") + x.fn.text);
-})();
-`;
 
 
 const RDF = await readFile(new URL("../test/fixtures/zotero.rdf", import.meta.url));
@@ -230,6 +41,9 @@ page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
 const zoteroPosts = [];
+// The online library's one record; a test may change it (sync conflict).
+let remoteOverride = null;
+const zoteroRemote = () => remoteOverride ?? { key: "ZOTK2345", version: 20, data: { key: "ZOTK2345", itemType: "book", title: "Kitâbü't-Ta'arruf", creators: [{ creatorType: "author", lastName: "Kelâbâzî", firstName: "Ebû Bekir" }], publisher: "Matbaatü's-Saâde", place: "Kahire", date: "1933", tags: [{ tag: "tasavvuf" }], collections: [] } };
 await page.route("https://api.zotero.org/**", async (r) => {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Expose-Headers": "Total-Results, Last-Modified-Version" };
   if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
@@ -242,7 +56,7 @@ await page.route("https://api.zotero.org/**", async (r) => {
   const url = r.request().url();
   const body = url.includes("/collections")
     ? []
-    : [{ key: "ZOTK2345", version: 20, data: { key: "ZOTK2345", itemType: "book", title: "Kitâbü't-Ta'arruf", creators: [{ creatorType: "author", lastName: "Kelâbâzî", firstName: "Ebû Bekir" }], publisher: "Matbaatü's-Saâde", place: "Kahire", date: "1933", tags: [{ tag: "tasavvuf" }], collections: [] } }];
+    : [zoteroRemote()];
   return r.fulfill({ contentType: "application/json", headers: { ...cors, "Total-Results": String(body.length), "Last-Modified-Version": "20" }, body: JSON.stringify(body) });
 });
 const notes = () => page.evaluate(() => window.__notes());
@@ -266,11 +80,34 @@ try {
   await page.setInputFiles("#file", { name: "kutuphane.rdf", mimeType: "application/rdf+xml", buffer: RDF });
   await page.waitForSelector("#message:has-text('3 kaynak eklendi, 2 koleksiyon')");
 
-  // 1b. Office's add-in storage is wiped (cache cleared, add-in re-added): the library comes back from the document.
+  // 1b. Document privacy (E1.03): by default the library is not written into the document.
+  await page.waitForTimeout(5000);
+  if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("derkenar")) fail("library copy written into the document without being turned on");
+  // Turned on in Belge: the full backup is written.
+  await page.click("#tab-belge");
+  await page.check("#keep-library");
   await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("derkenar"), null, { timeout: 10000 });
+  await page.waitForSelector("#doc-data-list dd:has-text('3 kaynak')", { timeout: 5000 }).catch(() => fail("Belgedeki Künye verisi does not list the backup"));
+  // Opening again with nothing changed writes nothing (AC-E1.03-5).
+  const partsBefore = await page.evaluate(() => sessionStorage.getItem("__xml"));
+  await page.evaluate(() => sessionStorage.setItem("__settings", JSON.stringify(window.__doc.settings)));
+  await page.reload();
+  await page.waitForSelector("#summary:has-text('3 kaynak')");
+  if (!(await page.evaluate(() => JSON.parse(window.__doc.settings.derkenar || "{}").keepLibrary))) fail("test setup: settings not kept over the reload");
+  await page.waitForTimeout(5000);
+  if ((await page.evaluate(() => sessionStorage.getItem("__xml"))) !== partsBefore) fail("unchanged library rewritten into the document on open");
+  // Office's add-in storage is wiped (cache cleared, add-in re-added): the backup is offered, never merged by itself.
   await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("derkenar"); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
   await page.reload();
-  await page.waitForSelector("#message:has-text('geri yüklendi (3 kaynak)')", { timeout: 10000 });
+  await page.waitForSelector("#copy-offer:not([hidden])", { timeout: 10000 }).catch(() => fail("no offer for the document's library backup"));
+  if (!(await page.textContent("#copy-offer-text")).includes("Kütüphaneniz boş")) fail("offer text for an empty library");
+  const dbCount = () => page.evaluate(() => new Promise((r) => { const q = indexedDB.open("derkenar"); q.onsuccess = () => { const c = q.result.transaction("items").objectStore("items").count(); c.onsuccess = () => (r(c.result), q.result.close()); }; q.onerror = () => r(-1); }));
+  if ((await dbCount()) !== 0) fail("library filled from the document before the user chose");
+  await page.click("#copy-offer-show");
+  await page.waitForSelector("#copy-review-list li", { timeout: 5000 });
+  if ((await page.locator("#copy-review-list li").count()) !== 3) fail("backup review does not list the 3 records");
+  await page.click("#copy-adopt");
+  await page.waitForSelector("#message:has-text('3 kaynak kütüphanenize eklendi')", { timeout: 10000 });
 
   // 2. Library: collection tree, editor with roles, İSNAD fix, autosave.
   await page.click("#tab-kutuphane");
@@ -421,6 +258,17 @@ try {
   await waitNotes(() => window.__notes()[0].split(" | ").length === 3, "fallback after NotAllowed");
   if ((await notes()).length !== before) fail("a new footnote was opened (3)");
   await page.evaluate(() => { window.__doc.noteCursor = null; window.__doc.noteGap = undefined; window.__doc.bodyType = undefined; });
+  // A text box (or header, comment): no citation Künye could never update again (E1.11, KI-034).
+  {
+    const flowBefore = await page.evaluate(() => window.__doc.flow.length);
+    await page.evaluate(() => { window.__doc.bodyType = "TextBox"; });
+    await cite("yilmaz", undefined, "61");
+    await page.waitForSelector("#message:has-text('Atıf buraya eklenmedi')", { timeout: 8000 }).catch(async () => fail(`text box: ${await page.textContent("#message")}`));
+    if ((await page.evaluate(() => window.__doc.flow.length)) !== flowBefore) fail("a citation was written into a text box");
+    await page.evaluate(() => { window.__doc.bodyType = undefined; });
+    await page.click("#tab-atif");
+    await page.locator("#basket .chip-x, #basket-clear").first().click().catch(() => undefined);
+  }
 
   // 6. İSNAD check of the document.
   await page.click("#tab-denetim");
@@ -521,6 +369,11 @@ try {
   await page.fill("#z-key", "x");
   await page.click("#z-sync");
   await page.waitForSelector("#message:has-text('1 kaynak ve 0 koleksiyon')");
+  // The API key is not kept as plain text (KI-041).
+  {
+    const stored = await page.evaluate(() => new Promise((r) => { const q = indexedDB.open("derkenar"); q.onsuccess = () => { const st = q.result.transaction("meta").objectStore("meta"); const a = st.get("zotero"); const b = st.get("secret.zoteroKey"); b.onsuccess = () => (r({ z: a.result, s: b.result ? { sealed: b.result.sealed, type: typeof b.result } : null }), q.result.close()); }; }));
+    if (!stored.z || "apiKey" in stored.z || stored.s?.sealed !== 1) fail(`API key storage: ${JSON.stringify(stored)}`);
+  }
   await page.click("#tab-kutuphane");
   await page.click("#lib-list li.item-row:has-text('Kelâbâzî')");
   await page.fill('[data-field="title"]', "Kitâbü't-Taʿarruf li-mezhebi ehli't-tasavvuf");
@@ -531,11 +384,47 @@ try {
   await page.waitForSelector("#message:has-text('1 kaynak çevrimiçi kütüphaneye')");
   if (zoteroPosts.length !== 1 || zoteroPosts[0][0].version !== 20 || !zoteroPosts[0][0].title.includes("li-mezhebi")) fail(`push: ${JSON.stringify(zoteroPosts)}`);
   if (await page.textContent("#z-push-count")) fail("dirty mark not cleared");
+  // Changed here and online since: the sync keeps yours and asks (E1.04).
+  {
+    const base0 = zoteroRemote();
+    remoteOverride = { ...base0, version: 22, data: { ...base0.data, version: 22, title: "Çevrimiçi Değişmiş Başlık" } };
+    await page.click("#tab-kutuphane");
+    await page.click("#lib-list li.item-row:has-text('Kelâbâzî')");
+    await page.fill('[data-field="title"]', "Künye'de Değişmiş Başlık");
+    await page.waitForTimeout(600);
+    await page.click("#tab-aktar");
+    await page.click("#z-sync");
+    await page.waitForSelector('#message:has-text("hâliniz korundu")', { timeout: 10000 }).catch(async () => fail(`sync conflict: ${await page.textContent("#message")}`));
+    await page.click("#tab-kutuphane");
+    if (!(await page.locator("#lib-list li.item-row", { hasText: "Künye'de Değişmiş Başlık" }).count())) fail("sync overwrote the local edit");
+    await page.click("#tab-aktar");
+    await page.waitForSelector("#z-conflict-list li");
+    await page.click("#z-conflict-list button:has-text('Çevrimiçi hâlini al')");
+    await page.waitForFunction(() => !document.querySelector("#z-conflict-list"));
+    await page.click("#tab-kutuphane");
+    if (!(await page.locator("#lib-list li.item-row", { hasText: "Çevrimiçi Değişmiş Başlık" }).count())) fail("choosing the online version did not take it");
+    remoteOverride = null;
+    await page.click("#tab-aktar");
+  }
   // Zotero RDF export.
   await page.selectOption("#ex-format", "rdf");
   const [rdf] = await Promise.all([page.waitForEvent("download"), page.click("#ex-download")]);
   const rdfText = await readFile(await rdf.path(), "utf8");
   if (!rdfText.includes("<z:Collection") || !rdfText.includes("Tez planı")) fail("RDF export");
+  // Full Künye backup: lossless and without credentials; a damaged backup is refused, nothing half-imported (E1.04).
+  {
+    await page.selectOption("#ex-format", "backup");
+    await page.selectOption("#ex-scope", "library");
+    const [bk] = await Promise.all([page.waitForEvent("download"), page.click("#ex-download")]);
+    const text = await readFile(await bk.path(), "utf8");
+    const b = JSON.parse(text);
+    if (b.derkenar !== 1 || !b.extra || !Array.isArray(b.extra.searches) || !b.items.length) fail("full backup lacks its parts");
+    if (/apiKey|secret\.|googleBooksKey/.test(text)) fail("backup carries credentials");
+    const before = await page.textContent("#summary");
+    await page.setInputFiles("#file", { name: "kunye-yedek-bozuk.json", mimeType: "application/json", buffer: Buffer.from(text.slice(0, Math.floor(text.length / 2))) });
+    await page.waitForSelector("#message:has-text('bozuk ya da yarım')", { timeout: 8000 }).catch(async () => fail(`damaged backup: ${await page.textContent("#message")}`));
+    if ((await page.textContent("#summary")) !== before) fail("damaged backup changed the library");
+  }
 
   // 8. Export (download) and the stored document state.
   await page.click("#tab-aktar");
@@ -692,6 +581,16 @@ try {
   await page.fill("#q", "ibn zafer yönetim akman");
   const oldLink = await page.locator("#results li a.r-open").first().getAttribute("href", { timeout: 15000 }).catch(() => null);
   if (!/sobild|dergipark\.org\.tr\/tr\/download\/article-file\//.test(oldLink ?? "")) fail(`older library article got no catalog link (${oldLink})`);
+  // The found links are saved together, a moment later, into the library record itself.
+  await page.waitForFunction(() => new Promise((done) => {
+    const open = indexedDB.open("derkenar");
+    open.onsuccess = () => {
+      const all = open.result.transaction("items").objectStore("items").getAll();
+      all.onsuccess = () => done(all.result.some((i) => /Zafer/.test(i.fields?.title ?? "") && (i.attachments ?? []).some((a) => a.kind === "link")));
+      all.onerror = () => done(false);
+    };
+    open.onerror = () => done(false);
+  }), null, { timeout: 8000, polling: 500 }).catch(() => fail("catalog link not saved into the library record"));
 
   // Serbest künye: a list copied from another thesis's bibliography and a footnote.
   await page.click("#tab-kutuphane");
@@ -797,6 +696,8 @@ try {
   await page.locator("#lib-list li.item-row", { hasText: "Kelâm ilminin doğuşu" }).first().click();
   await page.waitForFunction(() => document.querySelector("#ed-prev-note")?.textContent?.includes("“Kelâm ilminin doğuşu”"));
   if (!(await page.textContent("#ed-prev-bib")).includes("Yılmaz, Ahmet")) fail("preview bibliography");
+  // The preview is built as text with formatting (italic journal title), not as markup.
+  if (!(await page.$("#ed-prev-bib i")) || (await page.$("#ed-prev-bib a, #ed-prev-note div"))) fail("preview keeps italics and nothing else");
   const journal = await page.inputValue('[data-field="publicationTitle"]');
   await page.evaluate(() => (document.querySelector("#view-kaynak details.menu").open = true));
   await page.click("#ed-same");
@@ -881,6 +782,15 @@ try {
   await page.click("#hand-scan");
   await page.waitForSelector("#hand-result:has-text('3 tanesi atıfa çevrilebilir')");
   if (!(await page.textContent("#hand-result")).includes("kalır: künye olarak okunamadı")) fail("hand note with prose should stay");
+  // A footnote added between the scan and the conversion shifts the numbering: nothing is written over the wrong note (E1.11, KI-024).
+  const handBefore = await page.evaluate(() => JSON.stringify(window.__doc.flow.filter((x) => x.fn).map((x) => [x.fn.text, x.fn.controls.map((c) => c.tag)])));
+  await page.evaluate(() => { const i = window.__doc.flow.findIndex((x) => x.fn && x.fn.text.startsWith("Hasan Kâmil")); window.__doc.flow.splice(i, 0, { fn: { controls: [], text: "Araya giren dipnot." } }); });
+  await page.locator("#hand-result button", { hasText: "3 dipnotu atıfa çevir" }).click();
+  await page.waitForSelector("#message:has-text('hiç dokunulmadı')", { timeout: 8000 }).catch(async () => fail(`shifted notes: ${await page.textContent("#message")}`));
+  await page.evaluate(() => { const i = window.__doc.flow.findIndex((x) => x.fn && x.fn.text === "Araya giren dipnot."); window.__doc.flow.splice(i, 1); });
+  if ((await page.evaluate(() => JSON.stringify(window.__doc.flow.filter((x) => x.fn).map((x) => [x.fn.text, x.fn.controls.map((c) => c.tag)])))) !== handBefore) fail("a footnote was changed although the numbering had shifted");
+  await page.click("#hand-scan");
+  await page.waitForSelector("#hand-result:has-text('3 tanesi atıfa çevrilebilir')");
   await page.locator("#hand-result button", { hasText: "3 dipnotu atıfa çevir" }).click();
   await page.waitForSelector("#message:has-text('3 dipnot Künye atıfına çevrildi')");
   const hand = await page.evaluate(() => window.__doc.flow.filter((x) => x.fn).slice(-4).map((x) => ({ cc: x.fn.controls.map((c) => c.text).join(""), text: x.fn.text })));
@@ -999,12 +909,169 @@ try {
   if (!(await page.isVisible("#view-yardim")) || !(await page.textContent("#about-version")).trim()) fail("guide view");
   await page.click("#tab-belge");
 
+  // Document privacy (E1.03).
+  {
+    const state = await page.evaluate(() => window.__doc.settings.derkenar);
+    const works = Object.values(JSON.parse(state).items);
+    if (!works.length) fail("document state has no works");
+    if (works.some((w) => w.notes.length || w.tags.length || w.collections.length || w.attachments) || state.includes("Önemli nüsha")) fail("document state carries notes, tags or collections");
+    // Another library's backup in a document: offered, not merged (AC-E1.03-6).
+    const { gunzipSync, gzipSync, strFromU8, strToU8 } = await import("fflate");
+    const parts = JSON.parse(await page.evaluate(() => sessionStorage.getItem("__xml")));
+    const lib = parts.find((x) => x.xml.includes("/library"));
+    if (!lib) fail("no library backup to work with");
+    const b64 = /<derkenar[^>]*>([^<]+)</.exec(lib.xml)[1];
+    const data = JSON.parse(strFromU8(gunzipSync(Buffer.from(b64, "base64"))));
+    data.owner = "someone-else";
+    data.items.push({ ...data.items[0], key: "FOREIGN1", fields: { ...data.items[0].fields, title: "Yabancı Kütüphanenin Eseri" } });
+    lib.xml = lib.xml.replace(b64, Buffer.from(gzipSync(strToU8(JSON.stringify(data)))).toString("base64"));
+    const before = await dbCount();
+    // A second pane on the same storage opens a document holding that backup.
+    // (A popup shares the storage; its sessionStorage, the fake document's parts, is its own.)
+    const [offerPage] = await Promise.all([page.waitForEvent("popup"), page.evaluate(() => window.open("about:blank"))]);
+    await offerPage.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await offerPage.goto(`${base}taskpane.html?action=library`);
+    await offerPage.evaluate((p) => sessionStorage.setItem("__xml", p), JSON.stringify(parts));
+    await offerPage.reload();
+    await offerPage.waitForSelector("#copy-offer:not([hidden])", { timeout: 10000 }).catch(() => fail("no offer for another library's backup"));
+    if (!(await offerPage.textContent("#copy-offer-text")).includes("1 tanesi sizde yok")) fail(`offer text: ${await offerPage.textContent("#copy-offer-text")}`);
+    if ((await dbCount()) !== before) fail("another library's backup was merged without asking");
+    await offerPage.click("#copy-offer-close");
+    await offerPage.reload();
+    await offerPage.waitForSelector("#summary:has-text('kaynak')");
+    await offerPage.waitForTimeout(500);
+    if (await offerPage.isVisible("#copy-offer")) fail("dismissed offer came back");
+    await offerPage.close();
+    // Turning the backup off removes it from the document; citations keep working (AC-E1.03-2).
+    await page.evaluate(() => sessionStorage.setItem("__xml", "[]"));
+    await page.click("#tab-belge");
+    await page.check("#keep-library");
+    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
+    await page.uncheck("#keep-library");
+    await page.waitForSelector("#message:has-text('Kütüphane yedeği belgeden kaldırıldı')");
+    if ((await page.evaluate(() => sessionStorage.getItem("__xml"))).includes("/library")) fail("backup stayed after turning it off");
+    await page.check("#keep-library");
+    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
+    const scope = await page.textContent("#unlink-scope");
+    if (!scope.includes("kütüphane yedeği silinir") || !scope.includes("Kütüphaneniz")) fail(`cleanup scope: ${scope}`);
+  }
+
   await page.click("#unlink");
   await page.click("#unlink");
   await page.waitForSelector("#message:has-text('düz metne çevrildi')");
+  // After "Düz metne çevir" with the default choice nothing of Künye stays in the document (AC-E1.03-3).
+  await page.waitForTimeout(500);
+  if (await page.evaluate(() => "derkenar" in window.__doc.settings)) fail("citation state left in the document after cleanup");
+  if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("/library")) fail("library backup left in the document after cleanup");
+  if (!(await page.textContent("#message")).includes("kütüphane yedeği, atıf durumu")) fail(`cleanup message: ${await page.textContent("#message")}`);
 
-  const unexpected = errors.filter((e) => !/bağımlı\) bir stil/.test(e));
+  const unexpected = errors.filter((e) => !/bağımlı\) bir stil|Atıf buraya eklenmedi|bozuk ya da yarım/.test(e));
   if (unexpected.length) fail(`page errors: ${unexpected.join(" | ")}`);
+  // Ribbon fingerprint: an installed manifest with an older ribbon gets the reinstall notice, once.
+  {
+    const published = JSON.parse(await (await fetch(`${base}version.json`)).text()).ribbon;
+    if (!/^[0-9a-f]{10}$/.test(published ?? "")) fail(`version.json has no ribbon fingerprint: ${published}`);
+    const manifest = await (await fetch(`${base}manifest.xml`)).text();
+    if (!manifest.includes(`taskpane.html?rib=${published}"`) || manifest.includes("taskpane.html?action")) fail("manifest pane addresses lack the ribbon fingerprint");
+    await page.goto(`${base}taskpane.html?rib=${published}`);
+    await page.waitForSelector("#summary:has-text('kaynak')");
+    await page.waitForTimeout(400);
+    if (await page.isVisible("#ribbon-update")) fail("reinstall notice shown for the current ribbon");
+    await page.goto(`${base}taskpane.html?rib=0000000000&action=library`);
+    await page.waitForSelector("#ribbon-update", { state: "visible", timeout: 5000 }).catch(() => fail("no reinstall notice for an old ribbon"));
+    if ((await page.getAttribute("#ribbon-update-link", "href")) !== "kur.html") fail("reinstall notice does not link the install page");
+    await page.click("#ribbon-update-close");
+    await page.reload();
+    await page.waitForSelector("#summary:has-text('kaynak')");
+    await page.waitForTimeout(400);
+    if (await page.isVisible("#ribbon-update")) fail("dismissed reinstall notice came back");
+    for (const file of ["kur.html", "kur-windows.txt", "kur-mac.sh"]) {
+      const text = await (await fetch(base + file)).text();
+      if (text.includes("{{") || !text.includes("apoyraz58-max.github.io/derkenar/")) fail(`${file} not filled in`);
+    }
+  }
+
+  // Data safety (E1.04) in Chromium's IndexedDB: schema upgrade keeps a copy first and can go back; a multi-store write is all or nothing.
+  {
+    const { build } = await import("esbuild");
+    const bundle = await build({ entryPoints: [new URL("../src/addin/store.ts", import.meta.url).pathname], bundle: true, write: false, format: "iife", globalName: "__store" });
+    const lab = await browser.newPage();
+    await lab.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await lab.goto(`${base}commands.html`);
+    await lab.evaluate(new Function(`${bundle.outputFiles[0].text}; window.__st = __store;`));
+    const r = await lab.evaluate(async () => {
+      const st = window.__st;
+      const out = {};
+      // An old (version 1) library.
+      await new Promise((res, rej) => {
+        const q = indexedDB.open("derkenar", 1);
+        q.onupgradeneeded = () => { const db = q.result; db.createObjectStore("items", { keyPath: "key" }); db.createObjectStore("collections", { keyPath: "key" }); db.createObjectStore("meta"); };
+        q.onsuccess = () => { const db = q.result; const tx = db.transaction(["items", "meta"], "readwrite"); tx.objectStore("items").put({ key: "OLD1", itemType: "book", fields: { title: "Eski 1" } }); tx.objectStore("items").put({ key: "OLD2", itemType: "book", fields: { title: "Eski 2" } }); tx.objectStore("meta").put("x", "persons"); tx.oncomplete = () => (db.close(), res()); tx.onerror = rej; };
+        q.onerror = rej;
+      });
+      out.afterUpgrade = (await st.loadItems()).length;
+      const backups = await st.upgradeBackups();
+      out.backups = backups.map((b) => [b.from, b.to, b.count]);
+      // All or nothing: the second record has no key, so nothing is written.
+      try { await st.writeAll([{ store: "items", put: [{ key: "NEW1", itemType: "book", fields: {} }] }, { store: "collections", put: [{ name: "anahtarsız" }] }]); out.atomic = "no error"; } catch { out.atomic = (await st.loadItems()).some((i) => i.key === "NEW1") ? "partly written" : "ok"; }
+      // A faulty change after the upgrade, then back to the copy.
+      await st.write("items", [], ["OLD1", "OLD2"]);
+      await st.restoreUpgradeBackup(backups[0].id);
+      out.restored = (await st.loadItems()).map((i) => i.key).sort().join(",");
+      out.meta = await st.getMeta("persons");
+      // Opening an up-to-date library makes no new copy.
+      await st.loadItems();
+      out.backupsAfter = (await st.upgradeBackups()).length;
+      return out;
+    });
+    await lab.close();
+    if (r.afterUpgrade !== 2 || JSON.stringify(r.backups) !== "[[1,2,2]]" || r.atomic !== "ok" || r.restored !== "OLD1,OLD2" || r.meta !== "x" || r.backupsAfter !== 1) fail(`data safety: ${JSON.stringify(r)}`);
+  }
+
+  // Interface security (E1.10): the note sanitizer in Chromium's own parser,
+  // the CSP in the built pages, URL filtering in the element builder.
+  {
+    const { XSS, KEEP } = await import("../test/fixtures/xss-vectors.mjs");
+    const { build } = await import("esbuild");
+    const bundle = await build({ entryPoints: [new URL("../src/addin/pane/notehtml.ts", import.meta.url).pathname], bundle: true, write: false, format: "iife", globalName: "__notehtml" });
+    const lab = await browser.newPage();
+    await lab.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await lab.goto(`${base}commands.html`);
+    await lab.addScriptTag({ content: bundle.outputFiles[0].text }).catch(() => undefined);
+    // The CSP forbids inline script, so the test code is evaluated by the
+    // driver (not the page); check the policy really blocked the tag.
+    if (await lab.evaluate(() => typeof window.__notehtml !== "undefined")) fail("CSP did not block an inline script");
+    await lab.evaluate(new Function(`${bundle.outputFiles[0].text}; window.__clean = __notehtml.cleanNoteHtml;`));
+    const result = await lab.evaluate(async ({ XSS, KEEP }) => {
+      const bad = [];
+      for (const v of XSS) {
+        const out = window.__clean(v);
+        const host = document.createElement("div");
+        document.body.append(host);
+        host.innerHTML = out;
+        // Re-cleaning must change nothing (stable output, no mutation XSS).
+        if (window.__clean(out) !== out) bad.push(`unstable: ${v} -> ${out}`);
+        if (/\son[a-z]+=|javascript:|vbscript:|data:|<(script|svg|math|iframe|object|embed|style|img|template|form|base|meta|input|video|details)\b/i.test(out)) bad.push(`left: ${v} -> ${out}`);
+        for (const el of host.querySelectorAll("*")) for (const a of el.attributes) if (!(el.tagName === "A" && a.name === "href")) bad.push(`attribute ${a.name} kept: ${v}`);
+      }
+      await new Promise((r) => setTimeout(r, 300));
+      if (window.__pwned) bad.push("a vector ran");
+      for (const [input, want] of KEEP) if (window.__clean(input) !== want) bad.push(`formatting: ${input} -> ${window.__clean(input)} (want ${want})`);
+      return bad;
+    }, { XSS, KEEP });
+    if (result.length) fail(`note sanitizer: ${result.join(" | ")}`);
+    await lab.close();
+    for (const file of ["taskpane.html", "commands.html"]) {
+      const html = await (await fetch(base + file)).text();
+      const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? "";
+      for (const want of ["object-src 'none'", "base-uri 'none'", "script-src 'self'"]) if (!csp.includes(want)) fail(`${file}: CSP lacks ${want}`);
+      if (/script-src[^;]*'unsafe-(inline|eval)'/.test(csp)) fail(`${file}: CSP allows inline script or eval`);
+    }
+    // No unsafe address anywhere in the pane after the whole run.
+    const unsafe = await page.$$eval("[href],[src],[action],[formaction]", (els) => els.map((e) => e.getAttribute("href") ?? e.getAttribute("src") ?? e.getAttribute("action") ?? e.getAttribute("formaction") ?? "").filter((u) => /^\s*(javascript|vbscript|data:text|file):/i.test(u)));
+    if (unsafe.length) fail(`unsafe URLs in the pane: ${unsafe.join(" ")}`);
+  }
+
   console.log("smoke ok");
 } finally {
   await browser.close();

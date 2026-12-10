@@ -3,11 +3,14 @@
  * Word.run with as few context.sync() round trips as possible: that, not the
  * formatting, is where Word add-ins lose their time.
  */
-import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, parseState, type FoundCitation } from "../core/docstate.js";
+import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, documentState, parseState, type FoundCitation } from "../core/docstate.js";
 import { LIBRARY_NS } from "../core/librarycopy.js";
 import type { DocState, Segment } from "../core/types.js";
+import { record } from "./perf.js";
 
 const SETTING = "derkenar";
+/** Vefeyât's per-document data (vefeyat/src/addin/word.ts): listed by the cleanup, removed only when chosen. */
+const VEFEYAT_SETTINGS = ["vefeyat.persons", "vefeyat.spellings", "vefeyat.exclusions", "vefeyat.audit", "vefeyat.confirmations", "vefeyat.imported", "vefeyat.prefix", "vefeyat.dateForm", "vefeyat.scope", "vefeyat.nameForm", "vefeyat.auditMode"];
 
 export function footnotesSupported(): boolean {
   try {
@@ -24,10 +27,17 @@ export function loadState(): DocState {
 }
 
 export function saveState(state: DocState): Promise<void> {
-  Office.context.document.settings.set(SETTING, JSON.stringify(state));
-  return new Promise((resolve, reject) =>
+  const t0 = performance.now();
+  // Only what formatting needs goes into the document (no notes, tags, collections …).
+  const json = JSON.stringify(documentState(state));
+  const built = performance.now();
+  Office.context.document.settings.set(SETTING, json);
+  return new Promise<void>((resolve, reject) =>
     Office.context.document.settings.saveAsync((r) => (r.status === Office.AsyncResultStatus.Succeeded ? resolve() : reject(new Error(r.error?.message ?? "Belge ayarı kaydedilemedi")))),
-  );
+  ).then(() => {
+    // Word's share here is the settings save (saveAsync), not a context.sync.
+    record({ name: "belge ayarı kaydı", at: Math.round(t0), ms: performance.now() - t0, wordMs: performance.now() - built, syncs: 0, detail: { binKarakter: Math.round(json.length / 100) / 10, json: Math.round((built - t0) * 100) / 100 } });
+  });
 }
 
 // ---------------------------------------------------------------- writing runs
@@ -61,7 +71,32 @@ export type Placement = "footnote" | "endnote" | "text";
  * styles (when Word supports notes), in the text otherwise. With a selection,
  * the citation goes after it and the selected text stays.
  */
+/**
+ * Places whose citations Künye reads back (body, its tables, footnotes,
+ * endnotes). A citation in a text box, header, footer or comment would never
+ * be updated nor counted for "first citation", so none is put there (KI-034).
+ */
+const TRACKED_BODIES = new Set(["MainDoc", "TableCell", "Footnote", "Endnote", "NoteItem", "Section", "Unknown"]);
+
+/** The kind of place the cursor is in, when Word can tell; null when it cannot. */
+async function cursorBody(): Promise<string | null> {
+  try {
+    return await Word.run(async (context) => {
+      const body = context.document.getSelection().parentBody;
+      body.load("type");
+      await context.sync();
+      return String(body.type);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export const UNTRACKED_PLACE = "Atıf buraya eklenmedi: imleç metin kutusunda, üstbilgide, altbilgide ya da açıklamada. Künye oradaki atıfları okuyup güncelleyemez; imleci ana metne ya da bir dipnota alın.";
+
 export async function insertCitation(id: string, segments: readonly Segment[], want: Placement): Promise<Placement> {
+  const place = await cursorBody();
+  if (place && !TRACKED_BODIES.has(place)) throw new Error(UNTRACKED_PLACE);
   if (want === "text") return insertCitationAt(id, segments, "text");
   try {
     return await insertCitationAt(id, segments, want);
@@ -186,10 +221,13 @@ async function locate(context: Word.RequestContext, withText = true): Promise<{ 
   if (noteControls.length) await context.sync();
   const citations: Located[] = [];
   const inNotes = new Set<number>();
+  const footnoteCount = noteSets[0]?.items.length ?? 0;
+  const places = new Set<string>();
   noteControls.forEach((coll, i) => {
     for (const cc of coll.items) {
       const id = citationIdFromTag(cc.tag);
       if (!id) continue;
+      places.add(i < footnoteCount ? "dipnot" : "sonnot");
       inNotes.add(cc.id);
       citations.push({ found: { id, noteIndex: i + 1, text: withText ? cc.text : "" }, control: cc });
     }
@@ -201,10 +239,21 @@ async function locate(context: Word.RequestContext, withText = true): Promise<{ 
     if (cc.tag === TAG_BIBLIOGRAPHY) bibliography.push(cc);
     if (cc.tag === TAG_ABBREVIATIONS) abbreviations.push(cc);
     const id = citationIdFromTag(cc.tag);
-    if (id) citations.push({ found: { id, noteIndex: 0, text: withText ? cc.text : "" }, control: cc });
+    if (id) {
+      places.add("metin");
+      citations.push({ found: { id, noteIndex: 0, text: withText ? cc.text : "" }, control: cc });
+    }
   }
+  citationPlaces = [...places];
   return { citations, bibliography, abbreviations };
 }
+
+/**
+ * Where the citations were found at the last reading (dipnot, sonnot, metin).
+ * More than one: Künye orders them footnotes → endnotes → text, which can
+ * differ from the document's order for "first citation" (KI-035).
+ */
+export let citationPlaces: string[] = [];
 
 /** Citation ids and note numbers in document order (cheap: no text is read). */
 export async function readOrder(): Promise<FoundCitation[]> {
@@ -609,6 +658,50 @@ export function writeLibraryCopy(xml: string): Promise<void> {
   });
 }
 
+/** Deletes every library copy in this document; returns how many parts were removed. */
+export function deleteLibraryCopy(): Promise<number> {
+  const p = parts();
+  if (!p) return Promise.resolve(0);
+  return new Promise((resolve, reject) => {
+    p.getByNamespaceAsync(LIBRARY_NS, (r) => {
+      if (r.status !== Office.AsyncResultStatus.Succeeded) return reject(new Error(r.error?.message ?? "Belgedeki kütüphane yedeği okunamadı"));
+      const found = r.value;
+      let left = found.length;
+      if (!left) return resolve(0);
+      let failed = 0;
+      for (const part of found)
+        part.deleteAsync((d) => {
+          if (d.status !== Office.AsyncResultStatus.Succeeded) failed++;
+          if (--left === 0) (failed ? reject(new Error(`${failed} yedek parçası silinemedi`)) : resolve(found.length));
+        });
+    });
+  });
+}
+
+/** Künye's and Vefeyât's settings in this document, with their size (for the cleanup list). */
+export function documentSettings(): { key: string; size: number }[] {
+  const keys = [SETTING, "Office.AutoShowTaskpaneWithDocument", ...VEFEYAT_SETTINGS];
+  const s = Office.context.document.settings;
+  const out: { key: string; size: number }[] = [];
+  for (const key of keys) {
+    let v: unknown;
+    try {
+      v = s.get(key);
+    } catch {
+      v = null;
+    }
+    if (v !== null && v !== undefined) out.push({ key, size: typeof v === "string" ? v.length : JSON.stringify(v).length });
+  }
+  return out;
+}
+
+/** Removes the listed settings from the document and saves. */
+export function removeSettings(keys: readonly string[]): Promise<void> {
+  const s = Office.context.document.settings;
+  for (const k of keys) s.remove(k);
+  return new Promise((resolve, reject) => s.saveAsync((r) => (r.status === Office.AsyncResultStatus.Succeeded ? resolve() : reject(new Error(r.error?.message ?? "Belge ayarı kaydedilemedi")))));
+}
+
 // ---------------------------------------------------------------- footnotes typed by hand
 
 /** Footnotes with no Künye citation in them (index: the note's place among all footnotes). */
@@ -629,24 +722,43 @@ export async function handNotes(): Promise<{ index: number; text: string }[]> {
   });
 }
 
-/** Replaces each listed footnote's text with a citation (the note and its number stay). */
-export async function replaceNotes(writes: readonly { index: number; id: string; segments: readonly Segment[] }[]): Promise<number> {
+/**
+ * Replaces each listed footnote's text with a citation (the note and its
+ * number stay). A note is written only if it still reads exactly as when it
+ * was scanned (`expect`) and holds no Künye citation: a footnote added,
+ * deleted or edited in between shifts the numbering, and nothing may then be
+ * written over the wrong note (KI-024). Returns the ids written and skipped.
+ */
+export async function replaceNotes(writes: readonly { index: number; id: string; expect: string; segments: readonly Segment[] }[]): Promise<{ written: string[]; skipped: string[] }> {
   return Word.run(async (context) => {
     const notes = context.document.body.footnotes;
     notes.load("items");
     await context.sync();
-    let done = 0;
-    for (const w of writes) {
+    const checks = writes.map((w) => {
       const n = notes.items[w.index];
-      if (!n) continue;
+      if (!n) return { w, n: null, ccs: null };
+      n.body.load("text");
+      const ccs = n.body.contentControls;
+      ccs.load("items/tag");
+      return { w, n, ccs };
+    });
+    await context.sync();
+    const written: string[] = [];
+    const skipped: string[] = [];
+    const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
+    for (const { w, n, ccs } of checks) {
+      if (!n || !ccs || !same(n.body.text, w.expect) || ccs.items.some((cc) => citationIdFromTag(cc.tag))) {
+        skipped.push(w.id);
+        continue;
+      }
       const range = n.body.getRange("Content").insertText(w.segments.map((s) => s.text).join("") || "…", "Replace");
       const cc = range.insertContentControl();
       setupControl(cc, w.id);
       writeRuns(cc, w.segments, true);
-      done++;
+      written.push(w.id);
     }
     await context.sync();
-    return done;
+    return { written, skipped };
   });
 }
 

@@ -1,0 +1,293 @@
+# Performans hedefleri ve ölçümler
+
+Ölçülmemiş hız iddia edilmez. Sonuçlar üç ayrı kategoride yazılır ve birbirine karıştırılmaz:
+
+| Kategori | Ne ölçer | Ne ölçmez | Araç |
+| --- | --- | --- | --- |
+| **Çekirdek motor** | Künye'nin Word'den bağımsız hesabı (Node): citeproc biçimleme, güncelleme planı, kaynakça, durum JSON'u, CustomXML paketi, denetim, arama | Word, tarayıcı, arayüz | `npm run bench:core` |
+| **Taklit Word** | Pencerenin kendisi Chromium'da, sahte Office.js ile: açılış (soğuk/sıcak), IndexedDB, arayüzden ekleme/düzenleme, Word'de silme/taşıma, CPU, yığın, uzun görevler, belge ayarı boyutu, Word gidiş-dönüş **sayısı** | Word'ün gidiş-dönüş **süresi**, dizgi, sayfalama, belge kaydı | `npm run bench:word` |
+| **Gerçek Word** | Hepsi, kullanıcının gördüğü gibi | — | `docs/GERCEK-WORD-OLCUM.md` |
+
+Gerçek Word'de **henüz hiçbir ölçüm yok**.
+
+## Araçlar ve yöntem
+
+```bash
+npm run bench:core                       # 100, 1.000, 3.000, 5.000 atıf; 1k/10k/50k kütüphanede arama
+```
+
+```bash
+npm run bench:core -- --only=10000       # tek boyut (10.000 ve 20.000 ayrı çalıştırılır; uzun)
+```
+
+```bash
+npm run build && npm run bench:word      # taklit Word: s100–s700 ve 1k/10k/50k kütüphane
+```
+
+```bash
+npm run bench:word -- --profile=s1000 --latency=25   # tek profil; Word gidiş-dönüşüne yapay gecikme
+```
+
+```bash
+npm run bench:docx                       # gerçek Word deneme belgeleri → dist/bench-docs/
+```
+
+- **Veri:** `bench/lib/corpus.ts` tohumlu üreticidir; her makinede aynı belge ve kütüphane çıkar.
+  Kullanıcı verisi yoktur; adlar ve başlıklar yapay birleşimlerdir. Eser türleri: kitap (%32), çok
+  ciltli eser (%16, cilt/sayfa), makale (%20), DİA maddesi (%12), yazma eser (%8, varak "45b"),
+  kitap bölümü (%7), tez (%5). Dipnotların %15'i 2–3 kaynaklı; eserler Zipf benzeri sıklıkla
+  tekrar eder (ilk/sonraki atıf ve "aynı yer" durumları doğal oluşur). Eser sayısı atıfların beşte
+  biri (en çok 3.000).
+- **Sayfa profilleri:** sayfada 7 dipnot ve 260 sözcük varsayılır (A4, 12 punto, 1,5 satır). s100
+  = 700, s300 = 2.100, s500 = 3.500, s700 = 4.900, s1000 = 7.000, s1500 = 10.500, s1500-yogun =
+  20.000 atıf. **Sayfa sayısı tahmindir**; gerçek sayfalama Word'e, yazı tipine ve düzene bağlıdır
+  ve Word'de doğrulanmalıdır. Atıf sayısı ise kesindir; maliyeti belirleyen odur.
+- **İstatistik:** ortalama, P50, P95 (n ≥ 2), P99 (n ≥ 100), en kötü (`bench/lib/stats.ts`,
+  en yakın sıra yöntemi). Büyük boyutlarda örneklem küçüktür (n = 1–4); P95 orada en kötüye eşittir.
+- **Ayrım:** pencere içi kayıt (`src/addin/perf.ts`) her `Word.run`'da `context.sync` süresini
+  (Word) ve sayısını (gidiş-dönüş) ayrı tutar; geri kalanı Künye'nin JavaScript süresidir.
+  `planRefresh` evrelerini ayrıca verir: sıra (`order`), eserler (`items`), citeproc atıf
+  biçimlemesi (`citations`), karşılaştırma (`compare`), kaynakça (`bibliography`). IndexedDB okuma
+  ve yazma, belge ayarı kaydı (`saveAsync`) ve CustomXML yazımı ayrı kayıtlardır. Taklit Word'de
+  CPU, CDP `Performance.getMetrics` (ana iş parçacığı) ile; donma, `longtask` gözlemcisiyle
+  (> 50 ms) ölçülür.
+- **Kayıt:** her çalıştırma `bench/results/` altına ortamı (tarih, commit, kirli mi, Node,
+  işlemci, çekirdek, bellek, kapsayıcı, tarayıcı) içeren JSON ve Markdown yazar.
+
+## Hedefler
+
+Hedef belge: 700–1.500 sayfa, 5.000–20.000 atıf.
+
+| Kimlik | İşlem | Hedef | Ölçüm ortamı | İş paketi | Taban ölçüme göre |
+| --- | --- | --- | --- | --- | --- |
+| B-01 | Kaynak arama (kişisel kütüphane) | ≈100 ms | çekirdek + gerçek Word | E2.06 | 10k kayıtta karşılanıyor; 50k'da P95 250 ms |
+| B-02 | Kaynak arama (yerleşik katalog, ilk sonuç) | ölçülecek; hedef E2.06'da | taklit + gerçek Word | E2.06 | taklit Word ölçümü aşağıda |
+| B-03 | Atıf önizleme | ≈100 ms | çekirdek + taklit Word | E2.06 | 1.000 atıfta sınırda (106 ms), 5.000'de 533 ms |
+| B-04 | Yeni dipnot ekleme | < 1 sn | gerçek Word | E2.03 | 700 atıfta bile karşılanmıyor (taklit Word ≈1 sn) |
+| B-05 | Dipnot düzenleme | < 1 sn | gerçek Word | E2.03 | aynı |
+| B-06 | Olağan artımlı güncelleme | 1–2 sn | gerçek Word | E2.04 | 1.000 atıfta ≈2,2–2,5 sn; 5.000'de ≈50–55 sn |
+| B-07 | Yazarken arayüz donması | ölçülecek; hedef E2.01 sonunda | taklit + gerçek Word | E2.01 | bir güncellemenin tamamı tek uzun görev |
+| B-08 | Tam güncelleme (zorla) | ölçülecek | çekirdek + gerçek Word | E2.04 | olağan güncellemeyle aynı maliyet |
+| B-09 | Pencere açılışı | ölçülecek | gerçek Word | E2.01 | taklit Word ölçümü aşağıda |
+
+## Çekirdek motor: taban ölçüm (2026-12-09)
+
+Ortam: Node v22.23.4, Linux x64 kapsayıcı, Intel Xeon @ 2,30 GHz × 4, 15,7 GB. Word ve tarayıcı
+yok. Commit `d3e527e` (100–5.000), `898f690` (10.000), `85833ed` (20.000; çalışma ağacında
+yalnız belge değişikliği vardı, kayıtta "kirli"). Aradaki commit'ler ölçülen çekirdek kodunu
+değiştirmez (pencere kaydı, benchmark aracı, belgeler). Ham sonuçlar:
+`bench/results/core-202612091947-d3e527e.md`, `…-898f690-10000.md`, `…-85833ed-20000.md`.
+
+### Güncelleme (`planRefresh`), ms
+
+| İşlem | 100 | 1.000 | 3.000 | 5.000 | 10.000 | 20.000 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| İlk güncelleme (hepsi yazılır), P50 | 105 | 2.722 | 18.553 | 52.862 | 101.331 | 400.445 |
+| Değişiklik yok (izleyicinin tetiklediği), P50 | 77 | 2.164 | 19.369 | 49.642 | 129.669 | 508.144 |
+| Ortaya yeni dipnot, P50 | 73 | 2.301 | 18.656 | 55.247 | 102.504 | 454.267 |
+| Ortadan dipnot silme, P50 | 67 | 2.457 | 16.784 | 55.618 | — | — |
+| Dipnot taşıma (%10 → %90), P50 | 68 | 2.098 | 17.989 | 50.987 | — | — |
+| Dipnot düzenleme (sayfa), P50 | 68 | 2.209 | 18.264 | 51.554 | — | — |
+| En çok atıf yapılan eseri düzenleme, P50 | 69 | 2.514 | 18.555 | 48.810 | — | — |
+| En kötü (bütün güncelleme işlemleri) | 246 | 3.268 | 21.350 | 59.137 | 129.669 | 508.144 |
+| Örneklem (işlem başına) | 15 | 8 | 4 | 3 | 1 | 1 |
+| Payı: citeproc atıf biçimlemesi | %82–86 | %94–95 | %97–98 | %98 | %98–99 | %99 |
+| Payı: kaynakça | %12–16 | %4–6 | %2 | %1–2 | %1–1,5 | %0,3–0,5 |
+
+Sıra, eserler ve karşılaştırma evreleri 10.000 atıfta toplam 150 ms'nin, 20.000'de 300 ms'nin altındadır.
+
+### Diğer işlemler, ortalama ms (P95)
+
+| İşlem | 100 | 1.000 | 3.000 | 5.000 | 10.000 | 20.000 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Atıf önizleme (tek kaynak, n = 50) | 11,5 (23) | 106 (140) | 335 (419) | 533 (608) | 1.116 (1.295) | 1.831 (2.067) |
+| Kaynakça oluşturma | 10 | 107 | 352 | 701 | 1.565 | 2.450 |
+| Pencere tarafı (biçim çözümleme, düz metin, Kısaltmalar) | 1,1 | 7,7 | 22 | 40 | 88 | 150 |
+| Durum JSON'u yazma / okuma | 0,2 / 0,2 | 1,2 / 1,1 | 6,3 / 6,8 | 10,7 / 7,5 | 21,9 / 17,4 | 51,7 / 51,6 |
+| Durum JSON'u boyutu (KB) | 26 | 276 | 837 | 1.413 | 2.860 | 5.082 |
+| CustomXML kütüphane kopyası paketleme / açma | 3,5 / 1,4 | 7,0 / 3,0 | 10,6 / 5,5 | 16,3 / 8,7 | 36 / 18 | 38 / 20 |
+| CustomXML kopyası boyutu (KB, gzip + base64) | 2,4 | 10,7 | 28 | 46 | 90 | 133 |
+| Atıf denetimi / eser denetimi (bütün eserler) | 0,3 / 13 | 1,5 / 30 | 4,2 / 72 | 5,6 / 115 | 19 / 267 | 29 / 368 |
+| Motor + durum yığın artışı (MB) | 7,5 | 6,8 | 12,9 | 18,8 | 38,8 | 65,2 |
+
+### Kişisel kütüphanede arama
+
+| Kütüphane | Dizin kurma (açılışta), ort. | Dizin yığını | Arama, n = 200: ort. / P50 / P95 / P99 / en kötü |
+| ---: | ---: | ---: | --- |
+| 1.000 | 16 ms | 0,4 MB | 0,6 / 0,3 / 1,9 / 3,8 / 11 ms |
+| 10.000 | 131 ms | 3,2 MB | 6,2 / 2,8 / 32 / 45 / 61 ms |
+| 50.000 | 629 ms | 15 MB | 40 / 14 / 250 / 334 / 416 ms |
+
+### Büyüme
+
+Değişiklik olmayan güncelleme 1.000 → 5.000 atıfta 23 kat, 5.000 → 10.000'de 2,5 kat,
+10.000 → 20.000'de 3,9 kat büyüdü (10.000 ve 20.000'de tek örnek). 1.000 → 20.000 arasında üs
+≈1,8: karesele yakın. 20.000 atıfta bir güncelleme 7–8,5 dakikadır. Önizleme, kaynakça,
+pencere tarafı ve durum JSON'u doğrusal büyür.
+
+**Denetimdeki ölçümle karşılaştırma (`docs/AUDIT-E1.md` §2):** o ölçüm (1.000: 1,3 sn; 5.000:
+17 sn; 10.000: 67 sn) başka bir üreticiyle, başka bir makinede ve dipnot başına tek kaynakla
+yapılmıştı. Buradaki derlem daha ağırdır (çok kaynaklı dipnotlar, çok ciltli ve yazma eserler,
+1.000 atıfta 1.230 kaynak gösterimi). Sayılar doğrudan karşılaştırılamaz; ortak sonuç aynıdır:
+güncelleme karesele yakın büyüyor ve değişiklik olmasa da ödeniyor.
+
+## Taklit Word: taban ölçüm (2026-12-09)
+
+Ortam: Chromium 153 (Playwright), sahte Office.js (`scripts/fakeword.mjs`: düzen, sayfalama ve
+belge kaydı yok), aynı kapsayıcı. Commit `85833ed`. Pencere 380 × 900. Word gidiş-dönüşüne gecikme
+eklenmedi (0 ms); bir denetim çalıştırması 25 ms ile yapıldı. Ham sonuçlar:
+`bench/results/word-202612092048-85833ed.md`, `bench/results/word-202612092105-85833ed-g25-s100.md`.
+Kütüphane, belgede atıf yapılan eserlerdir (s100: 140 … s700: 980 eser). s1000 ayrı çalıştırıldı
+(`bench/results/word-202612092115-85833ed-s1000.md`; 7.000 atıf olduğu için her işlem bir kez);
+s1500 ve s1500-yogun ölçülmedi (araç hazır).
+
+"Word" süresi sahte Word'ündür ve ≈0'dır; gerçek Word'ün süresi değildir. Taklit Word'ün verdiği
+gerçek bilgi Word gidiş-dönüşlerinin **sayısıdır**: gerçek Word'de her biri ayrıca beklenir.
+
+### İşlemler, ms (n = 3 olanlarda ort. / en kötü; diğerleri tek ölçüm)
+
+| İşlem | s100 (700) | s300 (2.100) | s500 (3.500) | s700 (4.900) | Gidiş-dönüş |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pencere hazır, soğuk (boş HTTP önbelleği, ilk açılış) | 134 | 371 | 155 | 186 | 0 |
+| Pencere hazır, sıcak (26–33 dosyanın 24–31'i HTTP önbelleğinden) | 72 / 88 | 90 / 97 | 140 / 170 | 157 / 179 | 0 |
+| Kütüphane yükleme (IndexedDB) | 7,5 | 7,2 | 16 | 23 | — |
+| İlk güncelleme (çevrilen belge: hepsi yazılır) | 1.121 | 7.247 | 9.840 | 41.768 | 3 |
+| Açılışta güncelleme (değişiklik yok) | 1.045 / 1.122 | 6.683 / 7.907 | 21.229 / 23.368 | 39.458 / 40.504 | 3 |
+| İzleyici okuması (değişiklik yok, n = 15) | 0,7 / 1,0 | 2,6 / 3,8 | 3,7 / 6,0 | 3,9 / 10,7 | 2 |
+| Kaynak arama (n = 20; ilk sorgu en kötü) | 16 / 250 | 18 / 253 | 18 / 225 | 17 / 233 | 0 |
+| Atıf önizleme | 59 / 81 | 156 / 202 | 275 / 312 | 374 / 435 | 0 |
+| Yeni dipnot: Word'e yazma | 47 / 53 | 165 / 185 | 259 / 298 | 379 / 464 | 2 |
+| Yeni dipnot: ardından güncelleme | 811 / 865 | 5.560 / 5.788 | 16.380 / 17.514 | 40.348 / 55.746 | 3 |
+| Dipnot düzenleme (pencereden sayfa) | 776 / 791 | 5.806 / 6.238 | 16.220 / 16.833 | 30.658 / 31.069 | 3 |
+| Dipnot silme (Word'de) → güncelleme | 823 / 861 | 5.471 / 5.869 | 16.852 / 17.761 | 34.314 / 37.225 | 3 |
+| Dipnot taşıma (Word'de) → güncelleme | 701 / 754 | 4.580 / 5.620 | 10.720 / 11.236 | 22.144 / 25.019 | 3 |
+| Tam güncelleme (zorla, hepsi yazılır) | 601 | 3.914 | 11.227 | 19.586 | 3 |
+| Kaynakça (düğmeden iletiye) | 639 | 4.348 | 9.720 | 22.000 | — |
+| Belge denetimi (düğmeden sonuca) | 70 | 129 | 184 | 297 | — |
+
+**s1000 (7.000 atıf, tek ölçüm):** pencere hazır 305 ms (soğuk) / 180 ms (sıcak); ilk güncelleme
+83,6 sn; açılışta güncelleme (değişiklik yok) 92,4 sn; yeni dipnot: Word'e yazma 533 ms, ardından
+güncelleme 34,6 sn; düzenleme 38,7 sn; silme 37,7 sn; taşıma 41,7 sn; zorla tam güncelleme 35,5 sn;
+kaynakça 30,7 sn; önizleme 517 ms; izleyici okuması 6,4 ms; denetim 404 ms; belge ayarı 1,9 MB; en
+uzun donma 92,4 sn.
+
+### Donma, bellek, belge verisi
+
+| Ölçü | s100 | s300 | s500 | s700 |
+| --- | ---: | ---: | ---: | ---: |
+| En uzun tek görev (ana iş parçacığı), ms | 1.155 | 7.935 | 23.406 | 56.126 |
+| Belge ayarı (atıf durumu JSON'u), KB | 188 | 554 | 939 | 1.315 |
+| Belge ayarı kaydı (JSON + `saveAsync`), ms | 1,7 | 4,1 | 7,3 | 10,8 |
+| JS yığını, işlemlerden sonra, MB | 155 | 84 | 94 | 93 |
+| Sahte belge akışı (dipnot metinleriyle), KB | 378 | 1.126 | 1.885 | 2.639 |
+
+Her güncelleme tek bir uzun görevdir: süresi boyunca pencere tıklamaya ve yazmaya yanıt vermez.
+"Pencere hazır" kısa olsa da ilk güncelleme hemen ardından başlar; pencere fiilen o kadar donar.
+Yığın ölçüsü çöp toplamaya bağlı olduğundan kaba bir göstergedir.
+
+### Word gecikmesine duyarlılık (s100, gidiş-dönüş başına 25 ms)
+
+İzleyici okuması 0,7 → 51 ms (2 gidiş-dönüş), Word'e yazma 47 → 108 ms, güncellemenin Word payı
+≈76 ms (3 gidiş-dönüş). Künye'nin işlem sayısı belgenin boyutundan bağımsız olarak az ve sabittir;
+gerçek Word'de baskın maliyet bir gidiş-dönüşün ne kadar sürdüğü ve büyük okumaların (tam metin,
+yazılacak atıf sayısı) Word'deki süresidir. Bunu ancak gerçek Word ölçer.
+
+### Kişisel kütüphane ve yerleşik katalog
+
+| Kütüphane | Pencere hazır (soğuk) | IndexedDB yükleme | Arama (n = 30): ort. / P50 / P95 / en kötü | Yerleşik katalog: ilk / sonraki ort. / en kötü |
+| ---: | ---: | ---: | --- | --- |
+| 1.000 | 147 ms | 22 ms | 12 / 4,6 / 8,2 / 215 ms | 258 / 82 / 253 ms |
+| 10.000 | 338 ms | 102 ms | 21 / 8,9 / 48 / 220 ms | 279 / 47 / 69 ms |
+| 50.000 | 1.189 ms | 419 ms | 68 / 23 / 234 / 251 ms | 417 / 137 / 727 ms |
+
+Yerleşik katalog ölçümü derlemedeki katalog parçalarıyla, ağ olmadan yapıldı; ilk sorgu
+parçaların yüklenmesini içerir. Kişisel kütüphanede ilk arama (≈210–250 ms) her boyutta en
+kötüdür (dizin kurma ve ilk çizim).
+
+## Gerçek Word
+
+Ölçüm yok. Protokol ve kayıt biçimi: `docs/GERCEK-WORD-OLCUM.md`. Pencerenin Bilgi sekmesindeki
+"Performans kaydı → Panoya kopyala" her işlemin Word ve Künye sürelerini ayrı verir.
+
+## Tespit edilen darboğazlar
+
+Sıra, ölçülen etkiye göredir. "Olası neden" yazanlar kodla desteklenir ama ayrıca ölçülmedi.
+
+1. **Her güncellemede bütün atıflar yeniden biçimlenir (KI-006, P0).** citeproc
+   `rebuildProcessorState` güncelleme süresinin %94–99'u (1.000 atıf ve üstü). Karesele yakın
+   büyür: değişiklik olmayan güncelleme 1.000 atıfta 2,2 sn, 5.000'de 51 sn, 10.000'de 130 sn
+   (çekirdek). Değişiklik olmasa da ödenir: pencere açılışı, belge sekmesine dönüş, izleyicinin
+   imza değişikliği. Yeni dipnot, düzenleme, silme ve taşıma aynı maliyettedir; işlemin büyüklüğü
+   önemsizdir. 20.000 atıfta 7–8,5 dakika.
+2. **Güncelleme ana iş parçacığında tek parça çalışır (B-07).** Taklit Word'de en uzun görev s100'de
+   1,2 sn, s700'de 56 sn. Bu sürede pencere donar. Çalışma bölünemediği için kullanıcı işlemi
+   yarıda kesemez.
+3. **Atıf önizlemesi belgenin boyutuyla doğrusal büyür (B-03).** 100 atıfta 11 ms, 1.000'de 106 ms,
+   5.000'de 533 ms, 10.000'de 1,1 sn. Olası neden: citeproc `previewCitationCluster`
+   (`processCitationCluster`, PREVIEW kipi) önizlemeden önce belgedeki atıf ve eser kayıtlarının
+   kopyasını alıp sonra geri yükler. Pencerede ayrıca önizlemeden önce bütün eserler motora yeniden
+   verilir (`setItems`; ölçülen payı küçük: s700'de 11 ms).
+4. **Pencerede güncelleme süresi aynı belgede değişken; açılıştaki güncelleme en yavaş.** s1000'de
+   açılıştaki güncelleme 84–92 sn, sonraki işlemlerin güncellemesi 35–42 sn; s700'de 39–42 sn'ye
+   karşı 22–40 sn. Zorla tam güncelleme (yeni motor) s100 ve s700'de olağan güncellemeden hızlı
+   (601 ms'ye karşı 700–820 ms; 19,6 sn'ye karşı 22–40 sn), s1000'de fark yok. Olası nedenler:
+   yeni açılan sayfada citeproc kodunun henüz derlenmemiş (JIT) olması; citeproc kayıt defterinin
+   önceki çalıştırmalardan kalan durumu. Çekirdek ölçümde (aynı süreçte tekrarlanan örnekler) bu
+   fark görülmez. Ayrıca incelenmeli.
+5. **Kaynakça.** Tek başına doğrusal ve görece ucuz (5.000 atıfta 0,7 sn), ama "Kaynakça ekle"
+   düğmesi bir tam güncelleme yapar (s700'de 22 sn).
+6. **Belge ayarı tek parça JSON (KI-007).** s700'de 1,3 MB; her kayıtta bütünü yazılır. Künye
+   tarafı ucuz (11 ms), ama `saveAsync`'in gerçek Word'deki süresi ve belge dosyasındaki büyüme
+   bilinmiyor; gerçek Word'de ölçülmeli.
+7. **Büyük kişisel kütüphane.** 50.000 kayıtta açılışta dizin kurma 0,6 sn (çekirdek), IndexedDB
+   0,4 sn; arama P95'i 234–250 ms (B-01 hedefi ≈100 ms). 10.000 kayda kadar hedef karşılanıyor.
+8. **İlk arama ve ilk katalog sorgusu.** Kütüphane boyutundan bağımsız ≈210–250 ms; yerleşik
+   katalogda ilk sorgu 258–417 ms.
+
+Darboğaz olmayanlar (ölçüldü): izleyici okuması (s700'de 4 ms, 2 gidiş-dönüş), Word gidiş-dönüş
+sayısı (ekleme 2 + güncelleme 3, belge boyutundan bağımsız), durum JSON'u yazma/okuma (10.000
+atıfta 22/17 ms), CustomXML kopyası (10.000 atıfta 90 KB, 36 ms), belge denetimi (s700'de 0,3 sn),
+pencere açılışı (sıcak önbellekle 70–160 ms; ilk güncelleme hariç).
+
+Bilinmeyenler (yalnız gerçek Word ölçer): bir gidiş-dönüşün süresi, ilk güncellemede binlerce
+atıfın yazılma süresi, `saveAsync` süresi, dizgi ve sayfalama, belge dosyası boyutundaki artış,
+WebView2/WKWebView'deki JS hızı.
+
+## Önerilen optimizasyon sırası
+
+Ölçmeden iyileşme iddia edilmez; her adımdan sonra aynı araçlarla yeniden ölçülür ve sonuç
+"tam güncellemeyle birebir aynı" eşdeğerlik testinden geçer (AC-E2.04-1).
+
+1. **Değişiklik yoksa citeproc'u çalıştırmamak.** Atıf sırası, kaynak gösterimleri ve eserler
+   değişmediyse önceki biçimleme sonucu geçerlidir. En küçük ve en güvenli adım: açılıştaki ve
+   izleyicinin tetiklediği boş güncellemeyi (1.000 atıfta 2,2 sn, 5.000'de 51 sn) kaldırır. (E2.04)
+2. **Artımlı biçimleme.** Ekleme, silme, taşıma ve düzenlemede yalnız etkilenen atıfları yeniden
+   biçimlemek: ilk/sonraki atıf ve "aynı yer" konumu deterministik hesaplanır, eser başına biçim
+   önbelleğe alınır; citeproc yalnız değişen atıflarda çağrılır. KI-006'nın asıl çözümü. (E2.03,
+   E2.04)
+3. **Ağır işi ana iş parçacığından almak.** Biçimlemeyi Web Worker'a taşımak ya da parçalara
+   bölmek; donmayı (B-07) 1. ve 2. adımdan bağımsız olarak giderir. Office.js çağrıları pencerede
+   kalır. (E2.01 sonrası, E2.04 ile)
+4. **Önizlemeyi belgeden ayırmak.** Önizleme için belgedeki kayıtları taşımayan ayrı, küçük bir
+   motor ya da 2. adımdaki konum hesabı; hedef ≈100 ms (B-03). (E2.06)
+5. **Güncelleme süresindeki değişkenliği incelemek** (darboğaz 4): açılıştaki yavaşlık ve uzun
+   ömürlü motor ayrı ayrı ölçülür; motoru yenilemek ucuz bir kazançsa uygulanır.
+6. **Kaynakça önbelleği.** Atıf yapılan eser kümesi değişmediyse kaynakçayı yeniden üretmemek;
+   "Kaynakça ekle" düğmesinin tam güncelleme yapmaması.
+7. **Belge ayarının parçalı/fark yazımı** (KI-007): gerçek Word'de `saveAsync` süresi ve dosya
+   büyümesi ölçüldükten sonra karar verilir.
+8. **Büyük kütüphanede arama** (50.000 kayıtta P95 ≈250 ms): dizinin kademeli kurulması ve kısa
+   sorgularda aday sınırı. (E2.06)
+
+1–3 birlikte hedef ölçeği (5.000–20.000 atıf, B-04/B-05 < 1 sn, B-06 1–2 sn) ilk kez mümkün kılar;
+4–8 ayrı ayrı küçük kazançlardır.
+
+## Önceki ölçümler
+
+| Tarih | Kimlik | Ölçüm | Ortam | Kaynak |
+| --- | --- | --- | --- | --- |
+| 2026-12-09 | B-01 | 20.000 kayıtlık kütüphanede bir arama < 100 ms (test eşiği) | birim | `test/core.test.ts` "20 000 items under 100 ms" |
+| 2026-12-09 | B-08 | 1.000 atıflık güncelleme planı < 6.000 ms (test eşiği; gerileme denetimi, hedef değil) | birim | `test/core.test.ts` "1000 notes render in a few seconds" |
+| 2026-12-09 | B-08 | `planRefresh`: 1.000 atıf 1.325 ms; 5.000 atıf 16.961 ms; 10.000 atıf 66.873 ms (tek kaynaklı dipnotlar, başka üretici) | birim (Node 22) | `docs/AUDIT-E1.md` §2, §7 |
+| 2026-12-09 | B-07 | Vefeyât şahıs dökümü, 3.000 paragraf: gömülü: döküm 350 ms, en uzun donma 106 ms; tek başına: 383 / 103 ms | taklit Word | `npm run smoke:vefeyat` |
+| 2026-12-09 | — | 20.000 kayıtlık kütüphane yedeği: XML 0,3 MB, paketleme 249 ms, açma 186 ms | birim (Node 22) | `test/privacy.test.ts` |

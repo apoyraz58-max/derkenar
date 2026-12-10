@@ -2,8 +2,9 @@ name: wikidata
 # Refreshes the Vefeyât tab's field catalogs (vefeyat/data/wikidata/) from Wikidata every week:
 # new people, new deaths, better labels. A field that comes out more than a tenth smaller than
 # before (Wikidata timing out, a query left out) is not committed; the run fails and the
-# published catalogs stay as they were. The tests and the build must pass too. Then the change
-# goes to main and the site is published again (pages.yml). By hand: Actions -> wikidata -> Run.
+# published catalogs stay as they were. The tests and the build must pass too. The change then
+# goes to the branch wikidata/haftalik and a pull request to main is opened (or updated): nothing
+# is merged or published without the owner's approval (KI-029). By hand: Actions -> wikidata -> Run.
 # (Moved from apoyraz58-max/vefeyat, where it ran monthly.)
 on:
   schedule:
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: write
+  pull-requests: write
 concurrency:
   group: wikidata
   cancel-in-progress: false
@@ -49,7 +50,7 @@ jobs:
         run: node vefeyat/scripts/wikidata.mjs --compare "$RUNNER_TEMP/index-before.json"
       - run: npm test
       - run: npm run build
-      - name: Commit and publish
+      - name: Commit to a branch and open a pull request (no publishing)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,16 +58,14 @@ jobs:
             echo "Wikidata'da değişiklik yok."
             exit 0
           fi
+          branch=wikidata/haftalik
           git config user.name "kunye-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
           git add vefeyat/data/wikidata
           git commit -m "Vefeyât katalogları: haftalık Wikidata yenilemesi ($(date -u +%Y-%m-%d))"
-          # main moves often: put the commit on top of it, a few tries.
-          pushed=no
-          for i in 1 2 3 4; do
-            if git pull --rebase origin main && git push origin HEAD:main; then pushed=yes; break; fi
-            sleep $((i * 15))
-          done
-          [ "$pushed" = yes ] || exit 1
-          # A push by this workflow does not start pages.yml by itself: start it.
-          gh workflow run pages.yml --ref main
+          git push --force origin "$branch"
+          # One open pull request carries the latest refresh; the owner merges it (that publishes).
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head "$branch" --title "Vefeyât katalogları: haftalık Wikidata yenilemesi" --body "Haftalık otomatik yenileme. Testler ve derleme geçti; alan küçülmesi denetimi geçti. Birleştirmek canlıya yayımlar."
+          fi

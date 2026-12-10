@@ -1,0 +1,108 @@
+# İlerleme
+
+İş paketlerinin güncel statüsü. Tanımlar `docs/ROADMAP.md`, kriterler `docs/ACCEPTANCE.md`.
+Statü değişikliği kanıtıyla (commit, test, ölçüm) yazılır; en yeni girdi günlükte en üstte.
+
+**Statüler:** Başlanmadı · Planlandı · Geliştiriliyor · Kodlandı · Otomatik testleri başarılı ·
+Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlandı · Engellendi
+
+## İş paketleri
+
+| Kimlik | İş paketi | Statü | Kanıt / not |
+| --- | --- | --- | --- |
+| E0.01 | Proje hafızası | Bağımsız denetim bekliyor | Bu dal: `claude/adim-0-proje-hafizasi`; kullanıcı onayı bekleniyor |
+| E1.01 | Kapsamlı teknik denetim | Tamamlandı | `docs/AUDIT-E1.md`; dal `claude/adim-1-denetim`; 30 bulgu (P0: 3, P1: 10). Dış denetimin iki eksiği giderildi (§1a, CI 48344827437). Kullanıcı Adım 2'yi başlattı (2026-12-09) |
+| E1.02 | Bağımlılık güvenliği | Bağımsız denetim bekliyor | b3f394b: xmldom 0.8.15, fflate 0.8.4, vitest 4.1.12, esbuild 0.28.2; `npm audit` 0 uyarı; CI ve yayında `npm audit --audit-level=high`. AC-E1.02-1/2 karşılandı |
+| E1.03 | Belge mahremiyeti | Gerçek ortam doğrulaması bekliyor | 2ba8aaf: belgede kişisel veri yok, tam yedek isteğe bağlı, yabancı yedek onaysız eklenmez, silme izi, teslim temizliği kapsamı. AC-E1.03-1…7 taklit Word'de; CustomXML silme ve ayar silme gerçek Word'de denenmedi |
+| E1.04 | Veri bütünlüğü ve yedekleme | Gerçek ortam doğrulaması bekliyor | beec531: depo hatası görünür, şema geçişi öncesi kopya ve geri dönüş, bölünemez yazım, tam yedek, bozuk yedek reddi, eşitleme çakışması kullanıcıya sorulur, anahtar mühürlü. Chromium IndexedDB'de smoke; WebView2/WKWebView'de denenmedi |
+| E1.05 | İSNAD doğruluğu | Otomatik testleri başarılı | 974b91d, bea9f45: dipnotlu kılavuzla 414 karşılaştırma, 94 farkın hepsi gerekçeli (gerekçesiz 0); kaynakça 138/144 (6 fark incelendi); metin içi 257/324, 67 fark sınıflandırıldı ama gerekçe kaydına bağlanmadı (KI-045); serbest künye yazar 114/115, cilt 28/32, sayı 16/19 (AC-E1.05-2 eşiği karşılanmadı, KI-011); `test/isnad-checklist.test.ts` 20 test. Gerçek Word'de denenmedi |
+| E1.06 | Kararlı sürüm yönetimi | Kodlandı | 5b12967: kök kararlı (release.json etiketi), deneme/ main, ayrı eklenti ve kütüphane, veri paylaşımı, boyut denetimi; `docs/SURUM.md`. Yerelde iki kanal derlendi; iş akışı Pages'te henüz çalışmadı, ilk etiket ve geri dönüş denemesi kullanıcı onayı bekliyor (KI-008) |
+| E1.07 | Kurulum güvenilirliği | Geliştiriliyor | Betikler manifest adresini denetliyor; 5b12967: kanal başına ad, klasör, manifest dosyası, iki kanal yan yana. Windows ve Mac gerçek makinede denenmedi (KI-009) |
+| E1.08 | Gerçek Word doğrulama programı | Planlandı | `docs/GERCEK-WORD-KONTROL.md`: platform başına tablo, zorunlu satırlar kararlı sürüm ölçütü; hiçbir satır henüz denenmedi. Kullanıcı katılımı gerekir |
+| E1.09 | SharedRuntime ve klavye kısayolları | Başlanmadı | E1.08'e bağlı |
+| E1.10 | Arayüz güvenliği | Gerçek ortam doğrulaması bekliyor | 5e997fd: not temizleyici yeniden yazıldı (34 XSS vektörü Chromium'da), tek URL süzgeci, CSP, ek dosyası açma. AC-E1.10-1…3 karşılandı; AC-E1.10-4 (CSP gerçek Word'de) bekliyor |
+| E1.11 | Dönüştürme ve konum güvenliği | Gerçek ortam doğrulaması bekliyor | 4903722: dipnot çevirisi doğrular (AC-E1.11-1), izlenemeyen yere atıf yok (AC-E1.11-2), karışık yerde uyarı (AC-E1.11-3 kısmen: belge sırası hesaplanmıyor) |
+| E2.01 | Benchmark altyapısı | Bağımsız denetim bekliyor | Dal `claude/adim-4-performans`: `bench/` (çekirdek, taklit Word, gerçek Word belgeleri), `src/addin/perf.ts` pencere kaydı, taban ölçüm `docs/BENCHMARKS.md`. AC-E2.01-1, 2, 5–9 karşılandı; AC-E2.01-3 mevcut eşik testleriyle (yeni eşik eklenmedi); AC-E2.01-4 kısmen: denetimdeki ölçüm başka üreticiyle yapılmıştı, aynı sayılar yeniden üretilmedi, aynı sonuç (karesele yakın büyüme) üretildi. Ölçülmeyen: taklit Word s1500 ve s1500-yogun (araç hazır) |
+| E2.02 | Gerçek Word'de ölçüm | Planlandı | Protokol `docs/GERCEK-WORD-OLCUM.md`, deneme belgeleri `npm run bench:docx`, pencere kaydı Bilgi sekmesinde. Ölçüm yok; kullanıcı katılımı gerekir |
+| E2.03 | Hızlı atıf ekleme | Başlanmadı | |
+| E2.04 | Artımlı güncelleme motoru | Başlanmadı | Bugün: okuma ve biçimleme tam, yazma artımlı (ARCHITECTURE) |
+| E2.05 | Çalışma kipleri | Başlanmadı | |
+| E2.06 | Arama ve önizleme ≈100 ms | Başlanmadı | Yerleşik aramada gecikmeli arama ve sınırlı eşzamanlılık: 2460949 |
+| E2.07 | Zotero karşılaştırması | Başlanmadı | |
+| E3.01–E3.07 | Masaüstü uygulaması | Başlanmadı | E1 ve E2 sonrası |
+| E4.01–E4.06 | Akademik veri altyapısı | Başlanmadı | |
+| E5.01–E5.07 | Özgün araştırma araçları | Başlanmadı | |
+| E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
+| K.01 | Kitap kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
+| K.02 | Makale kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
+| K.03–K.07 | Diğer katalog hatları | Başlanmadı | |
+
+## Bugünkü özelliklerin taban durumu
+
+Yol haritasından önce geliştirilmiş özellikler. "Otomatik testleri başarılı" taklit Word dahil
+demektir; gerçek Word doğrulaması ayrıca yazılır.
+
+| Alan | Statü | Kanıt |
+| --- | --- | --- |
+| Atıf ekleme/düzenleme, otomatik dipnot güncelleme, kaynakça, kısaltmalar, stil değiştirme | Gerçek ortam doğrulaması bekliyor | `npm run smoke`; kullanıcı gerçek Word'de temel atıf akışını kullandı, ayrıntılı kayıt yok |
+| Kütüphane, düzenleyici, içe/dışa aktarma, çevrimiçi kütüphane eşitleme | Otomatik testleri başarılı | `npm test`, `npm run smoke` |
+| Eski belge dönüştürme (el yazısı dipnot, kaynakça, metin içi, başka programın atıfları) | Gerçek ortam doğrulaması bekliyor | smoke; `docs/WORD-DENEME.md` §5 |
+| Fotoğraftan/PDF'ten kaynak ekleme | Gerçek ortam doğrulaması bekliyor | smoke 9b2 |
+| Yerleşik katalog araması (DİA, kitap, makale) | Otomatik testleri başarılı | smoke |
+| Vefeyât (Künye'ye gömülü) | Gerçek ortam doğrulaması bekliyor | `docs/VEFEYAT-ESITLIK.md`, `npm run smoke:vefeyat` |
+| Tek şerit, sağ tık menüsü | Gerçek ortam doğrulaması bekliyor | `test/ribbon.test.ts`; kullanıcı ekran görüntüleriyle kısmen doğrulandı |
+| Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
+
+## Günlük
+
+### 2026-12-09 — Adım 4 (E2.01 performans laboratuvarı)
+
+- Dal `claude/adim-4-performans`. Araçlar: `npm run bench:core`, `bench:word`, `bench:docx`;
+  pencere içi kayıt (`src/addin/perf.ts`, Bilgi → Performans kaydı).
+- Taban ölçüm (çekirdek, d3e527e/898f690; taklit Word, 85833ed): değişiklik olmayan güncelleme
+  1.000 atıfta 2,2 sn, 5.000'de 51 sn, 10.000'de 130 sn, 20.000'de 508 sn; taklit Word s700'de her işlemden sonra
+  22–40 sn ve o süre boyunca donma. Word gidiş-dönüşü işlem başına 2–3 (belge boyutundan bağımsız).
+- Yeni bulgular: KI-051…KI-056. Optimizasyon yapılmadı; önerilen sıra BENCHMARKS'ta.
+- Ölçüm sırasında pencere kaydında bir sayım hatası bulundu ve düzeltildi (yeniden kullanılan
+  bağlamda gidiş-dönüş birden çok sayılıyordu; yalnız taklit Word'ü etkiliyordu).
+
+### 2026-12-09 — Adım 3 (akademik doğruluk ve kararlı sürüm adayı)
+
+- Dal `claude/adim-3-akademik` (main'e birleştirilmedi). Rapor: `docs/RAPOR-ADIM-3.md`.
+- İSNAD: DİA cildi bir kez, ayn ve harf-i tarif yok sayılarak sıralama, Ansiklopedi-Web editörü,
+  nesepli klasik adlar (KI-012), kısa/hadis atıfları (KI-037), yazmada varak; metin içinde "ts.",
+  tam tarih, e-posta kaynakçası. Dipnotlu kılavuz farklarının gerekçesizi 0.
+- Uyumluluk: dışa aktarım kayıp bildirimi; RIS bozuk DOI çökmesi, sayısal olmayan tarih kaybı,
+  birleşen not satırları düzeltildi; yeniden içe aktarma kütüphanedeki not/etiket/alanları silmez;
+  eşitleme atıf sistemi seçimini silmez; başka programda elle düzenlenmiş atıf korunur; HTML rapor
+  notları temizlenir.
+- Sürüm: kararlı/deneme kanalı, `docs/SURUM.md`, `docs/GERCEK-WORD-KONTROL.md`, sürüm 0.4.0-dev,
+  aday etiketi `v0.4.0-rc.1` önerildi (konmadı).
+- Testler: 850 birim, Künye smoke ve Vefeyât 152/152, `npm audit` 0, `report:isnad` geçti.
+
+### 2026-12-09 — Adım 2 (güvenlik ve veri bütünlüğü)
+
+- Dal `claude/adim-2-guvenlik` (main'e birleştirilmedi). Rapor: `docs/RAPOR-ADIM-2.md`.
+- Giderilen P0: KI-021 (XSS), KI-003 ve KI-022 (belgede kütüphane, yabancı yedeğin sessiz birleşmesi). P0 KI-006 (performans) bu adımın konusu değil; E2'de.
+- Giderilen P1: KI-001, KI-004, KI-024, KI-025, KI-026, KI-029. Açık P1: KI-005 (gerçek Word), KI-008 (kanal), KI-012 (İSNAD ad), KI-030 (lisans: kullanıcı kararı), KI-031 (ölçülecek).
+- Testler: 820 birim, Künye smoke (yeni: XSS, CSP, mahremiyet, yedek, şema, çakışma, dipnot kayması, metin kutusu), Vefeyât 152/152.
+
+### 2026-12-09 — E1.01 dış denetim düzeltmeleri
+
+- Rapora modül/dosya bazında inceleme kapsamı (§1a) eklendi; incelenmeyen modüller açıkça yazıldı.
+- `test.yml`'e taklit Word smoke işi eklendi (KI-033 bu dalda karşılandı; `main`'e birleşince kapanır). İlk bağımsız çalıştırma geçti.
+- Yol haritasındaki "tamamlandı" ifadesi düzeltildi.
+- E1 evresi ayrıca açık: P0/P1 kayıtları giderilmeden kapanmaz (AC-E1.01-4).
+
+### 2026-12-09 — Adım 1 (E1.01 denetimi)
+
+- Denetlenen kod: 32742c7. Rapor: `docs/AUDIT-E1.md` (bulgular F-01…F-30, envanter, risk, gerçek Word listesi, iş sırası).
+- Doğrulanan ağır bulgular: not temizleyicisi aşılıyor (KI-021, Chromium'da); kütüphane her belgeye yazılıp belgeler arasında yayılıyor (KI-003, KI-022); güncelleme maliyeti karesel (KI-006, ölçüldü); dipnot çevirisi yanlış dipnota yazabilir (KI-024).
+- Yeni iş paketleri: E1.10, E1.11. E2.01 öne alındı. KNOWN-ISSUES P0–P3 ölçeğine geçti.
+
+### 2026-12-09 — Adım 0
+
+- Proje hafızası dosyaları oluşturuldu (CLAUDE.md, AGENTS.md, CHANGELOG.md, docs/ROADMAP,
+  ARCHITECTURE, ACCEPTANCE, PROGRESS, BENCHMARKS, TEST-REPORT, KNOWN-ISSUES).
+- Kural değişikliği: `main`'e gönderim artık kullanıcı onayına bağlı; iş dallarda.
+- Taban test sonuçları TEST-REPORT'ta; bilinen sorunlar KI-001…KI-020.

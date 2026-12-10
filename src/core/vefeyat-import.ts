@@ -72,7 +72,7 @@ export function webExtensionSettings(xml: string, ids: readonly string[] = OLD_V
 export function oldVefeyatSettings(docx: Uint8Array, ids: readonly string[] = OLD_VEFEYAT_IDS): Record<string, unknown> | null {
   let files: Record<string, Uint8Array>;
   try {
-    files = unzipSync(docx, { filter: (f) => /^word\/webextensions\/webextension\d*\.xml$/i.test(f.name) });
+    files = unzipSync(docx, { filter: (f) => /^word\/webextensions\/webextension\d*\.xml$/i.test(f.name) && f.originalSize < 20 * 1024 * 1024 });
   } catch {
     return null;
   }

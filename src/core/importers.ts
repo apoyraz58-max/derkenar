@@ -70,6 +70,10 @@ export async function parseFile(text: string, fileName: string): Promise<ImportR
     await import("@citation-js/plugin-bibtex");
     await import("@citation-js/plugin-ris");
     raw = (await Cite.async(text)).data as Record<string, unknown>[];
+    // Citation.js joins several N1 tags with commas ("nasir: Şâkir || Mahmûd,Tarih: 1374/1955"),
+    // which runs the lines of a note (and Extra) together: they are read again line by line.
+    if (format === "bibtex") for (const r of raw) if (typeof r.note === "string") r.note = r.note.replace(/\s*\\par\b\s*/g, "\n");
+    if (format === "ris") risNotes(text).forEach((lines, i) => { if (lines.length > 1 && raw[i]) raw[i]!.note = lines.join("\n"); });
   } else {
     throw new Error("Dosya biçimi tanınmadı. RDF, CSL JSON, BibTeX (.bib) veya RIS (.ris) dosyası seçin.");
   }
@@ -82,9 +86,66 @@ export async function parseFile(text: string, fileName: string): Promise<ImportR
     const kw = r.keyword ?? r.keywords;
     if (typeof kw === "string") for (const t of kw.split(/[,;]\s*/).filter(Boolean)) item.tags.push({ tag: t });
     if (given && /\d/.test(given)) item.fields.citationKey ||= given;
+    restoreLiteralDate(item);
     return item;
   });
   return { items, collections: [], format };
+}
+
+/**
+ * Künye's RIS/BibTeX export keeps a date with no numeric form ("1374/1955",
+ * "Güz 2013") as a "Tarih: …" note line beside its year: read back, it is the date again.
+ */
+function restoreLiteralDate(item: Item): void {
+  const extra = item.fields.extra;
+  const m = extra ? /^Tarih: (.+)$/m.exec(extra) : null;
+  if (!m) return;
+  const literal = m[1]!.trim();
+  const date = item.fields.date ?? "";
+  if (date && !(date.match(/\d{4}/g) ?? []).every((y) => literal.includes(y))) return;
+  item.fields.date = literal;
+  const rest = extra!.replace(m[0], "").replace(/\n{2,}/g, "\n").trim();
+  if (rest) item.fields.extra = rest;
+  else delete item.fields.extra;
+}
+
+/** N1 lines of each RIS record, in order. */
+function risNotes(text: string): string[][] {
+  const out: string[][] = [];
+  let cur: string[] | null = null;
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^([A-Z][A-Z0-9])  -(?: (.*))?$/.exec(line);
+    if (!m) continue;
+    if (m[1] === "TY") cur = [];
+    else if (m[1] === "ER" && cur) out.push(cur), (cur = null);
+    else if (m[1] === "N1" && cur && m[2]?.trim()) cur.push(m[2].trim());
+  }
+  return out;
+}
+
+/**
+ * A record already in the library read again from a file. RDF, a backup and
+ * the online library carry the whole record, so theirs wins. CSL JSON, RIS
+ * and BibTeX cannot carry notes, tags, collections, links, many fields and
+ * some roles: what the file has wins, what it cannot carry is kept from the
+ * library instead of being erased. Künye's own citation-system choice is
+ * kept whenever the incoming record has none.
+ */
+export function mergeReimport(incoming: Item, old: Item, lossy: boolean): Item {
+  const citeMode = incoming.citeMode ?? old.citeMode;
+  const out: Item = { ...incoming, ...(citeMode ? { citeMode } : {}) };
+  if (!lossy) return out;
+  const types = new Set(incoming.creators.map((c) => c.creatorType));
+  const attachments = incoming.attachments?.length ? incoming.attachments : old.attachments;
+  return {
+    ...out,
+    fields: { ...old.fields, ...incoming.fields },
+    creators: [...incoming.creators, ...old.creators.filter((c) => !types.has(c.creatorType))],
+    notes: incoming.notes.length ? incoming.notes : old.notes,
+    tags: incoming.tags.length ? incoming.tags : old.tags,
+    relations: incoming.relations.length ? incoming.relations : old.relations,
+    ...(attachments ? { attachments } : {}),
+  };
 }
 
 /** Zotero item keys are 8 characters; other ids are kept recognisable but safe. */

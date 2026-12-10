@@ -8,7 +8,31 @@ GitHub'da depo → **Settings → Pages → Build and deployment → Source: Git
 `main` dalına her birleştirmede eklenti `https://apoyraz58-max.github.io/derkenar/`
 adresine yayımlanır; manifest `https://apoyraz58-max.github.io/derkenar/manifest.xml`.
 
-## 2. Manifesti Word'e yükleyin
+## 2. Kurulum
+
+**Kolay yol:** https://apoyraz58-max.github.io/derkenar/kur.html sayfasındaki adımı yapın.
+
+- **Windows:** PowerShell'e (Başlat'a sağ tık → Terminal)
+  `irm https://apoyraz58-max.github.io/derkenar/kur-windows.txt | iex` yapıştırın. İndirilen bir
+  .cmd dosyası kullanılmaz: Windows 11'in Akıllı Uygulama Denetimi internetten inen betik
+  dosyalarını engeller. Betik .NET çağrısı içermez, Akıllı Uygulama Denetimi'nin PowerShell'i
+  soktuğu kısıtlı dil kipinde de çalışır.
+- **Mac:** Terminal'e `curl -fsSL https://apoyraz58-max.github.io/derkenar/kur-mac.sh | sh` yapıştırın.
+
+Betikler (kaynakları `install/`) manifesti indirir, Word'e tanıtır ve Word'ün eklenti önbelleğini
+temizler. Windows'ta Künye daha önce paylaşılan bir klasörden kurulduysa oradaki dosya yenilenir;
+kurulmadıysa manifest `HKCU\Software\Microsoft\Office\16.0\WEF\Developer` altına yazılır (yalnız o
+kullanıcı, yönetici izni gerekmez). Mac'te manifest `wef` klasörüne `kunye.manifest.xml` adıyla
+konur ve aynı kimlikli eski kopyalar silinir. Kaldırmak için aynı komut `KUNYE_KALDIR=1` ile
+çalıştırılır (sayfada yazılı). Mac betiği taklit bir ev klasöründe denendi; Windows betiği henüz
+gerçek bir Windows'ta denenmedi.
+
+**Güncelleme:** Künye'nin içi kendiliğinden güncellenir. Şerit değiştiğinde (düğmeler, simgeler)
+manifestteki pencere adresleri şeridin parmak izini taşır (`taskpane.html?rib=…`); yayımlanan parmak
+izi `version.json`'dadır. İkisi farklıysa pencere "şerit yenilendi, kurulum adımını yeniden yapın"
+uyarısı gösterir (Kapat'a basılınca o sürüm için bir daha göstermez).
+
+**Elle kurulum:**
 
 **Word Online:** Bir belge açın → **Giriş → Eklentiler** → **Eklentilerim → Eklentimi
 Karşıya Yükle** → `manifest.xml`.
@@ -21,20 +45,27 @@ Paylaşılan Klasör → Künye**.
 **Mac:** Manifesti `~/Library/Containers/com.microsoft.Word/Data/Documents/wef` klasörüne
 kopyalayın, Word'ü yeniden başlatın → **Ekle → Eklentilerim**.
 
-Vefeyât ile aynı anda kurulu olabilir; ikisinin sekmeleri ayrıdır.
-
-**Ad, şerit ya da logo değişince:** Word, sekmenin adını, düğmeleri ve simgeleri kurarken aldığı manifest dosyasından okur; yayımlanan sürüm değişse de eski dosyayı kullanmaya devam eder. Yeni `manifest.xml`'i yukarıdaki adresten yeniden indirip aynı yolla yükleyin (paylaşılan klasördeki ya da `wef` klasöründeki eski dosyanın yerine koyun). Hâlâ eski görünüyorsa Word'ün eklenti önbelleğini temizleyin: Windows'ta Word kapalıyken `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\` klasörünün içini, Mac'te `~/Library/Containers/com.microsoft.Word/Data/Library/Application Support/Microsoft/Office/16.0/Wef/` klasörünün içini silin; Word Online'da eklentiyi kaldırıp yeniden yükleyin ve sayfayı Ctrl+F5 ile yenileyin. Kütüphaneniz ve belgelerinizdeki atıflar bundan etkilenmez.
+**Elle güncelleme:** Yeni `manifest.xml`'i indirip aynı yolla yükleyin (eski dosyanın yerine
+koyun). Hâlâ eski görünüyorsa Word kapalıyken eklenti önbelleğini temizleyin: Windows'ta
+`%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\` klasörünün içini **`webview2` klasörü hariç** silin
+(`webview2` Künye kütüphanesinin bilgisayardaki kopyasını tutar; silinirse kütüphane belgedeki
+kopyadan geri gelir ama belgeye kopya yazmayı kapattıysanız kaybolur). Mac'te
+`~/Library/Containers/com.microsoft.Word/Data/Library/Application Support/Microsoft/Office/16.0/Wef/`
+klasörünün içini silin. Word Online'da eklentiyi kaldırıp yeniden yükleyin ve sayfayı Ctrl+F5 ile
+yenileyin.
 
 ## 3. Kullanım
 
 | Grup | Komutlar |
 | --- | --- |
-| Atıf | **Atıf Ekle/Düzenle**, **Kaynakça Ekle/Düzenle**, **Belge Tercihleri**, **Güncelle**, **Düz Metne Çevir** |
+| Atıf ve İSNAD | **Atıf Ekle/Düzenle**, **Belgeyi Denetle**, **Kütüphaneyi Denetle** (İSNAD 2 kurallarına göre), **Kaynakça** (ekle/düzenle), **Kısaltmalar** (listesi), **Güncelle** |
 | Kütüphane | **Kütüphane**, **Yeni Kaynak** (DOI, ISBN, RIS, dosya, elle), **İçe Aktar**, **Dışa Aktar** |
-| İSNAD | **Belgeyi Denetle**, **Kütüphaneyi Denetle** |
-| Veri ve yardım | **Veri bilgisi** (kaynak sayıları, saklama, belgedeki kopya, eşitleme, sürüm), **Kullanım kılavuzu** (kısa kılavuz ve Hakkında) |
+| Vefeyât | **Ölüm tarihi ekle**, **Tüm belgeyi denetle**, **Şahıs ara**, **Şahıs dökümü**, **Diğer araçlar** (İsim yazımı, Denetime devam et, Toplu düzeltme, DİA maddesi, Tarihin kaynağı, Belge sağlığı, İşlem geçmişi …) |
+| Tercihler | **Atıf Tercihleri** (stil, dil, dipnot/sonnot, otomatik güncelleme), **Tarih ekleme** (ilk geçiş, her bölüm, her geçiş, yalnız denetim), **Kısaltma** (ö., öl., v., d.), **Tarih biçimi**, **Diğer ayarlar** (ad biçimi, denetlenecek geçişler, yazım tercihleri) |
+| Teslim | **Teslim öncesi temizle**, **Düz Metne Çevir**, **Raporlar** (tutarlılık, şahıslar), **Şahıslar dizini** |
+| Veri ve yardım | **Veri bilgisi** (kütüphane, ölüm tarihi kataloğu, saklama, belgedeki kopya, eşitleme, sürüm), **Kullanım kılavuzu** (atıf ve ölüm tarihleri; Hakkında) |
 
-Sağ tık → **Künye → Atıf ekle**.
+Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, DİA maddesini aç, Tarihin kaynağı.
 
 1. **Kütüphanenizi alın:** atıf programınızda Dosya → Kütüphaneyi Dışa Aktar → **RDF**
    → Künye → **İçe Aktar** → dosyayı seçin. Koleksiyonlar, notlar ve etiketler gelir.
@@ -51,7 +82,7 @@ Sağ tık → **Künye → Atıf ekle**.
    silin ya da taşıyın; atıflar bir iki saniye içinde tam ya da kısa biçime döner. Künye
    penceresi açık olmalıdır; ilk atıftan sonra Word belgeyle birlikte pencereyi de açar.
 5. **Düzenleme:** imleci atıfın içine koyun; pencere atıfı açar.
-6. **Kaynakça:** imleci tezin sonuna koyup **Kaynakça Ekle/Düzenle**.
+6. **Kaynakça:** imleci tezin sonuna koyup şeritte **Kaynakça**.
 7. **Denetim:** **Belgeyi Denetle** → düzeltilebilenler için **Düzelt** ya da
    **Önerilen düzeltmeleri uygula**.
 8. **Teslim:** belgenin kopyasını alın → **Düz Metne Çevir**.
@@ -66,6 +97,10 @@ Sağ tık → **Künye → Atıf ekle**.
 - Her zaman önce belgenin bir kopyasında deneyin; Word'de Geri Al çalışır.
 
 ## 5. Gerçek Word'de denenmesi gerekenler
+
+Sürüm ölçütü olarak izlenen tablo: `docs/GERCEK-WORD-KONTROL.md` (platform başına sonuç).
+Yeni özellikleri önceden denemek için deneme kanalı: `…/derkenar/deneme/kur.html` (ayrı
+eklenti, ayrı kütüphane; bkz. `docs/SURUM.md`).
 
 Bunlar geliştirme sırasında yalnız taklit bir Word'de denendi. Bir kopya belgede deneyip
 sonucu bildirirseniz çok işe yarar:
@@ -83,6 +118,20 @@ sonucu bildirirseniz çok işe yarar:
    Sonunda sayfası olan eski usul bir dipnot da olur ("…, Dergâh Yay., İstanbul 2005, s. 45.").
 7. **Stil değiştirme, iki atıflı dipnot:** bir dipnotta iki ayrı atıf olsun (yalnız atıf, açıklama
    yok). İSNAD metin içine geçince metinde tek atıf "(…; …)" olmalı; dipnotluya dönünce tek dipnot.
+8. **Pencere açılıyor mu (CSP):** Windows, Mac ve Word Online'da Künye ve Vefeyât sekmeleri
+   açılmalı, katalog araması ve DOI sorgusu çalışmalı. Açılmazsa hata metnini bildirin.
+9. **Belge verisi ve teslim temizliği:** Belge sekmesinde "Belgede saklanan veriler" listesini
+   açın; "Kütüphane yedeği"ni açıp kapatın (kapatınca yedek silinmeli). Bir kopyada "Düz Metne
+   Çevir" sonrası belgede Künye ayarı ve yedeği kalmamalı (Dosya > Bilgi > Özellikler ya da
+   .docx içindeki `customXml` klasörü).
+10. **Başkasının belgesi:** yedekli bir belgeyi başka bir bilgisayarda açın; kayıtlar
+    kendiliğinden eklenmemeli, yalnız bir bildirim ve seçim listesi çıkmalı.
+11. **Metin kutusu:** imleç metin kutusundayken atıf eklemek reddedilmeli.
+12. **El yazısı dipnot çevirisi:** taradıktan sonra araya bir dipnot ekleyip çevirin; hiçbir
+    dipnot yanlış metinle değişmemeli.
+13. **Güncelleme sonrası:** yeni sürüm ilk açılışta kütüphaneyi kaybetmemeli; Bilgi sekmesinde
+    "şema yükseltmesi yedeği" görünüyorsa geri yükleme denenebilir.
+14. **Windows kurulum betiği:** `kur.ps1` gerçek makinede (KI-009).
 
 ## Bilinen sınırlar
 
@@ -95,4 +144,4 @@ sonucu bildirirseniz çok işe yarar:
   da olan dipnotlar açıklama dipnotu olarak kalır, içlerindeki atıflar metin içi biçimiyle yazılır.
 - Atıf metnini Word'de elle değiştirirseniz Künye onun üzerine yazmaz; Denetim'de "Elle
   yazılanı koru" ya da "Künye'nin metnine dön" seçilir.
-- Vefat tarihleri Künye'nin işi değildir (Vefeyât eklentisi).
+- Ölüm tarihlerini Künye'nin Vefeyât grubu ve Vefeyât sekmesi ekler; vefat tarihi Künye atıflarına girmez.

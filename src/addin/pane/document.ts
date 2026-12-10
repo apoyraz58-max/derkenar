@@ -11,14 +11,16 @@
  */
 import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
-import { type FoundCitation, commitPlan, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
+import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planRefresh, putCitation, signature, syncWorks } from "../../core/docstate.js";
 import type { CiteRef, CslItem } from "../../core/types.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
 import { abbreviationList, usedAbbreviations } from "../../core/abbreviations.js";
 import { type Item, creatorLine, now, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, renderSummary, run, saveCustomStyles, saveLibraryCopy, serial, setMessage, styleTitle } from "./core.js";
+import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, removeLibraryCopy, renderSummary, run, saveCustomStyles, saveLibraryCopy, serial, setMessage, styleTitle } from "./core.js";
+import { cleanupAfterUnlink, renderDocData } from "./docdata.js";
+import { clock as perfClock, measure, record } from "../perf.js";
 
 let order: FoundCitation[] = [];
 let orphans = new Set<string>();
@@ -28,13 +30,21 @@ let lastSignature: string | null = null;
  * Re-renders every citation in document order; writes only those whose text
  * changed (and the bibliography when it changed). `force` rewrites everything.
  */
+let mixedTold = false;
 export function refresh(force = false, quiet = false): Promise<void> {
   return serial(async () => {
     const r = await getRenderer();
     const d = doc();
     syncWorks(d, (k) => S.byKey.get(k));
     const started = performance.now();
+    const w0 = perfClock.wordMs;
+    const s0 = perfClock.syncs;
+    const timings: PlanTimings = {};
+    let planMs = 0;
+    let readMs = 0;
     const result = await word.refreshDocument((found) => {
+      const planStart = performance.now();
+      readMs = planStart - started;
       const retag = new Map<number, string>();
       const seen = new Set<string>();
       const list = found.map((f, i) => {
@@ -49,7 +59,7 @@ export function refresh(force = false, quiet = false): Promise<void> {
         retag.set(i, fresh);
         return { ...f, id: fresh };
       });
-      const plan = planRefresh(d, list, r, force);
+      const plan = planRefresh(d, list, r, force, timings);
       commitPlan(d, plan);
       order = list;
       orphans = new Set(plan.orphans);
@@ -64,11 +74,28 @@ export function refresh(force = false, quiet = false): Promise<void> {
       const abbrSig = abbr.map((x) => x.join("=")).join("|");
       const abbreviations = abbrSig !== d.abbrSig ? abbr.map(([a, m]) => [{ text: a }, { text: `\t${m}` }]) : null;
       d.abbrSig = abbrSig;
+      planMs = performance.now() - planStart;
       return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyHeadings, abbreviations, retag };
     });
+    const wrote = performance.now();
     await word.saveState(d);
+    // Read (Word) · plan (Künye) · write (Word) · settings save; Word's share from the sync clock.
+    const round = (x: number) => Math.round(x * 10) / 10;
+    record({
+      name: force ? "güncelleme (zorla, tam)" : "güncelleme",
+      at: Math.round(started),
+      ms: performance.now() - started,
+      wordMs: perfClock.wordMs - w0,
+      syncs: perfClock.syncs - s0,
+      detail: { atıf: result.citations, yazılan: result.written, kaynakça: result.bibliography ? 1 : 0, okuma: round(readMs), plan: round(planMs), yazma: round(wrote - started - readMs - planMs), ayar: round(performance.now() - wrote), ...Object.fromEntries(Object.entries(timings).map(([k, v]) => [`plan.${k}`, round(v as number)])) },
+    });
     const secs = ((performance.now() - started) / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
     $("refresh-stat").textContent = `${result.citations} atıf ${secs} sn'de denetlendi; ${result.written} tanesi yeniden yazıldı. ${watcherInfo()}`.trim();
+    // Citations in more than one place: "first citation" follows footnotes → endnotes → text (KI-035).
+    if (word.citationPlaces.length > 1 && !mixedTold) {
+      mixedTold = true;
+      setMessage(`Bu belgede atıflar birden çok yerde: ${word.citationPlaces.join(", ")}. Künye ilk atıfları önce dipnotlar, sonra sonnotlar, sonra metin sırasıyla belirler; bu sıra belgedekinden farklıysa ilk geçişte tam künye yanlış yere düşebilir. Atıfları tek yerde (ör. hep dipnotta) toplayın.`, "warning");
+    }
     renderDocList();
     if (($("bib-edit") as HTMLDetailsElement).open) renderBibEdit();
     const edited = Object.keys(d.edited ?? {}).length;
@@ -121,7 +148,7 @@ async function tick(): Promise<void> {
   ticking = true;
   try {
     const started = performance.now();
-    const found = await serial(() => word.readOrder());
+    const found = await measure("izleyici okuması", () => serial(() => word.readOrder()), (f) => ({ atıf: f.length }));
     lastCost = performance.now() - started;
     const sig = signature(found);
     if (lastSignature === null || sig !== lastSignature) {
@@ -206,6 +233,7 @@ async function convertForeign(): Promise<void> {
   const copies = copyFinder(S.items);
   let inNotes = 0;
   let inText = 0;
+  let edited = 0;
   const keyFor = (w: { key?: string; data: CslItem }): string => {
     if (w.key && (S.byKey.has(w.key) || d.items[w.key] || fresh.has(w.key))) return w.key;
     const candidate = fromCsl({ ...w.data }, "belge", w.key);
@@ -224,6 +252,11 @@ async function convertForeign(): Promise<void> {
       const works = Object.fromEntries(refs.map((r) => [r.id, S.byKey.get(r.id) ?? fresh.get(r.id) ?? d.items[r.id]!]));
       const id = newCitationId();
       putCitation(d, id, refs, works);
+      // Edited by hand under the other program: kept as written, as "Elle yazılanı koru" does.
+      if (f.edited && f.text.trim() && d.citations[id]) {
+        d.citations[id]!.override = f.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        edited++;
+      }
       if (inNote) inNotes++;
       else inText++;
       return { kind: "citation", id, segments: [{ text: f.text || "…" }] };
@@ -235,7 +268,7 @@ async function convertForeign(): Promise<void> {
   $("foreign-box").hidden = true;
   const r = await getRenderer();
   const styleNote = r.meta.note && inText && !inNotes ? " Atıflar metin içindeydi; stili metin içi bir stile (İSNAD metin içi ya da APA) çevirmek isteyebilirsiniz." : !r.meta.note && inNotes ? " Atıflar dipnottaydı; dipnotlu bir stil seçmek isteyebilirsiniz." : "";
-  setMessage(`${result.converted} alan Künye'ye çevrildi${result.bibliography ? " (kaynakça dahil)" : ""}; ${fresh.size} eser kütüphaneye eklendi.${result.failed ? ` ${result.failed} alan çevrilemedi, yerinde bırakıldı.` : ""}${styleNote}`, result.failed ? "warning" : "success");
+  setMessage(`${result.converted} alan Künye'ye çevrildi${result.bibliography ? " (kaynakça dahil)" : ""}; ${fresh.size} eser kütüphaneye eklendi.${edited ? ` Elle düzenlenmiş ${edited} atıf yazıldığı gibi korundu (atıfın menüsünden Künye'nin metnine döndürülebilir).` : ""}${result.failed ? ` ${result.failed} alan çevrilemedi, yerinde bırakıldı.` : ""}${styleNote}`, result.failed ? "warning" : "success");
 }
 
 // ---------------------------------------------------------------- Kaynakçayı düzenle
@@ -304,7 +337,7 @@ function searchUncited(): void {
             $<HTMLInputElement>("bib-add-q").value = "";
             $("bib-add-hits").replaceChildren();
             await refresh(false, true);
-            setMessage(dd.bibliographyHtml ? "Eser kaynakçaya eklendi (atıf yapılmadan)." : "Eser eklendi; kaynakçayı Kaynakça Ekle/Düzenle ile belgeye koyun.", "success");
+            setMessage(dd.bibliographyHtml ? "Eser kaynakçaya eklendi (atıf yapılmadan)." : "Eser eklendi; kaynakçayı şeritteki Kaynakça düğmesiyle belgeye koyun.", "success");
           }),
       }, `+ ${creatorLine(item) || "—"}, ${titleOf(item)}`)),
     ),
@@ -324,7 +357,7 @@ function renderPrefs(): void {
   $<HTMLSelectElement>("locale").value = d.locale;
   $<HTMLSelectElement>("notes-kind").value = d.notes ?? "footnote";
   $<HTMLInputElement>("auto").checked = d.auto !== false;
-  $<HTMLInputElement>("keep-library").checked = d.keepLibrary !== false;
+  $<HTMLInputElement>("keep-library").checked = d.keepLibrary === true;
   $<HTMLInputElement>("bib-title").value = d.bibTitle ?? "Kaynakça";
   $<HTMLInputElement>("bib-sections").checked = d.bibSections === true;
   $<HTMLSelectElement>("title-form").value = d.plainTitles ? "plain" : "transcribed";
@@ -430,12 +463,20 @@ function unlink(): void {
   b.textContent = "Düz metne çevir";
   void run("Düz metne çevriliyor", async () => {
     const n = await serial(() => word.unlinkAll());
-    doc().auto = false;
-    await word.saveState(doc());
+    const removed = await cleanupAfterUnlink();
+    if (removed.includes("atıf durumu")) {
+      // Nothing of this document stays in memory either: no later save writes it back.
+      S.doc = emptyState(doc().style, doc().locale);
+      S.doc.auto = false;
+    } else {
+      doc().auto = false;
+      await word.saveState(doc());
+    }
     order = [];
     renderDocList();
     renderPrefs();
-    setMessage(`${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı. Geri almak için Word'de Geri Al.`, "success");
+    void renderDocData();
+    setMessage(`${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""} Geri almak için Word'de Geri Al.`, "success");
   });
 }
 
@@ -474,10 +515,14 @@ export function wireDocument(): void {
     });
   $<HTMLInputElement>("keep-library").onchange = () =>
     void run("Kaydediliyor", async () => {
-      doc().keepLibrary = $<HTMLInputElement>("keep-library").checked;
+      const on = $<HTMLInputElement>("keep-library").checked;
+      doc().keepLibrary = on;
       await word.saveState(doc());
-      if (doc().keepLibrary) await saveLibraryCopy();
-      setMessage(doc().keepLibrary ? "Kütüphanenin kopyası bu belgede saklanıyor." : "Kütüphane kopyası artık bu belgeye yazılmayacak (var olan kopya duruyor).", "success");
+      // Off: the copy already in the document goes too (AC-E1.03-2); citations are not affected.
+      if (on) await saveLibraryCopy(true);
+      else await removeLibraryCopy();
+      void renderDocData();
+      setMessage(on ? "Bütün kütüphanenizin yedeği bu belgede saklanıyor; belgeyi paylaşırsanız kütüphaneniz de paylaşılır." : "Kütüphane yedeği belgeden kaldırıldı; atıflar çalışmaya devam eder.", "success");
     });
   $<HTMLInputElement>("auto").onchange = () =>
     void run("Kaydediliyor", async () => {

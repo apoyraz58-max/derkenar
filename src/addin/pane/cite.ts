@@ -4,7 +4,7 @@
  */
 import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
-import { type ArticleLink, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
+import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
 import { newCitationId, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
@@ -17,12 +17,13 @@ import { picker } from "./picker.js";
 import { citeMode } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
-import { $, S, doc, getRenderer, h, run, saveItem, serial, setMessage, showView, work } from "./core.js";
+import { $, S, doc, getRenderer, h, putItems, run, serial, setMessage, showView, touched, work } from "./core.js";
 import { getMeta, setMeta } from "../store.js";
 import { cleanDoi, cleanIsbn } from "../../core/importers.js";
 import { checkItem } from "../../core/isnad.js";
 import { openEditor } from "./editor.js";
 import { personIssues } from "./persons.js";
+import { measure, record } from "../perf.js";
 
 let results: Item[] = [];
 let cursor = 0;
@@ -56,11 +57,14 @@ const groupHead = (title: string, n: number, tag: "li" | "div" = "li") =>
   h(tag, { class: "group-head", role: "presentation" }, title, h("span", { class: "group-n" }, String(n)));
 
 export function search(): void {
+  const t0 = performance.now();
   const q = $<HTMLInputElement>("q").value;
   const words = parseQuick(q).words;
   results = q.trim() ? byKind(S.index.search(words, 80).map((x) => x.item).filter((i) => !isNoteItem(i)).slice(0, 60)) : recent();
+  const found = performance.now();
   cursor = 0;
   renderResults();
+  record({ name: "kaynak arama", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { arama: Math.round((found - t0) * 100) / 100, liste: Math.round((performance.now() - found) * 100) / 100, sonuç: results.length, kütüphane: S.index.size } });
 }
 
 /** Without a query: works cited in this document first, then the newest additions. */
@@ -87,26 +91,71 @@ export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTML
   const opener = link ? openerFor(link) : null;
   const more = h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
   // Eski kayıtlar: PDF'i yoksa yerleşik makale kataloğundaki karşılığının bağlantıları getirilir.
-  if (!link?.pdf && item.itemType === "journalArticle") {
-    void builtinArticleFor(item).then((r) => {
-      const next = r && withArticleLinks(item, r);
-      const l = next && itemOpenLink(next);
-      if (!next || !l || l.url === link?.url) return;
-      if (item.source.startsWith("zotero:")) foundLinks.set(item.key, l);
-      else void saveItem(next).catch(() => undefined);
-      if (more.isConnected) {
-        more.querySelector(".r-open")?.remove();
-        more.append(" ", openerFor(l));
-      }
-    });
-  }
-  return h(
+  const li = h(
     "li",
     extra,
     h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, itemTypeLabel(item.itemType))),
     h("div", { class: "r-title" }, titleOf(item) || "(başlıksız)"),
     more,
   );
+  if (!link?.pdf && item.itemType === "journalArticle") {
+    // Yalnız görünen satırlar için sorulur: 500 satırlık bir liste açılınca yüzlerce istek gitmez.
+    whenVisible(li, () =>
+      void builtinArticleFor(item).then((r) => {
+        const next = r && withArticleLinks(item, r);
+        const l = next && itemOpenLink(next);
+        if (!next || !l || l.url === link?.url) return;
+        if (item.source.startsWith("zotero:")) foundLinks.set(item.key, l);
+        else saveLinksLater(item.key, r);
+        if (more.isConnected) {
+          more.querySelector(".r-open")?.remove();
+          more.append(" ", openerFor(l));
+        }
+      }),
+    );
+  }
+  return li;
+}
+
+let watcher: IntersectionObserver | null | undefined;
+const onVisible = new WeakMap<Element, () => void>();
+function whenVisible(el: Element, task: () => void): void {
+  if (watcher === undefined) {
+    watcher = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            watcher!.unobserve(e.target);
+            const run = onVisible.get(e.target);
+            onVisible.delete(e.target);
+            run?.();
+          }
+        }, { rootMargin: "200px 0px" })
+      : null;
+  }
+  if (!watcher) return task();
+  onVisible.set(el, task);
+  watcher.observe(el);
+}
+
+/** Bulunan bağlantılar toplanıp tek yazışla kaydedilir (her biri ayrı kayıt, listeyi yeniden çizdirirdi). */
+const linkSaves = new Map<string, ArticleRec>();
+let linkSaveTimer = 0;
+function saveLinksLater(key: string, rec: ArticleRec): void {
+  linkSaves.set(key, rec);
+  window.clearTimeout(linkSaveTimer);
+  linkSaveTimer = window.setTimeout(() => {
+    const batch = [...linkSaves];
+    linkSaves.clear();
+    const items: Item[] = [];
+    for (const [k, r] of batch) {
+      const current = S.items.find((i) => i.key === k && !i.deleted);
+      if (!current || itemOpenLink(current)?.pdf) continue;
+      const next = withArticleLinks(current, r);
+      if (next) items.push(touched(next));
+    }
+    if (items.length) void putItems(items, [], true).catch(() => undefined);
+  }, 1500);
 }
 
 // ---------------------------------------------------------------- not in the library yet
@@ -471,6 +520,7 @@ async function preview(): Promise<void> {
   if (!S.basket.length) return;
   try {
     const r = await getRenderer();
+    const t0 = performance.now();
     const items = { ...doc().items };
     for (const b of S.basket) {
       const w = work(b.id);
@@ -479,7 +529,11 @@ async function preview(): Promise<void> {
     const { cslMap, volumesCited } = await import("../../core/docstate.js");
     r.setItems(cslMap(items, volumesCited([...S.basket, ...Object.values(doc().citations).flatMap((c) => c.items)]), r.meta.isnad, r.language, doc().plainTitles === true));
     const p = $("preview");
-    p.replaceChildren(...htmlToSegments(r.preview(S.basket)).map((seg) => h(seg.italic ? "i" : "span", { style: seg.bold ? "font-weight:bold" : undefined }, seg.text)));
+    const t1 = performance.now();
+    const html = r.preview(S.basket);
+    const t2 = performance.now();
+    record({ name: "atıf önizleme", at: Math.round(t0), ms: t2 - t0, wordMs: 0, syncs: 0, detail: { kaynak: S.basket.length, eserler: t1 - t0, biçimleme: t2 - t1 } });
+    p.replaceChildren(...htmlToSegments(html).map((seg) => h(seg.italic ? "i" : "span", { style: seg.bold ? "font-weight:bold" : undefined }, seg.text)));
   } catch (e) {
     $("preview").textContent = e instanceof Error ? e.message : String(e);
   }
@@ -546,9 +600,9 @@ export async function insert(): Promise<void> {
       r.setItems(cslMap(d.items, volumesCited(Object.values(d.citations).flatMap((c) => c.items)), r.meta.isnad, r.language, d.plainTitles === true));
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !point.inNote ? (d.notes ?? "footnote") : "text";
-      const where = await serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want));
+      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want)), (w) => ({ yer: w }));
       word.enableAutoOpen();
-      await refresh(false, true);
+      await measure("atıf ekleme: ardından güncelleme", () => refresh(false, true));
       if (point.inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
       else if (want !== "text" && where === "text") setMessage("Bu Word sürümü dipnot eklemeye izin vermiyor; atıf metne eklendi.", "warning");
       else setMessage("", "info");
