@@ -18,7 +18,8 @@
     "catalog": "node scripts/catalog.mjs",
     "bench:core": "node scripts/bench.mjs core",
     "bench:word": "node scripts/bench.mjs word",
-    "bench:docx": "node scripts/bench.mjs docx"
+    "bench:docx": "node scripts/bench.mjs docx",
+    "paket:gercek-word": "node scripts/gercek-word-paket.mjs"
   },
   "dependencies": {
     "@citation-js/core": "0.7.18",
