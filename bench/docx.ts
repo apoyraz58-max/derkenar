@@ -4,6 +4,11 @@
  *   npm run bench:docx                     every page profile (s100 … s1500-yogun)
  *   npm run bench:docx -- --profile=s300   one profile
  *   npm run bench:docx -- --citations=1000 a citation-count document (pages from seven a page)
+ *   npm run bench:docx -- --profile=s700-5000 --beklenen
+ *                                          also the expected footnote texts of the guide's steps
+ *
+ * Yellow ⟦K…⟧ marker paragraphs show where each real-Word scenario step is done
+ * (bench/lib/realword.ts, docs/GERCEK-WORD-PERFORMANS.md).
  *
  * Output: dist/bench-docs/<profile>.docx (generated, not committed: the same seed gives the
  * same document on every machine).
@@ -17,18 +22,21 @@
  * Page counts are an estimate (bench/lib/corpus.ts, WORDS_PER_PAGE). Word's own pagination
  * (status bar, after the document has been laid out) is what the measurement record states.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
-import { cslMap, volumesCited } from "../src/core/docstate.js";
-import type { CiteRef } from "../src/core/types.js";
-import { PAGE_PROFILES, paragraph, rng, thesis, WORDS_PER_PAGE, type PageProfile } from "./lib/corpus.js";
+import { execSync } from "node:child_process";
+import { PAGE_PROFILES, type PageProfile } from "./lib/corpus.js";
+import { expectations, expectationsMarkdown, layout, plan, type Layout, type Plan } from "./lib/realword.js";
+
+/** Real-Word profiles beyond the page profiles: the 700-page thesis with 5.000 citations (Adım 6). */
+const EXTRA_PROFILES: readonly PageProfile[] = [{ id: "s700-5000", pages: 700, citations: 5000 }];
 
 const args = new Map(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=") as [string, string?]).map(([k, v]) => [k, v ?? "1"]));
 const profiles: PageProfile[] = args.get("citations")
   ? [{ id: `a${args.get("citations")}`, citations: Number(args.get("citations")), pages: Math.round(Number(args.get("citations")) / 7) }]
   : args.get("profile")
-    ? PAGE_PROFILES.filter((p) => p.id === args.get("profile"))
-    : [...PAGE_PROFILES];
+    ? [...PAGE_PROFILES, ...EXTRA_PROFILES].filter((p) => p.id === args.get("profile"))
+    : [...PAGE_PROFILES, ...EXTRA_PROFILES];
 if (!profiles.length) throw new Error("Bilinmeyen profil.");
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -44,60 +52,30 @@ function field(instr: string, shown: string, rPr = ""): string {
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
-function build(p: PageProfile): { bytes: Uint8Array; words: number; refs: number; works: number } {
-  const t = thesis({ citations: p.citations });
-  const byKey = Object.fromEntries(t.works.map((w) => [w.key, w]));
-  const allRefs: CiteRef[] = Object.values(t.state.citations).flatMap((c) => c.items);
-  const csl = cslMap(byKey, volumesCited(allRefs));
-  const r = rng(11);
+function build(p: PageProfile): { bytes: Uint8Array; words: number; refs: number; works: number; layout: Layout; plan: Plan } {
+  const L = layout(p);
+  const P = plan(L);
+  const t = L.thesis;
 
   // Footnotes: one citation field each.
-  const notes: string[] = [];
-  t.found.forEach((f, i) => {
-    const refs = t.state.citations[f.id]!.items;
-    const code = {
-      citationID: `bench${i}`,
-      properties: { formattedCitation: "", plainCitation: "", noteIndex: i + 1 },
-      citationItems: refs.map((ref) => ({
-        id: ref.id,
-        uris: [`http://zotero.org/users/local/bench/items/B${ref.id}`],
-        itemData: csl[ref.id],
-        // İSNAD's cilt/page as the reference manager writes it.
-        locator: ref.volume ? `${ref.volume}/${ref.locator ?? ""}` : (ref.locator ?? ""),
-        ...(ref.label ? { label: ref.label } : {}),
-      })),
-      schema: "https://github.com/citation-style-language/schema/raw/master/csl-citation.json",
-    };
-    const shown = refs.map((ref) => `${byKey[ref.id]?.creators[0]?.lastName ?? ""}, ${(byKey[ref.id]?.fields.title ?? "").slice(0, 40)}, ${ref.volume ? `${ref.volume}/` : ""}${ref.locator ?? ""}`).join("; ") + ".";
-    notes.push(`<w:footnote w:id="${i + 1}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r>${run(" ")}${field(`ADDIN ZOTERO_ITEM CSL_CITATION ${JSON.stringify(code)}`, shown)}</w:p></w:footnote>`);
-  });
+  const notes = L.codes.map((code, i) => `<w:footnote w:id="${i + 1}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r>${run(" ")}${field(code, L.shown[i]!)}</w:p></w:footnote>`);
 
-  // Body: the estimated words, in paragraphs of ~90 words, footnotes spread evenly.
-  const totalWords = p.pages * WORDS_PER_PAGE;
-  const paras = Math.max(1, Math.round(totalWords / 90));
-  const body: string[] = [`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>${run(`Performans deneme belgesi ${p.id}`)}</w:p>`, `<w:p>${run(`Yapay metin: ≈${p.pages} sayfa (tahmin), ${p.citations} dipnot. Gerçek sayfa sayısı Word'ün durum çubuğundan okunur.`)}</w:p>`];
-  let note = 0;
-  let words = 0;
-  for (let i = 0; i < paras; i++) {
+  // Body: the layout's paragraphs, a heading every forty, the scenario markers (yellow) before theirs.
+  const marker = (text: string) => `<w:p><w:pPr><w:keepNext/></w:pPr>${run(text, '<w:b/><w:highlight w:val="yellow"/>')}</w:p>`;
+  const markersAt = new Map<number, string[]>();
+  for (const m of P.markers) markersAt.set(m.beforePara, [...(markersAt.get(m.beforePara) ?? []), m.text]);
+  const body: string[] = [
+    `<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>${run(`Performans deneme belgesi ${p.id}`)}</w:p>`,
+    `<w:p>${run(`Yapay metin: ≈${p.pages} sayfa (tahmin), ${p.citations} dipnot. Gerçek sayfa sayısı Word'ün durum çubuğundan okunur. Sarı ⟦K…⟧ satırları ölçüm adımlarının yeridir (Ctrl+F ile ⟦K aratın); adımların sırası ve ayrıntısı kılavuzdadır.`)}</w:p>`,
+  ];
+  L.paras.forEach((para, i) => {
     if (i % 40 === 0) body.push(`<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr>${run(`Bölüm ${i / 40 + 1}`)}</w:p>`);
-    const text = paragraph(r, 90, i % 5 === 2);
-    words += 90;
-    const upto = Math.round(((i + 1) / paras) * p.citations);
-    const parts: string[] = [];
-    const n = upto - note;
-    const chunk = Math.max(1, Math.ceil(text.length / (n + 1)));
-    // Place the paragraph's footnotes after word boundaries along the text.
-    let rest = text;
-    for (let k = 0; k < n; k++) {
-      const cut = rest.indexOf(" ", Math.min(rest.length, chunk));
-      const piece = cut < 0 ? rest : rest.slice(0, cut);
-      rest = cut < 0 ? "" : rest.slice(cut);
-      note++;
-      parts.push(run(piece), `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${note}"/></w:r>`);
-    }
-    if (rest) parts.push(run(rest));
+    for (const m of markersAt.get(i) ?? []) body.push(marker(m));
+    const parts = para.pieces.map((x) => ("note" in x ? `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${x.note}"/></w:r>` : run(x.text)));
     body.push(`<w:p><w:pPr><w:jc w:val="both"/></w:pPr>${parts.join("")}</w:p>`);
-  }
+  });
+  for (const m of markersAt.get(L.paras.length) ?? []) body.push(marker(m));
+  const words = L.words;
   body.push(`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>${run("Kaynakça")}</w:p>`);
   body.push(`<w:p>${field('ADDIN ZOTERO_BIBL {"uncited":[],"omitted":[],"custom":[]} CSL_BIBLIOGRAPHY', "Kaynakça Künye ile oluşturulacak.")}</w:p>`);
 
@@ -111,7 +89,7 @@ function build(p: PageProfile): { bytes: Uint8Array; words: number; refs: number
     "word/footnotes.xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${W}><w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>${notes.join("")}</w:footnotes>`),
     "word/document.xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body.join("")}<w:sectPr><w:footnotePr><w:numFmt w:val="decimal"/></w:footnotePr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`),
   };
-  return { bytes: zipSync(files, { level: 6 }), words, refs: t.refs, works: t.works.length };
+  return { bytes: zipSync(files, { level: 6 }), words, refs: t.refs, works: t.works.length, layout: L, plan: P };
 }
 
 mkdirSync("dist/bench-docs", { recursive: true });
@@ -121,4 +99,27 @@ for (const p of profiles) {
   const out = `dist/bench-docs/${p.id}.docx`;
   writeFileSync(out, d.bytes);
   console.log(`${out}: ≈${p.pages} sayfa (tahmin, ${d.words} sözcük), ${p.citations} dipnot, ${d.refs} kaynak gösterimi, ${d.works} eser, ${(d.bytes.length / 2 ** 20).toFixed(1)} MB, ${Math.round(performance.now() - t0)} ms`);
+  if (args.has("beklenen")) {
+    // The footnote texts each guide step should give in Künye (bench/lib/realword.ts).
+    const t1 = performance.now();
+    const styles = new URL("data/styles/", `file://${process.cwd()}/`);
+    const locales = (l: string) => {
+      try {
+        return readFileSync(new URL(`locales-${l}.xml`, styles), "utf8");
+      } catch {
+        return undefined;
+      }
+    };
+    const commit = (() => {
+      try {
+        return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
+      } catch {
+        return "?";
+      }
+    })();
+    const E = expectations(d.layout, d.plan, readFileSync(new URL("isnad-dipnotlu.csl", styles), "utf8"), locales);
+    writeFileSync(`dist/bench-docs/beklenen-${p.id}.md`, expectationsMarkdown(d.layout, E, commit));
+    writeFileSync(`dist/bench-docs/beklenen-${p.id}.json`, JSON.stringify(E.map((e) => ({ id: e.step.id, totalNotes: e.totalNotes, changed: e.changed, bibliography: e.bibliography })), null, 1));
+    console.log(`  beklenen-${p.id}.md: ${E.length} adım, ${Math.round(performance.now() - t1)} ms`);
+  }
 }
