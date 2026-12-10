@@ -76,7 +76,16 @@ function tree(root, table = processTable()) {
   const kids = new Map();
   for (const r of table) { if (!kids.has(r.ppid)) kids.set(r.ppid, []); kids.get(r.ppid).push(r); }
   const out = [];
-  const walk = (pid) => { const me = table.find((r) => r.pid === pid); if (me) out.push(me); for (const c of kids.get(pid) ?? []) walk(c.pid); };
+  // Windows süreç kimliklerini yeniden kullanır: üst kimlik başka bir sürece işaret edip döngü
+  // kurabilir. Her süreç bir kez gezilir.
+  const seen = new Set();
+  const walk = (pid) => {
+    if (seen.has(pid)) return;
+    seen.add(pid);
+    const me = table.find((r) => r.pid === pid);
+    if (me) out.push(me);
+    for (const c of kids.get(pid) ?? []) walk(c.pid);
+  };
   walk(root);
   return out;
 }
