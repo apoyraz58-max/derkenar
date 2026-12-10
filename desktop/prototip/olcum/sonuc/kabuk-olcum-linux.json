@@ -1,0 +1,640 @@
+{
+  "electron": {
+    "first": {
+      "ready": 916.092261,
+      "window": 140.092261,
+      "workload": {
+        "motor": 40.6999999997206,
+        "atiflar": 487.29999999981374,
+        "arama": 6.099999999627471,
+        "aramaDizini": 168.60000000009313
+      },
+      "hash": "d26fcc4c",
+      "memory": {
+        "a": 337.6083984375,
+        "b": 679.9375,
+        "labels": [
+          "PSS",
+          "RSS toplamı"
+        ],
+        "processes": 6,
+        "per": [
+          "electron 91",
+          "electron 17",
+          "electron 75",
+          "electron 16",
+          "electron 110",
+          "electron 28"
+        ]
+      }
+    },
+    "runs": [
+      {
+        "ready": 1150.460591,
+        "window": 184.56059100009315,
+        "workload": {
+          "motor": 48.799999999813735,
+          "atiflar": 628,
+          "arama": 6,
+          "aramaDizini": 178.89999999990687
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 342.912109375,
+          "b": 685.4609375,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 91",
+            "electron 17",
+            "electron 75",
+            "electron 17",
+            "electron 115",
+            "electron 28"
+          ]
+        }
+      },
+      {
+        "ready": 978.265237,
+        "window": 164.0652369998137,
+        "workload": {
+          "motor": 49.200000000186265,
+          "atiflar": 505.20000000018626,
+          "arama": 5.800000000279397,
+          "aramaDizini": 176
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 342.4228515625,
+          "b": 684.171875,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 90",
+            "electron 17",
+            "electron 75",
+            "electron 17",
+            "electron 116",
+            "electron 28"
+          ]
+        }
+      },
+      {
+        "ready": 1061.018556,
+        "window": 166.11855599962746,
+        "workload": {
+          "motor": 62.89999999990687,
+          "atiflar": 547.2000000001863,
+          "arama": 8.699999999720603,
+          "aramaDizini": 181.40000000037253
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 341.927734375,
+          "b": 682.86328125,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 91",
+            "electron 16",
+            "electron 75",
+            "electron 16",
+            "electron 115",
+            "electron 29"
+          ]
+        }
+      },
+      {
+        "ready": 987.43481,
+        "window": 163.0348100000931,
+        "workload": {
+          "motor": 58.60000000009313,
+          "atiflar": 527.5,
+          "arama": 6.600000000093132,
+          "aramaDizini": 156.60000000009313
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 342.462890625,
+          "b": 683.97265625,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 92",
+            "electron 16",
+            "electron 75",
+            "electron 16",
+            "electron 115",
+            "electron 28"
+          ]
+        }
+      },
+      {
+        "ready": 1065.305661,
+        "window": 166.40566100009323,
+        "workload": {
+          "motor": 58.8000000002794,
+          "atiflar": 527.5999999996275,
+          "arama": 4.899999999906868,
+          "aramaDizini": 201.39999999990687
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 343.8916015625,
+          "b": 686.4921875,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 91",
+            "electron 16",
+            "electron 75",
+            "electron 17",
+            "electron 116",
+            "electron 28"
+          ]
+        }
+      },
+      {
+        "ready": 1010.665517,
+        "window": 164.16551700000002,
+        "workload": {
+          "motor": 50.8000000002794,
+          "atiflar": 527.2999999998137,
+          "arama": 4.7999999998137355,
+          "aramaDizini": 172.60000000009313
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 342.669921875,
+          "b": 686.28515625,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 90",
+            "electron 17",
+            "electron 75",
+            "electron 17",
+            "electron 116",
+            "electron 28"
+          ]
+        }
+      },
+      {
+        "ready": 921.378836,
+        "window": 143.37883599999998,
+        "workload": {
+          "motor": 46.89999999990687,
+          "atiflar": 493.20000000018626,
+          "arama": 6.5,
+          "aramaDizini": 159.1999999997206
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 333.775390625,
+          "b": 673.64453125,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 91",
+            "electron 17",
+            "electron 75",
+            "electron 16",
+            "electron 106",
+            "electron 29"
+          ]
+        }
+      },
+      {
+        "ready": 991.963634,
+        "window": 167.5636340000931,
+        "workload": {
+          "motor": 47.10000000009313,
+          "atiflar": 497.79999999981374,
+          "arama": 5,
+          "aramaDizini": 167.70000000018626
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 340.90234375,
+          "b": 680.9921875,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 88",
+            "electron 16",
+            "electron 75",
+            "electron 16",
+            "electron 117",
+            "electron 29"
+          ]
+        }
+      },
+      {
+        "ready": 933.321812,
+        "window": 150.32181200000002,
+        "workload": {
+          "motor": 43.09999999962747,
+          "atiflar": 481.89999999990687,
+          "arama": 5.2999999998137355,
+          "aramaDizini": 162.89999999990687
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 339.818359375,
+          "b": 681.46484375,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 87",
+            "electron 17",
+            "electron 75",
+            "electron 16",
+            "electron 115",
+            "electron 29"
+          ]
+        }
+      },
+      {
+        "ready": 1051.897903,
+        "window": 178.39790300000004,
+        "workload": {
+          "motor": 48.799999999813735,
+          "atiflar": 543.1000000000931,
+          "arama": 4.899999999906868,
+          "aramaDizini": 191.60000000009313
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 342.693359375,
+          "b": 683.34765625,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 6,
+          "per": [
+            "electron 90",
+            "electron 16",
+            "electron 75",
+            "electron 17",
+            "electron 116",
+            "electron 28"
+          ]
+        }
+      }
+    ],
+    "readyMedian": 1010.665517,
+    "readyP95": 1150.460591,
+    "windowMedian": 166.11855599962746,
+    "workloadMedian": 755.5,
+    "citeMedian": 527.5,
+    "memA": 342.462890625,
+    "memB": 683.97265625,
+    "memLabels": [
+      "PSS",
+      "RSS toplamı"
+    ],
+    "processes": 6,
+    "per": [
+      "electron 91",
+      "electron 17",
+      "electron 75",
+      "electron 17",
+      "electron 115",
+      "electron 28"
+    ],
+    "hashes": [
+      "d26fcc4c"
+    ],
+    "sizeMb": 274.7576742172241,
+    "gzMb": 119.8437442779541
+  },
+  "tauri": {
+    "first": {
+      "ready": 1916.215622,
+      "window": 705.2156219999999,
+      "workload": {
+        "motor": 55,
+        "atiflar": 903.0000000000001,
+        "arama": 13,
+        "aramaDizini": 160
+      },
+      "hash": "d26fcc4c",
+      "memory": {
+        "a": 238.208984375,
+        "b": 376.08203125,
+        "labels": [
+          "PSS",
+          "RSS toplamı"
+        ],
+        "processes": 3,
+        "per": [
+          "kunye-masaustu- 85",
+          "WebKitNetworkPr 21",
+          "WebKitWebProces 132"
+        ]
+      }
+    },
+    "runs": [
+      {
+        "ready": 2031.052573,
+        "window": 710.0525729999999,
+        "workload": {
+          "motor": 57,
+          "atiflar": 1003,
+          "arama": 14,
+          "aramaDizini": 173
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 237.6982421875,
+          "b": 375.5703125,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 131"
+          ]
+        }
+      },
+      {
+        "ready": 1990.560014,
+        "window": 731.5600139999997,
+        "workload": {
+          "motor": 53,
+          "atiflar": 940,
+          "arama": 14,
+          "aramaDizini": 160
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 238.4384765625,
+          "b": 376.31640625,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 132"
+          ]
+        }
+      },
+      {
+        "ready": 1813.123372,
+        "window": 707.123372,
+        "workload": {
+          "motor": 51,
+          "atiflar": 815,
+          "arama": 14,
+          "aramaDizini": 159
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 239.61328125,
+          "b": 377.37890625,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 133"
+          ]
+        }
+      },
+      {
+        "ready": 1904.18612,
+        "window": 710.1861200000001,
+        "workload": {
+          "motor": 53,
+          "atiflar": 891,
+          "arama": 13,
+          "aramaDizini": 161.9999999999999
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 239.439453125,
+          "b": 377.22265625,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 133"
+          ]
+        }
+      },
+      {
+        "ready": 1866.852196,
+        "window": 705.852196,
+        "workload": {
+          "motor": 52.99999999999999,
+          "atiflar": 865,
+          "arama": 13.999999999999773,
+          "aramaDizini": 153.00000000000023
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 241.4580078125,
+          "b": 379.19921875,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 135"
+          ]
+        }
+      },
+      {
+        "ready": 1893.49552,
+        "window": 700.4955199999999,
+        "workload": {
+          "motor": 53.000000000000014,
+          "atiflar": 894.0000000000001,
+          "arama": 14,
+          "aramaDizini": 158.9999999999999
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 242.66796875,
+          "b": 380.47265625,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 136"
+          ]
+        }
+      },
+      {
+        "ready": 1858.957347,
+        "window": 701.957347,
+        "workload": {
+          "motor": 53,
+          "atiflar": 858,
+          "arama": 13,
+          "aramaDizini": 157
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 238.966796875,
+          "b": 376.8828125,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 132"
+          ]
+        }
+      },
+      {
+        "ready": 1900.801935,
+        "window": 711.801935,
+        "workload": {
+          "motor": 57.000000000000014,
+          "atiflar": 880,
+          "arama": 14,
+          "aramaDizini": 166
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 239.5947265625,
+          "b": 377.484375,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 133"
+          ]
+        }
+      },
+      {
+        "ready": 1825.566625,
+        "window": 697.5666249999999,
+        "workload": {
+          "motor": 53.00000000000001,
+          "atiflar": 858,
+          "arama": 13,
+          "aramaDizini": 132
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 244.2265625,
+          "b": 382.109375,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 138"
+          ]
+        }
+      },
+      {
+        "ready": 1917.777369,
+        "window": 709.7773689999999,
+        "workload": {
+          "motor": 58,
+          "atiflar": 897.0000000000001,
+          "arama": 14,
+          "aramaDizini": 166
+        },
+        "hash": "d26fcc4c",
+        "memory": {
+          "a": 237.8857421875,
+          "b": 375.859375,
+          "labels": [
+            "PSS",
+            "RSS toplamı"
+          ],
+          "processes": 3,
+          "per": [
+            "kunye-masaustu- 85",
+            "WebKitNetworkPr 21",
+            "WebKitWebProces 131"
+          ]
+        }
+      }
+    ],
+    "readyMedian": 1900.801935,
+    "readyP95": 2031.052573,
+    "windowMedian": 709.7773689999999,
+    "workloadMedian": 1119,
+    "citeMedian": 891,
+    "memA": 239.5947265625,
+    "memB": 377.37890625,
+    "memLabels": [
+      "PSS",
+      "RSS toplamı"
+    ],
+    "processes": 3,
+    "per": [
+      "kunye-masaustu- 85",
+      "WebKitNetworkPr 21",
+      "WebKitWebProces 131"
+    ],
+    "hashes": [
+      "d26fcc4c"
+    ],
+    "sizeMb": 4.902458190917969,
+    "gzMb": 2.065312385559082
+  }
+}

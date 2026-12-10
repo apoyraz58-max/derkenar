@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Künye Masaüstü Prototip",
+  "version": "0.0.0",
+  "identifier": "org.kunye.masaustu.prototip",
+  "build": { "frontendDist": "../../../ortak/dist" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Künye Masaüstü (Tauri prototip)", "width": 900, "height": 700 }],
+    "security": { "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": { "active": true, "targets": ["deb"], "icon": ["icons/icon.png", "icons/icon.ico"] }
+}

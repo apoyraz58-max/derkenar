@@ -1,0 +1,48 @@
+name: masaustu-prototip
+# Adım 7 (ADR-0002): Electron ve Tauri prototiplerinin Windows ve macOS'ta aynı makinede
+# ölçümü. Yalnız ölçer; yayın yapmaz, sürüm üretmez. Sonuç iş özetinde ve yapıt olarak kalır.
+# GitHub sanal makinesi kullanıcının bilgisayarı değildir: mutlak süreler değil, iki kabuğun
+# aynı makinedeki oranı karşılaştırılır.
+on:
+  push:
+    branches: ["claude/adim-7-**"]
+    paths: ["desktop/**", ".github/workflows/masaustu-prototip.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  olcum:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Ortak arayüz paketi
+        run: node desktop/prototip/ortak/derle.mjs
+      - name: Electron kabuğu
+        working-directory: desktop/prototip/kabuk/electron
+        run: |
+          npm install --no-audit --no-fund
+          node derle.mjs
+      - name: Tauri kabuğu
+        working-directory: desktop/prototip/kabuk/tauri/src-tauri
+        run: cargo build --release
+      - name: Ölçüm
+        run: node desktop/prototip/olcum/kabuk-olcum.mjs --tekrar=7 --bekle=3000
+      - name: Özet
+        if: always()
+        shell: bash
+        run: cat desktop/prototip/olcum/sonuc/kabuk-olcum-*.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kabuk-olcum-${{ matrix.os }}
+          path: desktop/prototip/olcum/sonuc/kabuk-olcum-*

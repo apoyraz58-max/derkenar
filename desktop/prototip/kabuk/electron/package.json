@@ -1,0 +1,11 @@
+{
+  "name": "kunye-masaustu-electron-prototip",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Künye Masaüstü mimari prototipi (Electron kabuğu). Ana pakete bağımlılık eklemez.",
+  "main": "dist/main.cjs",
+  "license": "AGPL-3.0-or-later",
+  "devDependencies": {
+    "electron": "45.7.0"
+  }
+}
