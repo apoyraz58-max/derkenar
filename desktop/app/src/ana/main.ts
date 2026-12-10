@@ -8,12 +8,11 @@
  * reddedilir. Arayüz dosya yolu göndermez ve almaz: yolları ana süreç pencereyle seçer.
  */
 import { app, BrowserWindow, dialog, ipcMain, Menu, type MenuItemConstructorOptions, shell, session, utilityProcess, type UtilityProcess } from "electron";
-import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { restoreInto } from "../../../kutuphane/geri-yukle.js";
 import { isMainMethod, isWorkerMethod, MUTATING, type WorkerResponse } from "../ortak/api.js";
-import { compareVersions, type UpdateManifest, verifyManifest } from "./guncelleme.js";
+import { compareVersions, type UpdateManifest, verifyDownload, verifyManifest } from "./guncelleme.js";
 
 const t0 = Date.now() - Math.round(process.uptime() * 1000);
 /** Ölçüm satırı (docs/BENCHMARKS.md): yalnız ölçüm ortam değişkeni varken yazılır. */
@@ -187,8 +186,7 @@ async function checkUpdate(win: BrowserWindow, interactive: boolean): Promise<un
   const r = await fetch(pkg.url);
   if (!r.ok) throw new Error(`İndirilemedi: HTTP ${r.status}`);
   const bytes = Buffer.from(await r.arrayBuffer());
-  const sha = createHash("sha512").update(bytes).digest("base64");
-  if (sha !== pkg.sha512 || bytes.length !== pkg.size) throw new Error("İndirilen kurulum dosyası doğrulanamadı (özet ya da boyut tutmuyor); kurulmadı.");
+  verifyDownload(bytes, pkg);
   const file = join(app.getPath("temp"), basename(new URL(pkg.url).pathname));
   writeFileSync(file, bytes);
   if (!(await confirm(win, "Kurulum doğrulandı", "Künye kapanıp kurulum başlatılsın mı?", "Kur"))) return { status: "indirildi", file };

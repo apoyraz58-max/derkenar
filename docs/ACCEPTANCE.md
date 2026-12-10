@@ -136,6 +136,28 @@ bağlıdır; Word eklentisinin temel işlevleri masaüstü uygulamasına bağım
 | AC-E3.02-11 | Z | Deneme raporu kullanıcı verisi içermez; masaüstü deneme uygulaması yalnız eklentinin yayın origin'ini kabul eder, yabancı origin tarayıcı izni olsa bile 403 alır ve eşleşemez (birim + uçtan uca) |
 | AC-E3.02-12 | Z | Masaüstü deneme uygulaması Windows ve macOS için kurulumsuz paketlenir; açılışı ve origin denetimi CI'da sınanır; kullanıcı kılavuzu ve sonuç formu vardır (`docs/KI-066-DENEME.md`) |
 
+### E3.03–E3.04 — Künye Masaüstü ilk sürümü (Adım 8'de yazıldı)
+
+Tahkik, argüman ve yapay zekâ modülleri kapsam dışıdır. "Doğrulandı" yalnız sınanan ortam için
+yazılır (Linux kabı, Windows GitHub sanal makinesi); kullanıcının bilgisayarı ayrıca yazılır.
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E3.04-1 | Z | Eklenti yedeği (Künye yedeği) masaüstüne taşınır; kaynak, koleksiyon, kayıtlı arama sayısı taşıma sonrası doğrulanır ve kullanıcıya gösterilir; taşıma öncesi masaüstü veri tabanının kopyası alınır |
+| AC-E3.04-2 | Z | Dış kütüphane aktarımı: Zotero RDF, CSL JSON, BibTeX, RIS içe; Künye yedeği, RDF, CSL JSON, RIS, BibTeX, BibLaTeX, CSV dışa. Gidiş-dönüşte başlık, yazar, tarih, koleksiyon ve etiket korunur (test) |
+| AC-E3.04-3 | Z | Kaynak oluşturma/düzenleme, koleksiyon ve alt koleksiyon (döngü reddi, silmede kaynak korunur), etiket (yeniden adlandırma), kayıtlı arama, mükerrer bulma ve birleştirme (diğerleri çöpe), çöp ve geri alma |
+| AC-E3.04-4 | Z | Başlangıçta kütüphanenin tamamı yüklenmez: liste sayfa sayfa (200) ve sanal kaydırmayla gelir; arama dizinlidir (FTS5); ağır iş arayüz sürecinde değil işçi süreçtedir. 100.000 kaynakta ilk sayfa, sıralama değişimi ve arama ölçülür |
+| AC-E3.04-5 | Z | Süreç yalıtımı: arayüz sandbox'ta, Node erişimsiz, CSP'li; arayüzden yalnız izin listesindeki yöntemler çağrılır, başka çerçeveden gelen istek reddedilir; ağ istekleri (çevrimiçi katalog izni dışında) engellenir (uçtan uca) |
+| AC-E3.04-6 | Z | Çevrimdışı: kaynak yönetimi, DİA (paketli), Vefeyât, atıf/kaynakça önizlemesi (İSNAD, "a.g.e." yok) ağsız çalışır; kitap ve makale kataloğu çevrimiçi izinle ya da önbellekten |
+| AC-E3.04-7 | Z | Ekler: dosya kütüphane klasörüne kopyalanır, PDF Künye içinde (yalıtılmış pencere) ya da sistemde açılır; yalnız http(s) bağlantı; çöpten kalıcı silmede ek dosyaları da silinir; ek yolu kütüphane klasörü dışına çıkamaz |
+| AC-E3.04-8 | Z | Yedekleme: günlük otomatik yedek, tam yedek (veri tabanı + ekler), bozuk yedek reddi, geri yüklemeden önce mevcut verinin yedeği; geri yükleme sonrası uygulama yeni veriyle açılır |
+| AC-E3.05-1 | Z | Word eşitlemesi (dosya paketi): Word'ün yedeği üç yollu birleştirilir; iki tarafta değişen alan sessizce kaybolmaz, çakışma iki değeriyle kullanıcıya sorulur; Word'de silinen ve masaüstünde değişmemiş kaynak çöpe taşınır; alıştan önce otomatik yedek alınır |
+| AC-E3.05-2 | Z | Word'e verilen paket eklentinin mevcut içe aktarma kuralıyla alınır; Word'de paket hazırlandıktan sonra yapılan düzenleme paketle ezilmez (test, eklenti kodu değişmeden) |
+| AC-E3.05-3 | Z | Masaüstü kapalıyken ya da kurulu değilken Word eklentisi aynen çalışır (eklentide masaüstüne bağımlılık yok; dosya paketi isteğe bağlı) |
+| AC-E3.04-9 | Z | Windows x64 kurulum paketi: sessiz kurulum, paketli uygulamada uçtan uca, güncelleme (0.1.0 → 0.1.1) sonrası kütüphane yerinde, kaldırmada kullanıcı verisi silinmez, yeniden kurulumda kütüphane açılır (CI, windows-latest) |
+| AC-E3.04-10 | Z | Güncelleme: bildirim yalnız https, sürüm karşılaştırması; indirme ve kurulum ayrı ayrı kullanıcı onayıyla; SHA-512 ve boyut doğrulanmadan kurulum çalıştırılmaz (birim test) |
+| AC-E3.04-11 | Z | Dağıtım raporu: imza (Authenticode, macOS noter onayı), SmartScreen, güvenli kurulum şartları yazılır; denenmemiş işletim sistemi desteklenmiş gösterilmez (`docs/MASAUSTU-DAGITIM.md`) |
+
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 
 | Kriter | Sonuç | Kanıt |

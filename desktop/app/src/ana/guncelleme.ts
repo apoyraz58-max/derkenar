@@ -4,6 +4,8 @@
  * ve boyutu bildirimdekiyle karşılaştırılır, tutmazsa kurulmaz. Kod imzası (Authenticode) ayrıca
  * işletim sistemince denetlenir; bkz. docs/MASAUSTU-DAGITIM.md.
  */
+import { createHash } from "node:crypto";
+
 export interface UpdateFile {
   url: string;
   /** base64 SHA-512 (electron-builder'ın latest.yml biçimiyle aynı). */
@@ -46,4 +48,10 @@ export function verifyManifest(raw: unknown): UpdateManifest {
     files[k] = { url: f.url, sha512: f.sha512, size: f.size };
   }
   return { version: m.version, ...(typeof m.notes === "string" ? { notes: m.notes.slice(0, 2000) } : {}), files };
+}
+
+/** İndirilen dosya bildirimdeki boyut ve SHA-512 özetiyle birebir tutmalı; tutmazsa hata. */
+export function verifyDownload(bytes: Uint8Array, pkg: UpdateFile): void {
+  const sha = createHash("sha512").update(bytes).digest("base64");
+  if (bytes.length !== pkg.size || sha !== pkg.sha512) throw new Error("İndirilen kurulum dosyası doğrulanamadı (özet ya da boyut tutmuyor); kurulmadı.");
 }
