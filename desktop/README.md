@@ -1,9 +1,17 @@
-# Künye Masaüstü — mimari prototip
+# Künye Masaüstü
 
-**Statü: prototip (Adım 7, E3.01–E3.02).** Buradaki kod Word eklentisine bağlı değildir, eklentinin
-derlemesine ve yayınına girmez. Mimari kararlar onaylanana kadar (`docs/adr/`) kapsamlı masaüstü
-geliştirmesine geçilmez. Genel bakış: `docs/MASAUSTU-MIMARI.md`.
+**Statü: ilk kullanılabilir sürüm geliştiriliyor (Adım 8, E3.03–E3.05); kararlı sürüm yok,
+paket yayımlanmadı.** Word eklentisine bağlı değildir, eklentinin derlemesine ve yayınına girmez;
+eklenti masaüstü kapalıyken ya da kurulu değilken aynen çalışır. Mimari: `docs/MASAUSTU-MIMARI.md`,
+`docs/adr/`; dağıtım ve imza: `docs/MASAUSTU-DAGITIM.md`.
 
+| Klasör | İçerik |
+| --- | --- |
+| `app/` | Electron uygulaması: `src/ana` (ana süreç: pencere, menü, dosya pencereleri, izin listesi, güncelleme, geri yükleme), `src/isci` (işçi süreç: kütüphane, katalog, Word eşitlemesi), `src/preload.ts`, `src/arayuz` (sandbox'lı arayüz: kenar çubuğu, sanal liste, düzenleyici, modüller), `test/` (uçtan uca, kurulum, ölçüm) |
+| `kutuphane/servis.ts` | Kütüphane servisi: liste/arama görünümleri, kaynak, koleksiyon, etiket, kayıtlı arama, mükerrer, içe/dışa aktarma, yedek, ekler, atıf önizlemesi |
+| `kutuphane/katalog.ts` | DİA (paketli), makale ve kitap kataloğu (parçalı, önbellekli), Vefeyât |
+| `kutuphane/word-esitleme.ts` | Word ↔ masaüstü dosya paketi eşitlemesi (üç yollu, çakışma kaydı) |
+| `kutuphane/geri-yukle.ts` | Yedek denetimi ve geri yükleme |
 | Klasör | İçerik |
 | --- | --- |
 | `veri/esitleme.ts` | Eşitleme çekirdeği: UUIDv7 kimlik, üç yönlü birleştirme, mezar taşı, anahtar çakışması (platformdan bağımsız) |
@@ -14,7 +22,23 @@ geliştirmesine geçilmez. Genel bakış: `docs/MASAUSTU-MIMARI.md`.
 | `prototip/kabuk/electron/`, `prototip/kabuk/tauri/` | İki kabuk; kendi bağımlılıklarıyla, ana pakete bağımlılık eklemez |
 | `prototip/olcum/` | Ölçüm betikleri ve sonuçları (`sonuc/`) |
 
-## Çalıştırma
+## Masaüstü uygulamasını çalıştırma
+
+```bash
+cd desktop/app && npm ci && node derle.mjs && npx electron .
+```
+
+```bash
+node desktop/app/test/uctan-uca.mjs              # uçtan uca (Playwright; Linux'ta Xvfb)
+```
+
+```bash
+cd desktop/app && npx electron-builder --win nsis --x64 --publish never   # Windows kurulum paketi (imzasız)
+```
+
+Windows kurulum, güncelleme, kaldırma denemesi: `.github/workflows/masaustu-uygulama.yml`.
+
+## Prototip (Adım 7)
 
 ```bash
 npm test                                           # test/prototip/* dahil

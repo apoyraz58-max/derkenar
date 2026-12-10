@@ -4,6 +4,38 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — Künye Masaüstü ilk sürümü (`claude/adim-8-kunye-desktop` dalı)
+
+Word eklentisinin davranışı değişmez (yalnız parçalı katalog araması `src/core/sharded.ts`'e
+taşındı, aynı davranışla). Masaüstü paketi yayımlanmadı; Windows kurulum paketi yalnız CI yapıtı
+olarak, imzasız üretilir.
+
+### Eklenen
+
+- Künye Masaüstü (`desktop/app`, Electron): üç bölmeli arayüz (kütüphane/koleksiyon/etiket/
+  kayıtlı arama/modüller; sanal liste; ayrıntı ve düzenleme), sekmeler ve ayrı pencereler.
+- Kaynak oluşturma/düzenleme, koleksiyon ve alt koleksiyon, etiket, kayıtlı arama, mükerrer bulma
+  ve birleştirme, çöp; ekler (PDF Künye içinde ya da sistemde), atıf ve kaynakça önizlemesi.
+- Eklenti yedeğinden taşıma ve doğrulama; Zotero RDF, CSL JSON, BibTeX, RIS içe; RDF, CSL JSON,
+  RIS, BibTeX, BibLaTeX, CSV, Künye yedeği dışa.
+- DİA maddeleri ve Vefeyât (çevrimdışı), makale ve kitap kataloğu (parçalı, önbellekli,
+  çevrimiçi katalog kapatılabilir).
+- Word eşitlemesi (dosya paketi): Word yedeğini üç yollu alma, çakışmaların iki değeriyle
+  çözümü, Word'e paket.
+- Günlük otomatik yedek, tam yedek (ekler dahil), geri yükleme; onaylı ve özet doğrulamalı
+  güncelleme denetimi.
+- SQLite şema 2: liste dizinleri (100.000 kaynakta ilk sayfa ≈105 ms, sonraki sayfa 1–2 ms).
+- Windows NSIS kurulum paketi ve CI'da kurulum/güncelleme/kaldırma/yeniden kurma denemesi.
+
+### Güvenlik
+
+- Arayüz sandbox'ta, Node erişimsiz, sıkı CSP; izin listeli IPC ve gönderen denetimi; dosya
+  yolları yalnız işletim sisteminin dosya penceresinden; arayüzden ağ istekleri engelli.
+
+### Bilinen sorunlar
+
+- KI-073 (imza yok), KI-074 (yalnız Windows sanal makinesinde doğrulandı), KI-075…080.
+
 ## Yayımlanmamış — masaüstü mimarisi prototipi (`claude/adim-7-masaustu-mimari` dalı)
 
 Kararlı kanalda eklentinin davranışı değişmez; prototip `desktop/` altındadır. Deneme kanalına

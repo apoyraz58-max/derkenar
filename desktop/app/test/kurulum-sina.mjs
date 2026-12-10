@@ -13,7 +13,7 @@
  * Sonuç desktop/app/paket/kurulum-sonucu.json'a da yazılır. Bütün veri yapaydır.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -44,8 +44,14 @@ const db = join(userData, "kutuphane", "kunye.sqlite");
 const work = mkdtempSync(join(tmpdir(), "kunye-kurulum-"));
 
 const install = (installer) => spawnSync(installer, ["/S", `/D=${installDir}`], { stdio: "inherit", windowsVerbatimArguments: true });
+/** electron-builder kaldırıcıyı "Uninstall <ürün dosya adı>.exe" olarak yazar; ad klasörden bulunur. */
+const uninstaller = () => {
+  const f = existsSync(installDir) ? readdirSync(installDir).find((n) => /^Uninstall .+\.exe$/i.test(n)) : undefined;
+  return f ? join(installDir, f) : undefined;
+};
 const uninstall = () => {
-  const u = join(installDir, "Uninstall Künye.exe");
+  const u = uninstaller();
+  if (!u) return { status: -1 };
   const r = spawnSync(u, ["/S"], { stdio: "inherit" });
   // NSIS kaldırıcısı kendini geçici klasöre kopyalayıp hemen döner: program dosyası gidene dek beklenir.
   const until = Date.now() + 120_000;
@@ -88,7 +94,7 @@ let r = timed(() => install(oldInstaller));
 check("eski sürüm sessiz kuruldu", r.r.status === 0 && existsSync(exe), `${r.ms} ms`);
 const desktopLnk = join(homedir(), "Desktop", "Künye.lnk");
 check("masaüstü kısayolu", existsSync(desktopLnk) || existsSync(join(process.env.PUBLIC ?? "C:\\Users\\Public", "Desktop", "Künye.lnk")));
-check("kaldırıcı kayıtlı", existsSync(join(installDir, "Uninstall Künye.exe")));
+check("kaldırıcı kuruldu", !!uninstaller(), uninstaller() ?? `klasörde: ${existsSync(installDir) ? readdirSync(installDir).join(", ") : "yok"}`);
 
 // 2. İlk açılış ve taşıma
 const s1 = await session(true);

@@ -77,6 +77,52 @@ artımlı güncelleme (silme, taşıma) 5.000 atıfta 0,39–1,7 sn; B-07 en uzu
 50 sn'den 1,1 sn'ye; B-08 tam güncelleme (Nihai denetim) eskisiyle aynı mertebede, dilimli.
 Ayrıntı: "Adım 5" bölümleri.
 
+## Künye Masaüstü (Adım 8, 2026-12-10)
+
+Ortam: bu Linux kabı (Node 22, Electron 45.7.0, Xvfb, yazılım çizimi). Kullanıcının
+bilgisayarında ve Windows'ta **ölçülmedi**; mutlak süreler yalnız bu ortam içindir. Word'le
+ilgisi yoktur: masaüstü uygulaması Word'ün dipnot ekleme yoluna girmez (eklenti masaüstüne
+bağımlı değildir), bu yüzden Word gecikmesine katkısı ölçülecek bir şey değildir.
+
+```bash
+node desktop/app/test/olc.mjs 100000                 # işçi tarafı (kütüphane servisi), yapay kaynaklar
+```
+
+```bash
+node desktop/app/test/baslangic.mjs <veri klasörü> 5  # açılıştan ilk liste sayfasına
+```
+
+### Kütüphane servisi, 100.000 yapay kaynak (işçi süreç)
+
+| İşlem | Süre |
+| --- | --- |
+| Toplu yazım (bir kez, taşıma benzeri) | 12,8 sn |
+| Veri tabanını açma | 1,1 ms |
+| Genel bakış (sayılar, koleksiyon ağacı, etiketler) | 74 ms |
+| İlk liste sayfası (200 satır, başlığa göre) | 105 ms |
+| Sonraki sayfa | 1–2 ms |
+| Sıralama değişimi | 68 ms |
+| Koleksiyon görünümü | ≈7 ms |
+| Arama, iki sözcük | 83 ms |
+| Arama, tek yaygın sözcük | 148–173 ms |
+| Tek kaynak okuma / kaydetme | <1 ms / 0,5 ms |
+| Mükerrer taraması (bütün kütüphane) | 1.451 ms (KI-080) |
+| Ölçüm boyunca bellek artışı | +161 MB |
+| Veri tabanı boyutu | 120 MB |
+
+İlk sayfa ve sıralama, satır dizinlerinin (`item_meta`, şema 2) sıralı rowid dizisi olarak
+önbelleğe alınmasıyla bu düzeydedir; liste yalnız görünen sayfaları ister (±6 sayfa tutulur).
+
+### Açılış (5 tekrar, ortanca)
+
+| Kütüphane | Hazır (ilk sayfa çizildi) | İşçi açılışı | Arayüz | Süreç ağacı RSS toplamı |
+| --- | --- | --- | --- | --- |
+| 100.000 kaynak | 416 ms | 191 ms | 167 ms | 721 MB |
+| Boş | 242 ms | — | 14 ms | 674 MB |
+
+RSS toplamı paylaşılan belleği birden çok sayar; gerçek kullanım daha düşüktür ve Windows'ta
+ölçülmedi. Uçtan uca denemede pencere ≈390–410 ms'de açılıyor.
+
 ## Masaüstü prototipi (Adım 7, 2026-12-10)
 
 Bu ölçümler masaüstü mimari kararları içindir (ADR-0002, ADR-0003, ADR-0004). Word eklentisinin
