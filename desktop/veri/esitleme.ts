@@ -15,8 +15,9 @@
  *  - Silme (mezar taşı) ile düzenleme çakışırsa kayıt korunur ve sorulur.
  */
 
-/** Eşitlenen kayıt türleri. "item" bugünkü kütüphane kaydıdır; ötekiler E4/E5 için ayrılmıştır. */
-export type Kind = "item" | "collection" | "search" | "person" | "work" | "fis" | "setting";
+/** Eşitlenen kayıt türleri. "item" bugünkü kütüphane kaydıdır; "document" (PDF belgesi: baskı, cilt,
+ * sayfa eşlemesi), "annotation" (işaret) ve "fis" Adım 9'da; ötekiler E4/E5 için ayrılmıştır. */
+export type Kind = "item" | "collection" | "search" | "person" | "work" | "fis" | "setting" | "document" | "annotation";
 
 /** Eşitleme protokolünün ve mantıksal veri şemasının sürümü. */
 export const PROTOCOL = 1;

@@ -85,6 +85,17 @@ export const MIGRATIONS = (tokenizer: Tokenizer): Migration[] => [
       for (const r of rows) indexItem(db, r.rowid, JSON.parse(r.data) as Item);
     },
   },
+  {
+    to: 3,
+    name: "PDF belgeleri, işaretler ve fişler için başvuru dizinleri",
+    up(db) {
+      // Belge, işaret ve fiş kayıtları ek ve kaynak anahtarıyla bulunur (JSON ifade dizini).
+      db.exec(`
+        CREATE INDEX records_attachment ON records(kind, json_extract(data, '$.attachmentKey')) WHERE data IS NOT NULL;
+        CREATE INDEX records_item ON records(kind, json_extract(data, '$.itemKey')) WHERE data IS NOT NULL;
+      `);
+    },
+  },
 ];
 
 /** Sıralama anahtarı: eklentinin `sortItems`'ıyla aynı normalleştirme (fold); boş yazar sona. */
@@ -294,6 +305,13 @@ export class SqliteStore implements SyncStore {
   byKey(kind: Kind, key: string) { const r = this.st("SELECT rowid,* FROM records WHERE kind=? AND key=? AND data IS NOT NULL").get(kind, key) as Row | undefined; return r && toEnv(r); }
   changedSince(since: number) { return (this.st("SELECT rowid,* FROM records WHERE seq>? ORDER BY seq").all(since) as unknown as Row[]).map(toEnv); }
   count(kind: Kind = "item") { return (this.st("SELECT count(*) n FROM records WHERE kind=? AND data IS NOT NULL").get(kind) as { n: number }).n; }
+  /** Bir ek ya da kaynağa bağlı kayıtlar (şema 3 ifade dizini). */
+  byRef(kind: Kind, field: "attachmentKey" | "itemKey", value: string): Envelope[] {
+    return (this.st(`SELECT rowid,* FROM records WHERE kind=? AND json_extract(data, '$.${field}')=? AND data IS NOT NULL ORDER BY rowid`).all(kind, value) as unknown as Row[]).map(toEnv);
+  }
+  ofKind(kind: Kind): Envelope[] {
+    return (this.st("SELECT rowid,* FROM records WHERE kind=? AND data IS NOT NULL ORDER BY rowid").all(kind) as unknown as Row[]).map(toEnv);
+  }
   items(): Item[] { return (this.st("SELECT data FROM records WHERE kind='item' AND data IS NOT NULL").all() as { data: string }[]).map((r) => JSON.parse(r.data) as Item); }
 
   applyMerged(records: Envelope[]) { this.tx(() => { for (const e of records) this.write(e); }); }
