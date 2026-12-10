@@ -10,8 +10,9 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
 
-const DOCS = ["s100", "s700-5000", "s1500", "s1500-yogun"];
-const EXPECTED = ["s100", "s700-5000", "s1500"];
+// s700 (4.900 atıf): s700-5000 Word'de sorun çıkarırsa yedek (KI-065).
+const DOCS = ["s100", "s700-5000", "s700", "s1500", "s1500-yogun"];
+const EXPECTED = ["s100", "s700-5000", "s700", "s1500"];
 const missing = [...DOCS.map((d) => `dist/bench-docs/${d}.docx`), ...EXPECTED.map((d) => `dist/bench-docs/beklenen-${d}.md`)].filter((f) => !existsSync(f));
 if (missing.length) {
   console.error(`Eksik: ${missing.join(", ")}\nÖnce: npm run bench:docx -- --profile=<profil> --beklenen`);

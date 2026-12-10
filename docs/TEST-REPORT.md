@@ -16,7 +16,9 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 - Ölçüm aracı: C# kodu C# 5 derleyicisiyle (mcs, Windows PowerShell 5.1'in dil düzeyi) ve
   PowerShell 7'nin `Add-Type`'ıyla derlendi; betik PowerShell ayrıştırıcısında hatasız. Windows'ta
   çalıştırılmadı (KI-063).
-- Deneme belgeleri: XML geçerli; LibreOffice (Word değil) `s100`'ü açıp 93 sayfa dizdi.
+- Deneme belgeleri: XML geçerli; LibreOffice (Word değil) s100, s300, s500, s700'ü PDF'e dizdi.
+  `s700-5000` eksiksiz açılıyor ama doğrudan PDF dışa aktarımında LibreOffice çöküyor; ikiye bölme
+  denemesi içerik değil sayfa dizilişine bağlı olduğunu gösteriyor (KI-065). Pakete yedek `s700` eklendi.
 - Özet betiği örnek kayıtlarla denendi.
 
 ### 2026-12-10 — Adım 5 (dal `claude/adim-5-artimli-motor`)

@@ -85,6 +85,9 @@ doğrulanmadan Adım 6 tamamlanmış sayılmaz.
 - Araç Word'ün arayüzünün yanıt verip vermediğini ölçer; Word yanıt verse de belge başka bir
   programın penceresiyle kilitli olabilir. "Yazılabilir an" için esas olan kullanıcının işaretidir
   (±0,3 sn), bu yüzden tekrarlar ve ortanca.
+- **KI-065 (P3):** LibreOffice (Word değil) `s700-5000`'ü eksiksiz açıyor ama doğrudan PDF'e
+  aktarırken çöküyor; parçalara bölünce sorun kayboluyor, sayfa dizilişine bağlı bir LibreOffice
+  hatası olduğu sanılıyor. Word'deki durumu bilinmiyor; pakette yedek `s700.docx` (4.900 atıf) var.
 - Önceki Künye'nin kaydı son 300 işlemi tutar ve saat başlangıcını yazmaz; kılavuz kaydı her
   belge ve program için ayrı kopyalatır.
 

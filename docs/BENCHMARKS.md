@@ -354,8 +354,10 @@ Windows ölçüm aracı: `docs/GERCEK-WORD-PERFORMANS.md`; paket `npm run paket:
 | Windows, işlemci, bellek, disk | |
 | Word'e göre sayfa sayısı (s700-5000 / s1500 / s1500-yogun) | |
 
-Deneme belgelerinin geçerliliği: LibreOffice 24 (Word değil) `s100`'ü açıp 93 sayfa dizdi (tahmin
-100). Word'de açıldıkları henüz denenmedi.
+Deneme belgelerinin geçerliliği (LibreOffice 24, Word değil): `s100` 93, `s300` 276, `s500` 459,
+`s700` 642 sayfa dizildi (tahmin 100/300/500/700). `s700-5000` eksiksiz açıldı (ODT üzerinden 725
+sayfa) ama doğrudan PDF dışa aktarımında LibreOffice çöktü (KI-065). Word'de açıldıkları henüz
+denenmedi.
 
 ## Tespit edilen darboğazlar
 

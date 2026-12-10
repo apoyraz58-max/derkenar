@@ -45,6 +45,7 @@ Paket (`kunye-gercek-word-paketi.zip`) şunları içerir:
 | `KILAVUZ.html` | Bu kılavuz |
 | `belgeler/s100.docx` | Alıştırma belgesi (≈100 sayfa, 700 dipnot) |
 | `belgeler/s700-5000.docx` | Ana deneme: ≈700 sayfa, 5.000 dipnot |
+| `belgeler/s700.docx` | Yedek: ≈700 sayfa, 4.900 dipnot. Yalnız s700-5000 Word'de açılmazsa ya da hata verirse kullanın ve bunu forma yazın |
 | `belgeler/s1500.docx` | Stres testi: ≈1.500 sayfa, 10.500 dipnot |
 | `belgeler/s1500-yogun.docx` | Ağır stres testi: ≈1.500 sayfa, 20.000 dipnot (yalnız birkaç adım) |
 | `belgeler/beklenen-*.html` (ve `.md`) | Her adımdan sonra Künye'de hangi dipnotun ne olması gerektiği (doğruluk denetimi) |
