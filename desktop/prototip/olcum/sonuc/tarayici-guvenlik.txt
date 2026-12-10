@@ -1,0 +1,25 @@
+{
+  "chromium": "153.0.8010.12",
+  "results": {
+    "izinli": {
+      "merhaba": 200,
+      "eslesme": 200,
+      "noCors": "opaque"
+    },
+    "yabanci": {
+      "merhaba": "engellendi: Failed to fetch",
+      "eslesme": "engellendi: Failed to fetch",
+      "noCors": "opaque"
+    }
+  },
+  "eslesenIstemci": 1,
+  "reddedilen": 2,
+  "kayit": [
+    "eşleştirme başladı",
+    "eşleştirildi (http://127.0.0.1:44363)",
+    "eşleştirme başladı",
+    "reddedildi: origin (http://localhost:46017)",
+    "reddedildi: origin (http://localhost:46017)"
+  ]
+}
+SONUÇ: yabancı origin engellendi, izinli origin eşleşti.
