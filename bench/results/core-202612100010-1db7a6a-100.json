@@ -1,0 +1,402 @@
+{
+ "kind": "core",
+ "env": {
+  "date": "2026-12-10T00:10:14.378Z",
+  "commit": "1db7a6a",
+  "dirty": false,
+  "branch": "HEAD",
+  "node": "v22.23.4",
+  "platform": "Linux 6.18.44-fc-v1478 x64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "memoryGb": 15.7,
+  "container": true
+ },
+ "args": {
+  "only": "100"
+ },
+ "rows": [
+  {
+   "group": "motor",
+   "op": "Renderer oluşturma",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 5,
+    "mean": 30.74,
+    "p50": 26.93,
+    "p95": 48.55,
+    "p99": null,
+    "min": 21.78,
+    "max": 48.55
+   },
+   "breakdown": {},
+   "cpuMs": 52.190999999999995
+  },
+  {
+   "group": "yenileme",
+   "op": "ilk güncelleme (hepsi yazılır)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 149.37,
+    "p50": 134.88,
+    "p95": 280.06,
+    "p99": null,
+    "min": 111.44,
+    "max": 280.06
+   },
+   "breakdown": {
+    "order": 0.8471884000000387,
+    "items": 1.289139933333297,
+    "citations": 127.81774526666668,
+    "compare": 0.12445513333333717,
+    "bibliography": 19.202142599999995
+   },
+   "cpuMs": 208.31006666666664
+  },
+  {
+   "group": "bellek",
+   "op": "durum + motor (yığın artışı)",
+   "size": 100,
+   "unit": "MB",
+   "stats": {
+    "n": 1,
+    "mean": 7.66,
+    "p50": 7.66,
+    "p95": null,
+    "p99": null,
+    "min": 7.66,
+    "max": 7.66
+   }
+  },
+  {
+   "group": "yenileme",
+   "op": "değişiklik yok (izleyici)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 114.96,
+    "p50": 108.14,
+    "p95": 165.04,
+    "p99": null,
+    "min": 97.07,
+    "max": 165.04
+   },
+   "breakdown": {
+    "order": 0.5074649333334188,
+    "items": 0.41254626666665595,
+    "citations": 95.85901426666663,
+    "compare": 0.9383922000000591,
+    "bibliography": 17.21802260000001
+   },
+   "cpuMs": 145.35093333333333,
+   "note": "yazılacak atıf: 0"
+  },
+  {
+   "group": "yenileme",
+   "op": "ortaya yeni dipnot",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 98.52,
+    "p50": 94.07,
+    "p95": 143.36,
+    "p99": null,
+    "min": 89.27,
+    "max": 143.36
+   },
+   "breakdown": {
+    "order": 0.5130749333334582,
+    "items": 0.36918506666661416,
+    "citations": 80.91917446666666,
+    "compare": 0.7840688666667119,
+    "bibliography": 15.903205599999819
+   },
+   "cpuMs": 111.14986666666667,
+   "note": "yazılacak atıf: 1"
+  },
+  {
+   "group": "yenileme",
+   "op": "ortadan dipnot silme",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 89.88,
+    "p50": 88.67,
+    "p95": 116.85,
+    "p99": null,
+    "min": 73.75,
+    "max": 116.85
+   },
+   "breakdown": {
+    "order": 0.4271247333332819,
+    "items": 0.3480322000000039,
+    "citations": 73.35198573333352,
+    "compare": 0.7172359999998662,
+    "bibliography": 15.01614700000003
+   },
+   "cpuMs": 93.91973333333334,
+   "note": "yazılacak atıf: 0"
+  },
+  {
+   "group": "yenileme",
+   "op": "dipnot taşıma (%10 → %90)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 77.35,
+    "p50": 74.52,
+    "p95": 94.29,
+    "p99": null,
+    "min": 71.46,
+    "max": 94.29
+   },
+   "breakdown": {
+    "order": 0.3543604666667913,
+    "items": 0.26786366666668376,
+    "citations": 63.24254680000001,
+    "compare": 0.6399099999999938,
+    "bibliography": 12.816062533333389
+   },
+   "cpuMs": 86.51433333333333,
+   "note": "yazılacak atıf: 2"
+  },
+  {
+   "group": "yenileme",
+   "op": "dipnot düzenleme (sayfa)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 98.74,
+    "p50": 92.08,
+    "p95": 131.76,
+    "p99": null,
+    "min": 84.71,
+    "max": 131.76
+   },
+   "breakdown": {
+    "order": 0.4315513333336033,
+    "items": 0.27986466666661725,
+    "citations": 81.23363286666633,
+    "compare": 0.6741926666670527,
+    "bibliography": 16.084730399999778
+   },
+   "cpuMs": 101.88433333333334,
+   "note": "yazılacak atıf: 1"
+  },
+  {
+   "group": "yenileme",
+   "op": "eser düzenleme (en çok atıf yapılan)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 99.94,
+    "p50": 97.75,
+    "p95": 126.45,
+    "p99": null,
+    "min": 91.49,
+    "max": 126.45
+   },
+   "breakdown": {
+    "order": 0.41278873333321825,
+    "items": 0.3527596000002328,
+    "citations": 82.55979259999961,
+    "compare": 0.7341568000001037,
+    "bibliography": 15.840498066666745
+   },
+   "cpuMs": 106.94,
+   "note": "yazılacak atıf: 34"
+  },
+  {
+   "group": "kaynakça",
+   "op": "kaynakça oluşturma",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 15.48,
+    "p50": 13.9,
+    "p95": 21.73,
+    "p99": null,
+    "min": 12.69,
+    "max": 21.73
+   },
+   "breakdown": {},
+   "cpuMs": 15.551333333333334
+  },
+  {
+   "group": "pencere-js",
+   "op": "çalıştırma, düz metin, Kısaltmalar",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 1.33,
+    "p50": 1.14,
+    "p95": 3.78,
+    "p99": null,
+    "min": 0.92,
+    "max": 3.78
+   },
+   "breakdown": {},
+   "cpuMs": 3.1068
+  },
+  {
+   "group": "önizleme",
+   "op": "atıf önizleme (tek kaynak)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 50,
+    "mean": 18.52,
+    "p50": 14.94,
+    "p95": 37.61,
+    "p99": null,
+    "min": 11.65,
+    "max": 37.93
+   },
+   "breakdown": {},
+   "cpuMs": 21.298180000000002
+  },
+  {
+   "group": "belge-veri",
+   "op": "durumu yazma (JSON.stringify)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 5,
+    "mean": 0.15,
+    "p50": 0.09,
+    "p95": 0.43,
+    "p99": null,
+    "min": 0.07,
+    "max": 0.43
+   },
+   "breakdown": {},
+   "cpuMs": 0.16739999999999997
+  },
+  {
+   "group": "belge-veri",
+   "op": "durum boyutu",
+   "size": 100,
+   "unit": "KB",
+   "stats": {
+    "n": 1,
+    "mean": 26.2,
+    "p50": 26.2,
+    "p95": null,
+    "p99": null,
+    "min": 26.2,
+    "max": 26.2
+   }
+  },
+  {
+   "group": "belge-veri",
+   "op": "durumu okuma (parseState)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 5,
+    "mean": 0.14,
+    "p50": 0.09,
+    "p95": 0.32,
+    "p99": null,
+    "min": 0.08,
+    "max": 0.32
+   },
+   "breakdown": {},
+   "cpuMs": 0.1388
+  },
+  {
+   "group": "customxml",
+   "op": "kütüphane kopyası paketleme",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 5.35,
+    "p50": 5.74,
+    "p95": 7.83,
+    "p99": null,
+    "min": 2.47,
+    "max": 7.83
+   },
+   "breakdown": {},
+   "cpuMs": 15.263333333333334
+  },
+  {
+   "group": "customxml",
+   "op": "kütüphane kopyası boyutu",
+   "size": 100,
+   "unit": "KB",
+   "stats": {
+    "n": 1,
+    "mean": 2.43,
+    "p50": 2.43,
+    "p95": null,
+    "p99": null,
+    "min": 2.43,
+    "max": 2.43
+   }
+  },
+  {
+   "group": "customxml",
+   "op": "kütüphane kopyası açma",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 1.26,
+    "p50": 1,
+    "p95": 2.04,
+    "p99": null,
+    "min": 0.74,
+    "max": 2.04
+   },
+   "breakdown": {},
+   "cpuMs": 2.5716666666666668
+  },
+  {
+   "group": "denetim",
+   "op": "atıf denetimi (checkCitations)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 5,
+    "mean": 0.21,
+    "p50": 0.11,
+    "p95": 0.65,
+    "p99": null,
+    "min": 0.1,
+    "max": 0.65
+   },
+   "breakdown": {},
+   "cpuMs": 0.21539999999999998
+  },
+  {
+   "group": "denetim",
+   "op": "eser denetimi (checkItem, hepsi)",
+   "size": 100,
+   "unit": "ms",
+   "stats": {
+    "n": 5,
+    "mean": 9.68,
+    "p50": 5.32,
+    "p95": 28.69,
+    "p99": null,
+    "min": 3.89,
+    "max": 28.69
+   },
+   "breakdown": {},
+   "cpuMs": 11.3938
+  }
+ ]
+}

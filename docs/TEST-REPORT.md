@@ -6,6 +6,20 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 
 ## Otomatik testler
 
+### 2026-12-10 — Adım 5 (dal `claude/adim-5-artimli-motor`)
+
+- `npm run typecheck` temiz; `npm test` 873 test geçti (44 dosya; yeni `test/incremental.test.ts`:
+  23 eşdeğerlik ve kenar durumu testi, İSNAD kılavuz örnekleri dahil); `npm run report:isnad`
+  değişmedi.
+- `npm run smoke` (taklit Word, Chromium): 152/152; Hızlı yazım (geçici atıf, bekleyen bildirimi,
+  belge ayarında saklanması, "Şimdi kesinleştir") ve Nihai denetim ("hepsi aynıydı") adımları
+  eklendi.
+- Benchmark: `bench:core` 100/1.000/3.000/5.000 ve `bench:word` s100–s700, önce (`1db7a6a`) ve
+  sonra aynı makinede. Sonuçlar `docs/BENCHMARKS.md`, ham kayıt `bench/results/`.
+- Eski motorda yazar adı değişince kaynakça sırasının bayat kaldığı `1db7a6a` üzerinde yeniden
+  üretildi (KI-061); bu dalda test altında.
+- Gerçek Word'de bu adımın hiçbir ölçümü ya da denetimi yapılmadı.
+
 ### 2026-12-09 — Adım 4 (dal `claude/adim-4-performans`)
 
 - `npm run typecheck` temiz (artık `bench/` dahil); `npm test` 850 test geçti (43 dosya);

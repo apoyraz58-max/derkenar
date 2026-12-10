@@ -24,10 +24,10 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E1.11 | Dönüştürme ve konum güvenliği | Gerçek ortam doğrulaması bekliyor | 4903722: dipnot çevirisi doğrular (AC-E1.11-1), izlenemeyen yere atıf yok (AC-E1.11-2), karışık yerde uyarı (AC-E1.11-3 kısmen: belge sırası hesaplanmıyor) |
 | E2.01 | Benchmark altyapısı | Bağımsız denetim bekliyor | Dal `claude/adim-4-performans`: `bench/` (çekirdek, taklit Word, gerçek Word belgeleri), `src/addin/perf.ts` pencere kaydı, taban ölçüm `docs/BENCHMARKS.md`. AC-E2.01-1, 2, 5–9 karşılandı; AC-E2.01-3 mevcut eşik testleriyle (yeni eşik eklenmedi); AC-E2.01-4 kısmen: denetimdeki ölçüm başka üreticiyle yapılmıştı, aynı sayılar yeniden üretilmedi, aynı sonuç (karesele yakın büyüme) üretildi. Ölçülmeyen: taklit Word s1500 ve s1500-yogun (araç hazır) |
 | E2.02 | Gerçek Word'de ölçüm | Planlandı | Protokol `docs/GERCEK-WORD-OLCUM.md`, deneme belgeleri `npm run bench:docx`, pencere kaydı Bilgi sekmesinde. Ölçüm yok; kullanıcı katılımı gerekir |
-| E2.03 | Hızlı atıf ekleme | Başlanmadı | |
-| E2.04 | Artımlı güncelleme motoru | Başlanmadı | Bugün: okuma ve biçimleme tam, yazma artımlı (ARCHITECTURE) |
-| E2.05 | Çalışma kipleri | Başlanmadı | |
-| E2.06 | Arama ve önizleme ≈100 ms | Başlanmadı | Yerleşik aramada gecikmeli arama ve sınırlı eşzamanlılık: 2460949 |
+| E2.03 | Hızlı atıf ekleme | Gerçek ortam doğrulaması bekliyor | Dal `claude/adim-5-artimli-motor`: atıf önizleme metniyle hemen yazılır; sıcak motorda ardından artımlı güncelleme (çekirdek 5.000 atıf: 59 sn → 0,33 sn); motor soğukken geçici yazılır. AC-E2.03-2/3 karşılandı (çekirdek, taklit Word); AC-E2.03-1 gerçek Word bekliyor |
+| E2.04 | Artımlı güncelleme motoru | Gerçek ortam doğrulaması bekliyor | f4bd179, 10b10ef: citeproc durumu tutulur, yalnız değişen verilir; tam çalışmaya dönüş `needsFull`; dilimli arka plan hesabı; kaynakça önbelleği. `test/incremental.test.ts` 23 test (artımlı = tam). AC-E2.04-2…5 karşılandı; AC-E2.04-1 (20.000 atıfta 1–2 sn, gerçek Word) ölçülmedi. Bilinçli sınırlar: KI-057, KI-058, KI-059 |
+| E2.05 | Çalışma kipleri | Gerçek ortam doğrulaması bekliyor | c9c1219: Akıllı güncelleme, Hızlı yazım (bekleyenler belgede saklanır, bildirilir), Nihai denetim (fark sayısıyla). AC-E2.05-1…3 taklit Word smoke ile |
+| E2.06 | Arama ve önizleme ≈100 ms | Geliştiriliyor | Önizleme ayrı motorda: 5.000 atıfta 645 ms → 2,2 ms (çekirdek; AC-E2.06-2). Arama tarafı değişmedi (KI-055); yerleşik aramada gecikmeli arama: 2460949 |
 | E2.07 | Zotero karşılaştırması | Başlanmadı | |
 | E3.01–E3.07 | Masaüstü uygulaması | Başlanmadı | E1 ve E2 sonrası |
 | E4.01–E4.06 | Akademik veri altyapısı | Başlanmadı | |
@@ -54,6 +54,15 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-10 — Adım 5 (E2.03–E2.05 artımlı atıf motoru)
+
+- Dal `claude/adim-5-artimli-motor` (main'e birleştirilmedi). Rapor: `docs/RAPOR-ADIM-5.md`.
+- Motor: citeproc'un artımlı API'si; Künye neyin değiştiğini kimlik, dipnot numarası ve citeproc
+  girdisinin imzasıyla bulur. Eşdeğerlik testi tasarım sırasında iki gerçek farkı yakaladı (ad
+  ekleyen ayrımlaştırma, değişen eserin sıralama anahtarı); ikisi tam çalışmaya dönüşle çözüldü.
+- Ölçüm (aynı makine, önce/sonra): `docs/BENCHMARKS.md` "Adım 5". Gerçek Word ölçümü yok.
+- Yeni bulgular: KI-057…KI-060.
 
 ### 2026-12-09 — Adım 4 (E2.01 performans laboratuvarı)
 

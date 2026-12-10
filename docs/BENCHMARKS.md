@@ -70,6 +70,89 @@ Hedef belge: 700–1.500 sayfa, 5.000–20.000 atıf.
 | B-08 | Tam güncelleme (zorla) | ölçülecek | çekirdek + gerçek Word | E2.04 | olağan güncellemeyle aynı maliyet |
 | B-09 | Pencere açılışı | ölçülecek | gerçek Word | E2.01 | taklit Word ölçümü aşağıda |
 
+**Adım 5 sonrası (çekirdek ve taklit Word, gerçek Word değil):** B-03 önizleme 5.000 atıfta
+2 ms (çekirdek), 4.900 atıfta 18 ms (taklit Word); B-04 yeni dipnot 5.000 atıfta 0,33 sn
+(çekirdek), 4.900 atıfta 0,44 sn (taklit Word); B-05 düzenleme 0,12 / 0,15 sn; B-06 olağan
+artımlı güncelleme (silme, taşıma) 5.000 atıfta 0,39–1,7 sn; B-07 en uzun donma s700'de
+50 sn'den 1,1 sn'ye; B-08 tam güncelleme (Nihai denetim) eskisiyle aynı mertebede, dilimli.
+Ayrıntı: "Adım 5" bölümleri.
+
+## Adım 5: artımlı motor, önce/sonra (2026-12-10)
+
+Aynı makinede, aynı gün, aynı betikle (`bench/core.ts`, tohumlu derlem): önce = `1db7a6a`
+(Adım 4, eski motor), sonra = `10b10ef` (artımlı motor). Kapsayıcı yeniden başladıktan sonraki
+makine Adım 4 taban ölçümündekinden ≈%10–25 yavaş olduğu için eski motor yeniden ölçüldü;
+aşağıdaki "önce" sütunları bu yeniden ölçümdür, yukarıdaki taban tablosu değil. Ham sonuçlar:
+`bench/results/core-202612100010-1db7a6a-*.md`, `…-1db7a6a-3000.md`, `…-1db7a6a-5000.md` ve
+`bench/results/core-202612092352-10b10ef-*.md`, `…-10b10ef-3000.md`, `core-*-10b10ef-5000.md`.
+Sonra ölçümünde her tekrar aynı sıcak durumdan başlar (motor, ölçülmeyen kurulumda taban
+belgeye döndürülür); eski motorda durum yoktur.
+
+### Güncelleme (`planRefresh`), P50 ms: önce → sonra
+
+| İşlem | 100 | 1.000 | 3.000 | 5.000 | Motor |
+| --- | ---: | ---: | ---: | ---: | --- |
+| İlk güncelleme (pencere açılışı, hepsi yazılır) | 135 → 148 | 3.020 → 3.059 | 22.279 → 20.649 | 57.726 → 59.592 | tam |
+| Değişiklik yok (izleyici) | 108 → 2,0 | 2.896 → 13 | 22.526 → 43 | 56.945 → 98 | yok |
+| Ortaya yeni dipnot | 94 → 4,0 | 2.921 → 69 | 21.439 → 165 | 58.752 → 329 | artımlı, 1 çağrı |
+| Ortadan dipnot silme | 89 → 2,6 | 3.524 → 100 | 20.318 → 170 | 56.567 → 390 | artımlı, 1 çağrı |
+| Dipnot taşıma (%10 → %90) | 75 → 27 | 3.430 → 422 | 21.835 → 819 | 55.859 → 1.703 | artımlı, 1 çağrı |
+| Dipnot düzenleme (sayfa) | 92 → 2,2 | 2.983 → 27 | 22.570 → 66 | 57.550 → 116 | artımlı, 1 çağrı |
+| Eser düzenleme, yayınevi (en çok atıf yapılan) | — → 29 | — → 208 | — → 591 | — → 941 | artımlı + kaynakça |
+| Eser düzenleme, başlık (en çok atıf yapılan) | 98 → 126 | 3.019 → 3.628 | 23.087 → 22.599 | 59.403 → 64.045 | tam ("kaynak bilgisi") |
+| Atıf önizleme (ayrı motor) | 15 → 2,5 | 145 → 2,3 | 396 → 2,8 | 645 → 2,2 | — |
+
+- Yeni dipnotun Künye maliyeti 5.000 atıfta 59 sn'den 0,33 sn'ye indi (≈180 kat); büyüme artık
+  doğrusala yakın (citeproc bir çağrıda bütün sırayı yeniden değerlendirir).
+- Taşıma en pahalı artımlı işlem: aradaki dipnotların numarası kaydığı için citeproc onları
+  yeniden yazar (3.000 atıfta 1.450 atıf). Taşınan atıfı doğrudan vermek denendi, süre
+  değişmedi; geri alındı.
+- Başlık, ad, tarih ya da tür değişikliği bilinçli olarak tam çalışmadır (KI-058); eski motorla
+  aynı mertebede ya da biraz yavaş (her tam çalışmada yeni citeproc örneği ve önbelleğin
+  doldurulması). Pencerede 150+ atıfta bu iş dilimli ve arka planda yapılır.
+- İlk güncelleme (açılış) değişmedi: citeproc durumu belgeyle saklanmaz (KI-059); pencere bu
+  sırada kullanılabilir (aşağıda taklit Word).
+- Ölçülmeyen: 10.000 ve 20.000 atıf (sonra), APA/Chicago'da artımlı yol kapalı (KI-057).
+
+### Taklit Word, önce/sonra (aynı makine, 2026-12-10)
+
+Chromium + sahte Office.js, Word gecikmesi 0 ms; önce = `1db7a6a`, sonra = `10b10ef`
+(+ c9c1219'daki pencere). Ham sonuçlar: `bench/results/word-202612100058-1db7a6a.md`,
+`bench/results/word-202612100049-10b10ef.md`. Değerler P50 ms (n = 3; açılış ve tam işlemler
+n = 1). "Word" süresi sahte Word'ündür; gerçek Word'ün gidiş-dönüş süresi ayrıca eklenir
+(gidiş-dönüş sayısı değişmedi: ekleme 2 + güncelleme 3).
+
+| İşlem | s100 (700) | s300 (2.100) | s500 (3.500) | s700 (4.900) |
+| --- | ---: | ---: | ---: | ---: |
+| Yeni dipnot: Word'e yazma (önizleme dahil) | 61 → 1,8 | 168 → 2,2 | 326 → 1,8 | 496 → 2,6 |
+| Yeni dipnot: ardından güncelleme | 1.038 → 65 | 6.784 → 176 | 18.947 → 283 | 40.283 → 437 |
+| Dipnot düzenleme (pencereden sayfa) | 1.012 → 21 | 6.729 → 62 | 18.687 → 103 | 38.037 → 145 |
+| Dipnot silme (Word'de) → güncelleme | 1.016 → 51 | 6.764 → 135 | 21.088 → 253 | 41.133 → 334 |
+| Dipnot taşıma (Word'de) → güncelleme | 853 → 170 | 4.653 → 408 | 12.251 → 643 | 27.634 → 1.027 |
+| Atıf önizleme | 59 → 7,9 | 215 → 8,0 | 333 → 14 | 586 → 18 |
+| Kaynakça (düğmeden iletiye) | 892 → 76 | 5.237 → 223 | 12.506 → 424 | 29.397 → 458 |
+| İzleyici okuması (değişiklik yok) | — → 0,6 | — → 1,4 | — → 2,9 | — → 5,6 |
+| Açılış, soğuk: ilk güncelleme (önce: tek parça) | 1.055 | 6.546 | 10.273 | 49.867 |
+| Açılış, soğuk: arka planda dilimli hesap + güncelleme (sonra) | 1.609 + 133 | 6.123 + 320 | 29.926 + 598 | 59.139 + 775 |
+| Açılış, sıcak: güncelleme (önce) | 1.131 | 9.247 | 23.910 | 44.622 |
+| Açılış, sıcak: dilimli hesap + güncelleme (sonra) | 1.303 + 114 | 6.299 + 319 | 13.105 + 552 | 54.260 + 721 |
+| Tam güncelleme / Nihai denetim, ana iş parçacığı CPU | — → 1.015 | — → 4.845 | — → 12.775 | 28.373 (süre) → 24.959 |
+| En uzun donma, s700 (açılış / ekleme / taşıma) | 49.936 / 42.358 / 27.852 | | | 831 / 495 / 1.110 |
+
+- Hedef B-04 (yeni dipnot < 1 sn): taklit Word'de 4.900 atıfta yazma 2,6 ms + güncelleme
+  437 ms. Gerçek Word'de buna 5 gidiş-dönüşün süresi ve yazma eklenir; ölçülmedi (KI-056).
+- Açılış: toplam süre kısalmadı (s700'de 50 sn yerine 60 sn; dilimleme ve aynı anda süren
+  açılış işleri), ama pencere ve Word artık donmuyor: en uzun görev 50 sn yerine 0,8 sn. Bu
+  sürede eklenen atıf geçici yazılır ve hesap bitince düzene girer (KI-059).
+- Nihai denetim kasıtlı olarak tam hesaptır; süresi eski zorla güncellemeyle aynı mertebede,
+  ama dilimli olduğu için pencere donmaz.
+- Taşıma 4.900 atıfta ≈1 sn ve tek uzun görev (citeproc'un tek çağrısı bölünemez).
+- İkinci s700 ölçümü (dilim arası `setTimeout` yerine `MessageChannel`, 40 ms dilim;
+  `word-202612100120-10b10ef-s700`): soğuk açılışta dilimli hesap 51.501 + 738 ms, sıcak açılışta
+  60.667 ms; en uzun görev açılış / ekleme / taşıma 976 / 636 / 1.253 ms; yeni dipnot ardından
+  güncelleme p50 472 ms; düzenleme 302, silme 337, taşıma 1.018 ms. İlk ölçümle fark gürültü
+  sınırında; açılış süresi tek koşuda ±%15 oynuyor.
+
 ## Çekirdek motor: taban ölçüm (2026-12-09)
 
 Ortam: Node v22.23.4, Linux x64 kapsayıcı, Intel Xeon @ 2,30 GHz × 4, 15,7 GB. Word ve tarayıcı

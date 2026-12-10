@@ -81,6 +81,15 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-E2.04-1 | Z | B-06 1–2 sn (20.000 atıflık belgede); sonuçlar tam güncellemeyle birebir aynı (eşdeğerlik testi) |
 | AC-E2.05-1 | Z | Üç kip arayüzde, kip değişince sonuçların tutarlılığı testli |
 | AC-E2.06-1 | Z | B-01 ve B-03 ≈100 ms; yerleşik katalogda ilk sonuç süresi ölçülmüş |
+| AC-E2.03-2 | Z | Sıcak motorla yeni dipnotun Künye maliyeti (plan + citeproc) 5.000 atıfta < 300 ms (çekirdek); Word'e yazma ayrıca ölçülür; ağ ve masaüstü uygulaması gerekmez |
+| AC-E2.03-3 | Z | Uzun belgede motor soğukken (pencere yeni açıldı) eklenen atıf beklemeden yazılır, geçici olarak işaretlenir ve hesap bitince düzene girer |
+| AC-E2.04-2 | Z | Artımlı motor her adımda taze tam çalışmayla birebir aynı: rastgele ekleme/silme/taşıma/düzenleme/veri değişikliği dizileri (İSNAD dipnotlu, metin içi, İngilizce İSNAD, Chicago, APA) ve İSNAD 2 kılavuzunun örnek eserleri; atıflar ve kaynakça (`test/incremental.test.ts`) |
+| AC-E2.04-3 | Z | Kenar durumları testli: ilk atıftan önce ekleme, ilk atfı silme, taşıma, a.mlf. gelip gitmesi, aynı müellifin eserleri, çok kaynaklı dipnot, aynı dipnotta iki atıf, ad ayrıştırması, kaynak verisi, stil değişikliği, elle düzenlenmiş atıf, sıralanmamış kaynakça |
+| AC-E2.04-4 | Z | Tam çalışmaya dönüş koşulları kodda tek yerde (`needsFull`), nedeni ölçüm kaydında; tam çalışma yeni citeproc örneğiyle; uzun belgede dilimli, iptal edilebilir, araya giren çalışmada kendini geçersiz sayar |
+| AC-E2.04-5 | Z | Değişiklik yoksa citeproc çağrılmaz, kaynakça önbellekten gelir, belge ayarı yeniden kaydedilmez, kısaltmalar listesi yeniden hesaplanmaz |
+| AC-E2.05-2 | Z | Hızlı yazımda geçici atıflar üstte sayısıyla bildirilir, belge ayarında saklanır (yeniden açılınca kaybolmaz), "Şimdi kesinleştir" ve yazıma ara verilince düzene girer (smoke) |
+| AC-E2.05-3 | Z | Nihai denetim baştan hesaplar, bütün atıfları ve kaynakçayı yazar, artımlı güncellemelerle farkı sayıyla bildirir (smoke: fark 0) |
+| AC-E2.06-2 | Z | Atıf önizlemesi belgedeki atıf sayısından bağımsız (ayrı citeproc örneği): 5.000 atıfta ≈100 ms altında (çekirdek) |
 | AC-E2.07-1 | Z | Aynı belge ve kaynaklarla Zotero karşılaştırması: yöntem ve sonuç |
 
 ## Denetim bulgularının kapanması
