@@ -100,6 +100,22 @@ const handlers: Record<string, Handler> = {
     cat.setRemote(settings.onlineCatalog);
     return settings;
   },
+  // PDF araştırma (belge.ts)
+  pdfDocument: (k, a) => lib.docs.document(str(k, "anahtar"), str(a, "ek")),
+  pdfSaveDocument: (k, a, patch) => lib.docs.saveDocument(str(k, "anahtar"), str(a, "ek"), obj(patch, "belge")),
+  pdfVolumes: (k) => lib.docs.volumes(str(k, "anahtar")),
+  annotations: (a) => lib.docs.annotations(str(a, "ek")),
+  saveAnnotation: (a) => lib.docs.saveAnnotation(obj(a, "işaret")),
+  deleteAnnotation: (k) => lib.docs.deleteAnnotation(str(k, "işaret")),
+  fisler: (f) => lib.docs.fisler(f === undefined ? {} : obj(f, "süzgeç")),
+  saveFis: (f) => lib.docs.saveFis(obj(f, "fiş")),
+  deleteFis: (k) => lib.docs.deleteFis(str(k, "fiş")),
+  fisCitation: (k) => lib.docs.fisCitation(str(k, "fiş"), settings.style, settings.locale),
+  works: () => lib.docs.works(),
+  saveWork: (w) => lib.docs.saveWork(obj(w, "eser")),
+  workDocuments: (k) => lib.docs.workDocuments(str(k, "eser")),
+  cite: (k, ref) => lib.cite(str(k, "anahtar"), ref === undefined ? {} : obj(ref, "konum"), settings.style, settings.locale),
+  summaries: (keys) => lib.summaries(strs(keys, "anahtarlar")),
   status: () => ({ dataDir, schema: lib.store.schemaVersion, items: lib.store.count("item"), size: lib.store.fileSize(), catalogOnline: cat.online, downloaded: cat.downloaded, wordReceivedAt: lib.store.meta("word_received_at") ?? null }),
 
   // Yalnız ana sürecin çağırdıkları (yollar ana süreçte seçilir)
@@ -123,6 +139,9 @@ const handlers: Record<string, Handler> = {
     writeFileSync(str(path, "yol"), r.text);
     return { items: r.items, collections: r.collections };
   },
+  pdfAttachments: () => lib.pdfAttachments(),
+  exportAnnotations: (k, a) => lib.docs.exportAnnotations(str(k, "anahtar"), str(a, "ek")),
+  importAnnotations: (k, a, data, force) => lib.docs.importAnnotations(str(k, "anahtar"), str(a, "ek"), data, force === true),
   checkBackup: (path) => LibraryService.checkBackup(existsSync(join(str(path, "yol"), "kunye.sqlite")) ? join(path as string, "kunye.sqlite") : (path as string)),
   close: () => {
     lib.close();
@@ -141,6 +160,8 @@ port.on("message", (e) => {
       if (!h) throw new Error(`Bilinmeyen işlem: ${req.method}`);
       res.value = await h(...(Array.isArray(req.args) ? req.args : []));
       if (MUTATING.has(req.method) || req.method === "importFile" || req.method === "setSettings") res.changed = true;
+      // İşaret ve fiş değişiklikleri kütüphane listesini etkilemez: pencereler ayrı haber alır.
+      if (["saveAnnotation", "deleteAnnotation", "saveFis", "deleteFis", "pdfSaveDocument"].includes(req.method)) res.changed = false;
     } catch (err) {
       res.ok = false;
       res.error = (err as Error).message;

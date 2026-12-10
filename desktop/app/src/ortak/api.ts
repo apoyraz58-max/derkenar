@@ -37,6 +37,22 @@ export const WORKER_METHODS = [
   "settings",
   "setSettings",
   "status",
+  // PDF araştırma (Adım 9A)
+  "pdfDocument",
+  "pdfSaveDocument",
+  "pdfVolumes",
+  "annotations",
+  "saveAnnotation",
+  "deleteAnnotation",
+  "fisler",
+  "saveFis",
+  "deleteFis",
+  "fisCitation",
+  "works",
+  "saveWork",
+  "workDocuments",
+  "cite",
+  "summaries",
 ] as const;
 
 export const MAIN_METHODS = [
@@ -52,6 +68,16 @@ export const MAIN_METHODS = [
   "newWindow",
   "checkUpdate",
   "appInfo",
+  // PDF araştırma (Adım 9A): metin işçisi ve OCR penceresi ana süreçten yönetilir
+  "pdfOpen",
+  "textSearch",
+  "textIndex",
+  "textIndexAll",
+  "textState",
+  "ocrPages",
+  "ocrCancel",
+  "exportAnnotations",
+  "importAnnotations",
 ] as const;
 
 export type WorkerMethod = (typeof WORKER_METHODS)[number];
@@ -81,6 +107,7 @@ export const MUTATING = new Set<string>([
   "save", "create", "trash", "purge", "emptyTrash", "setCollection", "setTag", "renameTag", "saveCollection", "deleteCollection",
   "saveSearch", "deleteSearch", "merge", "addLink", "removeAttachment", "catalogAdd", "resolveConflict",
   "importText", "addFile", "wordReceive", "restore",
+  "pdfSaveDocument", "saveAnnotation", "deleteAnnotation", "saveFis", "deleteFis", "saveWork", "importAnnotations",
 ]);
 
 export interface AppSettings {

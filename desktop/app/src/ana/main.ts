@@ -7,11 +7,13 @@
  * dosyalarını yükleyebilir (ağ yok), yeni pencere ve gezinme engellidir, izin istekleri
  * reddedilir. Arayüz dosya yolu göndermez ve almaz: yolları ana süreç pencereyle seçer.
  */
-import { app, BrowserWindow, dialog, ipcMain, Menu, type MenuItemConstructorOptions, shell, session, utilityProcess, type UtilityProcess } from "electron";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { app, BrowserWindow, dialog, ipcMain, Menu, type MenuItemConstructorOptions, protocol, shell, session, utilityProcess, type UtilityProcess } from "electron";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { restoreInto } from "../../../kutuphane/geri-yukle.js";
 import { isMainMethod, isWorkerMethod, MUTATING, type WorkerResponse } from "../ortak/api.js";
+import { attachmentFile, handler as protocolHandler, ORIGIN, SCHEME } from "./protokol.js";
+import { fromPdfLabels } from "../../../../src/core/pagemap.js";
 import { compareVersions, type UpdateManifest, verifyDownload, verifyManifest } from "./guncelleme.js";
 
 const t0 = Date.now() - Math.round(process.uptime() * 1000);
@@ -30,22 +32,31 @@ if (process.env.KUNYE_VERI_KLASORU) app.setPath("userData", process.env.KUNYE_VE
 const DATA_DIR = join(app.getPath("userData"), "kutuphane");
 const CACHE_DIR = join(app.getPath("userData"), "katalog-onbellek");
 const BUNDLED = join(__dirname, "veri");
+const FILE_DIR = join(DATA_DIR, "ekler");
+
+// Arayüz ve ekler kunye://app kökeninden sunulur (protokol.ts); hazır olmadan önce kaydedilmeli.
+protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 // ------------------------------------------------------------------ veri işçisi
 
 class Worker {
+  constructor(
+    private readonly script: string,
+    private readonly argv: () => string[],
+    private readonly name: string,
+    private readonly onEvent: (m: Record<string, unknown>) => void = () => undefined,
+  ) {}
   private proc: UtilityProcess | null = null;
   private next = 1;
   private pending = new Map<number, { resolve(v: unknown): void; reject(e: Error): void }>();
   ready: Promise<void> = Promise.resolve();
 
   start(): Promise<void> {
-    mkdirSync(DATA_DIR, { recursive: true });
-    mkdirSync(CACHE_DIR, { recursive: true });
-    const proc = utilityProcess.fork(join(__dirname, "isci.cjs"), [DATA_DIR, BUNDLED, CACHE_DIR], { serviceName: "Künye veri işçisi", stdio: "inherit" });
+    const proc = utilityProcess.fork(join(__dirname, this.script), this.argv(), { serviceName: this.name, stdio: "inherit" });
     this.proc = proc;
     this.ready = new Promise<void>((resolve, reject) => {
-      proc.on("message", (m: WorkerResponse) => {
+      proc.on("message", (m: WorkerResponse & Record<string, unknown>) => {
+        if (m.id === -1) return this.onEvent(m);
         if (m.id === 0) return m.ok ? resolve() : reject(new Error(m.error));
         const p = this.pending.get(m.id);
         if (!p) return;
@@ -57,9 +68,9 @@ class Worker {
       proc.on("exit", (code) => {
         if (this.proc !== proc) return;
         this.proc = null;
-        for (const p of this.pending.values()) p.reject(new Error(`Veri işçisi kapandı (${code}).`));
+        for (const p of this.pending.values()) p.reject(new Error(`${this.name} kapandı (${code}).`));
         this.pending.clear();
-        reject(new Error(`Veri işçisi açılamadı (${code}).`));
+        reject(new Error(`${this.name} açılamadı (${code}).`));
       });
     });
     return this.ready;
@@ -67,7 +78,7 @@ class Worker {
 
   async call<T = unknown>(method: string, ...args: unknown[]): Promise<T> {
     await this.ready;
-    if (!this.proc) throw new Error("Veri işçisi çalışmıyor.");
+    if (!this.proc) throw new Error(`${this.name} çalışmıyor.`);
     const id = this.next++;
     return new Promise<T>((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
@@ -87,7 +98,15 @@ class Worker {
   }
 }
 
-const worker = new Worker();
+const worker = new Worker("isci.cjs", () => {
+  mkdirSync(DATA_DIR, { recursive: true });
+  mkdirSync(CACHE_DIR, { recursive: true });
+  return [DATA_DIR, BUNDLED, CACHE_DIR];
+}, "Künye veri işçisi");
+
+/** Metin işçisi: PDF metni, tam metin dizini, OCR sonuçları (atıf motorundan ayrı süreç). */
+const TEXT_DIR = join(app.getPath("userData"), "metin-dizini");
+const textWorker = new Worker("metin.cjs", () => [TEXT_DIR, join(__dirname, "pdfjs-node")], "Künye metin işçisi", (m) => broadcast("metin", m));
 
 // ------------------------------------------------------------------ pencereler
 
@@ -107,14 +126,14 @@ function createWindow(hash = ""): BrowserWindow {
   win.once("ready-to-show", () => win.show());
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  void win.loadFile(join(__dirname, "index.html"), hash ? { hash } : {});
+  void win.loadURL(`${ORIGIN}/index.html${hash ? `#${hash.replace(/^#/, "")}` : ""}`);
   return win;
 }
 
 /** Çağrının uygulamanın kendi penceresinden geldiği denetlenir. */
 function trusted(e: Electron.IpcMainInvokeEvent): boolean {
   const url = e.senderFrame?.url ?? "";
-  return url.startsWith("file://") && decodeURIComponent(new URL(url).pathname).replace(/\\/g, "/").endsWith("/index.html");
+  return url === `${ORIGIN}/index.html` || url.startsWith(`${ORIGIN}/index.html#`);
 }
 
 // ------------------------------------------------------------------ dosya pencereleri (test için yönlendirilebilir)
@@ -195,6 +214,32 @@ async function checkUpdate(win: BrowserWindow, interactive: boolean): Promise<un
   return { status: "kuruluyor" };
 }
 
+// ------------------------------------------------------------------ PDF ve tam metin
+
+const KEY_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const keyArg = (v: unknown, name: string): string => {
+  if (typeof v !== "string" || !KEY_RE.test(v)) throw new Error(`Geçersiz ${name}.`);
+  return v;
+};
+
+interface IndexResult { sha256?: string; pages?: number; labels?: string[] | null; skipped?: boolean; queued?: boolean; running?: boolean }
+
+/**
+ * PDF'yi metin işçisinde dizine alır (arka planda). Bitince belge bilgisine sayfa sayısı, özet
+ * ve PDF'nin kendi sayfa etiketleri yazılır (kullanıcının sayfa düzeltmesi ezilmez).
+ */
+function indexPdf(itemKey: string, att: string, force = false): Promise<unknown> {
+  const path = attachmentFile(FILE_DIR, att);
+  if (!path || !/\.pdf$/i.test(path)) return Promise.resolve(null);
+  return textWorker.call<IndexResult>("index", att, itemKey, path, force).then(async (r) => {
+    if (r && r.sha256 && !r.skipped) {
+      await worker.call("pdfSaveDocument", itemKey, att, { pages: r.pages, sha256: r.sha256, pageMap: fromPdfLabels(r.labels ?? null) }).catch(() => undefined);
+      broadcast("isaret");
+    }
+    return r;
+  });
+}
+
 type MainHandler = (win: BrowserWindow, ...args: unknown[]) => Promise<unknown> | unknown;
 const mainHandlers: Record<string, MainHandler> = {
   async importFiles(win) {
@@ -228,9 +273,11 @@ const mainHandlers: Record<string, MainHandler> = {
   restore: (win) => restore(win),
   async addFile(win, key) {
     const files = await pickOpen(win, "attach", { title: "Ek dosya", properties: ["openFile", "multiSelections"] });
-    const out = [];
+    const out: { key: string; fileName?: string }[] = [];
     for (const f of files) out.push(await worker.call("addFile", key, f));
     if (files.length) broadcast("degisti");
+    // PDF'ler arka planda tam metin dizinine alınır.
+    for (const a of out) if (/\.pdf$/i.test(a.fileName ?? "")) void indexPdf(String(key), a.key).catch(() => undefined);
     return out;
   },
   async openAttachment(_win, key, att, mode) {
@@ -268,14 +315,69 @@ const mainHandlers: Record<string, MainHandler> = {
     createWindow(typeof hash === "string" ? hash.replace(/[^\w/=&.-]/g, "") : "");
   },
   checkUpdate: (win) => checkUpdate(win, true),
+  async pdfOpen(_win, itemKey, att) {
+    const item = keyArg(itemKey, "kaynak"), a = keyArg(att, "ek");
+    const document = await worker.call("pdfDocument", item, a);
+    if (!attachmentFile(FILE_DIR, a)) throw new Error("PDF dosyası bulunamadı.");
+    const [annotations, text] = await Promise.all([worker.call("annotations", a), textWorker.call("state", a)]);
+    void indexPdf(item, a).catch(() => undefined);
+    return { url: `${ORIGIN}/ek/${a}`, document, annotations, text };
+  },
+  async textSearch(_win, query, opts) {
+    const o = (opts && typeof opts === "object" ? opts : {}) as { attachmentKey?: string; limit?: number };
+    const r = await textWorker.call<{ hits: { itemKey: string }[]; documents: { itemKey: string }[] }>("search", String(query ?? "").slice(0, 500), {
+      ...(o.attachmentKey ? { attachmentKey: keyArg(o.attachmentKey, "ek") } : {}), limit: Math.min(Number(o.limit) || 100, 2000),
+    });
+    const keys = [...new Set(r.documents.map((d) => d.itemKey))];
+    return { ...r, items: await worker.call("summaries", keys) };
+  },
+  textIndex: (_win, itemKey, att, force) => indexPdf(keyArg(itemKey, "kaynak"), keyArg(att, "ek"), force === true),
+  async textIndexAll() {
+    const all = await worker.call<{ itemKey: string; attachmentKey: string }[]>("pdfAttachments");
+    const pruned = await textWorker.call("prune", all.map((x) => x.attachmentKey));
+    for (const x of all) void indexPdf(x.itemKey, x.attachmentKey).catch(() => undefined);
+    return { queued: all.length, pruned };
+  },
+  textState: (_win, att) => textWorker.call("state", keyArg(att, "ek")),
+  async exportAnnotations(win, itemKey, att) {
+    const data = await worker.call<{ item: { title: string } }>("exportAnnotations", keyArg(itemKey, "kaynak"), keyArg(att, "ek"));
+    const name = `${(data.item.title || "isaretler").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60).trim()}.kunye-isaretler.json`;
+    const path = await pickSave(win, "annotations-export", { title: "İşaretleri dışa aktar", defaultPath: name, filters: [{ name: "Künye işaretleri", extensions: ["json"] }] });
+    if (!path) return null;
+    writeFileSync(path, JSON.stringify(data, null, 1));
+    return { file: basename(path) };
+  },
+  async importAnnotations(win, itemKey, att, force) {
+    const [path] = await pickOpen(win, "annotations-import", { title: "İşaretleri içe aktar", properties: ["openFile"], filters: [{ name: "Künye işaretleri", extensions: ["json"] }] });
+    if (!path) return null;
+    if (statSync(path).size > 50_000_000) throw new Error("Dosya çok büyük.");
+    let data: unknown;
+    try {
+      data = JSON.parse(readFileSync(path, "utf8"));
+    } catch {
+      throw new Error("Dosya okunamadı (JSON değil).");
+    }
+    const r = await worker.call("importAnnotations", keyArg(itemKey, "kaynak"), keyArg(att, "ek"), data, force === true);
+    broadcast("isaret");
+    return r;
+  },
   appInfo: () => ({ version: VERSION, electron: process.versions.electron, platform: `${process.platform}-${process.arch}`, dataDir: DATA_DIR }),
 };
+
+/** İşaret, fiş ve belge değişiklikleri: açık PDF'ler ve fiş listeleri yenilenir. */
+const ANNOTATION_METHODS = new Set(["saveAnnotation", "deleteAnnotation", "saveFis", "deleteFis", "pdfSaveDocument", "saveWork"]);
 
 ipcMain.handle("kunye", async (e, method: unknown, args: unknown) => {
   if (!trusted(e)) throw new Error("İzinsiz çağrı.");
   const list = Array.isArray(args) ? args : [];
   if (isWorkerMethod(method)) {
     const v = await worker.call(method, ...list);
+    if (ANNOTATION_METHODS.has(method)) broadcast("isaret");
+    // Silinen eklerin metni dizinden de silinir.
+    if (method === "removeAttachment" && typeof list[1] === "string") void textWorker.call("forget", list[1]).catch(() => undefined);
+    if (method === "purge" || method === "emptyTrash") {
+      void worker.call<{ attachmentKey: string }[]>("pdfAttachments").then((all) => textWorker.call("prune", all.map((x) => x.attachmentKey))).catch(() => undefined);
+    }
     return v;
   }
   if (isMainMethod(method)) {
@@ -334,7 +436,8 @@ else {
   app.whenReady().then(async () => {
     mark("app-ready");
     // Pencereler dışarıyla konuşmaz: yalnız uygulama dosyaları (ve PDF görüntüleyicisinin iç kaynakları).
-    session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(file|devtools|chrome-extension|chrome):/.test(d.url) }));
+    protocol.handle(SCHEME, protocolHandler(__dirname, FILE_DIR));
+    session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(kunye|file|devtools|chrome-extension|chrome):/.test(d.url) }));
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     // Yazım denetimi sözlüğü Google sunucusundan indirilir (KI-068): kullanıcı izni olmadan ağ yok.
@@ -349,6 +452,8 @@ else {
       return;
     }
     mark("isci-hazir");
+    // Metin işçisi beklenmez: açılışı geciktirmez; ilk PDF açılışında hazır olur.
+    void textWorker.start().catch((err: Error) => console.error(err.message));
     createWindow();
     if (app.isPackaged && process.env.KUNYE_TEST !== "1") {
       // Arka planda sessiz denetim: yalnız haber verilir, kullanıcı onaylamadan hiçbir şey indirilmez.
@@ -359,5 +464,8 @@ else {
     }
   });
   app.on("window-all-closed", () => app.quit());
-  app.on("will-quit", () => void worker.stop());
+  app.on("will-quit", () => {
+    void worker.stop();
+    void textWorker.stop();
+  });
 }

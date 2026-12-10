@@ -220,7 +220,7 @@ const rest = await toast(/Geri yüklendi/);
 await win.waitForTimeout(500);
 check("tam yedekten geri yükleme (öncesi kopyalandı)", /Önceki hâlin kopyası/.test(rest) && (await total()) === before, `${await total()} / ${before}`);
 
-const external = requests.filter((u) => !/^(file|devtools|chrome-extension|data):/.test(u));
+const external = requests.filter((u) => !/^(kunye|file|devtools|chrome-extension|data):/.test(u));
 check("arayüzden ağa istek yok", external.length === 0, external.slice(0, 3).join(" "));
 await app.close();
 xvfb?.kill();
