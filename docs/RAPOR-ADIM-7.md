@@ -16,7 +16,7 @@
 | Teknik prototip | `desktop/prototip/` | Eşitleme, SQLite, yerel API, iki kabuk |
 | Veri modeli | `docs/MASAUSTU-MIMARI.md` §4 | Zarf, SQLite şeması v1, IndexedDB tarafı |
 | Geçiş planı | `docs/MASAUSTU-MIMARI.md` §7 | 6 aşama, her aşamada geri alma |
-| Teknoloji karşılaştırması | ADR-0002, `docs/BENCHMARKS.md` | Linux yerelde; Windows ve macOS GitHub sanal makinesinde ölçüldü (macOS Electron boyutu yeniden ölçülüyor) |
+| Teknoloji karşılaştırması | ADR-0002, `docs/BENCHMARKS.md` | Linux yerelde; Windows ve macOS GitHub sanal makinesinde ölçüldü |
 | Kabul kriterleri | `docs/ACCEPTANCE.md` AC-E3.01-1…5, AC-E3.02-1…9 | Yazıldı |
 
 Eklentinin davranışı değişmedi. Çekirdekteki tek değişiklik: `src/core/search.ts`'te puanlama ve

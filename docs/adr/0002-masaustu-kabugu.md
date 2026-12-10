@@ -39,7 +39,7 @@ GitHub sanal makinesinde ölçüldü (`masaustu-prototip.yml`, çalıştırma 48
 | İlk çalıştırma | 1,3 sn | 12,0 sn | 5,8 sn | 5,1 sn |
 | 300 atıf + kaynakça | 376 ms | 420 ms | 480 ms | 744 ms |
 | Bellek | 143 MB özel | 150 MB özel | 446 MB RSS | 304 MB RSS |
-| Kurulum (gzip) | 154 MB | 2,0 MB | yeniden ölçülüyor | 2,0 MB |
+| Kurulum (gzip) | 154 MB | 2,0 MB | 118 MB | 2,0 MB |
 | Çıktı özeti | `d26fcc4c` | `d26fcc4c` | `d26fcc4c` | `d26fcc4c` |
 
 - Windows'ta (kullanıcının ana platformu) WebView2 motor farkını büyük ölçüde kapattı ve bellek
@@ -47,8 +47,8 @@ GitHub sanal makinesinde ölçüldü (`masaustu-prototip.yml`, çalıştırma 48
 - Tauri'nin Windows'taki ilk açılışı 12 sn sürdü (WebView2 kullanıcı verisi klasörü kuruluyor).
   Bu yalnız kurulumdan sonraki ilk açılışta yaşanır.
 - macOS'ta Electron açılışta ve atıf işinde, Tauri bellekte önde. Electron'un macOS boyutunu araç
-  sembolik bağları çift sayarak yanlış ölçtü (761 MB). Araç düzeltildi; doğru sayı yeniden
-  ölçülüyor.
+  ilk çalıştırmada sembolik bağları çift sayarak yanlış ölçtü (761 MB). Araç düzeltildi; doğru
+  sayı 258,5 MB açılmış, 118 MB gzip (çalıştırma 48608845338).
 
 ## Ölçüt ölçüt değerlendirme
 

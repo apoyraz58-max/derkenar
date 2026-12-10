@@ -141,7 +141,8 @@ değildir: mutlak süreler değil, iki kabuğun aynı makinedeki oranı karşıl
 | — 300 atıf + kaynakça | 480 ms | 744 ms |
 | Bellek: RSS toplamı (WebKit süreçleri dahil) | 446 MB | 304 MB |
 | Süreç sayısı | 4 | 3 (1 + 2 WebKit) |
-| Dağıtılan dosyalar | yeniden ölçülüyor (aşağıda) | 4,5 MB |
+| Dağıtılan dosyalar (açılmış) | 258,5 MB | 4,5 MB (+ işletim sisteminin WKWebView'i) |
+| Dosya başına gzip -9 | 118,2 MB | 2,0 MB |
 | Çıktı özeti | `d26fcc4c` | `d26fcc4c` |
 
 - **Windows:** Linux'taki motor farkı WebView2'de büyük ölçüde kapandı: atıf işi 376 / 420 ms.
@@ -154,8 +155,8 @@ değildir: mutlak süreler değil, iki kabuğun aynı makinedeki oranı karşıl
   önce var olmayan `com.apple.WebKit.*` süreçlerini toplar).
 - **macOS boyutu:** ilk çalıştırma Electron için 761 MB yazdı. Bu sayı yanlıştır: araç
   `Electron.app` framework'lerindeki sembolik bağları (`Versions/Current`) izleyip dosyaları
-  çift saymıştı. Araç düzeltildi (`lstat`; Linux ve Windows sayıları değişmez). Doğru macOS
-  sayısı bir sonraki çalıştırmadan alınacak.
+  çift saymıştı. Araç düzeltildi (`lstat`; Linux ve Windows sayıları değişmez). Tablodaki
+  boyut düzeltilmiş araçla alınan çalıştırmadan (48608845338): 258,5 MB açılmış, 118,2 MB gzip.
 - Önceki çalıştırma (48603247898) Electron'u sessizce atlamıştı: Electron 45 ikili dosyayı
   `postinstall` ile indirmiyor. İş akışı artık `npx install-electron` çalıştırıyor ve CI'da
   derlenmemiş kabuk işi başarısız kılıyor.
