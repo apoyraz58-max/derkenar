@@ -15,6 +15,53 @@
   },
   "devDependencies": {
     "electron": "45.7.0",
-    "electron-builder": "26.0.12"
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "org.derkenar.kunye.masaustu",
+    "productName": "Künye",
+    "executableName": "Kunye",
+    "directories": {
+      "output": "paket"
+    },
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "asar": false,
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Kunye-Masaustu-${version}-Windows-${arch}-kurulum.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Künye",
+      "uninstallDisplayName": "Künye ${version}",
+      "language": "1055"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "category": "public.app-category.education",
+      "artifactName": "Kunye-Masaustu-${version}-macOS-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education",
+      "artifactName": "Kunye-Masaustu-${version}-Linux-${arch}.${ext}"
+    }
   }
 }

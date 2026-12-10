@@ -2,11 +2,12 @@
  * Künye Masaüstü derlemesi: dist/ altına ana süreç, preload, veri işçisi, arayüz ve uygulamayla
  * gelen veri (CSL stilleri, DİA maddeleri, Vefeyât katalogları).
  *
- * DİA verisi eklenti derlemesinin çıktısından (dist/addin/data/dia.json) alınır: önce kök dizinde
- * `npm run build`. Makale ve kitap katalogları (530 MB) pakete konmaz; gerektikçe parça parça
+ * DİA verisi data/builtin/dia.rdf.gz'den eklentiyle aynı dönüşümle üretilir. Makale ve kitap katalogları (530 MB) pakete konmaz; gerektikçe parça parça
  * indirilir ve önbellekte kalır (desktop/kutuphane/katalog.ts).
  */
-import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { join } from "node:path";
 import { build } from "esbuild";
 
@@ -29,9 +30,15 @@ for (const f of ["index.html", "app.css"]) copyFileSync(join(here, "src/arayuz",
 const veri = join(dist, "veri");
 mkdirSync(join(veri, "styles"), { recursive: true });
 for (const f of readdirSync(join(root, "data/styles"))) if (/\.(csl|xml)$/.test(f)) copyFileSync(join(root, "data/styles", f), join(veri, "styles", f));
-const dia = join(root, "dist/addin/data/dia.json");
-if (existsSync(dia)) copyFileSync(dia, join(veri, "dia.json"));
-else console.warn("UYARI: dist/addin/data/dia.json yok (önce kök dizinde npm run build); DİA maddeleri pakete girmedi.");
+// DİA maddeleri: eklenti derlemesiyle aynı dönüşüm (scripts/builtin.ts diaFromRdf; yalnız okunur).
+{
+  const gen = join(dist, "dia-gen.mjs");
+  await build({ entryPoints: [join(root, "scripts/builtin.ts")], outfile: gen, bundle: true, platform: "node", format: "esm", logLevel: "warning" });
+  const { diaFromRdf } = await import(pathToFileURL(gen).href);
+  const dia = diaFromRdf(gunzipSync(readFileSync(join(root, "data/builtin/dia.rdf.gz"))).toString("utf8"));
+  writeFileSync(join(veri, "dia.json"), JSON.stringify(dia));
+  rmSync(gen);
+}
 mkdirSync(join(veri, "vefeyat"), { recursive: true });
 copyFileSync(join(root, "vefeyat/data/catalog.csv"), join(veri, "vefeyat/catalog.csv"));
 cpSync(join(root, "vefeyat/data/wikidata"), join(veri, "vefeyat"), { recursive: true });
