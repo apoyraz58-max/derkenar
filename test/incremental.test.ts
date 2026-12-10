@@ -9,13 +9,16 @@
  * no user data.
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { thesis, rng } from "../bench/lib/corpus.js";
 import { commitPlan, emptyState, planRefresh, putCitation, type FoundCitation } from "../src/core/docstate.js";
 import { INCREMENTAL_LIMIT, Renderer, noRepeatedName, type OrderedCitation } from "../src/core/engine.js";
 import type { CiteRef, DocState } from "../src/core/types.js";
 import type { Item } from "../src/core/zotero.js";
 import { parseZoteroRdf } from "../src/core/rdf.js";
+
+// Full renders of 150-160 works: on a loaded machine one test can exceed the 5 s default.
+vi.setConfig({ testTimeout: 30_000 });
 
 const dir = new URL("../data/styles/", import.meta.url);
 const style = (id: string) => readFileSync(new URL(`${id}.csl`, dir), "utf8");
