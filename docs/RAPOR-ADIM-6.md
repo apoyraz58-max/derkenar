@@ -95,7 +95,8 @@ doğrulanmadan Adım 6 tamamlanmış sayılmaz.
 
 1. Paketi açın, **araç denemesini** yapın (kılavuz 5.1).
 2. **Evre A — önceki Künye ve Zotero:** deneme kanalındaki Künye bugün Adım 4 sürümüdür
-   (`1db7a6a`). s700-5000'de bütün adımlar, s1500'de seçilmişler; Zotero aynı adımlarla.
+   (`1db7a6a`; 2026-12-10'da yapıldı, o sırada yayımlanan `4c908f6`'nın atıf motoru ve penceresi
+   `1db7a6a` ile aynıydı, aradaki değişiklikler yalnız katalogdu). s700-5000'de bütün adımlar, s1500'de seçilmişler; Zotero aynı adımlarla.
 3. Evre A bitince **yeni Künye'yi deneme kanalına almak için onayınız** gerekir (aşağıda).
 4. **Evre B — yeni Künye:** aynı adımlar, ayrıca Hızlı yazım ve 5.2–5.6.
 5. Kayıtları gönderin; özetlenip `docs/BENCHMARKS.md`'ye işlenir. Sonuçlara göre Adım 6 ya
@@ -105,8 +106,10 @@ doğrulanmadan Adım 6 tamamlanmış sayılmaz.
 
 - **Yeni Künye'nin deneme kanalına alınması (Evre B için).** Deneme kanalı `main`'den yayımlanır,
   kök (kararlı) de `release.json` boşken `main`'dir. Önerilen yol:
-  1. `v0.4.0-rc.1` etiketini `1db7a6a`'ya (bugün canlıda olan sürüm) koymak ve `release.json`'a
-     yazmak: kök aynı kodla kalır (görünen sürüm adı `0.4.0-rc.1` olur);
+  1. `v0.4.0-rc.1` etiketini canlıdaki sürüme koymak ve `release.json`'a yazmak: kök aynı kodla
+     kalır (görünen sürüm adı `0.4.0-rc.1` olur). Onaydan sonra main katalog güncellemeleriyle
+     `4c908f6`'ya ilerlemişti; `1db7a6a`'ya etiket kökü geri götüreceği için kullanıcı
+     `4c908f6`'yı seçti (2026-12-10);
   2. Adım 5 ve Adım 6 dallarını `main`'e birleştirmek: deneme kanalı yeni motora geçer.
   Böylece kendi tezinizde kullandığınız kararlı Künye değişmez. Evre A'yı birleştirmeden **önce**
   yapmanız gerekir; birleştirmeden sonra deneme kanalında önceki sürüm kalmaz.

@@ -122,6 +122,8 @@ kullanır. Kurulum: Künye sitesindeki `deneme/kur.html` sayfası.
 
 - **Evre A, önceki Künye (`kunye-eski`):** Bugün deneme kanalında yayımlanan sürüm Adım 4
   sürümüdür (`1db7a6a`). Evre A'yı hemen yapabilirsiniz. Bilgi sekmesinde sürümü not edin.
+  (Evre A 2026-12-10'da yapıldı. Ardından deneme kanalı yeni motora geçti; önceki sürüm artık
+  kökteki kararlı Künye'dir, `v0.4.0-rc.1`, aynı atıf motoru.)
 - **Evre B, yeni Künye (`kunye-yeni`):** Adım 5'in artımlı motoru deneme kanalına ancak siz
   onay verip dal `main`'e birleştirildiğinde gelir (bkz. `docs/RAPOR-ADIM-6.md`). Evre B'ye
   geçmeden önce Bilgi sekmesinde sürümün değiştiğini doğrulayın.

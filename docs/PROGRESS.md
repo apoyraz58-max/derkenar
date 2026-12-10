@@ -63,7 +63,10 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
   kılavuz, deneme paketi ve ölçüm aracı hazırlandı; E2.02 ve E2.07 "Gerçek ortam doğrulaması
   bekliyor".
 - Yeni bulgular: KI-062 (çevrimdışı önbellek yok), KI-063 (ölçüm aracı Windows'ta denenmedi),
-  KI-064 (Zotero karşılaştırmasında gömülü kaynaklar).
+  KI-064 (Zotero karşılaştırmasında gömülü kaynaklar), KI-065 (LibreOffice dışa aktarımı).
+- Kullanıcı Evre A'yı (önceki Künye ve Zotero) yaptı; ölçüm dosyaları henüz işlenmedi.
+- Kullanıcı onayıyla: `v0.4.0-rc.1` → `4c908f6` (canlıdaki sürüm), `release.json` kökü bu etikete
+  bağlar; Adım 5 ve Adım 6 main'e birleşir, deneme kanalı yeni motora geçer.
 
 ### 2026-12-10 — Adım 5 (E2.03–E2.05 artımlı atıf motoru)
 

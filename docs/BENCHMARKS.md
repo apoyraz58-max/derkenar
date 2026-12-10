@@ -311,7 +311,7 @@ Windows ölçüm aracı: `docs/GERCEK-WORD-PERFORMANS.md`; paket `npm run paket:
 
 ### s700-5000: tam otomatik güncelleme (ortanca; S1 / S2)
 
-| Adım | Önceki Künye (`1db7a6a`) | Yeni Künye (Akıllı) | Zotero (otomatik) |
+| Adım | Önceki Künye (`1db7a6a` motoru) | Yeni Künye (Akıllı) | Zotero (otomatik) |
 | --- | --- | --- | --- |
 | A1 Soğuk açılış | | | |
 | K0 Çevirme / ilk güncelleme | | | |

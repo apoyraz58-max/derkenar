@@ -57,9 +57,13 @@ yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş:
 - KI-051…KI-056 (donma, önizleme, kaynakça düğmesi, büyük kütüphanede arama; gerçek Word ölçümü
   yok). Performans iyileştirmesi bu dalda yapılmadı.
 
-## 0.4.0-rc.1 (aday; etiketlenmedi, yayımlanmadı — `claude/adim-3-akademik` dalı)
+## 0.4.0-rc.1 (2026-12-10; etiket `v0.4.0-rc.1` → `4c908f6`, kararlı kanal)
 
-İlk kararlı sürüm adayı. Etiket ve kökte yayın kullanıcı onayıyla yapılır (`docs/SURUM.md`).
+İlk kararlı sürüm adayı; kullanıcı onayıyla etiketlendi ve sitenin köküne bağlandı
+(`release.json`). Etiket, 2026-12-10'da canlıda olan sürümdür: Adım 3, Adım 4 (performans
+laboratuvarı, aşağıda) ve o güne kadarki katalog güncellemeleri. Artımlı motor (Adım 5) ve gerçek
+Word paketi (Adım 6) bu sürümde **yok**; deneme kanalındadır. Sonraki katalog güncellemeleri yeni
+bir etikete kadar yalnız deneme kanalına çıkar.
 Sürüm, 0.3'te `main`'e birleştirilmiş Adım 2 (güvenlik ve veri bütünlüğü) değişikliklerini de
 içerir.
 
