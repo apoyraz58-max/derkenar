@@ -8,6 +8,7 @@
  */
 import { OPS, type Op, type SavedSearch, SEARCH_FIELDS, opsFor } from "../../../../src/core/searchquery.js";
 import { type Collection, type Item, itemTypeLabel } from "../../../../src/core/zotero.js";
+import type { AppSettings } from "../ortak/api.js";
 import { bridge, call, notify } from "./api.js";
 import { clear, h } from "./dom.js";
 import { Editor } from "./duzenleyici.js";
@@ -352,7 +353,15 @@ function catalogModule(): HTMLElement {
   };
   let timer = 0;
   q.addEventListener("input", () => { clearTimeout(timer); timer = window.setTimeout(() => void run(), 250); });
-  return h("div", { class: "module" }, h("div", { class: "toolbar" }, q), out);
+  const online = h("input", { type: "checkbox", "aria-label": "Çevrimiçi katalog" }) as HTMLInputElement;
+  void call<AppSettings>("settings").then((s) => { online.checked = s.onlineCatalog; }).catch(() => undefined);
+  online.addEventListener("change", () => {
+    void call<AppSettings>("setSettings", { onlineCatalog: online.checked })
+      .then((s) => { notify(s.onlineCatalog ? "Çevrimiçi katalog açık: aranan parçalar Künye'nin yayın adresinden indirilir." : "Çevrimiçi katalog kapalı: yalnız paketli ve önbellekteki veri aranır.", "info"); void run(); })
+      .catch((e: Error) => notify(e.message, "error"));
+  });
+  const onlineLabel = h("label", { class: "check", title: "Kapalıyken ağa hiç çıkılmaz; arama sorgusu hiçbir zaman gönderilmez." }, online, " Çevrimiçi katalog");
+  return h("div", { class: "module" }, h("div", { class: "toolbar" }, q, onlineLabel), out);
 }
 
 // ------------------------------------------------------------------ Vefeyât

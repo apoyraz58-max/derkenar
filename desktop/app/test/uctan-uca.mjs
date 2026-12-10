@@ -146,6 +146,11 @@ check("DİA maddesi bulundu", (await win.locator(".card", { hasText: "DİA" }).c
 await win.locator(".card", { hasText: "DİA" }).first().getByRole("button", { name: "Kütüphaneye ekle" }).click();
 await toast(/Kütüphaneye eklendi|zaten/);
 check("katalogdan kütüphaneye eklendi", true);
+await win.getByLabel("Çevrimiçi katalog").uncheck();
+await toast(/Çevrimiçi katalog kapalı/);
+const ayar = await win.evaluate(() => globalThis.kunye.call("settings"));
+const durum = await win.evaluate(() => globalThis.kunye.call("status"));
+check("çevrimiçi katalog arayüzden kapatıldı", ayar.onlineCatalog === false && durum.catalogOnline === false);
 await win.locator(".sidebar .nav", { hasText: "Vefeyât" }).click();
 await win.getByPlaceholder(/Şahıs adı/).fill("Gazzâlî");
 await win.locator(".module .card").first().waitFor({ timeout: 15000 });
