@@ -8,7 +8,7 @@ import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
 import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
-import { collectCrossref, crossrefFile, crossrefParts } from "../src/catalog/sources/crossref.js";
+import { collectCrossref, crossrefFile, crossrefParts, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
 import { ozgurKbart } from "../src/catalog/sources/kbart.js";
 import { marcFile, statementOrder } from "../src/catalog/sources/marc.js";
@@ -511,6 +511,16 @@ describe("bibliyografik katalog", () => {
     expect(db.details(2)?.evidence).toContainEqual(expect.objectContaining({ field: "format", observed: "Elektronik", selected: 1 }));
     expect(db.details(1)?.evidence).toContainEqual(expect.objectContaining({ field: "place", source: "crossref", path: "publisher-location" }));
     expect(db.review(0, 10)).toContainEqual(expect.objectContaining({ external_id: "10.1234/kitap.2", code: "scope-unknown" }));
+  });
+
+  it("Crossref yayınevi alanındaki Türkiye yerini yer sayar; web adresini yayınevi saymaz", () => {
+    const pick = (claims: { field: string; value: string; path: string }[]) => Object.fromEntries(claims.map(c => [c.field, [c.value, c.path]]));
+    expect(pick(publisherClaims({ publisher: "Ankara:Pegem Akademi Yayıncılık" }))).toEqual({ publisher: ["Pegem Akademi Yayıncılık", "publisher"], place: ["Ankara", "publisher"] });
+    expect(pick(publisherClaims({ publisher: "ankara: Pegem Akademi" }))).toMatchObject({ place: ["Ankara", "publisher"] });
+    expect(pick(publisherClaims({ publisher: "Ankara: Pegem", "publisher-location": "Ankara, Türkiye" }))).toMatchObject({ place: ["Ankara, Türkiye", "publisher-location"] });
+    expect(pick(publisherClaims({ publisher: "İstanbul University–Cerrahpaşa Press Serial Number: 88" }))).toMatchObject({ publisher: ["İstanbul University–Cerrahpaşa Press Serial Number: 88", "publisher"] });
+    expect(pick(publisherClaims({ publisher: "Studies: A Press" }))).toMatchObject({ publisher: ["Studies: A Press", "publisher"], place: ["", "publisher-location"] });
+    expect(pick(publisherClaims({ publisher: "https://www.pegem.net/kitabevi/1-kitabi.aspx" }))).toMatchObject({ publisher: ["", "publisher"] });
   });
 
   it("Crossref derleme kitabında bölüm yazarlarını kitap yazarı saymaz; editörle atıf yapılır", async () => {

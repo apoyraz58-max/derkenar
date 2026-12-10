@@ -627,3 +627,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kurulum: 219.682 baskı (+7.097), 201.040 eser, ilahiyat 36.825 (doğrudan 35.435). Crossref baskı 5.755→12.206, inceleme 6.855→404; bölümü kitaba bağlanan parça 29.630→52.061. K10plus +377, ISAM +379 baskı (ISAM'da yeni dilimlerin payı da var).
 - builtin-export: 216.832 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
 - ISAM: kalan diller 610. sayfa tamam; din.jsonl 79.256 satır.
+
+## 10 Aralık 2026 10:48 (TR) — zamanlanmış çalıştırma
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.782) dilimleri sürüyor; 698. sayfa tamam, din.jsonl 83.656+ satır. Gece konteyner yeniden başladı; toplayıcı kaldığı yerden yeniden başlatıldı. Türkçe v2 artışı yok; kurulum yapılmadı (son kurulum: 219.682 baskı, 201.040 eser, ilahiyat 36.825, Crossref inceleme 404).
+- Denetim: ISBN grubu kuralıyla giren, yeri/ülkesi olmayan 7.126 baskının yayınevleri tarandı; KKTC yayınevi (Kıbrıs, Lefkoşa, Girne, Yakın Doğu, Doğu Akdeniz…) yok. İlk sıralarda Bidge, Pegem, Vizetek, Holistence, Efe Akademik, Fecr, İstanbul Üniversitesi Yayınevi.
+- Kalite: bazı Crossref üyeleri künyeyi yayınevi alanına yazıyor ("Ankara:Pegem Akademi Yayıncılık", ≈260 baskı). Baştaki Türkiye yeri iki noktadan önceyse yer, kalanı yayınevi sayılıyor (kanıt yolu "publisher"; `publisher-location` varsa o önce gelir). Web adresi olan yayınevi değerleri ("https://www.pegem.net/…") yayınevi sayılmıyor. Etkisi bir sonraki kurulumda. 774 test.
+- Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme birikince kurulum + builtin-export. 216.832 kitaplık yerleşik veritabanı dalda, main'e alınması kullanıcı onayı bekliyor.

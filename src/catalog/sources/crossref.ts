@@ -2,7 +2,7 @@ import { createWriteStream } from "node:fs";
 import { link, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
-import { type Attribution, type Claim, type PartInput, type RecordInput } from "../model.js";
+import { turkeyPlace, type Attribution, type Claim, type PartInput, type RecordInput } from "../model.js";
 import { lines } from "./files.js";
 
 const API = "https://api.crossref.org";
@@ -114,6 +114,23 @@ function names(list: CrossrefName[] | undefined, role: "author" | "editor" | "tr
   });
 }
 
+/**
+ * Publisher and place. Some members write the imprint into the publisher field ("Ankara: Pegem Akademi Yayıncılık"):
+ * a leading Türkiye place before a colon is the place, the rest the publisher. A web address is not a publisher.
+ */
+export function publisherClaims(work: Pick<CrossrefWork, "publisher" | "publisher-location">): Claim[] {
+  let publisher = work.publisher?.trim() ?? "";
+  const location = work["publisher-location"]?.trim() ?? "";
+  if (/^https?:\/\//i.test(publisher)) publisher = "";
+  const imprint = /^([^:]{3,30}?)\s*:\s*(\S.*)$/u.exec(publisher);
+  if (imprint && turkeyPlace(imprint[1]!)) {
+    const place = location || imprint[1]!.replace(/^\p{Ll}/u, c => c.toLocaleUpperCase("tr"));
+    return [{ field: "publisher", value: imprint[2]!, path: "publisher" },
+      { field: "place", value: place, path: location ? "publisher-location" : "publisher" }];
+  }
+  return [{ field: "publisher", value: publisher, path: "publisher" }, { field: "place", value: location, path: "publisher-location" }];
+}
+
 /** Reads a Crossref JSONL snapshot; a print and an electronic ISBN become separate carriers, as in KBART. */
 export async function* crossrefFile(file: string): AsyncGenerator<RecordInput> {
   let lineNumber = 0;
@@ -128,8 +145,7 @@ export async function* crossrefFile(file: string): AsyncGenerator<RecordInput> {
     const title = [work.title?.[0]?.trim(), work.subtitle?.[0]?.trim()].filter(Boolean).join(": ");
     const common: Claim[] = [
       { field: "title", value: title, path: work.subtitle?.[0] ? "title[0]+subtitle[0]" : "title[0]" },
-      { field: "publisher", value: work.publisher?.trim() ?? "", path: "publisher" },
-      { field: "place", value: work["publisher-location"]?.trim() ?? "", path: "publisher-location" },
+      ...publisherClaims(work),
       { field: "language", value: work.language ?? "", path: "language" },
       { field: "edition", value: /^\d+$/.test(work["edition-number"] ?? "") ? work["edition-number"]! : "", path: "edition-number" },
       { field: "url", value: url, path: "DOI" },
