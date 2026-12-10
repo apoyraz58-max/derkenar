@@ -51,6 +51,22 @@ export interface ApiOptions {
   codeSource?: () => string;
   now?: () => number;
   maxBody?: number;
+  /**
+   * Her isteğin yanıtı gönderildikten sonra çağrılır (reddedilenler ve ön denetimler dahil).
+   * KI-066 denemesinde masaüstü penceresi isteğin makineye ulaşıp ulaşmadığını gösterir.
+   */
+  onRequest?: (r: RequestRecord) => void;
+}
+
+export interface RequestRecord {
+  at: number;
+  method: string;
+  path: string;
+  origin?: string;
+  host?: string;
+  /** Chromium'un yerel ağ erişimi ön denetimi başlığı geldi mi. */
+  privateNetwork: boolean;
+  status: number;
 }
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -151,6 +167,13 @@ export class LocalApi {
 
   private async handle(req: IncomingMessage, res: ServerResponse) {
     const origin = req.headers.origin;
+    if (this.opts.onRequest) {
+      const at = this.now();
+      res.once("finish", () => this.opts.onRequest!({
+        at, method: req.method ?? "", path: (req.url ?? "").split("?")[0]!, origin, host: req.headers.host,
+        privateNetwork: req.headers["access-control-request-private-network"] === "true", status: res.statusCode,
+      }));
+    }
     try {
       if (!this.hostOk(req.headers.host)) return this.send(res, 421, { hata: "Host kabul edilmedi" });
       const url = new URL(req.url ?? "/", `http://127.0.0.1:${this.port}`);

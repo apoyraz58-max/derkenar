@@ -18,6 +18,7 @@ import { renderInfo, wireInfo } from "./pane/info.js";
 import { vefeyatVisible, wireVefeyat } from "./pane/vefeyat.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
+import { wireDesktopTest } from "./pane/masaustu-deneme.js";
 import { IS_TEST } from "./channel.js";
 import { instrumentWord, mark } from "./perf.js";
 
@@ -149,6 +150,7 @@ Office.onReady(async () => {
   wireTranslit();
   wireInfo();
   wireVefeyat();
+  wireDesktopTest();
   onShow("atif", () => ($<HTMLInputElement>("q").focus({ preventScroll: true }), void onSelection()));
   // Alt+1 … Alt+6: Atıf, Kütüphane, Belge, Denetim, Aktar, Vefeyât.
   const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button")];

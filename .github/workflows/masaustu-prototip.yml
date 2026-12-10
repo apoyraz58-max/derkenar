@@ -47,3 +47,45 @@ jobs:
         with:
           name: kabuk-olcum-${{ matrix.os }}
           path: desktop/prototip/olcum/sonuc/kabuk-olcum-*
+
+  # KI-066 (docs/KI-066-DENEME.md): kullanıcının Word'le deneyeceği masaüstü deneme uygulaması.
+  # Kurulumsuz klasör; yayın yapmaz, sürüm üretmez. Yapıt Actions sayfasından indirilir.
+  deneme-paketi:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            ad: windows-x64
+          - os: macos-latest
+            ad: macos-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Electron deneme uygulaması
+        working-directory: desktop/prototip/kabuk/electron
+        run: |
+          npm install --no-audit --no-fund
+          npx install-electron
+          node derle.mjs
+          node paketle-deneme.mjs
+          node deneme-sina.mjs
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'windows-latest'
+        with:
+          name: Kunye-Masaustu-Deneme-${{ matrix.ad }}
+          path: desktop/prototip/kabuk/electron/paket/Kunye-Masaustu-Deneme-${{ matrix.ad }}/
+          retention-days: 30
+      # macOS: uygulama paketinin sembolik bağları ancak ditto zip'iyle korunur.
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'macos-latest'
+        with:
+          name: Kunye-Masaustu-Deneme-${{ matrix.ad }}
+          path: desktop/prototip/kabuk/electron/paket/Kunye-Masaustu-Deneme-${{ matrix.ad }}.zip
+          retention-days: 30

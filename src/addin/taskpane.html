@@ -466,6 +466,18 @@
         <h2>Kaynaklar</h2>
         <ul id="sources" class="sources"></ul>
       </section>
+      <!-- KI-066: geçici, yalnız deneme kanalında görünür (src/addin/pane/masaustu-deneme.ts). -->
+      <section id="desk-test" hidden>
+        <h2>Masaüstü bağlantısı denemesi</h2>
+        <p class="muted small">Geçici bir deneme. Künye Masaüstü deneme uygulaması açıkken "Bağlantıyı dene"ye basın; bulunursa masaüstündeki kodu yazıp eşleştirin. Kütüphanenize dokunmaz. Çıkan raporu kopyalayıp gönderin.</p>
+        <div class="actions"><button id="desk-probe" type="button">Bağlantıyı dene</button></div>
+        <form id="desk-pair" hidden>
+          <label>Masaüstündeki kod <input id="desk-code" type="text" maxlength="8" autocomplete="off" spellcheck="false" /></label>
+          <div class="actions"><button id="desk-pair-go" type="submit" class="primary">Eşleştir</button></div>
+        </form>
+        <textarea id="desk-report" rows="14" readonly hidden aria-label="Deneme raporu"></textarea>
+        <div class="actions"><button id="desk-copy" type="button" hidden>Raporu kopyala</button></div>
+      </section>
     </div>
 
     <!-- ============================== Veri bilgisi -->

@@ -5,7 +5,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { CSP_META } from "./csp.mjs";
+import { cspMeta } from "./csp.mjs";
 
 const root = new URL("../", import.meta.url);
 const out = new URL("dist/addin/", root);
@@ -65,7 +65,7 @@ for (const file of ["taskpane.html", "commands.html"]) {
     // Logos and icons too: a new version is a new address, so Word cannot show a cached old picture.
     .replace(/(src|href|srcset)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`)
     // Content Security Policy (scripts/csp.mjs), first thing after the charset.
-    .replace(/(<meta charset="utf-8" \/>)/, `$1\n    ${CSP_META}`);
+    .replace(/(<meta charset="utf-8" \/>)/, `$1\n    ${cspMeta(channel)}`);
   if (!html.includes("Content-Security-Policy")) throw new Error(`${file}: CSP eklenemedi`);
   await writeFile(new URL(file, out), html);
 }
