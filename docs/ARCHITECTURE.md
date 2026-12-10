@@ -53,18 +53,39 @@ Bilinen mimari riskler `docs/KNOWN-ISSUES.md`'de "mimari" etiketiyle durur.
   göre dizin parçaları (`t/<abc>.json`) ve 250'şer kayıtlık kayıt parçaları (`r/<n>.json`).
   Pencere yalnız aranan sözcüğün parçalarını indirir ve oturum boyunca saklar.
 
-## Otomatik güncelleme akışı (bugün)
+## Otomatik güncelleme akışı (Adım 5: artımlı motor)
 
 1. İzleyici (`document.ts`) belge değişince ya da aralıkla çalışır; aralık son okuma süresine
-   göre uzar (1,5–8 sn).
-2. `word.refreshDocument` belgedeki bütün atıf denetimlerini okur (2–3 gidiş-dönüş).
-3. `docstate.planRefresh` bütün atıfları citeproc ile yeniden biçimler, yalnız değişen metinleri
-   ve gerekirse kaynakçayı yazılacaklar listesine koyar; elle değiştirilmiş atıfları korur.
-4. Yalnız değişenler Word'e yazılır.
+   göre uzar (1,5–8 sn). Okuma yalnız atıf etiketleri ve dipnot numaralarıdır (2 gidiş-dönüş);
+   imza (sıra + dipnot numarası) değişmediyse hiçbir şey yapılmaz.
+2. `word.refreshDocument` atıf denetimlerini okur (tek `Word.run`, 2–3 gidiş-dönüş).
+3. `docstate.planRefresh` → `renderInput` (sıra, a.mlf., cilt kuralları, eserler) →
+   `Renderer.renderCitations`. Renderer citeproc'un durumunu yenilemeler arasında tutar
+   (`held`: kimlik, dipnot numarası, citeproc girdisinin imzası) ve yalnız değişeni verir:
+   eklenen/düzenlenen atıf başına bir `processCitationCluster` çağrısı; silme, taşıma, yeniden
+   numaralama ya da eser verisi değişikliğinde ilk değişen yerde tek çağrı. İlk/sonraki atıf,
+   a.mlf., ibid. konumlarını citeproc her çağrıda bütün sıra için yeniden değerlendirir ve
+   metni değişen atıfları döndürür; sonuç tam çalışmayla aynıdır (`test/incremental.test.ts`).
+4. Tam çalışmaya dönüş (`Renderer.needsFull`): ilk çalışma, zorla, atıfsız kaynakça listesi
+   değişti, 40'tan çok değişiklik, hata, değişen eserin adı/tarihi/başlığı/türü değişti
+   ("kaynak bilgisi": citeproc diğer eserlerin ayrımlaştırmasını yenilemiyor), ad ekleyerek
+   ayrımlaştıran stil ("stil": APA, Chicago; artımlı yol bunlarda farklı çıktı veriyor). Her tam
+   çalışma yeni bir citeproc örneğiyle yapılır.
+5. Uzun belgede (150+ atıf) tam çalışma gerekiyorsa pencere bunu `refresh`'ten önce,
+   `Word.run` ve `serial` dışında, 12 ms'lik dilimlerle yapar (`rebuildSliced`); bu sırada yazım,
+   atıf ekleme ve pencere sürer, izleyici okuma yapmaz.
+6. Yalnız metni değişen atıflar Word'e yazılır; kaynakça yalnız kaynak kümesi ya da verisi
+   değişince yeniden yapılır (sıralanmamış/numaralı kaynakçada her sıra değişikliğinde);
+   kısaltmalar listesi yalnız bir şey yazıldığında; belge ayarı yalnız JSON değiştiğinde.
 
-Sonuç: yazma artımlı, okuma ve biçimleme tam. Biçimlemenin maliyeti atıf sayısıyla karesel
-büyür ve değişiklik olmasa da ödenir (taban ölçüm `docs/BENCHMARKS.md`; iş paketleri E2.03 ve
-E2.04).
+Güncelleme kipleri (`state.updateMode`): Akıllı (varsayılan) yukarıdaki akış; Hızlı yazım yeni
+atıfı önizleme metniyle yazar, kimliğini `state.pending`'e koyup belge ayarına kaydeder,
+düzene koymayı yazıma 8 sn ara verilene kadar erteler. Nihai denetim (`refresh(true)`): sıfırdan
+dilimli tam hesap, bütün atıfların yazılması, artımlı güncellemelerle farkın bildirilmesi.
+
+Önizleme (`Renderer.preview`) ayrı, küçük bir citeproc örneğinde çalışır; belgedeki atıf
+sayısından bağımsızdır. Kütüphanedeki kaynakça kopyalama ve düzenleyici önizlemesi belgenin
+Renderer'ını değil önizleme Renderer'ını kullanır.
 
 ## Yayın kanalları ve aktarım denetimi
 

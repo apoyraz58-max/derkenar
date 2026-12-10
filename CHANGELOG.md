@@ -4,6 +4,30 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — artımlı atıf motoru (`claude/adim-5-artimli-motor` dalı)
+
+### Eklenen
+- Artımlı atıf motoru: dipnot ekleme, silme, düzenleme ve taşımada yalnız etkilenen atıflar
+  yeniden hesaplanır; sonuç tam güncellemeyle birebir aynıdır (eşdeğerlik testleri).
+- Güncelleme kipi (Belge sekmesi): Akıllı güncelleme (varsayılan) ve Hızlı yazım. Hızlı yazımda
+  dipnot hemen eklenir; biçimi kesinleşmemiş atıflar üstte bildirilir, belgeyle saklanır,
+  yazıma ara verince ya da "Şimdi kesinleştir" ile düzene girer.
+- Uzun belgede tam hesap arka planda, parça parça yapılır; pencere ve Word bu sırada kullanılır.
+
+### Değişen
+- "Belgeyi güncelle" düğmesi "Nihai denetim" oldu: bütün atıflar baştan hesaplanır, önceki
+  güncellemelerden farklı çıkan atıf sayısı bildirilir, kaynakça yazılır.
+- Atıf önizlemesi belgedeki atıf sayısından bağımsız (ayrı motor).
+- Kaynakça, kısaltmalar listesi ve belge ayarı yalnız değiştiklerinde yeniden yazılır.
+
+### Düzeltilen
+- Eser verisi (ör. yazar adı) değişince aynı motorda yapılan güncellemenin kaynakça sırasını
+  eski veriye göre bırakabilmesi (citeproc kayıt defteri); her tam hesap yeni motorla yapılır.
+
+### Bilinen sorunlar
+- KI-057 (APA/Chicago'da artımlı yol kapalı), KI-058 (eser adı/başlığı değişince tam hesap),
+  KI-059 (açılışta bir kez arka planda tam hesap), KI-060. Gerçek Word'de ölçülmedi (KI-056).
+
 ## Yayımlanmamış — performans laboratuvarı (`claude/adim-4-performans` dalı)
 
 ### Eklenen

@@ -64,7 +64,7 @@ kaydında görünmez.
 5. **Dipnot düzenleme:** İmleci bir atıfa koyup sayfa numarasını değiştirme.
 6. **Dipnot silme:** Bir dipnotu Word'de silme; Künye'nin kendiliğinden güncellemesi.
 7. **Dipnot taşıma:** Bir paragrafı (dipnotuyla) kesip belgenin sonuna doğru yapıştırma.
-8. **Tam güncelleme:** Belge sekmesinde "Belgeyi güncelle".
+8. **Tam güncelleme:** Belge sekmesinde "Nihai denetim" (eski adı "Belgeyi güncelle").
 9. **Kaynakça:** "Kaynakça ekle / güncelle".
 10. **Belge denetimi:** Denetim sekmesinde "İSNAD denetimi yap".
 11. **Dosya boyutu:** Çevirmeden önce ve sonra .docx boyutu (Dosya Gezgini/Finder).
