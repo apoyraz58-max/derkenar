@@ -10,8 +10,9 @@
  *    KUNYE_OLCUM_DOSYA dosyasından 10 ms aralıkla okunur (Windows'ta GUI sürecinin konsolu yok).
  *  - kabuk maliyeti: hazır − sayfanın kendi saati (performance.now).
  *  - bellek: hazır'dan `bekle` ms sonra süreç ağacının toplamı. Linux: PSS ve RSS (/proc);
- *    Windows: özel bellek ve çalışma kümesi (Win32_Process); macOS: ölçülmez (WKWebView süreçleri
- *    uygulamanın alt süreci değil, ağaçtan toplanamaz).
+ *    Windows: özel bellek ve çalışma kümesi (Win32_Process); macOS: RSS toplamı (ps). macOS'ta
+ *    WKWebView süreçleri (com.apple.WebKit.*) uygulamanın alt süreci değildir (launchd başlatır);
+ *    başlatmadan önce var olmayan WebKit süreçleri ağaca eklenir.
  * Sonra süreç ağacını ölçüm aracı kapatır.
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -80,8 +81,15 @@ function tree(root, table = processTable()) {
   return out;
 }
 
-function treeMemory(root) {
-  const procs = tree(root);
+function treeMemory(root, before) {
+  const table = processTable();
+  const procs = tree(root, table);
+  if (OS === "darwin") {
+    const mine = new Set(procs.map((p) => p.pid));
+    for (const r of table) if (!before.has(r.pid) && !mine.has(r.pid) && /com\.apple\.WebKit\./.test(r.name)) procs.push(r);
+    const rss = procs.reduce((a, p) => a + p.rss, 0) / 1024;
+    return { a: rss, b: rss, labels: ["RSS toplamı (WebKit dahil)", "RSS toplamı (WebKit dahil)"], processes: procs.length, per: procs.map((p) => `${p.name.split("/").pop()} ${Math.round(p.rss / 1024)}`) };
+  }
   if (OS === "linux") {
     let pss = 0, rss = 0;
     const per = [];
@@ -101,7 +109,7 @@ function treeMemory(root) {
     const ws = procs.reduce((s, p) => s + p.ws, 0) / 1048576;
     return { a: priv, b: ws, labels: ["özel bellek", "çalışma kümesi toplamı"], processes: procs.length, per: procs.map((p) => `${p.name} ${Math.round(p.priv / 1048576)}`) };
   }
-  return { a: NaN, b: NaN, labels: ["ölçülmedi", "ölçülmedi"], processes: procs.length, per: procs.map((p) => p.name.split("/").pop()) };
+  return { a: NaN, b: NaN, labels: ["ölçülmedi", "ölçülmedi"], processes: procs.length, per: [] };
 }
 
 function killTree(root) {
@@ -118,6 +126,7 @@ function runOnce(name) {
     const env = { ...process.env, KUNYE_OLCUM: "1", KUNYE_BEKLE: String(WAIT), KUNYE_OLCUM_DOSYA: markFile, WEBKIT_DISABLE_COMPOSITING_MODE: "1" };
     if (OS === "linux") env.DISPLAY = DISPLAY;
     delete env.NODE_OPTIONS;
+    const before = new Set(OS === "darwin" ? processTable().map((r) => r.pid) : []);
     const t0 = process.hrtime.bigint();
     const child = spawn(s.cmd, s.args, { env, stdio: "ignore" });
     let ready = null;
@@ -135,7 +144,7 @@ function runOnce(name) {
           ready = { wall, rapor };
         }
         if (ev.event === "kararli" && ready) {
-          const memory = treeMemory(child.pid);
+          const memory = treeMemory(child.pid, before);
           return finish(null, { ready: ready.wall, window: ready.wall - ready.rapor.sayfaMs, workload: ready.rapor.sureMs, hash: ready.rapor.ozet, memory });
         }
       }
@@ -166,7 +175,12 @@ if (xvfb) await new Promise((r) => setTimeout(r, 800));
 const results = {};
 try {
   for (const name of Object.keys(SHELLS)) {
-    if (!existsSync(SHELLS[name].cmd)) { console.error(`${name}: derlenmemiş (${SHELLS[name].cmd})`); continue; }
+    if (!existsSync(SHELLS[name].cmd)) {
+      console.error(`${name}: derlenmemiş (${SHELLS[name].cmd})`);
+      // CI'da eksik kabuk sessizce atlanmaz: karşılaştırma yarım kalır.
+      if (process.env.CI) process.exitCode = 1;
+      continue;
+    }
     const first = await runOnce(name).catch((e) => ({ error: String(e) })); // ilk (soğuğa yakın) çalıştırma
     const runs = [];
     for (let i = 0; i < REPEAT; i++) runs.push(await runOnce(name));

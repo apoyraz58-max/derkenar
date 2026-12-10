@@ -22,7 +22,7 @@ node desktop/prototip/olcum/calistir.mjs veri      # SQLite/FTS5 ve eşitleme ö
 node desktop/prototip/olcum/calistir.mjs motor     # Node'da çekirdek iş yükü (başvuru özeti)
 node desktop/prototip/olcum/calistir.mjs tarayici  # gerçek Chromium'da origin koruması
 node desktop/prototip/ortak/derle.mjs              # ortak arayüz paketi
-(cd desktop/prototip/kabuk/electron && npm install && node derle.mjs)
+(cd desktop/prototip/kabuk/electron && npm install && npx install-electron && node derle.mjs)
 (cd desktop/prototip/kabuk/tauri/src-tauri && cargo build --release)   # Linux'ta libwebkit2gtk-4.1-dev gerekir
 node desktop/prototip/olcum/kabuk-olcum.mjs --tekrar=10                # iki kabuğun ölçümü
 ```
