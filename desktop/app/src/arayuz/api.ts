@@ -25,5 +25,7 @@ export function notify(text: string, kind: "info" | "success" | "error" | "warni
   toastBox ??= document.body.appendChild(h("div", { class: "toasts", role: "status", "aria-live": "polite" }));
   const t = h("div", { class: `toast ${kind}` }, text, h("button", { "aria-label": "Kapat", onclick: () => t.remove() }, "×"));
   toastBox.append(t);
+  // Art arda işlemlerde ekran dolmasın: en fazla dört bildirim, en eskisi gider.
+  while (toastBox.childElementCount > 4) toastBox.firstElementChild?.remove();
   setTimeout(() => t.remove(), ms);
 }

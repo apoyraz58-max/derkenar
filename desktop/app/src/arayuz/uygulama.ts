@@ -287,7 +287,7 @@ function openTab(t: TabId) {
 
 function drawTabs() {
   clear(tabs, ...[...state.open].map((t) => h("div", { class: `tab${t === state.tab ? " active" : ""}`, role: "tab", "aria-selected": String(t === state.tab) },
-    h("button", { class: "tab-btn", onclick: () => openTab(t) }, t === "kutuphane" ? viewTitle(state.view) : TAB_LABEL[t]),
+    h("button", { class: "tab-btn", title: t === "kutuphane" ? viewTitle(state.view) : TAB_LABEL[t], onclick: () => openTab(t) }, t === "kutuphane" ? viewTitle(state.view) : TAB_LABEL[t]),
     t !== "kutuphane" ? h("button", { class: "tab-x", title: "Yeni pencerede aç", onclick: () => void call("newWindow", `sekme=${t}`) }, "⧉") : null,
     t !== "kutuphane" ? h("button", { class: "tab-x", title: "Kapat", onclick: () => { state.open.delete(t); if (state.tab === t) state.tab = "kutuphane"; drawTabs(); drawCenter(); drawSidebar(); if (state.tab === "kutuphane") void list.reset(true); } }, "×") : null)));
 }

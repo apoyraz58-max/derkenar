@@ -22,6 +22,10 @@
 Eklentinin davranışı değişmedi: parçalı katalog araması `src/addin/pane/builtin.ts`'ten
 `src/core/sharded.ts`'e taşındı (aynı kod, yükleyici dışarıdan verilir), eklenti onu kullanıyor.
 
+Ekran görüntüsü (Linux kabı, uçtan uca denemenin sonu, yapay veri):
+
+![Künye Masaüstü](img/kunye-masaustu.png)
+
 ## Mimari özet
 
 - **Üç süreç.** Ana süreç pencere, menü, dosya pencereleri, geri yükleme ve güncellemeyi yönetir.
@@ -41,11 +45,11 @@ Eklentinin davranışı değişmedi: parçalı katalog araması `src/addin/pane/
 
 | Deneme | Ortam | Sonuç |
 | --- | --- | --- |
-| `npm test` (çekirdek, eklenti, masaüstü servisleri) | Linux kabı, CI | SONUC_TEST |
+| `npm test` (çekirdek, eklenti, masaüstü servisleri) | Linux kabı, CI | 972/972 (yerel); CI `test` iş akışı başarılı |
 | Masaüstü servis testleri (`test/masaustu/`) | Linux kabı | 32/32 (kütüphane 17, katalog 5, Word eşitlemesi 7, güncelleme 3) |
-| Uçtan uca (`desktop/app/test/uctan-uca.mjs`, 27 denetim) | Linux kabı (Xvfb), CI Linux, CI Windows, CI macOS (paketlenmemiş) | SONUC_E2E |
-| Kurulum, güncelleme (0.1.0 → 0.1.1), kaldırma, yeniden kurma | CI Windows (`windows-latest`) | SONUC_KURULUM |
-| Paketli uygulamada uçtan uca | CI Windows | SONUC_PAKETLI |
+| Uçtan uca (`desktop/app/test/uctan-uca.mjs`, 27 denetim) | Linux kabı (Xvfb), CI Linux, CI Windows, CI macOS (paketlenmemiş) | 27/27: Linux kabı, CI Linux ve CI Windows (çalıştırma 48652779141). CI macOS: önceki çalıştırmada (48651042508) o günkü 26 denetimin hepsi geçti |
+| Kurulum, güncelleme (0.1.0 → 0.1.1), kaldırma, yeniden kurma | CI Windows (`windows-latest`) | 9/9 (48652779141): sessiz kurulum 36 sn, kısayol, kaldırıcı; ilk açılış 652 ms ve taşıma; 0.1.0 → 0.1.1 güncellemede sürüm yenilendi, 3 kaynak yerinde; kaldırmada program silindi, `%APPDATA%\Künye\kutuphane` kaldı; yeniden kurulumda 3 kaynak. İlk çalıştırmada (48651042508) betik kaldırıcıyı yanlış adla (`Uninstall Künye.exe`; doğrusu `Uninstall Kunye.exe`) aradığı için iki denetim kalmıştı; betik düzeltildi, uygulama değişmedi |
+| Paketli uygulamada uçtan uca | CI Windows | 27/27 (kurulu `Kunye.exe` ile) |
 | Tip denetimi (`desktop/tsconfig.json`, `desktop/app/tsconfig.json`) | Linux kabı, CI | Temiz |
 | `npm audit --omit=dev` (masaüstü uygulaması) | CI | 0 uyarı (paketleme aracında 12 uyarı, KI-075) |
 

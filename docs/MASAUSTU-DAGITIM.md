@@ -8,7 +8,7 @@ paketleri yalnız CI yapıtı olarak (imzasız, deneme için) üretilir.
 
 | Platform | Paket | Durum | Kanıt |
 | --- | --- | --- | --- |
-| Windows 10/11 x64 | NSIS kurulum (`Kunye-Masaustu-<sürüm>-Windows-x64-kurulum.exe`), kullanıcı başına, yönetici izni gerektirmez | Hedef platform. GitHub `windows-latest` sanal makinesinde sınanıyor: sessiz kurulum, paketli uygulamada uçtan uca, 0.1.0 → 0.1.1 güncelleme, kaldırma, yeniden kurma. Kullanıcının bilgisayarında denenmedi | `.github/workflows/masaustu-uygulama.yml`, `desktop/app/test/kurulum-sina.mjs` |
+| Windows 10/11 x64 | NSIS kurulum (`Kunye-Masaustu-<sürüm>-Windows-x64-kurulum.exe`), kullanıcı başına, yönetici izni gerektirmez | Hedef platform. GitHub `windows-latest` sanal makinesinde sınanıyor: sessiz kurulum, paketli uygulamada uçtan uca, 0.1.0 → 0.1.1 güncelleme, kaldırma, yeniden kurma (çalıştırma 48652779141: 9/9, paketli uçtan uca 27/27). Kullanıcının bilgisayarında denenmedi | `.github/workflows/masaustu-uygulama.yml`, `desktop/app/test/kurulum-sina.mjs` |
 | macOS (arm64) | zip (tanımlı) | **Doğrulanmadı.** CI'da yalnız paketlenmemiş uygulama derlenip uçtan uca çalıştırılır; kurulum, imza, noter onayı yok | aynı iş akışı, `derleme-dogrulanmamis` |
 | Linux x64 | AppImage (tanımlı) | **Doğrulanmadı.** Paketlenmemiş uygulama bu kapta ve CI'da Xvfb ile uçtan uca sınanır; paket kurulumu sınanmaz | `desktop/app/test/uctan-uca.mjs` |
 
