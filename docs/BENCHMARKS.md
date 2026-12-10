@@ -77,6 +77,122 @@ artımlı güncelleme (silme, taşıma) 5.000 atıfta 0,39–1,7 sn; B-07 en uzu
 50 sn'den 1,1 sn'ye; B-08 tam güncelleme (Nihai denetim) eskisiyle aynı mertebede, dilimli.
 Ayrıntı: "Adım 5" bölümleri.
 
+## Masaüstü prototipi (Adım 7, 2026-12-10)
+
+Bu ölçümler masaüstü mimari kararları içindir (ADR-0002, ADR-0003, ADR-0004). Word eklentisinin
+performansını etkilemez. Kullanıcının bilgisayarında değil, bulut ortamında yapıldı: 4 çekirdek,
+15 GB bellek, Ubuntu 24.04; ekran Xvfb, GPU yok (yazılım çizimi).
+
+### Kabuk: Electron 45.7 ve Tauri 2 (Linux)
+
+`node desktop/prototip/olcum/kabuk-olcum.mjs --tekrar=10`. İki kabuk aynı ortak arayüz paketini
+yükler. Paket Künye çekirdeğiyle 300 atıf ve kaynakçayı üretir, 10.000 kayıtta arama dizini
+kurar. Sonuç: `desktop/prototip/olcum/sonuc/kabuk-olcum-linux.md`.
+
+| Ölçüt | Electron 45.7 (Chromium 156) | Tauri 2 (WebKitGTK 2.52) |
+| --- | --- | --- |
+| İlk çalıştırma: hazır | 916 ms | 1.916 ms |
+| Hazır (medyan / p95, 10 çalıştırma) | 1.011 / 1.150 ms | 1.901 / 2.031 ms |
+| Kabuk maliyeti (web görünümü sayfayı çalıştırana kadar) | 166 ms | 710 ms |
+| Çekirdek iş yükü sayfada | 756 ms | 1.119 ms |
+| — 300 atıf + kaynakça | 528 ms | 891 ms |
+| Bellek PSS, süreç ağacı | 342 MB | 240 MB |
+| Bellek RSS toplamı | 684 MB | 377 MB |
+| Süreç sayısı | 6 | 3 |
+| Dağıtılan dosyalar (açılmış) | 274,8 MB | 4,9 MB (+ işletim sisteminin WebKitGTK'si) |
+| Dosya başına gzip -9 / tar.xz | 119,8 / 86,5 MB | 2,1 / 1,6 MB |
+| Çıktı özeti (Node: `d26fcc4c`) | `d26fcc4c` | `d26fcc4c` |
+
+- Electron ana süreci SQLite deposunu ve yerel API'yi de açıyor; Tauri ana süreci yalnız bellek
+  içi bir FTS5 sınaması yapıyor. Electron'un bellek ve açılış sayısı bu yüzden biraz fazladır.
+- Linux'ta Tauri WebKitGTK kullanır (JavaScriptCore). Windows'ta WebView2 (Chromium/V8), macOS'ta
+  WKWebView kullanır. Linux'taki motor ve açılış farkı Windows için geçerli sayılmaz (KI-067).
+
+### Kabuk: Windows ve macOS (GitHub makinesi)
+
+`.github/workflows/masaustu-prototip.yml`, çalıştırma 48606222631 (2026-12-10), 7 tekrar +
+1 ilk çalıştırma, ölçümden önce 3 sn bekleme. GitHub sanal makinesi kullanıcının bilgisayarı
+değildir: mutlak süreler değil, iki kabuğun aynı makinedeki oranı karşılaştırılır.
+
+**Windows (windows-latest, x64; Tauri = WebView2)**
+
+| Ölçüt | Electron 45.7 | Tauri 2 |
+| --- | --- | --- |
+| İlk çalıştırma: hazır | 1.261 ms | 12.024 ms |
+| Hazır (medyan / p95) | 862 / 918 ms | 1.194 / 1.408 ms |
+| Kabuk maliyeti | 188 ms | 433 ms |
+| Çekirdek iş yükü sayfada | 556 ms | 670 ms |
+| — 300 atıf + kaynakça | 376 ms | 420 ms |
+| Bellek: özel bellek, süreç ağacı | 143 MB | 150 MB |
+| Bellek: çalışma kümesi toplamı | 414 MB | 361 MB |
+| Süreç sayısı | 4 | 7 (1 + 6 WebView2) |
+| Dağıtılan dosyalar (açılmış) | 358,2 MB | 4,2 MB (+ işletim sisteminin WebView2'si) |
+| Dosya başına gzip -9 | 154,2 MB | 2,0 MB |
+| Çıktı özeti | `d26fcc4c` | `d26fcc4c` |
+
+**macOS (macos-latest, arm64; Tauri = WKWebView)**
+
+| Ölçüt | Electron 45.7 | Tauri 2 |
+| --- | --- | --- |
+| İlk çalıştırma: hazır | 5.840 ms | 5.095 ms |
+| Hazır (medyan / p95) | 1.752 / 1.867 ms | 3.223 / 3.598 ms |
+| Kabuk maliyeti | 779 ms | 1.859 ms |
+| Çekirdek iş yükü sayfada | 784 ms | 1.003 ms |
+| — 300 atıf + kaynakça | 480 ms | 744 ms |
+| Bellek: RSS toplamı (WebKit süreçleri dahil) | 446 MB | 304 MB |
+| Süreç sayısı | 4 | 3 (1 + 2 WebKit) |
+| Dağıtılan dosyalar | yeniden ölçülüyor (aşağıda) | 4,5 MB |
+| Çıktı özeti | `d26fcc4c` | `d26fcc4c` |
+
+- **Windows:** Linux'taki motor farkı WebView2'de büyük ölçüde kapandı: atıf işi 376 / 420 ms.
+  Bellekte fark yok (özel bellek 143 / 150 MB). Açılışta Electron hâlâ önde (862 / 1.194 ms).
+  Tauri'nin ilk açılışı 12 sn: WebView2 kullanıcı verisi klasörünü ilk çalıştırmada kuruyor.
+  Bu, kurulumdan sonraki ilk açılışta bir kez yaşanır. Tauri'nin açık üstünlüğü boyut: 2 MB'a
+  karşı 154 MB.
+- **macOS:** Electron açılışta (1,75 / 3,2 sn) ve atıf işinde önde. Tauri bellekte %32 daha az.
+  Tauri'nin bellek sayısına launchd'nin başlattığı WebKit süreçleri eklendi (araç başlatmadan
+  önce var olmayan `com.apple.WebKit.*` süreçlerini toplar).
+- **macOS boyutu:** ilk çalıştırma Electron için 761 MB yazdı. Bu sayı yanlıştır: araç
+  `Electron.app` framework'lerindeki sembolik bağları (`Versions/Current`) izleyip dosyaları
+  çift saymıştı. Araç düzeltildi (`lstat`; Linux ve Windows sayıları değişmez). Doğru macOS
+  sayısı bir sonraki çalıştırmadan alınacak.
+- Önceki çalıştırma (48603247898) Electron'u sessizce atlamıştı: Electron 45 ikili dosyayı
+  `postinstall` ile indirmiyor. İş akışı artık `npx install-electron` çalıştırıyor ve CI'da
+  derlenmemiş kabuk işi başarısız kılıyor.
+
+### Yerel veri tabanı: SQLite + FTS5 (Node 22, SQLite 3.53)
+
+`node desktop/prototip/olcum/calistir.mjs veri`; sonuç `desktop/prototip/olcum/sonuc/veri-olcum.md`.
+12 sorgu, 15 tekrar; ikisi iç-dizgi sorgusu ("turidi", "tazan"). Çekirdek = eklentinin bellek içi
+`SearchIndex`'i.
+
+| Kayıt | Yöntem | Yazma / dizin | Dosya | Arama p50 / p95 | Soğuk açılış + ilk arama | Çekirdekle aynı ilk 20 | Çekirdeğin sonuçlarını bulma |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10.000 | FTS5 unicode61 | 504 ms | 9,0 MB | 1,4 / 8,7 ms | 6 ms | 10/12 | %82,6 |
+| 10.000 | FTS5 trigram | 546 ms | 14,2 MB | 1,7 / 8,9 ms | 5 ms | 12/12 | %100 |
+| 10.000 | Çekirdek | 212 ms | — | 5,0 / 11,7 ms | — | taban | taban |
+| 50.000 | FTS5 unicode61 | 2,2 sn | 45,1 MB | 7,0 / 62,2 ms | 27 ms | 10/12 | %82,5 |
+| 50.000 | FTS5 trigram | 2,9 sn | 67,0 MB | 9,4 / 62,8 ms | 32 ms | 12/12 | %100 |
+| 50.000 | Çekirdek | 661 ms | — | 29,2 / 99,5 ms | — | taban | taban |
+| 200.000 | FTS5 unicode61 | 9,1 sn | 181 MB | 35,5 / 356 ms | 189 ms | 10/12 | %82,4 |
+| 200.000 | FTS5 trigram | 16,4 sn | 267 MB | 71,7 / 349 ms | 175 ms | 12/12 | %100 |
+| 200.000 | Çekirdek | 3,6 sn | — | 121,8 / 430 ms | — | taban | taban |
+
+İlk tasarımda (FTS5 adaylarının JSON'u çözülüp çekirdek dizinine verildi, 5.000 aday sınırı)
+200.000 kayıtta çekirdekle aynı ilk 20: 8/12, bulma %36,2 idi. Çekirdek puanlaması
+normalleştirilmiş sütunlara taşınınca sınır kalktı.
+
+### Eşitleme (süreç içi: IndexedDB taklidi → SQLite)
+
+| Kütüphane | İlk eşitleme (hepsi) | 100 değişiklik | Değişiklik yokken |
+| --- | --- | --- | --- |
+| 10.000 | 982 ms | 25,7 ms | 0,5 ms |
+| 50.000 | 4.886 ms | 48,0 ms | 2,6 ms |
+
+İlk sürüm 50.000 kayıtta 34 sn sürüyordu (bellek deposunda doğrusal anahtar araması, her
+çağrıda yeniden hazırlanan SQL ifadeleri); dizin ve ifade önbelleğiyle 4,9 sn. HTTP ve gerçek
+IndexedDB dahil değil (KI-069).
+
 ## Adım 5: artımlı motor, önce/sonra (2026-12-10)
 
 Aynı makinede, aynı gün, aynı betikle (`bench/core.ts`, tohumlu derlem): önce = `1db7a6a`

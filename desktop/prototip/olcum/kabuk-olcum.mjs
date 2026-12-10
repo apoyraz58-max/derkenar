@@ -16,7 +16,7 @@
  * Sonra süreç ağacını ölçüm aracı kapatır.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -157,7 +157,9 @@ function runOnce(name) {
 
 function filesOf(p) {
   if (!existsSync(p)) return [];
-  const st = statSync(p);
+  // Sembolik bağlar izlenmez: macOS framework'lerinde (Versions/Current) dosyalar çift sayılıyordu.
+  const st = lstatSync(p);
+  if (st.isSymbolicLink()) return [];
   if (!st.isDirectory()) return [p];
   return readdirSync(p).flatMap((f) => filesOf(join(p, f)));
 }

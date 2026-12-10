@@ -4,6 +4,21 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — masaüstü mimarisi prototipi (`claude/adim-7-masaustu-mimari` dalı)
+
+Eklentinin davranışı değişmez; prototip `desktop/` altında, derlemeye girmez.
+
+### Eklenen
+
+- Ortak çekirdek sınır denetimi ve yeniden kullanım ölçümü (`npm run check:core`; her
+  `npm test`'te çalışır).
+- Masaüstü mimari prototipi: eşitleme çekirdeği, SQLite + FTS5 deposu, güvenli yerel API,
+  Electron ve Tauri kabukları, ölçümler. Kararlar: `docs/adr/` (onay bekliyor).
+
+### Değişen
+
+- `src/core/search.ts`: puanlama ve sıralama işlevleri dışa açıldı (davranış aynı).
+
 ## Yayımlanmamış — gerçek Word doğrulama paketi (`claude/adim-6-gercek-word` dalı)
 
 ### Eklenen

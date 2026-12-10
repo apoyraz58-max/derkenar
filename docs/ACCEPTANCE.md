@@ -109,6 +109,30 @@ Kriterler iş paketi "Planlandı" statüsüne geçerken bu dosyaya eklenir. Gene
 bibliyografik ve biyografik veri kaynaklandırılır; ihtilaflı bilgi işaretlenir; yapay zekâ isteğe
 bağlıdır; Word eklentisinin temel işlevleri masaüstü uygulamasına bağımlı değildir.
 
+### E3.01 — Ortak çekirdek (Adım 7'de yazıldı)
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E3.01-1 | Z | Çekirdeğin yeniden kullanılabilirlik oranı ölçülür ve belgelenir (satır, katman, yetenek başına) |
+| AC-E3.01-2 | Z | `src/core` ve `vefeyat/src/core` Office.js, DOM, IndexedDB, tarayıcı depolaması ve eklenti kodu kullanmaz; derlemede (`npm test`) denetlenir |
+| AC-E3.01-3 | Z | Masaüstü prototipi çekirdeği değiştirmeden kullanır; aynı girdiyle atıf ve kaynakça çıktısı Node, iki kabuk ve eklentide aynıdır |
+| AC-E3.01-4 | Z | Çekirdeğe taşınan modüllerde davranış değişmez (mevcut testler gevşetilmeden geçer); yeniden yazım yapılmaz |
+| AC-E3.01-5 |  | Vefeyât'ın platform yüzeyi taşımayan eklenti modülleri çekirdeğe taşınır (onaydan sonra) |
+
+### E3.02 — Fizibilite: kabuk, veri tabanı, eşitleme, iletişim (Adım 7'de yazıldı)
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E3.02-1 | Z | Electron ve Tauri aynı iş yüküyle prototiplenir; açılış, bellek, kurulum boyutu aynı makinede ölçülür; Windows, macOS ve Linux sonuçları ayrı yazılır, ölçülmeyen platform ölçülmedi diye yazılır |
+| AC-E3.02-2 | Z | Yeniden kullanım, güvenlik, geliştirme kolaylığı, platform uyumu, bakım/dağıtım maliyeti gerekçeli karşılaştırılır; teknoloji kararı ölçüm olmadan verilmez ve kullanıcı onayı bekler |
+| AC-E3.02-3 | Z | SQLite + tam metin araması, eklentinin aramasıyla aynı sonuç sırasını verir (Türkçe İ/ı, Arapça transkripsiyon); 10.000, 50.000, 200.000 kayıtta ölçülür |
+| AC-E3.02-4 | Z | Eşitleme: kalıcı kimlik, şema sürümü, alan düzeyinde çakışma, mezar taşı, çevrimdışı birikim, yarıda kalan tur, aynı kaydın iki tarafta değişmesi, anahtar çakışması, üç kopya yakınsaması otomatik testlidir; hiçbir senaryoda değer sessizce kaybolmaz |
+| AC-E3.02-5 | Z | Şema geçişi başarısız olursa veri tabanı değişmez; geçiş öncesi kopyadan geri dönülür (test) |
+| AC-E3.02-6 | Z | Yerel iletişim: izinsiz origin, DNS yeniden bağlama, CSRF, jetonsuz/kapsam dışı/geri alınmış jeton, eşleştirme kodu deneme, sahte sunucu reddedilir (test); yabancı origin gerçek tarayıcıda engellenir |
+| AC-E3.02-7 | Z | Masaüstü kapalı ya da kurulu değilken eklenti beklemez ve temel işlevleri çalışır (keşif kısa zaman aşımıyla null döner) |
+| AC-E3.02-8 | Z | Word Online, WebView2 ve WKWebView'den yerel API'ye erişim gerçek Word'de denenir; erişilemeyen ortam için dosya paketi yolu tanımlıdır |
+| AC-E3.02-9 | Z | Mimari kararlar ADR olarak yazılır ve "Önerildi" statüsünde kullanıcı onayına sunulur; onaysız projeye uygulanmaz |
+
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 
 | Kriter | Sonuç | Kanıt |

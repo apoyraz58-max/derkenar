@@ -23,6 +23,7 @@ Bilinen mimari riskler `docs/KNOWN-ISSUES.md`'de "mimari" etiketiyle durur.
 | Pencere | `src/addin/pane/` | Sekmeler: Atıf (`cite.ts`), Kütüphane (`library.ts`, `editor.ts`), Belge ve otomatik güncelleme (`document.ts`), Denetim (`check.ts`), Aktar (`io.ts`), Veri bilgisi (`info.ts`), Vefeyât köprüsü (`vefeyat.ts`), yerleşik katalog araması (`builtin.ts`) |
 | Vefeyât | `vefeyat/` | Ayrı çekirdek (`vefeyat/src/core`) ve pencere (`vefeyat/src/addin`); Künye penceresinde `#vefeyat-host` gölge DOM'unda tembel yüklenir. `vefeyat/src/addin/host.ts` gömülü çalışmayı bildirir |
 | Katalog araçları | `src/catalog/`, `katalog/`, `scripts/builtin.ts` | Toplama, doğrulama, birleştirme (Node/Python); derlemede pencerenin okuyacağı parçalar üretilir |
+| Masaüstü prototipi | `desktop/` | Adım 7 mimari prototipi; eklentiye bağlı değil, derlemeye girmez: eşitleme çekirdeği, SQLite + FTS5 deposu, yerel API, Electron ve Tauri kabukları, ölçümler. `docs/MASAUSTU-MIMARI.md`, `docs/adr/` |
 | Derleme ve dağıtım | `scripts/` | `build.mjs` (esbuild, manifest, sürüm, şerit parmak izi, kurulum betikleri), `manifest.mjs` (şerit), `ribbon-fit.mjs` (şerit genişlik bütçesi), `icons.mjs`, `smoke.mjs`, `fakeword.mjs` (smoke ve benchmark için ortak sahte Office.js) |
 | Performans laboratuvarı | `bench/`, `scripts/bench.mjs`, `src/addin/perf.ts` | Tohumlu yapay derlem (`bench/lib/corpus.ts`), çekirdek motor ölçümü (`bench/core.ts`), taklit Word ölçümü (`bench/fakeword.ts`), gerçek Word deneme belgeleri (`bench/docx.ts`; senaryo işaretleri ve beklenen dipnot metinleri `bench/lib/realword.ts`), Windows ölçüm aracı (`bench/gercek-word/`: Word yanıt yoklayıcısı, kısayol işaretleri, otomatik yazım), kayıt özeti `scripts/olcum-ozet.mjs`, paket `scripts/gercek-word-paket.mjs`; sonuçlar `bench/results/`. Pencere içi ölçüm kaydı `perf.ts`: her `Word.run`'da `context.sync` süresi ve sayısı, işlem süreleri; Bilgi sekmesinden panoya kopyalanır. Yöntem: `docs/BENCHMARKS.md`, `docs/GERCEK-WORD-PERFORMANS.md` |
 
@@ -100,10 +101,11 @@ Renderer'ını değil önizleme Renderer'ını kullanır.
 ## Hedef yapı ve kararlar
 
 - Word eklentisi korunur; Künye Desktop eklendiğinde ikisi ortak çekirdeği kullanır (E3.01).
-  `src/core` ve `vefeyat/src/core` Office'e bağımlı olmamalıdır; yeni kod bu kurala uyar.
+  `src/core` ve `vefeyat/src/core` Office'e, DOM'a ve IndexedDB'ye bağımlı olmamalıdır; kural
+  `scripts/core-boundary.mjs` ile her `npm test`'te denetlenir (ADR-0001).
 - Eklenti, masaüstü uygulaması kurulu ya da açık değilken temel işlevlerini sürdürür.
-- Yerel veri tabanı (SQLite) ve masaüstü kabuğu (Electron ya da Tauri) E3.02'deki fizibiliteden
-  önce seçilmez.
+- Yerel veri tabanı (SQLite) ve masaüstü kabuğu (Electron ya da Tauri): E3.02 fizibilitesi Adım
+  7'de yapıldı; kararlar `docs/adr/0002…0005` "Önerildi", kullanıcı onayı bekliyor.
 - Katalog büyüklüğü dipnot ekleme yolunu etkilemez: katalog tembel ve parçalı yüklenir;
   milyonlarca kayıt açılışta belleğe alınmaz.
 - Vefeyât ile katalog ortak şahıs kimliklerine geçer (E4.04, E4.06).

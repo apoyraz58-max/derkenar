@@ -29,7 +29,9 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E2.05 | Çalışma kipleri | Gerçek ortam doğrulaması bekliyor | c9c1219: Akıllı güncelleme, Hızlı yazım (bekleyenler belgede saklanır, bildirilir), Nihai denetim (fark sayısıyla). AC-E2.05-1…3 taklit Word smoke ile |
 | E2.06 | Arama ve önizleme ≈100 ms | Geliştiriliyor | Önizleme ayrı motorda: 5.000 atıfta 645 ms → 2,2 ms (çekirdek; AC-E2.06-2). Arama tarafı değişmedi (KI-055); yerleşik aramada gecikmeli arama: 2460949 |
 | E2.07 | Zotero karşılaştırması | Gerçek ortam doğrulaması bekliyor | Yöntem ve boş sonuç tabloları `docs/BENCHMARKS.md` "Gerçek Word"; aynı belge iki programa aynı içerikle verilir, ertelenmiş kipler ayrı tabloda. Ölçüm yok |
-| E3.01–E3.07 | Masaüstü uygulaması | Başlanmadı | E1 ve E2 sonrası |
+| E3.01 | Ortak çekirdek | Geliştiriliyor | Adım 7 (dal `claude/adim-7-masaustu-mimari`): yeniden kullanım ölçümü (çekirdek %48,6, ihlal 0), sınır denetimi `test/core-boundary.test.ts`, prototip çekirdeği değiştirmeden kullanıyor (çıktı özeti üç ortamda aynı). AC-E3.01-1…4 karşılandı; -5 (Vefeyât mantık modüllerinin taşınması) onay bekliyor. ADR-0001 Önerildi |
+| E3.02 | Fizibilite: kabuk, SQLite, eşitleme, yerel iletişim | Gerçek ortam doğrulaması bekliyor | Adım 7: `desktop/prototip/`, ADR-0002…0005 (Önerildi), `docs/MASAUSTU-MIMARI.md`. 42 prototip testi; Linux, Windows ve macOS kabuk ölçümleri (son ikisi GitHub sanal makinesinde); gerçek Chromium origin denemesi. AC-E3.02-3…7, -9 karşılandı; -1 kısmen (kullanıcının bilgisayarında değil; macOS Electron boyutu yeniden ölçülüyor), -2 karar kullanıcı onayında; -8 gerçek Word'de denenmedi (KI-066) |
+| E3.03–E3.07 | Masaüstü uygulaması | Başlanmadı | E3.02 onayı ve KI-066 denemesi sonrası |
 | E4.01–E4.06 | Akademik veri altyapısı | Başlanmadı | |
 | E5.01–E5.07 | Özgün araştırma araçları | Başlanmadı | |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
@@ -54,6 +56,18 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-10 — Adım 7 (E3.01, E3.02 ortak çekirdek ve masaüstü mimarisi)
+
+- Dal `claude/adim-7-masaustu-mimari` (Adım 6 dalının üzerinde; main'e birleştirilmedi). Rapor:
+  `docs/RAPOR-ADIM-7.md`; genel bakış `docs/MASAUSTU-MIMARI.md`; kararlar `docs/adr/` (hepsi
+  Önerildi, onay bekliyor).
+- Çekirdek sınırı ölçüldü ve derlemede korunuyor; çekirdekte tek değişiklik arama puanlamasının
+  dışa açılması (davranış aynı).
+- Prototip: eşitleme çekirdeği, SQLite + FTS5, merkez–uç protokolü, güvenli yerel API, Electron ve
+  Tauri kabukları. Eklentinin davranışı değişmedi.
+- Yeni bulgular: KI-066 (Word'den yerel API'ye erişim denenmedi), KI-067 (ölçümler Linux'ta),
+  KI-068 (Electron'un izinsiz sözlük indirmesi; prototipte giderildi), KI-069…072.
 
 ### 2026-12-10 — Adım 6 (E2.02, E2.07 gerçek Word doğrulaması: hazırlık)
 
