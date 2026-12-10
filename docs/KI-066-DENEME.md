@@ -53,6 +53,8 @@ Word gösterir:
      `xattr -cr Kunye-Masaustu-Deneme.app` komutunu çalıştırıp yeniden deneyin.
 5. Açılan pencerede **Dinlenen adres** yeşil ve `http://127.0.0.1:41760` olmalı.
 
+![Masaüstü deneme penceresi](img/masaustu-deneme-penceresi.png)
+
 ## Deneme (her ortamda aynı)
 
 Masaüstü deneme penceresi açıkken:
