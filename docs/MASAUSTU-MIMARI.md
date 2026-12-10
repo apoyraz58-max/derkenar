@@ -1,8 +1,8 @@
 # Künye Masaüstü: ortak çekirdek ve masaüstü mimarisi
 
 **Statü:** mimari prototip doğrulandı (Linux yerelde; Windows ve macOS GitHub sanal makinesinde ölçüldü). Kararlar
-`docs/adr/`'de **Önerildi** statüsünde; kullanıcı onayı olmadan projeye uygulanmaz, kapsamlı
-masaüstü geliştirmesine geçilmez. Adım 7, E3.01–E3.02. Rapor: `docs/RAPOR-ADIM-7.md`.
+`docs/adr/`'de; hepsi 2026-12-10'da **kabul edildi**, kabuk Electron. Kapsamlı masaüstü geliştirmesi
+geçiş planının sırasıyla, KI-066 gerçek Word denemesinden sonra başlar. Adım 7, E3.01–E3.02. Rapor: `docs/RAPOR-ADIM-7.md`.
 
 ## 1. Hedef
 
@@ -143,7 +143,7 @@ Her aşama ayrı, geri alınabilir commit'lerle; her aşamada eklenti masaüstü
 
 | Aşama | İş | Geri alma | Önkoşul |
 | --- | --- | --- | --- |
-| 0 | Kararların onayı (ADR-0001…0005); KI-066 denemesi; kullanıcının bilgisayarında açılış ölçümü | — | Bu adım |
+| 0 | Kararların onayı (ADR-0001…0005: 2026-12-10 kabul, Electron); KI-066 denemesi; kullanıcının bilgisayarında açılış ölçümü | — | Onay tamam; KI-066 bekliyor |
 | 1 | Çekirdek taşımaları (ADR-0001 madde 4): Vefeyât mantık modülleri, katalog veri kaynağı arayüzü, eşitleme çekirdeği `src/core/sync` | Commit geri alma; davranış değişmez, testler aynı | Onay |
 | 2 | Eklentide IndexedDB bağdaştırıcısı (`SyncStore`); `uid` ataması kapalı bayrakla | Bayrak kapalı = bugünkü davranış; `uid` alanı zararsız ek alan | 1 |
 | 3 | Masaüstü iskeleti (E3.04): seçilen kabuk, SQLite deposu, tam yedekten **içe aktarma** (bugünkü Künye yedek biçimi) | Masaüstü veri tabanı silinir; eklenti etkilenmez | 2 |

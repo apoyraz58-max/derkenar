@@ -1,6 +1,6 @@
 # ADR-0003 — Yerel veri tabanı: SQLite + FTS5
 
-- **Statü:** Önerildi (2026-12-10)
+- **Statü:** Kabul edildi (2026-12-10, kullanıcı onayı). İlk öneri: 2026-12-10
 - **İş paketi:** E3.02 (fizibilite), E3.03 (uygulama, onaydan sonra)
 - **Kanıt:** `desktop/prototip/veri/sqlite-depo.ts`, `test/prototip/sqlite-depo.test.ts` (10 test),
   `desktop/prototip/olcum/sonuc/veri-olcum.md`, `docs/BENCHMARKS.md` "Masaüstü prototipi"

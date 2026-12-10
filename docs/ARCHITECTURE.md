@@ -104,8 +104,8 @@ Renderer'ını değil önizleme Renderer'ını kullanır.
   `src/core` ve `vefeyat/src/core` Office'e, DOM'a ve IndexedDB'ye bağımlı olmamalıdır; kural
   `scripts/core-boundary.mjs` ile her `npm test`'te denetlenir (ADR-0001).
 - Eklenti, masaüstü uygulaması kurulu ya da açık değilken temel işlevlerini sürdürür.
-- Yerel veri tabanı (SQLite) ve masaüstü kabuğu (Electron ya da Tauri): E3.02 fizibilitesi Adım
-  7'de yapıldı; kararlar `docs/adr/0002…0005` "Önerildi", kullanıcı onayı bekliyor.
+- Yerel veri tabanı (SQLite + FTS5) ve masaüstü kabuğu (Electron): E3.02 fizibilitesi Adım 7'de
+  yapıldı; kararlar `docs/adr/0001…0005`, 2026-12-10'da kabul edildi.
 - Katalog büyüklüğü dipnot ekleme yolunu etkilemez: katalog tembel ve parçalı yüklenir;
   milyonlarca kayıt açılışta belleğe alınmaz.
 - Vefeyât ile katalog ortak şahıs kimliklerine geçer (E4.04, E4.06).

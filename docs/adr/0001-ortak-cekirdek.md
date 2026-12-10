@@ -1,6 +1,6 @@
 # ADR-0001 — Ortak çekirdek ve platform sınırı
 
-- **Statü:** Önerildi (2026-12-10)
+- **Statü:** Kabul edildi (2026-12-10, kullanıcı onayı). İlk öneri: 2026-12-10
 - **İş paketi:** E3.01
 - **Kanıt:** `scripts/core-boundary.mjs`, `test/core-boundary.test.ts`, `docs/MASAUSTU-MIMARI.md` §2
 

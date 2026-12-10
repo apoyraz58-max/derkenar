@@ -3,7 +3,7 @@
 - **Tarih:** 2026-12-10
 - **Dal:** `claude/adim-7-masaustu-mimari` (Adım 6 dalının üzerinde; main'e birleştirilmedi)
 - **İş paketleri:** E3.01 (Geliştiriliyor), E3.02 (Gerçek ortam doğrulaması bekliyor)
-- **Kararlar:** `docs/adr/0001…0005`. Hepsi **Önerildi**, kullanıcı onayı bekliyor.
+- **Kararlar:** `docs/adr/0001…0005`. Hepsi 2026-12-10'da kullanıcı tarafından **kabul edildi**; kabuk Electron.
 - **Genel bakış:** `docs/MASAUSTU-MIMARI.md` (veri modeli, eşitleme, geçiş planı, karşılaştırma)
 
 ## Ne yapıldı
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Yeniden kullanılabilirlik çözümlemesi | `docs/MASAUSTU-MIMARI.md` §2, `npm run check:core` | Ölçüldü: çekirdek %48,6, sınır ihlali 0 |
 | Platform sınırının derlemede korunması | `test/core-boundary.test.ts` | Her `npm test`'te |
-| Mimari karar kayıtları | `docs/adr/` | 5 kayıt, Önerildi |
+| Mimari karar kayıtları | `docs/adr/` | 5 kayıt, kabul edildi |
 | Teknik prototip | `desktop/prototip/` | Eşitleme, SQLite, yerel API, iki kabuk |
 | Veri modeli | `docs/MASAUSTU-MIMARI.md` §4 | Zarf, SQLite şeması v1, IndexedDB tarafı |
 | Geçiş planı | `docs/MASAUSTU-MIMARI.md` §7 | 6 aşama, her aşamada geri alma |
@@ -68,19 +68,17 @@ sıralama işlevleri dışa açıldı; SearchIndex aynı işlevleri kullanıyor,
 
 ## Yapılmayanlar ve neden
 
-- **Kesin teknoloji kararı:** istendiği gibi verilmedi. Üç platform ölçüldü ama kullanıcının
-  bilgisayarında değil (Linux bu kapta, Windows ve macOS GitHub sanal makinesinde). Kullanıcı
-  onayı gerekir.
+- **Kesin teknoloji kararı:** ölçümden önce verilmedi. Üç platform ölçüldü ama kullanıcının
+  bilgisayarında değil (Linux bu kapta, Windows ve macOS GitHub sanal makinesinde). Karar
+  ölçümlerden sonra kullanıcıya bırakıldı; kullanıcı Electron'u onayladı.
 - **Word'den yerel API'ye erişim denemesi:** gerçek Word gerektirir (KI-066).
 - **Dosya paketiyle eşitleme:** tasarlandı, prototiplenmedi (E3.05).
 - **Eklenti tarafında IndexedDB bağdaştırıcısı ve uid ataması:** onaydan sonra (geçiş planı aşama 2).
 - **Çekirdek taşımaları** (Vefeyât mantık modülleri, katalog veri kaynağı): onaydan sonra (ADR-0001).
 
-## Onayınızı bekleyen kararlar
+## Kararlar (2026-12-10, kullanıcı onayı)
 
-1. ADR-0001: ortak çekirdek kuralı ve taşıma listesi.
-2. ADR-0002: Electron (önerilen) ya da Tauri. Karar, kurulum boyutuna ne kadar değer verildiğine bağlı.
-3. ADR-0003: SQLite + FTS5 trigram.
-4. ADR-0004: uid + üç yönlü birleştirme, yıldız düzeni, tabanlar masaüstünde.
-5. ADR-0005: 127.0.0.1 API + eşleştirme; dosya paketi yedek yol.
-6. KI-066 denemesi: deneme kanalında geçici bir "bağlantı dene" düğmesiyle, gerçek Word'de.
+ADR-0001…0005 kabul edildi; masaüstü kabuğu **Electron**. Sıradaki adım:
+
+1. KI-066 denemesi: deneme kanalında geçici bir "bağlantı dene" düğmesiyle, gerçek Word'de.
+   Kapsamlı masaüstü geliştirmesi bu denemeden sonra, geçiş planının sırasıyla başlar.

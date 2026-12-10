@@ -1,6 +1,6 @@
 # ADR-0002 — Masaüstü kabuğu: Electron mı Tauri mi
 
-- **Statü:** Önerildi (2026-12-10). Linux, Windows ve macOS ölçüldü. Kesin karar kullanıcı onayına bağlı.
+- **Statü:** Kabul edildi (2026-12-10, kullanıcı onayı): **Electron**. Linux, Windows ve macOS ölçüldü.
 - **İş paketi:** E3.02
 - **Kanıt:** `desktop/prototip/kabuk/electron/`, `desktop/prototip/kabuk/tauri/`,
   `desktop/prototip/olcum/kabuk-olcum.mjs`, `desktop/prototip/olcum/sonuc/kabuk-olcum-*.md`,
@@ -63,7 +63,7 @@ GitHub sanal makinesinde ölçüldü (`masaustu-prototip.yml`, çalıştırma 48
 | **Platform uyumu** | Tek motor (Chromium) her yerde: Windows, macOS ve Linux'ta aynı davranış | Üç motor: WebView2, WKWebView, WebKitGTK. Künye eklentisi zaten WebView2 ve WKWebView'de çalışmak zorunda olduğundan bu motorlar test edilmiş durumda. Atıf çıktısı WebKit'te Chromium ile aynı çıktı (`d26fcc4c`) |
 | **Bakım ve dağıtım** | Electron'un ana sürümleri 8 haftada bir çıkar, yalnız son üçü desteklenir: düzenli yükseltme zorunlu. Büyük güncelleme paketleri. İmzalama (Windows, macOS) gerekir | Küçük güncellemeler (yerleşik güncelleyici eklentisi). İmzalama gerekir. Rust bağımlılıklarının güvenlik takibi ayrıca (`cargo audit`) |
 
-## Öneri (kesin karar değil)
+## Öneri
 
 Ölçülen tablo bir tarafı açıkça üstün göstermiyor:
 
@@ -86,5 +86,10 @@ Künye'nin hedefi ortak çekirdekle tek ekosistem ve "gereksiz yeniden yazım yo
    puanlama web görünümünde TypeScript'te kalır, Rust yalnız SQLite bağlantısı ve yerel
    API'nin soket ve güvenlik katmanı olur.
 
-Karar kullanıcıya aittir; onaylanana kadar iki prototip de depoda kalır, kapsamlı geliştirmeye
-geçilmez.
+## Karar
+
+2026-12-10: kullanıcı **Electron**'u onayladı. Yukarıdaki 2. koşul (güvenlik ayarlarının zorunlu ve
+testli olması, dış ağ isteği denetimi, 8 haftalık sürüm yükseltme bakımı) kararın parçasıdır.
+Tauri prototipi (`desktop/prototip/kabuk/tauri/`) karşılaştırma kaydı olarak depoda kalır; ürün
+koduna taşınmaz. Kapsamlı geliştirme `docs/MASAUSTU-MIMARI.md` geçiş planının sırasını izler:
+önce KI-066 (Word'den yerel API'ye erişim) gerçek Word'de denenir.
