@@ -68,6 +68,11 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
   Tauri kabukları. Eklentinin davranışı değişmedi.
 - Yeni bulgular: KI-066 (Word'den yerel API'ye erişim denenmedi), KI-067 (ölçümler Linux'ta),
   KI-068 (Electron'un izinsiz sözlük indirmesi; prototipte giderildi), KI-069…072.
+- KI-066 denemesi hazırlandı (`docs/KI-066-DENEME.md`): deneme kanalında "Masaüstü bağlantısı
+  denemesi", Windows ve macOS için kurulumsuz masaüstü deneme uygulaması (CI yapıtı). Taklit
+  ortamda (Chromium 153): yerel ağ erişimi izni olmadan istek gönderilmiyor, izinle tam tur
+  başarılı, yabancı origin 403. Gerçek Word denemesi kullanıcıda; deneme kanalına çıkması için
+  `main`'e birleştirme onayı gerekir.
 
 ### 2026-12-10 — Adım 6 (E2.02, E2.07 gerçek Word doğrulaması: hazırlık)
 

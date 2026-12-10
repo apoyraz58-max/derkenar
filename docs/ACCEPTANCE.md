@@ -132,6 +132,9 @@ bağlıdır; Word eklentisinin temel işlevleri masaüstü uygulamasına bağım
 | AC-E3.02-7 | Z | Masaüstü kapalı ya da kurulu değilken eklenti beklemez ve temel işlevleri çalışır (keşif kısa zaman aşımıyla null döner) |
 | AC-E3.02-8 | Z | Word Online, WebView2 ve WKWebView'den yerel API'ye erişim gerçek Word'de denenir; erişilemeyen ortam için dosya paketi yolu tanımlıdır |
 | AC-E3.02-9 | Z | Mimari kararlar ADR olarak yazılır ve "Önerildi" statüsünde kullanıcı onayına sunulur; onaysız projeye uygulanmaz |
+| AC-E3.02-10 | Z | KI-066 denemesi yalnız deneme kanalında görünür; kararlı kanalın arayüzü ve CSP'si değişmez (smoke) |
+| AC-E3.02-11 | Z | Deneme raporu kullanıcı verisi içermez; masaüstü deneme uygulaması yalnız eklentinin yayın origin'ini kabul eder, yabancı origin tarayıcı izni olsa bile 403 alır ve eşleşemez (birim + uçtan uca) |
+| AC-E3.02-12 | Z | Masaüstü deneme uygulaması Windows ve macOS için kurulumsuz paketlenir; açılışı ve origin denetimi CI'da sınanır; kullanıcı kılavuzu ve sonuç formu vardır (`docs/KI-066-DENEME.md`) |
 
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 

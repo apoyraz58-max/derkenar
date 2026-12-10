@@ -60,8 +60,14 @@ Tehdit modeli ve savunmalar (hepsi prototipte uygulandı ve test edildi):
 - **Windows Word (WebView2):** Chromium tabanlı; yerel ağ erişimi denetiminin WebView2'de nasıl
   davrandığı denenmedi.
 
-Bu üç satır gerçek Word'de denenmeden E3.05'e geçilmez. Deneme yöntemi:
-`docs/MASAUSTU-MIMARI.md` §9.
+Bu üç satır gerçek Word'de denenmeden E3.05'e geçilmez. Deneme: `docs/KI-066-DENEME.md`.
+
+Taklit ortamda bulunan (Chromium 153 + paketlenmiş Electron, 2026-12-10; gerçek Word değil):
+Chromium genel bir HTTPS sayfasından 127.0.0.1'e isteği **yerel ağ erişimi izni** olmadan hiç
+göndermez ("Permission was denied for this request to access the `loopback` address space").
+Eski `Access-Control-Request-Private-Network` ön denetim başlığı artık gönderilmiyor. İzin
+verilince CORS ön denetimi masaüstüne ulaşır ve eşleştirme, arama, eşitleme çalışır. Yani
+WebView2 ve Word Online'da asıl soru, Office'in bu izni kullanıcıya sorup sormadığıdır.
 
 ## Sonuçlar
 

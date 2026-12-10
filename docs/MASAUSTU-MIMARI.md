@@ -181,4 +181,4 @@ arama dizini kurar. Çıktı özeti üç ortamda aynıdır (`d26fcc4c`).
 | Windows ve macOS'ta açılış/bellek | Teknoloji kararı | `masaustu-prototip.yml` (GitHub makinesi); kullanıcının bilgisayarında elle |
 | Gerçek IndexedDB ile eşitleme süresi | Kullanıcı deneyimi | E3.05'te taklit Word smoke + gerçek Word |
 
-Bu denemeler kullanıcının onayıyla ve deneme kanalında yapılır; kararlı sürüme girmez.
+Bu denemeler kullanıcının onayıyla ve deneme kanalında yapılır; kararlı sürüme girmez. KI-066 kılavuzu ve sonuç formu: `docs/KI-066-DENEME.md`.

@@ -6,14 +6,22 @@ yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş:
 
 ## Yayımlanmamış — masaüstü mimarisi prototipi (`claude/adim-7-masaustu-mimari` dalı)
 
-Eklentinin davranışı değişmez; prototip `desktop/` altında, derlemeye girmez.
+Kararlı kanalda eklentinin davranışı değişmez; prototip `desktop/` altındadır. Deneme kanalına
+yalnız geçici KI-066 bağlantı denemesi eklenir.
 
 ### Eklenen
 
 - Ortak çekirdek sınır denetimi ve yeniden kullanım ölçümü (`npm run check:core`; her
   `npm test`'te çalışır).
 - Masaüstü mimari prototipi: eşitleme çekirdeği, SQLite + FTS5 deposu, güvenli yerel API,
-  Electron ve Tauri kabukları, ölçümler. Kararlar: `docs/adr/` (onay bekliyor).
+  Electron ve Tauri kabukları, ölçümler. Kararlar: `docs/adr/` (kabul edildi; kabuk Electron).
+- Deneme kanalı: Aktar sekmesinde geçici "Masaüstü bağlantısı denemesi" (KI-066); masaüstü
+  deneme uygulaması ve kılavuz (`docs/KI-066-DENEME.md`).
+
+### Güvenlik
+
+- Masaüstü portları (127.0.0.1/localhost 41760–41763) yalnız deneme kanalının CSP'sine eklenir;
+  kararlı kanalın CSP'si değişmez (smoke denetler).
 
 ### Değişen
 

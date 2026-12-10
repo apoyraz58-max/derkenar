@@ -1093,7 +1093,11 @@ try {
       const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? "";
       for (const want of ["object-src 'none'", "base-uri 'none'", "script-src 'self'"]) if (!csp.includes(want)) fail(`${file}: CSP lacks ${want}`);
       if (/script-src[^;]*'unsafe-(inline|eval)'/.test(csp)) fail(`${file}: CSP allows inline script or eval`);
+      // KI-066: the desktop prototype's ports belong to the test channel only.
+      if (/4176[0-3]/.test(csp)) fail(`${file}: stable CSP allows the desktop test ports`);
     }
+    // The KI-066 connection test is test-channel only: hidden in the stable build.
+    if (!(await page.$eval("#desk-test", (e) => e.hidden))) fail("desktop connection test visible in the stable channel");
     // No unsafe address anywhere in the pane after the whole run.
     const unsafe = await page.$$eval("[href],[src],[action],[formaction]", (els) => els.map((e) => e.getAttribute("href") ?? e.getAttribute("src") ?? e.getAttribute("action") ?? e.getAttribute("formaction") ?? "").filter((u) => /^\s*(javascript|vbscript|data:text|file):/i.test(u)));
     if (unsafe.length) fail(`unsafe URLs in the pane: ${unsafe.join(" ")}`);
