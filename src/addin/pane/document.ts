@@ -36,7 +36,20 @@ export function isWarming(): boolean {
   return warming !== null;
 }
 
-const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+/**
+ * Gives the event loop back between slices of a background run: a message is not held back the
+ * way a nested setTimeout is (≥ 4 ms), so typing and clicks are handled and the run goes on at once.
+ */
+const channel = new MessageChannel();
+const waiting: (() => void)[] = [];
+channel.port1.onmessage = () => waiting.shift()?.();
+const pause = () =>
+  new Promise<void>((resolve) => {
+    waiting.push(resolve);
+    channel.port2.postMessage(0);
+  });
+/** One slice of a background run (ms): below the 50 ms that counts as a long task. */
+const SLICE_MS = 40;
 
 /**
  * Before a refresh: when citeproc would have to render the whole document (the pane was just
@@ -58,7 +71,7 @@ async function warmUp(r: Renderer, fresh: boolean): Promise<void> {
     if (!reason) return;
     const t0 = performance.now();
     if (!fresh) $("refresh-stat").textContent = `Uzun belge: ${ordered.length} atıf arka planda hazırlanıyor; bu sırada yazmaya ve atıf eklemeye devam edebilirsiniz.`;
-    const done = await r.rebuildSliced(ordered, uncited, pause);
+    const done = await r.rebuildSliced(ordered, uncited, pause, () => false, SLICE_MS);
     record({ name: "atıf motoru: arka planda tam hesap", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { atıf: ordered.length, neden: reason, tamam: done ? 1 : 0 } });
   })().finally(() => {
     warming = null;
