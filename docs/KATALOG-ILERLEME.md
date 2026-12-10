@@ -633,3 +633,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Denetim: ISBN grubu kuralıyla giren, yeri/ülkesi olmayan 7.126 baskının yayınevleri tarandı; KKTC yayınevi (Kıbrıs, Lefkoşa, Girne, Yakın Doğu, Doğu Akdeniz…) yok. İlk sıralarda Bidge, Pegem, Vizetek, Holistence, Efe Akademik, Fecr, İstanbul Üniversitesi Yayınevi.
 - Kalite: bazı Crossref üyeleri künyeyi yayınevi alanına yazıyor ("Ankara:Pegem Akademi Yayıncılık", ≈260 baskı). Baştaki Türkiye yeri iki noktadan önceyse yer, kalanı yayınevi sayılıyor (kanıt yolu "publisher"; `publisher-location` varsa o önce gelir). Web adresi olan yayınevi değerleri ("https://www.pegem.net/…") yayınevi sayılmıyor. Etkisi bir sonraki kurulumda. 774 test.
 - Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme birikince kurulum + builtin-export. 216.832 kitaplık yerleşik veritabanı dalda, main'e alınması kullanıcı onayı bekliyor.
+
+## 10 Aralık 2026 23:10 (TR) — zamanlanmış çalıştırma
+- Kullanıcı onayıyla ("maine al") 216.832 kitaplık yerleşik veritabanı main'e alındı (4c908f6; main'deki performans laboratuvarı çalışması önce dala birleştirildi, 855 test). test ve pages iş akışları başarılı.
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.782) 853. sayfa tamam; din.jsonl 91.856 satır. Bir konteyner yeniden başlatması daha oldu; toplayıcı kaldığı yerden sürdü.
+- Kurulum (Crossref "Ankara: Pegem" düzeltmesi için): 220.152 baskı, 201.366 eser, ilahiyat 37.287 (doğrudan 35.897, eserden 1.390). ISAM: 32.734 ham, 25.301 baskı, 4.345 eşleşme, 5.138 inceleme. Crossref: 12.215 baskı, 395 inceleme. Geçersiz ISBN 924. Doğrulama: yayınevi alanında "Ankara: Pegem…" kalmadı; iki noktasız "Ankara Pegem Akademi Yayıncılık" (573) kanıtsız olduğundan ayrılmadı.
+- builtin-export: 217.305 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
+- Sıradaki: kalan diller dilimlerini sürdür (≈243 sayfa kaldı); ardından genel sorguya dönme kararı. Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
