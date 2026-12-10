@@ -6,6 +6,19 @@ bölümdedir ve yalnız gerçekten yapılan denemeler yazılır.
 
 ## Otomatik testler
 
+### 2026-12-10 — Adım 6 (dal `claude/adim-6-gercek-word`)
+
+- **Gerçek Word'de hiçbir test ya da ölçüm yapılmadı** (erişim yok). Kullanıcı için kılavuz,
+  paket ve ölçüm aracı hazırlandı; E2.02 ve E2.07 "Gerçek ortam doğrulaması bekliyor".
+- Yeni `test/realword.test.ts` (10 test): senaryo planı, taklit çevirmenin üreticinin verisiyle
+  aynı metni vermesi, her adımın beklenen etkisi (K4 eski ilk atıf kısalır, K5 sonraki tam olur,
+  K6, K7, K8, K9/K10 korunur).
+- Ölçüm aracı: C# kodu C# 5 derleyicisiyle (mcs, Windows PowerShell 5.1'in dil düzeyi) ve
+  PowerShell 7'nin `Add-Type`'ıyla derlendi; betik PowerShell ayrıştırıcısında hatasız. Windows'ta
+  çalıştırılmadı (KI-063).
+- Deneme belgeleri: XML geçerli; LibreOffice (Word değil) `s100`'ü açıp 93 sayfa dizdi.
+- Özet betiği örnek kayıtlarla denendi.
+
 ### 2026-12-10 — Adım 5 (dal `claude/adim-5-artimli-motor`)
 
 - `npm run typecheck` temiz; `npm test` 873 test geçti (44 dosya; yeni `test/incremental.test.ts`:

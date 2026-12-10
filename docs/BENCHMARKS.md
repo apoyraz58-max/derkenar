@@ -289,8 +289,73 @@ kötüdür (dizin kurma ve ilk çizim).
 
 ## Gerçek Word
 
-Ölçüm yok. Protokol ve kayıt biçimi: `docs/GERCEK-WORD-OLCUM.md`. Pencerenin Bilgi sekmesindeki
-"Performans kaydı → Panoya kopyala" her işlemin Word ve Künye sürelerini ayrı verir.
+**Ölçüm yok: gerçek ortam doğrulaması bekliyor (Adım 6).** Aşağıdaki tablolar kullanıcı
+ölçümleri gelince doldurulur; boş hücre "ölçülmedi" demektir. Yöntem, deneme belgeleri ve
+Windows ölçüm aracı: `docs/GERCEK-WORD-PERFORMANS.md`; paket `npm run paket:gercek-word`.
+
+### Yöntem (Adım 6)
+
+- Belgeler: `s700-5000` (≈700 sayfa, 5.000 dipnot), `s1500` (10.500), `s1500-yogun` (20.000),
+  alıştırma `s100`. Aynı belge iki programa aynı içerikle verilir: atıflar yaygın kaynak
+  yöneticisi alanları; Künye onları çevirir, Zotero doğrudan kullanır.
+- Her işlemde iki süre: **S1** dipnot eklenip yeniden yazılabilen an, **S2** bütün güncellemelerin
+  bittiği an. Kullanıcının kısayol işaretleriyle (±0,3 sn), tekrarların ortancası. Ölçüm aracı
+  ayrıca Word'ün arayüz iş parçacığının yanıt vermediği her aralığı (≥ 100 ms) kaydeder.
+- Künye'nin kendi kaydı (Bilgi → Performans kaydı) Word payını (`context.sync`) ve Künye'nin
+  hesap payını ayırır.
+- Kipler eşdeğer sayılmaz: Künye Akıllı güncelleme ↔ Zotero otomatik güncelleme açık (ana
+  tablo); Künye Hızlı yazım ↔ Zotero otomatik güncelleme kapalı (ayrı tablo).
+- Doğruluk: her adımdan sonra Künye'nin dipnotları `beklenen-<belge>.md` ile (çekirdek motordan,
+  `bench/lib/realword.ts`); Nihai denetimde fark 0; elle düzenlenen dipnotlar korunmuş.
+- Özet: `node scripts/olcum-ozet.mjs ozet-*.csv olcum-*.csv kunye-perf-*.json dogruluk-formu.csv`.
+
+### s700-5000: tam otomatik güncelleme (ortanca; S1 / S2)
+
+| Adım | Önceki Künye (`1db7a6a`) | Yeni Künye (Akıllı) | Zotero (otomatik) |
+| --- | --- | --- | --- |
+| A1 Soğuk açılış | | | |
+| K0 Çevirme / ilk güncelleme | | | |
+| K1 Başa yeni dipnot | | | |
+| K2 Ortaya yeni dipnot | | | |
+| K3 Sona yeni dipnot | | | |
+| K4 İlk atıftan önce | | | |
+| K5 İlk atfı silme | | | |
+| K6 Dipnotu taşıma | | | |
+| K7 Cilt/sayfa değiştirme | | | |
+| K8 İki kaynaklı dipnot | | | |
+| K11 Kaynakça | | | |
+| K12 Nihai denetim / Refresh | | | |
+| R1 Kapatıp açma | | | |
+| R2 Açılıştan hemen sonra dipnot | | | |
+| Y1 10 dk yazım: ≥ 1 sn donma (eklentisiz: …) | | | |
+
+### s700-5000: ertelenmiş güncelleme (ayrı; eşdeğer sayılmaz)
+
+| Adım | Yeni Künye (Hızlı yazım) | Zotero (otomatik güncelleme kapalı) |
+| --- | --- | --- |
+| K1, K2, K4 (S1) | | |
+| Kesinleştirme / Refresh (S2) | | |
+| Y2 yazım + 5 dipnot | | |
+
+### s1500 ve s1500-yogun (stres)
+
+| Belge · adım | Önceki Künye | Yeni Künye | Zotero |
+| --- | --- | --- | --- |
+| s1500 A1, K0, K2, K4, K6, K12, R1, R2 | | | |
+| s1500-yogun A1, K0, K2, K12 | | | |
+
+### Ortam
+
+| Alan | Değer |
+| --- | --- |
+| Tarih | |
+| Word sürümü, kanal | |
+| Zotero sürümü, stil | |
+| Windows, işlemci, bellek, disk | |
+| Word'e göre sayfa sayısı (s700-5000 / s1500 / s1500-yogun) | |
+
+Deneme belgelerinin geçerliliği: LibreOffice 24 (Word değil) `s100`'ü açıp 93 sayfa dizdi (tahmin
+100). Word'de açıldıkları henüz denenmedi.
 
 ## Tespit edilen darboğazlar
 

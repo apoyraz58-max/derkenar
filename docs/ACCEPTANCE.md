@@ -91,6 +91,11 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-E2.05-3 | Z | Nihai denetim baştan hesaplar, bütün atıfları ve kaynakçayı yazar, artımlı güncellemelerle farkı sayıyla bildirir (smoke: fark 0) |
 | AC-E2.06-2 | Z | Atıf önizlemesi belgedeki atıf sayısından bağımsız (ayrı citeproc örneği): 5.000 atıfta ≈100 ms altında (çekirdek) |
 | AC-E2.07-1 | Z | Aynı belge ve kaynaklarla Zotero karşılaştırması: yöntem ve sonuç |
+| AC-E2.02-2 | Z | Kullanıcının Windows'ta çalıştırabileceği paket: 700 sayfa/5.000 atıf ve 1.500 sayfa (10.500 ve 20.000 atıf) yapay belgeler, işaretli senaryo noktaları (başa/ortaya/sona ekleme, ilk atıftan önce ekleme, ilk atfı silme, taşıma, cilt/sayfa, çok kaynaklı dipnot, kaynakça, elle düzenleme), ölçüm aracı, kılavuz; kullanıcının tezi kullanılmaz |
+| AC-E2.02-3 | Z | Her işlemde iki süre ayrı: yazılabilir an ve bütün güncellemelerin bittiği an; Word'ün donmaları ayrıca kaydedilir; Künye'nin Word payı ve kendi payı ayrı |
+| AC-E2.02-4 | Z | Doğruluk denetimi gerçek Word'de: her adımın beklenen dipnot metinleri Künye'nin çekirdek motorundan üretilir ve taklit çevirmenin üreticinin verisiyle aynı metni verdiği testlidir (`test/realword.test.ts`); Nihai denetimde fark 0; elle düzenlenen dipnotlar korunur |
+| AC-E2.02-5 | Z | Kapatıp açma, uzun süreli yazım (eklentisiz taban çizgisiyle), bağlantısız çalışma (pencere açıkken ve Word bağlantısız açılınca), OneDrive'daki belge senaryoları kılavuzda; sonuçlar ölçülmeden statü "Gerçek ortam doğrulaması bekliyor" |
+| AC-E2.07-2 | Z | Önceki Künye, yeni Künye ve Zotero aynı bilgisayar, Word sürümü, belge içeriği ve stille; Hızlı yazım ve Zotero'nun ertelenmiş güncellemesi tam otomatik güncellemeyle eşdeğer sayılmaz, ayrı tabloda |
 
 ## Denetim bulgularının kapanması
 

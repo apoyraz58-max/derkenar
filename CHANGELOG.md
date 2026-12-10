@@ -4,6 +4,21 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — gerçek Word doğrulama paketi (`claude/adim-6-gercek-word` dalı)
+
+### Eklenen
+
+- Gerçek Word'de performans ve doğruluk doğrulaması için kılavuz (`docs/GERCEK-WORD-PERFORMANS.md`)
+  ve paket (`npm run paket:gercek-word`): işaretli senaryo noktaları olan yapay belgeler
+  (700 sayfa/5.000 atıf, 1.500 sayfa/10.500 ve 20.000 atıf), her adımın beklenen dipnot metinleri,
+  Windows ölçüm aracı, formlar. Önceki Künye, yeni Künye ve Zotero karşılaştırması için.
+- Ölçüm kayıtlarının özeti: `scripts/olcum-ozet.mjs`.
+
+### Değişen
+
+- Pencerenin performans kaydı son 2.000 işlemi tutar (önce 300) ve kopyalanan kayıtta saat
+  başlangıcı (`timeOrigin`) bulunur.
+
 ## Yayımlanmamış — artımlı atıf motoru (`claude/adim-5-artimli-motor` dalı)
 
 ### Eklenen
