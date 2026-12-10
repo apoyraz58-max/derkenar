@@ -7,7 +7,7 @@
  * write a span with their total, their Word share and their own details.
  *
  * Always on, cheap (a few performance.now() calls per Word call), kept in
- * memory only (the last 300 spans), never sent anywhere. The Bilgi tab can
+ * memory only (the last 2.000 spans), never sent anywhere. The Bilgi tab can
  * copy it as JSON for a real-Word measurement; the fake-Word harness reads
  * it from window.__kunyePerf.
  */
@@ -25,7 +25,8 @@ export interface Span {
   readonly detail?: Readonly<Record<string, number | string>>;
 }
 
-const MAX = 300;
+// 2.000: a long real-Word session (typing with the watcher on, then the scenario steps) fits.
+const MAX = 2000;
 const spans: Span[] = [];
 /** Running totals since the pane opened: what any span can take a difference of. */
 export const clock = { wordMs: 0, syncs: 0, runs: 0 };
@@ -95,6 +96,8 @@ export function perfReport(version: string): string {
     {
       version,
       date: new Date().toISOString(),
+      // Wall clock of "at" 0, to line spans up with the real-Word measurement tool's record.
+      timeOrigin: new Date(performance.timeOrigin).toISOString(),
       userAgent: nav.userAgent,
       platform: (() => {
         try {
