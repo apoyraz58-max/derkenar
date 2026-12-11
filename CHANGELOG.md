@@ -67,6 +67,13 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
   tercümeler ayrı; yalnız soyadıyla eşleşenler "muhtemel" diye işaretli) ve başlığında adı geçen
   kayıtlar. Karttan kaynak sepete eklenir, kayıt açılır, yerleşik katalogda aranır ve bilgi eklenir.
   Kart kapalı gelir, açılınca hesaplanır.
+- Kartta aynı eserin baskılarını onayınızla gruplayabilir, grubu ayırabilirsiniz.
+  Her baskının atfı korunur. Gruplama kararları tam yedeğe girer.
+- **İlgili notlar** açıldığında kütüphaneniz taranır. Masaüstünde **Word eşitlemesi**
+  bölümünden aldığınız şahıs kartı dosyasını açarsanız kaynaklı eser nispetlerini,
+  ihtilafları ve ilgili fişleri görebilirsiniz. Bu dosya tüm etkin kaynakların
+  fiş ve yorumlarını içerir. Yerel bir klasörde saklayın. Eklenti dosyayı
+  yalnız açık oturumda kullanır.
 
 - Ortak çekirdekte şahıs ve eser otoritesi (`src/core/otorite/`, ADR-0006): denetim haneli
   Künye ID (şahıs, eser, versiyon, baskı, nüsha, pasaj), kaynaklı ve ihtilaflı bilgi, hicrî/milâdî

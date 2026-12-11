@@ -160,19 +160,53 @@ Kullanıcı verisi taşınmadı. Katalog ve kilit dosyaları değiştirilmedi.
   Ölçüm ayrıntıları `BENCHMARKS.md` içinde. 1.000 yapay eserle yedek ve
   taşıma ortancası 38,4 ms, ilk süreç içi eşitleme 122,2 ms.
 
+## Şahıs kartı, baskılar ve yerel fişler (11D, 2026-12-11)
+
+- Eser adı ve müellife göre baskı grubu önerilir. Kullanıcı onaylayıp ayırabilir.
+  Yalnız kartın görünümü değişir. Karar kişi ve baskı bilgilerine bağlıdır.
+  `otorite:baski-gruplari` tam yedeğe `editionChoices` olarak girer. Geri
+  yükleme var olan kararların üzerine yazmaz. IndexedDB sürümü 2 olarak kaldı.
+- **İlgili notlar** açılınca kütüphanedeki notlar kısa aralıklarla taranır.
+  Künye ID'sini ayrı bir sözcük olarak yazabilir veya esere bağlı notu bulabilirsiniz.
+- **Masaüstü → Word eşitlemesi → Şahıs kartı dosyasını kaydet…** ile etkin
+  kaynakların fişleri, yorumları ve kaynaklı nispetler dışa aktarılır.
+  Dosya açık metindir. Özel bir klasörde saklayın. PDF ve ek dosyalar taşınmaz.
+  **Şahıs kartı → Masaüstü dosyasını aç…** seçilince dizin bir kez kurulur.
+  Dosya değişirse yeniden açın. **Dosyayı kapat** ile oturumdan çıkarabilirsiniz.
+- Açık KP etiketi fişte önceliklidir. Etiketsiz fişlerde baskının KTP numarası,
+  yoksa aynı yerel anahtar ve başlık aranır. Eser ve kişi yönlendirmeleri izlenir.
+  Reddedilmiş ve kaynaksız nispetler gösterilmez. İhtilaf ve kaynak korunur.
+  Yerleşik kitap kaydında tek başına ad eşleşmesi kesin nispet sayılmaz.
+  Katalog alanı değiştirilmedi. Masaüstü dosyası karar ve ek eşitlemesinden ayrıdır.
+- Kartın hesaplama ölçümü `BENCHMARKS.md` içinde. Gerçek Word, gerçek Electron
+  ve kullanıcı bilgisayarı bu pakette denenmedi.
+
+### Kartın doğrulanması
+
+- 71 dosyada 1.149/1.149 birim ve regresyon testi geçti. Kök tip denetimi,
+  masaüstü arayüzü tip denetimi, eklenti ve masaüstü derlemeleri geçti.
+  ES2018 hedefindeki büyük tamsayı uyarısı sürüyor (KI-108).
+- Bağımsız Vefeyât 143/143 geçti. İlk denemede geçmiş görünümü liste
+  dolmadan okunmuştu. Denetim aynı metnin yüklenmesini bekliyor.
+  Künye taklit Word sınaması, gömülü Vefeyât 184/184 ve ayrı kart denemesi (17 kart kontrolü ve
+  sayfa hatası kontrolü) geçti.
+- Derlenmiş masaüstü veri işçisi ile Chromium arayüzünde dosya oluşturma
+  doğrulandı. IPC ve dosya seçimi taklit edildi. SQLite sınamasında yapay
+  kaynak, ihtilaf, ret, kişi ve eser yönlendirmeleri, silinmiş kayıt ve
+  dosya yolu denetlendi. Kök ve masaüstü üretim bağımlılığı taramalarında
+  bilinen güvenlik açığı bulunmadı.
+
 ## Kalanlar (sıra önerisi)
 
 1. **Depo devamı:** karar/ek aktarımı için onaylı önizleme, bağımsız
    UID'leri uzlaştırma ekranı ve katalog onayından sonra sıkı dilim denemesi.
-2. **Word'de şahıs kartı (11D):** yapıldı (taklit Word): seçili adın kimliği, kaynaklı bilgileri,
-   kendi eserleri, başlığında adı geçen çalışmalar (KI-102 notuyla), karttan bilgi ekleme.
-3. **Şahıs kartının kalanı:** baskı grupları ve fişler (KI-106); gerçek Word denemesi.
-4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
-5. **Tabakat pilotu (11F):** A kararıyla yalnız kullanıcının kendi nüshalarında yerel indeks
+2. **Şahıs kartı** için gerçek Word denemesi ve KI-109 kapsamındaki büyük dosyalar.
+3. **Tabakat pilotu (11F)** yalnız kullanıcının kendi nüshalarında yerel indeks
    (KI-097). Cilt ve sayfa kullanıcı onayı bekler.
-6. **Vefeyât Atlası (11G)**, masaüstünde.
-7. **DİA adres değişikliği eşlemesi:** katalog oturumuyla birlikte yapılacak (KI-098).
+4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
+5. **Vefeyât Atlası (11G)**, masaüstünde.
+6. **DİA adres değişikliği eşlemesi:** katalog oturumuyla birlikte yapılacak (KI-098).
 
 ## Açık sorunlar
 
-KI-096…KI-108 (`docs/KNOWN-ISSUES.md`).
+KI-096…KI-109 (`docs/KNOWN-ISSUES.md`).

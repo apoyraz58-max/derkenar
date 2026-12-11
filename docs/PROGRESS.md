@@ -40,7 +40,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | Dal `claude/adim-11-otorite`: `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…6, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
 | E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı. SQLite eser deposu, onaylı taşıma ve geri dönüş testli (AC-11M) |
 | E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4 çekirdekte. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
-| E4.07 | Word'de şahıs kartı (Adım 11D) | Otomatik testleri başarılı | Dal `claude/adim-11-otorite`: `src/core/otorite/kart.ts`, `src/addin/pane/sahis-karti.ts`; AC-11D-1 kısmen (taklit Word, smoke:vefeyat 174/174). Baskı grubu ve fişler yok (KI-106), "başlığında adı geçen" sınırı (KI-102). Gerçek Word'de denenmedi |
+| E4.07 | Word'de şahıs kartı (Adım 11D) | Otomatik testleri başarılı | AC-11D-1…4, taklit Word. Onaylı baskı grubu, ilgili notlar, masaüstünden kaynaklı nispet ve fişler. KI-106 giderildi. Başlık araması KI-102, dosya sınırları KI-109. Gerçek Word'de denenmedi |
 | E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
 | E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. İlişki arayüzü yok |
@@ -68,6 +68,18 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-11 — Adım 11D, baskı grupları ve ilgili fişler (E4.07)
+
+- Kullanıcı baskıları kartta gruplayıp ayırabilir. Kayıt ve atıf anahtarları
+  korunur. Gruplama kararları tam yedeğe girer. Şema ve katalog değişmedi.
+- Notlar açıldığında taranır. Kullanıcının seçtiği yerel dosyadaki kaynaklı
+  nispetler ve fişler oturumda dizinlenir. KI-099 güncellendi, KI-106 giderildi,
+  8 MB aktarım sınırı ve dosyanın yenilenmesi KI-109'da.
+- 71 dosyada 1.149 test, masaüstü arayüzü (taklit IPC), taklit Word,
+  gömülü Vefeyât 184/184, bağımsız Vefeyât 143/143 geçti. Gerçek ortam doğrulaması bekliyor.
+  Kart hesabı aynı girdilerle ortanca 46,2 ms'den 19,0 ms'ye indi.
+  Kapsam ve yöntem `BENCHMARKS.md` ile `RAPOR-ADIM-11.md` içinde.
 
 ### 2026-12-11 — Adım 11, masaüstü otorite deposu (E4.04, E4.05)
 

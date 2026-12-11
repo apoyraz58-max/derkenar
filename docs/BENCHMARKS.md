@@ -721,3 +721,34 @@ Linux x86_64 bulut ortamı, 4 işlemci kotası, Node 24.22.3, SQLite 3.54.1.
 0,55 ms sürdü. 678 dilimde düz JSON 10,0 MB, en büyük dilim 1.181 KB idi.
 Şahıs kartı 5.000 tablo satırı ve 5.000 kütüphane kaydıyla 24,2 ms ortanca
 verdi. Sıkı biçim henüz öneridir. Ağ, gerçek Word ve kullanıcı bilgisayarı ölçülmedi.
+
+## Şahıs kartı ve baskı önerileri (11D, 2026-12-11)
+
+Linux x86_64, Node 24.22.3, aynı bulut makinesi. `bench/otorite.ts` içindeki
+5.000 yapay tablo satırı, 50 yerel kişi ve 5.000 yapay kütüphane kaydı kullanıldı.
+Önceki sürüm `b72ff46`. İki sürümde de kişi kaydı ve bibliyografya, yeni sürümde
+ayrıca baskı önerileri hesaplandı. Seçilen kişinin adları kart başına bir kez çözümleniyor.
+
+| Çekirdek hesabı | Önce | Sonra |
+| --- | ---: | ---: |
+| Ayrı çalıştırmalar, 5 turun ortancası | 43,1 ms | 20,2 ms |
+| Aynı süreçte karşılaştırma, 31 turun ortancası | 46,2 ms | 19,0 ms |
+| Aynı karşılaştırma, 95. yüzdelik | 72,9 ms | 40,0 ms |
+
+İkinci ölçümde aynı girdilerle iki işlevi art arda çağırıp her turda sırayı
+tersine çevirdik. İlk 5 ısınma turunu attık. Sıralı 31 sürenin 16. ve 30.
+değerleri raporlandı. Makinedeki diğer işler süreleri etkileyebilir.
+Dosya okuma, not tarama, ekran çizimi, IndexedDB ve gerçek Word bu ölçümün dışında.
+
+### Taklit Word, önceden açılmış kart
+
+Aynı makinede Chromium ve sahte Office.js ile gömülü kartın altı kütüphane
+kaydı olan sınama verisi kullanıldı. Kartı programla yeniden açma ile
+`.own-details` öğesinin yeniden kurulması arasındaki süre `MutationObserver`
+ile ölçüldü. Her koşulda ilk tur dışarıda bırakıldı. Sonraki 11 turun ortancası
+dosya seçilmeden **3,7 ms**, 5.000 yapay fişlik dosya (1.902.634 bayt, 50 ilgili
+fiş) oturuma yüklendikten sonra **3,2 ms** oldu. Bu küçük fark hızlanma kanıtı
+sayılmaz. Fiş listesi kapalıydı. İlk dosya okuma, dosyanın dizinlenmesi,
+tarayıcının ekranı boyaması ve Word'ün yanıt süresi ölçüme dahil değildir.
+Gömülü arayüz sınaması dosya okuyucu modülünün yalnız seçimde yüklendiğini
+ve ilk 30 fişin ardından kalan fişin istekle gösterildiğini de denetler.
