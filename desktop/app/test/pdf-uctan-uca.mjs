@@ -35,18 +35,43 @@ const check = (name, cond, info = "") => {
   console.log(`${cond ? "GEÇTİ " : "KALDI "} ${name}${info ? ` — ${info}` : ""}`);
 };
 
-const { yapayKitap } = await import(pathToFileURL(join(ROOT, "test/masaustu/yapay-pdf.ts")).href);
+const { yapayKitap, yapayPdf } = await import(pathToFileURL(join(ROOT, "test/masaustu/yapay-pdf.ts")).href);
 const work = mkdtempSync(join(tmpdir(), "kunye-pdf-"));
 const big = join(work, "buyuk-kitap.pdf");
 const small = join(work, "ikinci-cilt.pdf");
 writeFileSync(big, yapayKitap(PAGES, 30));
 writeFileSync(small, yapayKitap(40, 20));
+// Taranmış belge: metni yalnız görüntüde olan iki sayfa (Türkçe ve Arapça), Chromium tuvalinde
+// çizilip JPEG yapılır. OCR'ın bulması beklenen sözcükler bu görüntülerdedir.
+const scanned = join(work, "taranmis.pdf");
+{
+  const { chromium } = require("playwright");
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  const jpegs = await p.evaluate(async () => {
+    const out = [];
+    for (const lines of [["TARANMIŞ SAYFA", "İlim ve amel üzerine", "Gazzâlî ihlâs bahsi"], ["كتاب العلم والعمل", "الإخلاص في النية"]]) {
+      const c = document.createElement("canvas");
+      c.width = 1240; c.height = 1754;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#111"; g.font = "64px 'DejaVu Sans', sans-serif"; g.textAlign = "center";
+      lines.forEach((l, i) => g.fillText(l, 620, 300 + i * 130));
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
+      out.push([...new Uint8Array(await blob.arrayBuffer())]);
+    }
+    return out;
+  });
+  await b.close();
+  writeFileSync(scanned, yapayPdf({ pages: jpegs.map((j) => ({ jpeg: { bytes: Uint8Array.from(j), width: 1240, height: 1754 } })) }));
+}
 const sha = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
 const bigSha = sha(big);
+const scannedSha = sha(scanned);
 const exportFile = join(work, "isaretler.kunye-isaretler.json");
 
 let xvfb = null;
-const env = { ...process.env, KUNYE_TEST: "1", KUNYE_VERI_KLASORU: join(work, "kullanici"), KUNYE_TEST_YOLLAR: JSON.stringify({ attach: [big, small], "annotations-export": [exportFile], "annotations-import": [exportFile] }) };
+const env = { ...process.env, KUNYE_TEST: "1", KUNYE_VERI_KLASORU: join(work, "kullanici"), KUNYE_TEST_YOLLAR: JSON.stringify({ attach: [big, small, scanned], "annotations-export": [exportFile], "annotations-import": [exportFile] }) };
 if (process.platform === "linux" && !process.env.DISPLAY) {
   xvfb = spawn("Xvfb", [":97", "-screen", "0", "1600x1000x24"], { stdio: "ignore" });
   await new Promise((r) => setTimeout(r, 800));
@@ -71,7 +96,7 @@ try {
     const atts = await k.call("addFile", it.key);
     return { item: it.key, atts: atts.map((a) => a.key) };
   });
-  check("iki PDF eki eklendi", setup.atts.length === 2);
+  check("üç PDF eki eklendi (biri taranmış)", setup.atts.length === 3);
   // Dizinlemenin bitmesini bekle (metin işçisi ayrı süreç).
   const tIdx = Date.now();
   let st = {};
@@ -245,6 +270,38 @@ try {
   await win.waitForSelector(".fis blockquote");
   await win.waitForFunction(() => /Yazar/.test(document.querySelector(".fis-cite")?.textContent ?? ""));
   check("fiş listesinde atıf (düzeltilmiş eşlemeden bağımsız: kayıtlı sayfa)", /\b6\b/.test(await win.textContent(".fis-cite")), await win.textContent(".fis-cite"));
+
+  // ---------------------------------------------------------------- OCR (taranmış belge)
+  const scanAtt = setup.atts[2];
+  let ss = {};
+  for (let i = 0; i < 100; i++) {
+    ss = await win.evaluate((a) => globalThis.kunye.call("textState", a), scanAtt);
+    if (ss.state === "tam") break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  check("taranmış sayfalar metinsiz olarak işaretlendi", ss.empty?.length === 2, JSON.stringify(ss.empty));
+  await win.locator(".sidebar .nav", { hasText: "Kütüphane" }).count();
+  await win.locator(".tab-btn").first().click();
+  await win.locator("button", { hasText: "Künye'de aç" }).nth(2).click();
+  await win.waitForFunction(() => document.querySelectorAll(".pdf-tab").length === 3);
+  await win.locator('.pdf-pane:not([hidden]) .pdf-toolbar button[title^="Belge ayarları"]').last().click();
+  await win.locator(".modal button", { hasText: "Metin tanıma (OCR)" }).click();
+  await win.selectOption('.modal select[aria-label="Dil"]', "tur+ara");
+  const tOcr = Date.now();
+  await win.locator(".modal button", { hasText: "Başlat" }).click();
+  for (let i = 0; i < 1200; i++) {
+    ss = await win.evaluate((a) => globalThis.kunye.call("textState", a), scanAtt);
+    if (ss.ocrPages === 2) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  const ocrMs = Date.now() - tOcr;
+  check("OCR iki sayfayı tanıdı (çevrimdışı)", ss.ocrPages === 2, `${ocrMs} ms`);
+  const tr = await win.evaluate((a) => globalThis.kunye.call("textSearch", "ihlas bahsi", { attachmentKey: a }), scanAtt);
+  check("OCR metni Türkçe aramada bulundu (OCR olarak işaretli)", tr.hits.length === 1 && tr.hits[0].source === "ocr" && tr.hits[0].page === 1, JSON.stringify(tr.hits[0]?.snippet?.map((x) => x.text).join("")));
+  const ar = await win.evaluate((a) => globalThis.kunye.call("textSearch", "العلم", { attachmentKey: a }), scanAtt);
+  check("OCR metni Arapça aramada bulundu", ar.hits.length === 1 && ar.hits[0].page === 2, JSON.stringify(ar.hits[0]?.snippet?.map((x) => x.text).join("") ?? ""));
+  check("OCR PDF dosyasını değiştirmedi", sha(scanned) === scannedSha);
+  if (shot) await win.screenshot({ path: shot.replace(/\.png$/, "-ocr.png") });
 
   check("arayüzden ağa istek yok", external.length === 0, external.slice(0, 3).join(" "));
   const bad = errors.filter((e) => !/Autofill|DevTools/.test(e));

@@ -108,6 +108,60 @@ const worker = new Worker("isci.cjs", () => {
 const TEXT_DIR = join(app.getPath("userData"), "metin-dizini");
 const textWorker = new Worker("metin.cjs", () => [TEXT_DIR, join(__dirname, "pdfjs-node")], "Künye metin işçisi", (m) => broadcast("metin", m));
 
+// ---------------------------------------------------------------- OCR (isteğe bağlı)
+//
+// Metni olmayan sayfalar görünmez, kum havuzlu bir pencerede tanınır (pdf.js + tesseract.js,
+// dil verisi uygulamayla gelir; ağ yok). Pencereye yalnız iş ve sonuç yolu açıktır. Tanınan
+// metin metin işçisine "ocr" kaynağıyla yazılır; sayfanın kendi metnini ezmez. Aynı anda tek iş.
+const OCR_LANGS = new Set(["tur", "ara", "eng", "tur+ara", "tur+eng", "ara+eng", "tur+ara+eng"]);
+interface OcrJob { id: number; att: string; win: BrowserWindow; done: (r: unknown) => void; fail: (e: Error) => void; started: number }
+let ocrJob: OcrJob | null = null;
+let ocrSeq = 0;
+
+function ocrStop(job: OcrJob, err?: Error, result?: unknown) {
+  if (ocrJob === job) ocrJob = null;
+  if (!job.win.isDestroyed()) job.win.destroy();
+  if (err) job.fail(err);
+  else job.done(result);
+}
+
+async function ocrPages(itemKey: string, att: string, pages: number[], lang: string): Promise<unknown> {
+  if (ocrJob) throw new Error("Bir metin tanıma işi sürüyor; bitmesini bekleyin ya da durdurun.");
+  if (!OCR_LANGS.has(lang)) throw new Error("Desteklenmeyen dil.");
+  const list = [...new Set(pages.filter((n) => Number.isInteger(n) && n >= 1))].sort((a, b) => a - b).slice(0, 5000);
+  if (!list.length) throw new Error("Sayfa seçilmedi.");
+  if (!attachmentFile(FILE_DIR, att)) throw new Error("PDF dosyası bulunamadı.");
+  await worker.call("pdfDocument", itemKey, att); // kaynak ve ekin PDF olduğu doğrulanır
+  const win = new BrowserWindow({
+    show: false, width: 400, height: 300,
+    webPreferences: { preload: join(__dirname, "ocr-preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false, backgroundThrottling: false },
+  });
+  win.webContents.on("will-navigate", (e) => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  return new Promise((done, fail) => {
+    const job: OcrJob = { id: ++ocrSeq, att, win, done, fail, started: Date.now() };
+    ocrJob = job;
+    win.on("closed", () => { if (ocrJob === job) ocrStop(job, new Error("Metin tanıma durduruldu.")); });
+    ipcMain.once(`ocr-hazir-${job.id}`, () => win.webContents.send("ocr-is", { id: job.id, url: `${ORIGIN}/ek/${att}`, pages: list, lang }));
+    win.loadURL(`${ORIGIN}/ocr/ocr.html#${job.id}`).catch((e: Error) => ocrStop(job, e));
+  });
+}
+
+ipcMain.on("ocr-sonuc", (e, raw: unknown) => {
+  const job = ocrJob;
+  if (!job || job.win.isDestroyed() || e.sender !== job.win.webContents) return;
+  const m = (raw && typeof raw === "object" ? raw : {}) as { id?: number; type?: string; page?: number; text?: string; confidence?: number; done?: number; total?: number; pages?: number; ms?: number; error?: string };
+  if (m.type === "hazir") return void ipcMain.emit(`ocr-hazir-${job.id}`);
+  if (m.id !== job.id) return;
+  if (m.type === "sayfa" && typeof m.page === "number" && typeof m.text === "string") {
+    void textWorker.call("putOcr", job.att, m.page, m.text).then(() =>
+      broadcast("metin", { event: "ocr", attachmentKey: job.att, page: m.page, confidence: m.confidence, done: m.done, total: m.total }));
+  } else if (m.type === "bitti") {
+    // Son sayfanın yazımı sırada; durum, yazım bittikten sonra okunur.
+    void textWorker.call("state", job.att).then(() => ocrStop(job, undefined, { pages: m.pages, ms: m.ms }));
+  } else if (m.type === "hata") ocrStop(job, new Error(`Metin tanıma: ${String(m.error ?? "bilinmeyen hata").slice(0, 300)}`));
+});
+
 // ------------------------------------------------------------------ pencereler
 
 const windows = new Set<BrowserWindow>();
@@ -330,6 +384,12 @@ const mainHandlers: Record<string, MainHandler> = {
     });
     const keys = [...new Set(r.documents.map((d) => d.itemKey))];
     return { ...r, items: await worker.call("summaries", keys) };
+  },
+  ocrPages: (_win, itemKey, att, pages, lang) => ocrPages(keyArg(itemKey, "kaynak"), keyArg(att, "ek"), Array.isArray(pages) ? pages.map(Number) : [], String(lang ?? "tur")),
+  ocrCancel() {
+    if (!ocrJob) return { cancelled: false };
+    ocrStop(ocrJob, new Error("Metin tanıma durduruldu."));
+    return { cancelled: true };
   },
   textIndex: (_win, itemKey, att, force) => indexPdf(keyArg(itemKey, "kaynak"), keyArg(att, "ek"), force === true),
   async textIndexAll() {

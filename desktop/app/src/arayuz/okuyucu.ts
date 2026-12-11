@@ -806,7 +806,7 @@ function ocrDialog(doc: OpenDoc): void {
       if (!pages.length) { notify("Sayfa seçin.", "warning"); return false; }
       notify(`${pages.length} sayfa tanınıyor; ilerleme durum çubuğunda.`, "info");
       void call<{ pages: number; ms: number }>("ocrPages", doc.itemKey, doc.att, pages, lang.value)
-        .then((r) => notify(`OCR bitti: ${r.pages} sayfa, ${Math.round(r.ms / 1000)} sn.`, "success"))
+        .then(async (r) => { doc.text = await call<TextState>("textState", doc.att); notify(`OCR bitti: ${r.pages} sayfa, ${Math.round(r.ms / 1000)} sn. Sayfalar artık aranabilir.`, "success"); })
         .catch((e: Error) => notify(e.message, "error"));
     } },
   ]);
@@ -840,6 +840,8 @@ export class Reader {
   private readonly views: [Map<string, PdfView>, Map<string, PdfView>] = [new Map(), new Map()];
   private focus: 0 | 1 = 0;
   private split = false;
+  /** Süren metin tanıma işi (durum çubuğunda ilerleme ve durdurma). */
+  private ocr: { att: string; done: number; total: number } | null = null;
 
   constructor(opts: { modal: typeof modalImpl }) {
     modalImpl = opts.modal;
@@ -853,6 +855,11 @@ export class Reader {
       const e = m as { event: string; attachmentKey: string };
       const d = [...this.docs.values()].find((x) => x.att === e.attachmentKey);
       if (d && (e.event === "bitti" || e.event === "hata" || e.event === "ocr")) void call<TextState>("textState", d.att).then((s) => { d.text = s; });
+      if (e.event === "ocr") {
+        const o = m as { done: number; total: number };
+        this.ocr = o.done < o.total ? { att: e.attachmentKey, done: o.done, total: o.total } : null;
+        this.drawBar();
+      }
     });
   }
 
@@ -930,6 +937,8 @@ export class Reader {
         h("button", { class: "tab-x", title: "Kapat", onclick: () => this.close(d.att) }, "×"))),
       h("span", { class: "grow" }),
       this.docs.size ? h("button", { class: `btn small${this.split ? " on" : ""}`, title: "İki PDF'yi yan yana göster (sekmeye tıklamak odaktaki bölmeyi değiştirir)", onclick: () => this.toggleSplit() }, this.split ? "◫ Tek bölme" : "◫ Yan yana") : null,
-      this.split ? h("span", { class: "muted small" }, `odak: ${this.focus === 0 ? "sol" : "sağ"}`) : null);
+      this.split ? h("span", { class: "muted small" }, `odak: ${this.focus === 0 ? "sol" : "sağ"}`) : null,
+      this.ocr ? h("span", { class: "ocr-progress small", role: "status" }, `OCR ${this.ocr.done}/${this.ocr.total}`,
+        h("button", { class: "btn small", onclick: async () => { await call("ocrCancel"); this.ocr = null; this.drawBar(); } }, "Durdur")) : null);
   }
 }

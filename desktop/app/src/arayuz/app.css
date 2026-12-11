@@ -251,3 +251,4 @@ code { font-size: 12px; background: var(--side); padding: 1px 4px; border-radius
 /* Okuyucu sekmesinde ayrıntı bölmesi kapanır, PDF'ye yer açılır. */
 .app.reading { grid-template-columns: 250px minmax(420px, 1fr); }
 .app.reading .right { display: none; }
+.ocr-progress { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; }
