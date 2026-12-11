@@ -159,6 +159,25 @@ export function findDuplicates(items: readonly Item[]): Item[][] {
   return [...groups.values()].filter((g) => g.length > 1);
 }
 
+/**
+ * The record in `items` that is the same work as `probe` by the duplicate rules above (DOI, ISBN,
+ * or title + year + first author + type), or null. Only the records sharing a DOI, an ISBN or the
+ * folded title are compared, so a large library is read once and not paired up.
+ */
+export function sameAs(probe: Item, items: Iterable<Item>): Item | null {
+  const doi = probe.fields.DOI?.trim().toLowerCase();
+  const isbns = new Set((probe.fields.ISBN ?? "").split(/[\s,;]+/).map((x) => x.replace(/[^0-9X]/gi, "")).filter((x) => x.length >= 10));
+  const t = normTitle(probe);
+  const near: Item[] = [];
+  for (const i of items) {
+    if (i.deleted || i.key === probe.key) continue;
+    if ((doi && i.fields.DOI?.trim().toLowerCase() === doi) || (t.length >= 4 && normTitle(i) === t) || (isbns.size && (i.fields.ISBN ?? "").split(/[\s,;]+/).some((x) => isbns.has(x.replace(/[^0-9X]/gi, ""))))) near.push(i);
+  }
+  if (!near.length) return null;
+  const group = findDuplicates([...near, probe]).find((g) => g.some((i) => i.key === probe.key));
+  return group?.find((i) => i.key !== probe.key) ?? null;
+}
+
 /** Merges into the first (master) item: empty fields filled, tags/collections/notes/relations united. */
 export function mergeItems(master: Item, others: readonly Item[]): Item {
   const m: Item = { ...master, fields: { ...master.fields }, creators: [...master.creators], tags: [...master.tags], collections: [...master.collections], notes: [...master.notes], relations: [...master.relations] };
