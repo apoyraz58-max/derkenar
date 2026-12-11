@@ -9,6 +9,8 @@
  *   Kararlar yalnız kullanıcıdan gelir; ad benzerliği tek başına hiçbir şey birleştirmez.
  */
 import { nameKey } from "./ad.js";
+import { type AdditionField, type PersonAddition, type PersonAdditions, FIELD_LABEL, PLACE_ROLES, applyAdditions, sourceText } from "./ek.js";
+import type { Claim } from "./kaynak.js";
 import { externalUrl } from "./kimlik.js";
 import {
   type CatalogRow,
@@ -72,6 +74,34 @@ export interface OwnEntry {
   /** Kullanıcının "farklı kişiler" dediği kayıtlar (geri alınabilir). */
   keptApart: { id: string; name: string }[];
   candidates: Candidate[];
+  /** Kaynaklı bilgiler (katalogdan ve kullanıcıdan): mezhep, disiplin, şehir, kurum, biyografik kaynak, dış kimlik. */
+  facts: Fact[];
+  /** Doğum ve ölüm rivayetleri, reddedilenler dahil. */
+  rivayet: Rivayet[];
+  /** Ekleri denetlemek için kayıt (kartta ve formda). */
+  record: PersonRecord;
+}
+
+export interface Fact {
+  field: AdditionField;
+  label: string;
+  value: string;
+  sources: string[];
+  certainty: string;
+  /** Mezhep/gelenek kaynaksızsa uyarılır; öteki bilgiler için yalnız gösterilir. */
+  unsourced: boolean;
+  /** Kullanıcının eki ise anahtarı (kaldırılabilir). */
+  additionKey?: string;
+  url?: string;
+}
+
+export interface Rivayet {
+  field: "death" | "birth";
+  text: string;
+  from: string;
+  rejected: boolean;
+  /** Reddi kullanıcı yaptıysa ekin anahtarı (geri almak için). */
+  rejectKey?: string;
 }
 
 export interface OwnList {
@@ -139,7 +169,7 @@ export function relevantCatalog(catalog: readonly CatalogRow[], table: readonly 
  * Şahıslarım listesi. `catalog` Vefeyât'ın katalog satırlarıdır (DİA ve ek kataloglar; tablo ve
  * yerel kayıtlar hariç). Saf ve belirlenimci: aynı girdi aynı listeyi verir.
  */
-export function ownPersons(input: { catalog: readonly CatalogRow[]; table: readonly TableRow[]; local: readonly LocalRow[]; decisions?: readonly PersonDecision[] }): OwnList {
+export function ownPersons(input: { catalog: readonly CatalogRow[]; table: readonly TableRow[]; local: readonly LocalRow[]; decisions?: readonly PersonDecision[]; additions?: PersonAdditions }): OwnList {
   const decisions = latestDecisions(input.decisions ?? []);
   const { records } = unify({ catalog: relevantCatalog(input.catalog, input.table, input.local), table: input.table, local: input.local, idOf: ownIdOf });
   const byId = new Map(records.map((p) => [p.id, p]));
@@ -158,6 +188,14 @@ export function ownPersons(input: { catalog: readonly CatalogRow[]; table: reado
     byId.set(target.id, target);
     byId.set(redirected.id, redirected);
   }
+
+  // Kullanıcının ekledikleri: birleştirilmiş kayda eklenenler hedefe uygulanır.
+  const addsOf = new Map<string, PersonAddition[]>();
+  for (const [id, adds] of Object.entries(input.additions ?? {})) {
+    const target = follow(byId, id);
+    if (target) addsOf.set(target.id, [...(addsOf.get(target.id) ?? []), ...adds]);
+  }
+  for (const [id, adds] of addsOf) byId.set(id, applyAdditions(byId.get(id)!, adds));
 
   const live = [...byId.values()];
   const decided = new Set(decisions.map((d) => pairKey(d.a, d.b)));
@@ -211,6 +249,9 @@ export function ownPersons(input: { catalog: readonly CatalogRow[]; table: reado
         return { id: other, name: o ? displayName(o) : other };
       }),
       candidates,
+      facts: factsOf(p, addsOf.get(p.id) ?? []),
+      rivayet: rivayetOf(p, addsOf.get(p.id) ?? []),
+      record: p,
     });
   }
   entries.sort((x, y) => x.name.localeCompare(y.name, "tr"));
@@ -263,4 +304,38 @@ export function decide(list: readonly PersonDecision[], a: string, b: string, ve
 export function parseDecisions(value: unknown): PersonDecision[] {
   if (!Array.isArray(value)) return [];
   return value.filter((d): d is PersonDecision => !!d && typeof d === "object" && typeof d.a === "string" && typeof d.b === "string" && (d.verdict === "ayni" || d.verdict === "farkli") && typeof d.at === "string").slice(-5000);
+}
+
+const claimFrom = (c: Claim<unknown>): string => (c.origin === "katalog" ? (c.sources[0]?.kind === "wikidata" ? "Wikidata" : "DİA") : CLAIM_LABEL[c.origin] ?? c.origin);
+
+function factsOf(p: PersonRecord, adds: readonly PersonAddition[]): Fact[] {
+  const keyOf = (field: AdditionField, value: string, sources: readonly { title: string; volume?: string; page?: string }[]) =>
+    adds.find((a) => a.field === field && a.value === value && (!a.source || sources.some((s) => s.title === a.source!.title && s.volume === a.source!.volume && s.page === a.source!.page)))?.key;
+  const out: Fact[] = [];
+  const push = <T>(field: AdditionField, claims: readonly Claim<T>[], show: (v: T) => string, raw: (v: T) => string = show) => {
+    for (const c of claims) {
+      if (c.rejected) continue;
+      out.push({ field, label: FIELD_LABEL[field], value: show(c.value), sources: c.sources.map(sourceText), certainty: c.certainty, unsourced: !c.sources.length, additionKey: c.origin === "kullanici" ? keyOf(field, raw(c.value), c.sources) : undefined });
+    }
+  };
+  push("madhhab", p.madhhab, (v) => v);
+  push("traditions", p.traditions, (v) => v);
+  push("disciplines", p.disciplines, (v) => v);
+  push("places", p.places, (v) => `${v.place} (${PLACE_ROLES[v.role] ?? v.role})`, (v) => v.place);
+  push("institutions", p.institutions, (v) => v.name);
+  for (const s of p.bioSources) {
+    const add = adds.find((a) => a.field === "bioSources" && a.source?.title === s.title && a.source?.volume === s.volume && a.source?.page === s.page);
+    out.push({ field: "bioSources", label: FIELD_LABEL.bioSources, value: sourceText(s), sources: [], certainty: "", unsourced: false, additionKey: add?.key, url: s.url });
+  }
+  for (const e of p.external) {
+    const add = adds.find((a) => a.field === "external" && a.role === e.scheme);
+    out.push({ field: "external", label: e.scheme === "dia" ? "DİA" : e.scheme.toUpperCase(), value: e.value, sources: [], certainty: "", unsourced: false, additionKey: add?.key, url: externalUrl(e) });
+  }
+  return out;
+}
+
+function rivayetOf(p: PersonRecord, adds: readonly PersonAddition[]): Rivayet[] {
+  const list = (field: "death" | "birth", claims: PersonRecord["death"]) =>
+    claims.map((c) => ({ field, text: c.value.text, from: claimFrom(c), rejected: !!c.rejected, rejectKey: adds.find((a) => a.field === "reject" && a.role === field && a.value === c.value.text)?.key }));
+  return [...list("birth", p.birth), ...list("death", p.death)];
 }
