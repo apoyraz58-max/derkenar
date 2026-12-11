@@ -124,21 +124,55 @@ Doğrulama:
 
 Gerçek Word'de denenmedi.
 
+## Masaüstü otorite deposu (AC-11M, 2026-12-11)
+
+`LibraryService.authority` KP ve KE kimliklerine göre okuma ve kayıt sağlar.
+SQLite şeması v3, eklenti IndexedDB sürümü 2 olarak kaldı. Masaüstünde
+Yedekler → Eski eserleri taşı… komutu eski kayıt sayısını gösterir.
+Kullanıcı onayından sonra `kunye-eser-oncesi-<uid>.sqlite` kopyası alınır.
+Bu dosya dönen yedeklerin silme kuralına girmez. `fromLegacyWork` ile dönüştürme
+UID'yi, eski alanları, PDF bağlarını ve müellif metnini korur. Nispet üretilmez.
+Yedek alınamazsa yazım başlamaz. Yazım hatasında işlem geri alınır.
+Geri dönmek için Yedekler → Yedekten geri yükle… ile işlem öncesi dosya seçilir.
+Bu işlem veritabanının tamamını o ana döndürür. Sonraki değişiklikler için
+geri yükleme öncesinde de kopya alınır.
+
+İki kopya aynı UID'yi farklı düzenlediğinde geçici değerle birlikte iki tam sürüm
+saklanır. Eşitleme ekranında iki sürümden biri seçilir. Aynı KP veya KE farklı
+UID'lerde bulunursa işlem durur (KI-107). Canlı Word bağlantısı açılmadı.
+Eklenti kararları ve ekleri için aktarım tasarımı ile sıkı dilim önerisi ADR-0006'da.
+Kullanıcı verisi taşınmadı. Katalog ve kilit dosyaları değiştirilmedi.
+
+### Doğrulama
+
+- Linux x86_64, Node 24.22.3. `npm run typecheck`, masaüstü arayüzünün ayrı tip
+  denetimi, `npm run build` ve `npm --prefix desktop/app run derle` geçti.
+  Eklenti derlemesindeki ES2018 uyarısı KI-108'de.
+- `npm test` 71 dosyada 1145/1145 geçti. Bunların 12’si `test/masaustu/otorite.test.ts` içinde. SQLite dosyasını
+  yeniden açma, yedek hatası, dönüş, yarım yazımın geri alınması, yerel ve
+  merkezli eşitleme, kimlik çakışması ve karar beklerken değişiklik sınandı.
+- `npm run smoke` taklit Word ve gömülü Vefeyât 174/174 geçti.
+  `npm --prefix vefeyat run build` ardından bağımsız Vefeyât 143/143 geçti.
+- `node desktop/app/test/otorite-smoke.mjs` Chromium 156 ve derlenmiş Node
+  işçisinde iptal, onay ve sürüm seçimini sınadı. Electron IPC taklit edildi.
+  Gerçek Electron, kullanıcı bilgisayarı ve gerçek Word bu pakette denenmedi.
+- Kök bağımlılık taraması ve masaüstü üretim bağımlılıkları taraması 0 bulgu.
+  Ölçüm ayrıntıları `BENCHMARKS.md` içinde. 1.000 yapay eserle yedek ve
+  taşıma ortancası 38,4 ms, ilk süreç içi eşitleme 122,2 ms.
+
 ## Kalanlar (sıra önerisi)
 
-1. **Depo:**
-   - masaüstünde `person` ve `work` türleri (ADR-0004 zarfı) ve eski eser kayıtlarının taşınması;
-   - eklentide IndexedDB deposu (şema yükseltmesi, sürüm notuyla);
-   - sıkı dilim biçimi (KI-096, KI-099).
+1. **Depo devamı:** karar/ek aktarımı için onaylı önizleme, bağımsız
+   UID'leri uzlaştırma ekranı ve katalog onayından sonra sıkı dilim denemesi.
 2. **Word'de şahıs kartı (11D):** yapıldı (taklit Word): seçili adın kimliği, kaynaklı bilgileri,
    kendi eserleri, başlığında adı geçen çalışmalar (KI-102 notuyla), karttan bilgi ekleme.
 3. **Şahıs kartının kalanı:** baskı grupları ve fişler (KI-106); gerçek Word denemesi.
 4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
-5. **Tabakat pilotu (11F):** izinli neşir ve kullanıcı kararı gerekiyor (KI-097). Doğrulanmamış
-   cilt/sayfa girilmeyecek.
+5. **Tabakat pilotu (11F):** A kararıyla yalnız kullanıcının kendi nüshalarında yerel indeks
+   (KI-097). Cilt ve sayfa kullanıcı onayı bekler.
 6. **Vefeyât Atlası (11G)**, masaüstünde.
 7. **DİA adres değişikliği eşlemesi:** katalog oturumuyla birlikte yapılacak (KI-098).
 
 ## Açık sorunlar
 
-KI-096…KI-105 (`docs/KNOWN-ISSUES.md`). Kritik ya da yüksek (P1) sorun yok.
+KI-096…KI-108 (`docs/KNOWN-ISSUES.md`).

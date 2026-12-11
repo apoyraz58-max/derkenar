@@ -44,6 +44,11 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ### Eklenen
 
+- **Künye Masaüstü → Yedekler → Eski eserleri taşı…** ile eski eserlerinize
+  Künye ID verebilirsiniz. Önce ayrı bir veritabanı yedeği alınır. PDF bağları,
+  başlık, müellif ve notlar korunur. Yeni eserler kimliğini ilk kayıtta alır.
+- Masaüstü şahıs ve eser kayıtları için eşitleme desteği eklendi. Çakışmada
+  iki sürüm incelenebilir. Eklenti kararları ve ekleri için aktarım henüz açılmadı.
 - **Şahıslarım** (Vefeyât sekmesi → Katalog): Şahıslar tablosu ve belgedeki kendi kayıtlarınız
   tek listede.
   - Her kişinin değişmez bir Künye ID'si, kökeni, ölüm tarihi ve DİA bağlantısı görünür.
@@ -77,7 +82,7 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ### Bilinen sorunlar
 
-- KI-096…KI-105.
+- KI-096…KI-108.
 
 ## Yayımlanmamış — Adım 9 kapanışı (`claude/adim-9-tamamlama` dalı)
 

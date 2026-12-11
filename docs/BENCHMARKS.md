@@ -80,7 +80,7 @@ Ayrıntı: "Adım 5" bölümleri.
 ## Şahıs ve eser otoritesi (Adım 11, 2026-12-11)
 
 Ortam: bu Linux kabı (Node 22, tsx). Ortak çekirdeğin Word'den bağımsız hesabı ("Çekirdek
-motor"). Word eklentisi otoriteyi **henüz yüklemiyor**; yazım hızına bugünkü etkisi yoktur.
+motor"). Bu ilk ölçüm eklenti bağlantısından önce yapıldı.
 Gerçek Word'de ve kullanıcının bilgisayarında ölçülmedi. Veri: Vefeyât'ın DİA kataloğu
 (`vefeyat/data/catalog.csv`, 7.934 satır).
 
@@ -703,3 +703,21 @@ WebView2/WKWebView'deki JS hızı.
 | 2026-12-09 | B-08 | `planRefresh`: 1.000 atıf 1.325 ms; 5.000 atıf 16.961 ms; 10.000 atıf 66.873 ms (tek kaynaklı dipnotlar, başka üretici) | birim (Node 22) | `docs/AUDIT-E1.md` §2, §7 |
 | 2026-12-09 | B-07 | Vefeyât şahıs dökümü, 3.000 paragraf: gömülü: döküm 350 ms, en uzun donma 106 ms; tek başına: 383 / 103 ms | taklit Word | `npm run smoke:vefeyat` |
 | 2026-12-09 | — | 20.000 kayıtlık kütüphane yedeği: XML 0,3 MB, paketleme 249 ms, açma 186 ms | birim (Node 22) | `test/privacy.test.ts` |
+
+## Masaüstü otorite deposu (2026-12-11)
+
+Linux x86_64 bulut ortamı, 4 işlemci kotası, Node 24.22.3, SQLite 3.54.1.
+`npx tsx bench/otorite-depo.ts` her turda iki yeni dosya açtı. Beş turda
+1.000 yapay eser için ortanca değerler aşağıdadır. Birim testleri aynı ortamda
+çalışıyordu. Yedekte gerçek kütüphane ve PDF dosyaları yoktu.
+
+| İşlem | Ortanca |
+| --- | ---: |
+| SQLite yedeği, dönüşüm ve toplu yazım | 38,4 ms |
+| İlk eşitleme, aynı süreçte ikinci SQLite dosyası | 122,2 ms |
+
+`npx tsx bench/otorite.ts` ayrı koşuda 7.934 DİA satırından otoriteyi
+190,0 ms ortancayla kurdu. Değişikliksiz aktarım 443,7 ms, ilk tembel arama
+0,55 ms sürdü. 678 dilimde düz JSON 10,0 MB, en büyük dilim 1.181 KB idi.
+Şahıs kartı 5.000 tablo satırı ve 5.000 kütüphane kaydıyla 24,2 ms ortanca
+verdi. Sıkı biçim henüz öneridir. Ağ, gerçek Word ve kullanıcı bilgisayarı ölçülmedi.

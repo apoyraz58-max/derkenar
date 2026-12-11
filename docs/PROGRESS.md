@@ -37,8 +37,8 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). Windows CI'da ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla denenmedi |
 | E3.07 | Künye Connector (tarayıcı eklentisi) | Gerçek ortam doğrulaması bekliyor | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
 | E4.01–E4.03 | Akademik veri altyapısı | Başlanmadı | |
-| E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | Dal `claude/adim-11-otorite`: `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…6, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü bağlı değil (KI-099) |
-| E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı; depo yok (KI-099) |
+| E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | Dal `claude/adim-11-otorite`: `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…6, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
+| E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı. SQLite eser deposu, onaylı taşıma ve geri dönüş testli (AC-11M) |
 | E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4 çekirdekte. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
 | E4.07 | Word'de şahıs kartı (Adım 11D) | Otomatik testleri başarılı | Dal `claude/adim-11-otorite`: `src/core/otorite/kart.ts`, `src/addin/pane/sahis-karti.ts`; AC-11D-1 kısmen (taklit Word, smoke:vefeyat 174/174). Baskı grubu ve fişler yok (KI-106), "başlığında adı geçen" sınırı (KI-102). Gerçek Word'de denenmedi |
 | E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
@@ -68,6 +68,18 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-11 — Adım 11, masaüstü otorite deposu (E4.04, E4.05)
+
+- `claude/adim-11-otorite` üzerinde AC-11M-1…4. Şahıs ve eserler mevcut SQLite
+  tablosunda saklanıyor. Eski eserler Yedekler sekmesinden onayla taşınıyor.
+  Ayrı yedekten geri yükleme ve başarısız işlemde geri alma sınandı.
+- Eşitleme çekirdeği ve merkez protokolünde çakışan sürümler kullanıcıya sunuluyor.
+  Kimlik çakışmasında işlem duruyor (KI-107). Word ile karar ve ek aktarımı
+  ve sıkı DİA dilimi önerileri ADR-0006 §11–12'de. Şema ve katalog değişmedi.
+- Otomatik testleri başarılı. 12 yeni depo testi, taklit Word, gömülü Vefeyât 174/174,
+  bağımsız 143/143 ve masaüstü arayüzü (taklit IPC). Gerçek Word ve kullanıcı
+  bilgisayarı doğrulaması bekliyor. Ayrıntılar `RAPOR-ADIM-11.md` ve `BENCHMARKS.md`.
 
 ### 2026-12-11 — Adım 11D: Word'de şahıs kartı
 

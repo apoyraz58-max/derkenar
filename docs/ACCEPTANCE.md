@@ -270,7 +270,7 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11C-1 | Karşılandı (çekirdek) | `eser.ts`; ADR-0006 §1 |
 | AC-11C-2 | Karşılandı (çekirdek) | `eser-iliski.test.ts` (şerh zinciri, ihtilaflı nispet) |
 | AC-11C-3 | Karşılandı (çekirdek) | `eser-iliski.test.ts` birleştirmede `itemKeys` korunur; ilişkili eserler birleştirilmez |
-| AC-11C-4 | Karşılandı (çekirdek) | `katalog.test.ts` (yerleşik `kitap-1` salt okunur); masaüstü deposuna bağlanmadı (KI-099) |
+| AC-11C-4 | Karşılandı (çekirdek) | `katalog.test.ts` (yerleşik `kitap-1` salt okunur); eski masaüstü eserlerinin dönüşümü AC-11M-2 ile sınandı |
 | AC-11D-1 | Kısmen (taklit Word) | Seçili ad penceresinde kapalı "Şahıs kartı": Künye ID, kökenler, tarih rivayetleri, kaynaklı bilgiler ve biyografik kaynaklar (karttan eklenir), kütüphanedeki kendi eserleri (tahkik/tercüme ayrı, "muhtemel" eşleşme işaretli), "başlığında adı geçen" kayıtlar ayrı, yerleşik katalogda arama; her açılışta güncel katalogla hesaplanır. `test/otorite/kart.test.ts`, smoke:vefeyat "person card" 7 adım. Eksik: baskıların gruplanması, ilgili fişler (KI-106). Gerçek Word'de denenmedi |
 | AC-11E-1 | Karşılandı (çekirdek) | `checkRelation` kaynaksızı reddeder |
 | AC-11E-2 | Karşılandı (çekirdek) | `checkChronology`, `checkWork`, `contemporaneity` testleri |
@@ -284,7 +284,11 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11U-5 | Karşılandı (taklit Word) | Bağımsız Vefeyât smoke 143/143 |
 | AC-11U-6 | Karşılandı (taklit Word + birim) | `test/otorite/ek.test.ts` 7 test; gömülü smoke: kaynaksız mezhep reddedildi, kaynaklı mezhep cilt/sayfayla eklendi, bozuk Wikidata kimliği reddedildi |
 | AC-11U-7 | Karşılandı (taklit Word + birim) | Smoke: ret → yeniden aç → kalıcı → kaldır / reddi geri al; `test/backup.test.ts` |
-| AC-11P-1 | Karşılandı (çekirdek, Linux) | `bench/otorite.ts`; tembel ilk arama 0,5–0,7 ms. Eklenti otoriteyi henüz yüklemiyor (yazıma etkisi yok); 10 MB JSON yayın öncesi küçültülmeli (KI-096) |
+| AC-11M-1 | Karşılandı (SQLite) | `test/masaustu/otorite.test.ts`, kalıcılık, özel denetim karakterleri, tür, UID, kimlik ve kaynak denetimi |
+| AC-11M-2 | Karşılandı (yapay veri) | Taşıma, yedek hatası, ikinci kayıtta çakışma, işlem geri alma, tekrar ve `restoreInto` ile dönüş. `desktop/app/test/otorite-smoke.mjs` iptal ve onay |
+| AC-11M-3 | Karşılandı (yerel ve süreç içi merkez) | İki SQLite kopyası, kapsam, onay aralığı, silme/düzenleme, iki eser ilişkisi ve karar sırasında düzenleme. Derlenmiş arayüzde sürüm seçimi, taklit IPC |
+| AC-11M-4 | Karşılandı (tasarım) | ADR-0006 §11–12. Karar ve ek aktarımı ile sıkı dilim üretimi henüz uygulanmadı |
+| AC-11P-1 | Karşılandı (çekirdek, Linux) | `bench/otorite.ts`; tembel ilk arama 0,5–0,7 ms. Yazım etkisi gerçek Word’de ölçülmedi. 10 MB JSON yayın öncesi küçültülmeli (KI-096) |
 
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 

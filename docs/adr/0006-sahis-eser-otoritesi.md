@@ -165,27 +165,31 @@ Diğer bütün durumlarda kullanıcıya sorulur. Puanlar `teshis.ts`'de `WEIGHTS
 - Otorite açılışta bütünüyle yüklenmez. Kayıtlar ad anahtarının ilk iki harfine göre dilimlenir
   (`shardRecords`); tembel dizin (`LazyNameIndex`) yalnız sorulan dilimi yükler ve eşzamanlı
   istekleri birleştirir.
-- Word eklentisi otoriteyi yalnız şahıs kartı ya da teşhis istendiğinde yükler. Bugün eklentide
-  otorite kodu yoktur: yazım hızına etkisi sıfırdır.
+- Eklenti otoriteyi Şahıslarım listesi ve şahıs kartı için gerektiğinde yükler.
+  Gerçek Word yazım hızına etkisi ölçülmedi.
 - Ölçüm: `docs/BENCHMARKS.md` "Şahıs ve eser otoritesi".
 
 ### 9. Depolama
 
-- **Bugün (Şahıslarım):** kalıcı olarak yalnız kullanıcının kararları saklanır ("aynı kişi",
+- **Bugün (Şahıslarım):** kullanıcının ekleri (§3) ve kararları saklanır ("aynı kişi",
   "farklı kişiler"). Kararlar Künye ID çiftleri olarak IndexedDB `derkenar` içindeki `meta`
   deposunda tutulur (`otorite:kararlar`). Şema değişmez, kararlar tam yedeğe girer, belgeye
   yazılmaz.
 - Liste her açılışta katalogdan, tablodan ve belgeden belirlenimci olarak yeniden kurulur.
   Kimlikler türetildiği için ayrıca kayıt saklamak gerekmez.
 
-Sonraki adımlar:
+Masaüstünde `person` ve `work` türleri mevcut SQLite v3 kayıt tablosunda saklanır.
+Zarf UID'si ve PDF'nin başvurduğu anahtar aynı kalır. Yeni eser rastgele KE alır.
+Eski eserde kullanıcı onayıyla önce ayrı bir SQLite kopyası alınır, ardından
+`fromLegacyWork` alanları tek işlemde eski alanların yanına yazılır. Eski müellif metni
+şahıs nispetine çevrilmez. Dönüş için işlem öncesi kopya geri yüklenir.
 
-- Masaüstünde ADR-0004 zarfı kullanılır: `kind: "person"` ve `kind: "work"` (uid UUIDv7, Künye ID
-  verinin içinde). Eski `work` kayıtları `fromLegacyWork` ile okunur.
-- Eklentide IndexedDB `derkenar` içinde ayrı bir nesne deposu kullanılır. Bunun için şema
-  yükseltmesi gerekir: bir ara sürümde, sürüm notunda yazılarak.
-- Yerleşik DİA otoritesi düz JSON olarak 10 MB tutuyor. Yayımlanmadan önce sıkı bir dilim biçimi
-  gerekir (KI-096).
+ADR-0004'teki üç yönlü karşılaştırma geçerlidir. Otorite kaydında başlık ve eski
+görünümü, nispet, kaynak, ret ve ilişki dizileri birlikte anlam taşır. İki tarafın
+farklı düzenlemelerinde bütün kayıt tek karar birimidir. Geçici sürüm ve iki seçenek
+aynı SQLite işleminde saklanır. Silme/düzenlemede geçici olarak canlı kayıt tutulur.
+Karar beklerken tekrar değişmiş kaydın üstüne yazılmaz. Kullanıcı güncel hâli
+koruyabilir. Eklenti şeması ve yerel API'nin varsayılan tür kapsamı değişmez.
 
 ### 10. Tabakat ve terâcim (11F)
 
