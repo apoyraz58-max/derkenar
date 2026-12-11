@@ -77,6 +77,33 @@ artımlı güncelleme (silme, taşıma) 5.000 atıfta 0,39–1,7 sn; B-07 en uzu
 50 sn'den 1,1 sn'ye; B-08 tam güncelleme (Nihai denetim) eskisiyle aynı mertebede, dilimli.
 Ayrıntı: "Adım 5" bölümleri.
 
+## PDF araştırma merkezi (Adım 9A, 2026-12-11)
+
+Ortam: Linux kabı, 4 çekirdek Xeon 2,1 GHz, Node 22.23, Electron 45.7.0, Xvfb, yazılım çizimi.
+PDF'ler yapaydır (`test/masaustu/yapay-pdf.ts`, dengeli sayfa ağacı, sayfa başına 40 satır).
+Windows'ta ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla **ölçülmedi**.
+
+```bash
+node desktop/app/test/pdf-olcum.mjs --json sonuc.json   # dizinleme, bellek, arama, açılışta okunan bayt
+node desktop/app/test/pdf-uctan-uca.mjs                 # okuyucu açılışı, kaydırma belleği, OCR (uçtan uca)
+```
+
+| Ölçüm | Sonuç |
+| --- | --- |
+| Metin çıkarma + dizinleme | 300 s: 0,87–0,95 sn · 1.000 s: 2,6–2,9 sn · 3.000 s: 7,4–7,6 sn (≈340–400 sayfa/sn; iki ölçüm) |
+| Dizinleme sırasında en yüksek RSS artışı | iki ölçümde 3.000 sayfa için +3,6 MB ve +40 MB, 1.000 sayfa için +17 MB; çöp toplamaya bağlı dalgalanıyor, sayfa sayısıyla doğrusal büyümüyor (ilk PDF'de pdf.js ısınması +45–48 MB) |
+| Dizin boyutu (4.300 sayfa) | 31,6 MB (ayrı SQLite, türetilmiş veri) |
+| 3.000 sayfalık PDF'yi açma (10,3 MB) | 41 ms; okunan 227 KB; üç uzak sayfanın metniyle 355 KB (%3,4) |
+| Okuyucuda 800 sayfalık PDF'yi açma (2,2 MB) | 186–228 ms; okunan 180 KB (3 Range isteği) |
+| Okuyucuda 60 sayfa kaydırma | çizili sayfa ≤10; arayüz süreci 261 → 316 MB, GPU 157 MB, yardımcı süreçler 404 MB |
+| Tam metin araması, 4.300 sayfa, en kötü durum | ortanca 88–93 ms, p95 169–186 ms; tek PDF içinde ortanca 133–137 ms, p95 198–210 ms (iki ölçüm) |
+| Seyrek sorgu | 3,9 ms |
+| OCR, 2 taranmış sayfa (150 dpi) | 2,8 sn (dil verisi yükleme dahil) |
+
+İyileştirme: en kötü durum araması ilk ölçümde ortanca 675 ms idi (her eşleşen sayfa yeniden
+katlanıyordu); 3+ harfli sözcüklerde trigram eşleşmesi tam alt dize sayılarak doğrulama
+kaldırıldı, sayımlar dizinden alındı → 88 ms. Ayrıntı: `docs/RAPOR-ADIM-9A.md`.
+
 ## Künye Masaüstü (Adım 8, 2026-12-10)
 
 Ortam: bu Linux kabı (Node 22, Electron 45.7.0, Xvfb, yazılım çizimi). Kullanıcının

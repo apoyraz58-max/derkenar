@@ -4,6 +4,31 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — PDF araştırma merkezi (`claude/adim-9a-pdf` dalı, Adım 9A)
+
+Yalnız Künye Masaüstü; Word eklentisinin davranışı değişmez. Ayrıntı: `docs/RAPOR-ADIM-9A.md`.
+
+### Eklenen
+
+- PDF okuyucu: sekmeler, yan yana iki bölme, küçük resimler, içindekiler, yer imleri, PDF içi
+  arama; metin seçimi, renkli işaretleme, alt çizgi, sayfaya ya da metne bağlı açıklama.
+- Seçili pasajdan kaynaklı fiş (basılı ve fiziksel sayfa ayrı); fiş listesi.
+- Kaynaklar arası tam metin araması (ayrı süreçte metin çıkarma, ayrı FTS5 dizini, Arapça
+  duyarlı katlama).
+- Basılı sayfa ↔ fiziksel sayfa eşlemesi (PDF etiketleri, kullanıcı düzeltmesi önceliklidir);
+  PDF'nin baskı, cilt ve esere bağlanması; çok cilt ayrı dosya.
+- İsteğe bağlı OCR (Türkçe, Arapça, İngilizce; uygulamayla gelen dil verisi, çevrimdışı).
+- İşaretlerin taşınabilir dosyaya aktarımı (`kunye-isaretler` v1, özgün PDF'nin SHA-256'sıyla).
+
+### Güvenlik ve veri bütünlüğü
+
+- Özgün PDF hiç değiştirilmez; işaretler veri tabanında ayrı tutulur.
+- Büyük PDF belleğe tümüyle alınmaz (64 KB'lık Range okuma, en çok 10 çizili sayfa).
+
+### Bilinen sorunlar
+
+- KI-081…088 (`docs/KNOWN-ISSUES.md`); gerçek taranmış kitaplarla ve Windows'ta kullanıcı
+  bilgisayarında denenmedi.
 ## 0.4.0-rc.2 — Word eklentisi yaması (kararlı kanal; `v0.4.0-rc.1` + bu düzeltme)
 
 ### Düzeltilen

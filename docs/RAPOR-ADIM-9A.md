@@ -76,7 +76,7 @@ Windows'ta ve kullanıcının bilgisayarında **ölçülmedi**.
 | Ölçüm | Sonuç |
 | --- | --- |
 | Metin çıkarma + dizinleme (yapay kitap, sayfa başına 40 satır) | 300 s: 0,87 sn · 1.000 s: 2,6 sn · 3.000 s: 7,4 sn (≈400 sayfa/sn) |
-| Dizinleme sırasında bellek artışı (3.000 sayfa) | +3,6 MB (sayfa sayısıyla büyümüyor; ilk PDF'de pdf.js ısınması +45 MB) |
+| Dizinleme sırasında en yüksek RSS artışı | iki ölçümde 3.000 sayfa için +3,6 MB ve +40 MB, 1.000 sayfa için +17 MB; çöp toplamaya bağlı dalgalanıyor, sayfa sayısıyla doğrusal büyümüyor (ilk PDF'de pdf.js ısınması +45–48 MB) |
 | 3.000 sayfalık PDF'yi açma (10,3 MB) | 41 ms; okunan 227 KB; 1., 1500. ve 3000. sayfanın metni okunduktan sonra 355 KB (dosyanın %3,4'ü) |
 | Okuyucuda 800 sayfalık PDF'yi açma (2,2 MB) | 186–228 ms; okunan 180 KB (3 istek) |
 | Okuyucuda 60 sayfa kaydırma | çizili sayfa ≤10; arayüz süreci 261 → 316 MB, GPU 157 MB, yardımcı süreçler 404 MB (Linux, paylaşılan bellek çift sayılır) |

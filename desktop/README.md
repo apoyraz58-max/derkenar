@@ -12,6 +12,8 @@ eklenti masaüstü kapalıyken ya da kurulu değilken aynen çalışır. Mimari:
 | `kutuphane/katalog.ts` | DİA (paketli), makale ve kitap kataloğu (parçalı, önbellekli), Vefeyât |
 | `kutuphane/word-esitleme.ts` | Word ↔ masaüstü dosya paketi eşitlemesi (üç yollu, çakışma kaydı) |
 | `kutuphane/geri-yukle.ts` | Yedek denetimi ve geri yükleme |
+| `kutuphane/belge.ts`, `kutuphane/metin-dizini.ts`, `kutuphane/pdf-metin.ts`, `kutuphane/katla.ts` | PDF araştırma merkezi (Adım 9A): belge/işaret/fiş modeli, tam metin dizini (ayrı SQLite), sayfa sayfa metin çıkarma, Arapça duyarlı katlama |
+| `app/src/arayuz/okuyucu.ts`, `app/src/arayuz/arastirma.ts`, `app/src/metin/`, `app/src/ocr/` | PDF okuyucu, tam metin araması ve fiş listesi, metin işçisi süreci, OCR penceresi |
 | Klasör | İçerik |
 | --- | --- |
 | `veri/esitleme.ts` | Eşitleme çekirdeği: UUIDv7 kimlik, üç yönlü birleştirme, mezar taşı, anahtar çakışması (platformdan bağımsız) |
@@ -30,6 +32,8 @@ cd desktop/app && npm ci && node derle.mjs && npx electron .
 
 ```bash
 node desktop/app/test/uctan-uca.mjs              # uçtan uca (Playwright; Linux'ta Xvfb)
+node desktop/app/test/pdf-uctan-uca.mjs          # PDF araştırma merkezi uçtan uca
+node desktop/app/test/pdf-olcum.mjs              # PDF dizinleme/arama ölçümü
 ```
 
 ```bash
