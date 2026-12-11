@@ -9,6 +9,8 @@
  */
 import { type CardBibliography, type CardWork, type LibraryWork, cardBibliography, cardEditions, parseEditionChoices } from "../../core/otorite/kart.js";
 import { type OwnEntry, personEntry } from "../../core/otorite/liste.js";
+import { catalogIdOfItem } from "../../core/otorite/katalog.js";
+import type { indexCardData } from "../../core/otorite/kart-verisi.js";
 import { getMeta, setMeta } from "../store.js";
 import { type Item, noteText } from "../../core/zotero.js";
 import type { PersonCardContext } from "../../../vefeyat/src/addin/host.js";
@@ -20,6 +22,8 @@ import { currentAdditions, currentDecisions, details } from "./sahislarim.js";
 
 /** Kart açık bırakıldıysa sonraki seçimde de açık çizilir. */
 let keepOpen = false;
+let session: ReturnType<typeof indexCardData> | undefined;
+const cardLink = (it: Item) => ({ key: it.key, title: it.fields.title ?? "", catalog: catalogIdOfItem(it.fields.extra) ?? undefined });
 /** En son çizilen kart (aynı şahıs için yeniden hesaplamamak için). */
 let drawn: { key: string; box: HTMLElement } | null = null;
 
@@ -62,18 +66,21 @@ export function renderPersonCard(container: HTMLElement, ctx: PersonCardContext,
   box.append(el("summary", { textContent: "Şahıs kartı" }));
   const body = el("div");
   box.append(body);
+  let generation = 0;
   const fill = async () => {
+    const run = ++generation;
     body.replaceChildren(el("p", { className: "muted", textContent: "Hazırlanıyor…" }));
-    const [additions, decisions, groups] = await Promise.all([
-      currentAdditions(), currentDecisions(), getMeta("otorite:baski-gruplari").then(parseEditionChoices),
-    ]);
+    const [additions, decisions] = await Promise.all([currentAdditions(), currentDecisions()]);
+    if (run !== generation || !box.open || !box.isConnected) return;
     const entry = personEntry({ catalog: ctx.catalog, table: personTable()?.persons ?? [], local: ctx.locals, decisions, additions }, ctx.person);
     if (!entry) {
       body.replaceChildren(el("p", { className: "muted", textContent: "Bu şahıs için kalıcı kimlik kurulamadı (katalog satırının kalıcı adresi yok)." }));
       return;
     }
     const bib = cardBibliography(entry.record, S.items.filter((i) => !i.deleted).map(libraryWork));
-    body.replaceChildren(...cardBody(entry, bib, ctx, hooks, fill, groups));
+    const proposals = cardEditions(entry.id, bib.authored);
+    const groups = proposals.length ? parseEditionChoices(await getMeta("otorite:baski-gruplari")) : [];
+    if (run === generation) body.replaceChildren(...cardBody(entry, bib, ctx, hooks, fill, groups, proposals));
   };
   box.addEventListener("toggle", () => {
     keepOpen = box.open;
@@ -81,10 +88,9 @@ export function renderPersonCard(container: HTMLElement, ctx: PersonCardContext,
   });
   container.replaceChildren(box);
   drawn = { key, box };
-  if (keepOpen) void fill();
 }
 
-function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, hooks: CardHooks, redraw: () => Promise<void>, groups: string[]): Node[] {
+function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, hooks: CardHooks, redraw: () => Promise<void>, groups: string[], proposals: ReturnType<typeof cardEditions>): Node[] {
   const head = el("p", { className: "meta" });
   head.append(el("strong", { textContent: e.name }));
   if (e.origins.length) head.append(el("span", { className: "muted", textContent: ` · ${e.origins.join(" · ")}` }));
@@ -96,7 +102,7 @@ function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, ho
   const own = bib.authored.filter((w) => w.role === "muellif");
   const edited = bib.authored.filter((w) => w.role === "nesir");
   const grouped = new Set<string>();
-  for (const { id, members } of cardEditions(e.id, own)) {
+  for (const { id, members } of proposals) {
     const approved = groups.includes(id);
     const section = el("div", { className: approved ? "card-editions" : "card-suggestion" });
     const change = button(approved ? "Grubu ayır" : "Aynı eser olarak grupla", () => {
@@ -131,23 +137,41 @@ function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, ho
   out.push(el("strong", { textContent: "Başlığında adı geçen kayıtlar" }));
   out.push(el("p", { className: "muted", textContent: "Başlıkta adın geçmesine bakılır; konusunun bu şahıs olduğu kesinleştirilmez." }));
   out.push(works(mentioned.map((w) => ({ work: w, certainty: "kuvvetli" as const, as: "", role: "muellif" as const })), "Kütüphanenizde başlığında adı geçen kayıt yok.", hooks, true));
+  const desktop = session?.([e.id, ...e.merged], bib.authored.flatMap(({ work }) => {
+    const item = S.byKey.get(work.key);
+    return item ? [cardLink(item)] : [];
+  }));
   const notes = el("details", { className: "card-notes" });
-  let count = 0;
-  const related = new Set(bib.authored.map((r) => r.work.key));
-  for (const it of S.items) {
-    if (it.deleted || !it.notes?.length) continue;
-    for (const n of it.notes) {
-      const text = noteText(n.note);
-      const direct = text.includes("KP-") && text.split(/\s+/).some((word) => word === e.id || e.merged.includes(word));
-      if (!text || (!direct && !related.has(it.key))) continue;
-      count++;
-      notes.append(el("p", {}, el("strong", { textContent: it.fields.title || "Bağımsız not" }),
-        direct ? " · Künye ID" : " · eser eşleşmesi", " ", button("Aç", () => openEditor(it.key)),
-        el("br"), text));
-    }
-  }
-  notes.prepend(el("summary", { textContent: `İlgili notlar (${count})` }));
-  out.push(notes);
+  notes.append(el("summary", { textContent: "İlgili notlar" }));
+  notes.addEventListener("toggle", () => {
+    if (!notes.open || notes.childElementCount > 1) return;
+    const related = new Set(bib.authored.map((r) => r.work.key));
+    const ids = new Set([e.id, ...e.merged]);
+    const list = el("div");
+    notes.append(list);
+    const library = S.items;
+    let i = 0;
+    const scan = () => {
+      if (!notes.isConnected) return;
+      const end = performance.now() + 5;
+      while (i < library.length && performance.now() < end) {
+        const it = library[i++]!;
+        if (it.deleted || !it.notes?.length) continue;
+        const viaBook = desktop ? desktop.related(cardLink(it)) : related.has(it.key);
+        for (const n of it.notes) {
+          const text = noteText(n.note);
+          const direct = text.includes("KP-") && text.split(/\s+/).some((word) => ids.has(word));
+          if (!text || (!direct && !viaBook)) continue;
+          list.append(el("p", {}, el("strong", { textContent: it.fields.title || "Bağımsız not" }),
+            direct ? " · Künye ID" : " · eser eşleşmesi", " ", button("Aç", () => openEditor(it.key)), el("br"), text));
+        }
+      }
+      if (i < library.length) setTimeout(scan, 0);
+      else if (!list.childElementCount) list.textContent = "İlgili not bulunamadı.";
+    };
+    scan();
+  });
+  out.push(notes, desktopPanel(desktop, hooks, redraw));
   const search = button("Yerleşik katalogda eserlerini ve hakkındaki çalışmaları ara", () => {
     $("tab-atif").click();
     const q = $<HTMLInputElement>("q");
@@ -190,5 +214,59 @@ function works(list: readonly CardWork[], empty: string, hooks: CardHooks, plain
 /** Testler için. */
 export function resetPersonCard(): void {
   keepOpen = false;
+  session = undefined;
   drawn = null;
+}
+
+/** Çok sayıda fişi tek seferde ekrana dökme. */
+function pages<T>(box: HTMLDetailsElement, rows: T[], render: (row: T) => HTMLElement) {
+  let offset = 0;
+  const more = button("Devamını göster", next);
+  function next() {
+    more.remove();
+    for (const row of rows.slice(offset, offset + 30)) box.append(render(row));
+    offset += 30;
+    if (offset < rows.length) box.append(more);
+  }
+  box.ontoggle = () => { if (box.open && !offset) next(); };
+}
+
+function desktopPanel(desktop: ReturnType<NonNullable<typeof session>> | undefined, hooks: CardHooks, redraw: () => Promise<void>) {
+  const panel = el("div", { className: "card-desktop" });
+  const picker = el("input", { type: "file", accept: ".json", hidden: true });
+  const open = button("Masaüstü dosyasını aç…", () => picker.click());
+  picker.onchange = async () => {
+    const file = picker.files?.[0];
+    if (!file) return;
+    picker.value = "";
+    open.disabled = true;
+    try {
+      const { MAX_CARD_BYTES, parseCardData, indexCardData } = await import("../../core/otorite/kart-verisi.js");
+      if (file.size > MAX_CARD_BYTES) throw new Error("Dosya 8 MB sınırını aşıyor.");
+      session = indexCardData(parseCardData(await file.text()));
+      await redraw();
+    } catch (err) {
+      hooks.say(err instanceof SyntaxError ? "Geçersiz kart dosyası." : (err as Error).message, "warning");
+    } finally { open.disabled = false; }
+  };
+  panel.append(el("strong", { textContent: "Eser nispetleri ve fişler" }),
+    el("p", { className: "muted", textContent: "Masaüstü → Word eşitlemesi bölümünden aldığınız dosya yalnız bu oturumda kullanılır." }), picker, open);
+  if (!desktop) return panel;
+  panel.append(" · ", button("Dosyayı kapat", () => { session = undefined; void redraw(); }));
+  const { own, slips } = desktop;
+  const labels = { kesin: "kesin", kuvvetli: "kuvvetli", muhtemel: "muhtemel", zayif: "zayıf", ihtilafli: "ihtilaflı" };
+  const claims = el("details", { className: "card-claims" }, el("summary", { textContent: `Kaynaklı nispetler (${own.length})` }));
+  const list = el("details", { className: "card-slips" }, el("summary", { textContent: `İlgili fişler (${slips.length})` }));
+  pages(claims, own, (c) => {
+    const row = el("p", {}, el("strong", { textContent: c.title }), ` · ${labels[c.certainty]}`, el("br"), c.sources.join(" · "));
+    for (const b of c.editions) row.append(el("br"), [b.title, b.catalog].filter(Boolean).join(" · "));
+    return row;
+  });
+  pages(list, slips, (s) => {
+    const ref = [s.item.title, s.volume && "c. " + s.volume, s.page && "s. " + s.page].filter(Boolean).join(", ");
+    return el("p", {}, el("strong", { textContent: ref }), s.persons.length ? " · Künye ID" : " · eser eşleşmesi",
+      el("br"), s.quote, ...(s.comment ? [el("br"), s.comment] : []));
+  });
+  panel.append(claims, list);
+  return panel;
 }
