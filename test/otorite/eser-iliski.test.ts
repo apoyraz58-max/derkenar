@@ -1,0 +1,213 @@
+import { describe, expect, it } from "vitest";
+import { type ExpressionRecord, type ManifestationRecord, type ManuscriptRecord, type PassageRecord, type WorkRecord, WorkAuthority, validateWork } from "../../src/core/otorite/eser.js";
+import { type PersonRelation, checkChronology, checkRelation, checkWork, contemporaneity, displayRange } from "../../src/core/otorite/iliski.js";
+import { deriveId, mintId } from "../../src/core/otorite/kimlik.js";
+import { type PersonRecord, emptyPerson } from "../../src/core/otorite/sahis.js";
+import { parseDate } from "../../src/core/otorite/tarih.js";
+import { resolveMention, candidatesFor, WEIGHTS } from "../../src/core/otorite/teshis.js";
+
+const t = "2026-12-11T00:00:00.000Z";
+const src = { kind: "kitap" as const, title: "Yapay kaynak", volume: "1", page: "10" };
+
+/** Yapay şahıs: kimliği ve tarihleri testte verilir (gerçek biyografi iddiası değildir). */
+function person(slug: string, name: string, death?: string, birth?: string, extra: Partial<PersonRecord> = {}): PersonRecord {
+  const p = emptyPerson(deriveId("sahis", "dia", slug), "dia", name);
+  if (death) p.death.push({ value: parseDate(death), sources: [src], certainty: "kuvvetli", origin: "katalog" });
+  if (birth) p.birth.push({ value: parseDate(birth), sources: [src], certainty: "kuvvetli", origin: "katalog" });
+  return { ...p, ...extra };
+}
+
+function work(title: string, author: string, composed?: string): WorkRecord {
+  return { id: mintId("eser"), titles: [{ type: "meshur", value: title }], attributions: [{ value: author, sources: [src], certainty: "kesin", origin: "kullanici" }], composed: composed ? [{ value: parseDate(composed), sources: [src], certainty: "kuvvetli", origin: "kullanici" }] : [], subjects: [], relations: [], external: [], modified: t };
+}
+
+describe("eser otoritesi (LRM)", () => {
+  const author = person("yapay-musannif", "Yapay Musannif", "593/1197");
+  const sarih = person("yapay-sarih", "Yapay Şârih", "786/1384");
+  const metin = work("el-Yapay", author.id);
+  const serh = { ...work("Şerhu'l-Yapay", sarih.id), relations: [{ type: "serh" as const, target: metin.id, sources: [src], certainty: "kesin" as const }] };
+  const asil: ExpressionRecord = { id: mintId("versiyon"), work: metin.id, type: "asil", language: "ar", translators: [], modified: t };
+  const tercume: ExpressionRecord = { id: mintId("versiyon"), work: metin.id, type: "tercume", language: "tr", translators: [{ value: sarih.id, sources: [src], certainty: "muhtemel", origin: "kullanici" }], modified: t };
+  const baskiA: ManifestationRecord = { id: mintId("baski"), expression: asil.id, type: "tahkik", editors: [], publisher: "Yapay Yayınevi", year: "1990", volumes: 4, itemKeys: ["ITEMA001", "ITEMA002"], modified: t };
+  const baskiB: ManifestationRecord = { id: mintId("baski"), expression: asil.id, type: "baski", editors: [], year: "1318", itemKeys: ["ITEMB001"], modified: t };
+  const nusha: ManuscriptRecord = { id: mintId("nusha"), expression: asil.id, library: "Yapay Kütüphane", shelfmark: "Yapay 123", itemKeys: [], modified: t };
+  const pasaj: PassageRecord = { id: mintId("pasaj"), work: metin.id, at: { manifestation: baskiA.id, volume: "2", page: "45" }, modified: t };
+
+  function authority(): WorkAuthority {
+    const a = new WorkAuthority();
+    for (const e of [metin, serh, asil, tercume, baskiA, baskiB, nusha, pasaj]) a.put(structuredClone(e));
+    return a;
+  }
+
+  it("baskılar, tercüme ve nüsha aynı esere bağlanır; kütüphane kaydından esere varılır", () => {
+    const a = authority();
+    const fam = a.family(metin.id)!;
+    expect(fam.expressions.map((e) => e.type).sort()).toEqual(["asil", "tercume"]);
+    expect(fam.manifestations).toHaveLength(2);
+    expect(fam.manuscripts.map((m) => m.shelfmark)).toEqual(["Yapay 123"]);
+    expect(a.chainOfItem("ITEMA002").work?.id).toBe(metin.id);
+    expect(a.chainOfItem("ITEMA002").manifestation?.volumes).toBe(4);
+    expect(a.chainOfItem("YOK")).toEqual({});
+  });
+
+  it("şerh ilişkisi iki yönden görünür; şahsın eserleri listelenir", () => {
+    const a = authority();
+    expect(a.relationsOf(metin.id).incoming.map((x) => x.from.titles[0]!.value)).toEqual(["Şerhu'l-Yapay"]);
+    expect(a.worksOf(author.id).map((x) => x.work.id)).toEqual([metin.id]);
+  });
+
+  it("eser birleştirme kimliği yönlendirir, baskıları ve kütüphane kayıtlarını korur", () => {
+    const a = authority();
+    const kopya = work("Kitâbü'l-Yapay", author.id);
+    const kopyaAsil: ExpressionRecord = { id: mintId("versiyon"), work: kopya.id, type: "asil", translators: [], modified: t };
+    const kopyaBaski: ManifestationRecord = { id: mintId("baski"), expression: kopyaAsil.id, type: "baski", editors: [], itemKeys: ["ITEMC001"], modified: t };
+    for (const e of [kopya, kopyaAsil, kopyaBaski]) a.put(e);
+    const merged = a.mergeWorks(metin.id, kopya.id, { confirmed: true });
+    expect(merged.titles.map((x) => x.value)).toContain("Kitâbü'l-Yapay");
+    expect(a.work(kopya.id)?.id).toBe(metin.id);
+    expect(a.works.get(kopya.id)?.mergedInto).toBe(metin.id);
+    // Eski eserin kütüphane kaydı (atıf yapılan kaynak) aynı anahtarla, artık birleşik esere varır.
+    expect(a.chainOfItem("ITEMC001").work?.id).toBe(metin.id);
+    expect(a.chainOfItem("ITEMC001").manifestation?.itemKeys).toEqual(["ITEMC001"]);
+    expect(a.family(metin.id)!.manifestations).toHaveLength(3);
+    // Pasajın baskıya özgü cilt/sayfası değişmez.
+    expect(a.passages.get(pasaj.id)?.at).toEqual({ manifestation: baskiA.id, volume: "2", page: "45" });
+  });
+
+  it("şerh ile metni ya da farklı dış kimlikli eserleri birleştirmez", () => {
+    const a = authority();
+    expect(() => a.mergeWorks(metin.id, serh.id, { confirmed: true })).toThrow(/şerhi/);
+    const x = { ...work("X", author.id), external: [{ scheme: "wikidata" as const, value: "Q1" }] };
+    const y = { ...work("Y", author.id), external: [{ scheme: "wikidata" as const, value: "Q2" }] };
+    a.put(x); a.put(y);
+    expect(() => a.mergeWorks(x.id, y.id, { confirmed: true })).toThrow(/farklı wikidata/);
+  });
+
+  it("ihtilaflı nispet işaretlenmeli; kaynaksız ilişki bildirilir", () => {
+    const disputed: WorkRecord = { ...work("Nispeti ihtilaflı", author.id), attributions: [
+      { value: author.id, sources: [src], certainty: "ihtilafli", origin: "kullanici" },
+      { value: sarih.id, sources: [src], certainty: "ihtilafli", origin: "kullanici" },
+    ] };
+    const exists = (id: string) => [author.id, sarih.id].includes(id);
+    expect(validateWork(disputed, exists)).toEqual([]);
+    const a = new WorkAuthority();
+    a.put(disputed);
+    expect(a.worksOf(author.id)[0]!.disputed).toBe(true);
+    const bad: WorkRecord = { ...disputed, attributions: disputed.attributions.map((c) => ({ ...c, certainty: "kuvvetli" as const })), relations: [{ type: "reddiye", target: metin.id, sources: [], certainty: "muhtemel" }] };
+    expect(validateWork(bad, exists)).toEqual(["birden çok nispet var ama ihtilaflı işaretlenmemiş", "kaynaksız ilişki: reddiyesi"]);
+  });
+
+  it("müellif-eser uyuşmazlıkları bulunur", () => {
+    const geç = work("Geç eser", author.id, "650/1252");
+    const persons = new Map([author, sarih].map((p) => [p.id, p]));
+    expect(checkWork(geç, (id) => persons.get(id), () => undefined)[0]?.verdict).toBe("imkansiz");
+    const once = person("yapay-erken", "Yapay Erken", "400/1010", "350/961");
+    persons.set(once.id, once);
+    const imkansizSerh: WorkRecord = { ...work("Erken şerh", once.id), relations: [{ type: "serh", target: metin.id, sources: [src], certainty: "kesin" }] };
+    const authorWithBirth = { ...author, birth: [{ value: parseDate("510/1116"), sources: [src], certainty: "kuvvetli" as const, origin: "katalog" as const }] };
+    persons.set(author.id, authorWithBirth);
+    const f = checkWork(imkansizSerh, (id) => persons.get(id), (id) => (id === metin.id ? metin : undefined));
+    expect(f.some((x) => x.verdict === "imkansiz" && /önce ölmüş/.test(x.message))).toBe(true);
+    expect(checkWork(serh, (id) => persons.get(id), (id) => (id === metin.id ? metin : undefined))).toEqual([]);
+  });
+});
+
+describe("ilmî ilişkiler ve kronoloji", () => {
+  const hoca = person("yapay-hoca", "Yapay Hoca", "500/1107", "430/1039");
+  const talebe = person("yapay-talebe", "Yapay Talebe", "560/1165", "480/1087");
+  const sonraki = person("yapay-sonraki", "Yapay Sonraki", "700/1301", "640/1242");
+  const tarihsiz = person("yapay-tarihsiz", "Yapay Tarihsiz");
+  const all = new Map([hoca, talebe, sonraki, tarihsiz].map((p) => [p.id, p]));
+  const get = (id: string) => all.get(id);
+  const rel = (type: PersonRelation["type"], from: PersonRecord, to: PersonRecord, extra: Partial<PersonRelation> = {}): PersonRelation => ({ type, from: from.id, to: to.id, sources: [src], certainty: "kuvvetli", ...extra });
+
+  it("kaynaksız ilişki kaydedilemez", () => {
+    expect(checkRelation({ ...rel("hoca-talebe", hoca, talebe), sources: [] })).toEqual(["İlişki kaynaksız kaydedilemez."]);
+    expect(checkRelation(rel("eser-okuma", hoca, talebe))).toEqual(["Eser okumada okunan eser belirtilmeli."]);
+    expect(checkRelation(rel("hoca-talebe", hoca, talebe))).toEqual([]);
+  });
+
+  it("tutarlı, şüpheli ve imkânsız hoca-talebe ilişkileri", () => {
+    expect(checkChronology(rel("hoca-talebe", hoca, talebe), get)[0]!.verdict).toBe("tutarli");
+    expect(checkChronology(rel("hoca-talebe", hoca, sonraki), get)[0]!.verdict).toBe("imkansiz");
+    const cocuk = person("yapay-cocuk", "Yapay Çocuk", "580/1184", "498/1105");
+    all.set(cocuk.id, cocuk);
+    expect(checkChronology(rel("hoca-talebe", hoca, cocuk), get).map((f) => f.verdict)).toContain("supheli");
+  });
+
+  it("ilişki tarihi ömür dışında ise imkânsız; ölmüş birine reddiye yazılabilir", () => {
+    expect(checkChronology(rel("karsilasma", hoca, talebe, { date: parseDate("520/1126") }), get).some((f) => f.verdict === "imkansiz")).toBe(true);
+    expect(checkChronology(rel("reddiye", sonraki, hoca, { date: parseDate("680/1281") }), get)[0]!.verdict).toBe("tutarli");
+    expect(checkChronology(rel("reddiye", hoca, sonraki), get).some((f) => f.verdict === "imkansiz")).toBe(true);
+  });
+
+  it("aynı dönemde yaşamak görüşme kanıtı sayılmaz", () => {
+    const c = contemporaneity(hoca, talebe);
+    expect(c.verdict).toBe("tutarli");
+    expect(c.message).toMatch(/kanıtı değildir/);
+    expect(contemporaneity(hoca, tarihsiz).verdict).toBe("denetlenemedi");
+    const yalnizOlum = [person("a-olum", "A", "500/1107"), person("b-olum", "B", "505/1111")] as const;
+    expect(contemporaneity(yalnizOlum[0], yalnizOlum[1]).verdict).toBe("denetlenemedi");
+  });
+
+  it("görselleştirmede kesinlik payı gizlenmez", () => {
+    expect(displayRange(parseDate("505/1111"))).toEqual({ range: { min: 1111, max: 1111 }, approximate: false });
+    expect(displayRange(parseDate("y. 505/1111")).approximate).toBe(true);
+    expect(displayRange(parseDate("VI./XII. yüzyıl")).approximate).toBe(true);
+    expect(displayRange(undefined)).toEqual({ approximate: true });
+  });
+});
+
+describe("bağlamsal şahıs teşhisi", () => {
+  // Aynı kısa adı taşıyan iki yapay şahıs.
+  const a = person("yapay-kasani-a", "Yapay Kâsânî", "587/1191", undefined, { disciplines: [{ value: "Fıkıh", sources: [src], certainty: "kesin", origin: "katalog" }], madhhab: [{ value: "Hanefî", sources: [src], certainty: "kesin", origin: "katalog" }] });
+  const b = person("yapay-kasani-b", "Yapay Kâsânî", "730/1329", undefined, { disciplines: [{ value: "Tasavvuf", sources: [src], certainty: "kesin", origin: "katalog" }] });
+  const cands = [a, b];
+
+  it("adaylar ad anahtarıyla bulunur", () => {
+    expect(candidatesFor("Yapay Kâsânî", cands)).toHaveLength(2);
+    expect(candidatesFor("yapay kasani", cands)).toHaveLength(2);
+  });
+
+  it("bağlam yetersizse karar kullanıcıya bırakılır", () => {
+    const r = resolveMention("Yapay Kâsânî", cands, { text: "Yapay Kâsânî bu meseleyi ele almıştır." });
+    expect(r.decision).toBe("onay");
+    expect(r.ranked).toHaveLength(2);
+  });
+
+  it("mezhep/disiplin ipuçları sıralamayı değiştirir ama tek başına otomatik karar verdirmez", () => {
+    const r = resolveMention("Yapay Kâsânî", cands, { text: "Hanefî fakih Yapay Kâsânî fıkıh usulünde…" });
+    expect(r.ranked[0]!.person.id).toBe(a.id);
+    expect(r.decision).toBe("onay");
+  });
+
+  it("adayın eseri yakında geçiyorsa ve çelişki yoksa otomatik", () => {
+    const r = resolveMention("Yapay Kâsânî", cands, { text: "Yapay Kâsânî, Bedâi'de…", worksNearby: [{ title: "Bedâi‘", authors: [a.id] }] });
+    expect(r.decision).toBe("otomatik");
+    expect(r.ranked[0]!.person.id).toBe(a.id);
+    expect(r.why).toMatch(/eseri geçiyor/);
+  });
+
+  it("eser ipucu tarihle çelişirse otomatik karar verilmez", () => {
+    const r = resolveMention("Yapay Kâsânî", cands, { text: "…", worksNearby: [{ title: "Bedâi‘", authors: [a.id] }], datesNearby: [parseDate("720/1320").range!] });
+    expect(r.decision).toBe("onay");
+  });
+
+  it("aynı belgedeki önceki onay ve araştırmacının reddi dikkate alınır", () => {
+    const r = resolveMention("Yapay Kâsânî", cands, { text: "…", confirmedInDocument: b.id });
+    expect(r.ranked[0]!.person.id).toBe(b.id);
+    expect(r.ranked[0]!.score).toBe(WEIGHTS.confirmedInDocument);
+    const rej = resolveMention("Yapay Kâsânî", cands, { text: "…", rejected: [a.id] });
+    expect(rej.ranked.map((s) => s.person.id)).toEqual([b.id]);
+    expect(rej.decision).toBe("otomatik");
+  });
+
+  it("tek aday bağlamla çelişiyorsa yine sorulur", () => {
+    const r = resolveMention("Yapay Kâsânî", [b], { text: "…", datesNearby: [parseDate("500/1107").range!] });
+    expect(r.decision).toBe("onay");
+  });
+
+  it("otoritede olmayan ad", () => {
+    expect(resolveMention("Bilinmeyen", [], { text: "" }).decision).toBe("yok");
+  });
+});
