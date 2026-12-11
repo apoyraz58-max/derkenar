@@ -183,7 +183,7 @@ function entryItem(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, 
     li.replaceWith(entryItem(e, container, ctx, hooks));
   }));
   li.append(tools);
-  if (open.has(e.id)) li.append(details(e, container, ctx, hooks));
+  if (open.has(e.id)) li.append(details(e, hooks, () => renderOwnPersons(container, ctx, hooks)));
 
   for (const c of e.candidates) {
     const row = el("span", { className: "meta own-candidate" });
@@ -211,7 +211,14 @@ export function resetOwnPersons(): void {
 
 // ---------------------------------------------------------------- ayrıntı ve ekleme formu
 
-async function saveAdditions(container: HTMLElement, ctx: OwnPersonsContext, hooks: RenderHooks, next: PersonAdditions, message: string): Promise<void> {
+/** Bilgi değişince yeniden çizen işlev (Şahıslarım listesi ya da Word'deki şahıs kartı). */
+export type Redraw = () => Promise<unknown>;
+
+/** Ekleri (gerekirse) depodan okur: şahıs kartı Şahıslarım açılmadan da kullanır. */
+export const currentAdditions = (): Promise<PersonAdditions> => loadAdditions();
+export const currentDecisions = (): Promise<PersonDecision[]> => loadDecisions();
+
+async function saveAdditions(hooks: Pick<RenderHooks, "say">, redraw: Redraw, next: PersonAdditions, message: string): Promise<void> {
   try {
     await setMeta(ADDITIONS_KEY, next);
   } catch (e) {
@@ -220,12 +227,12 @@ async function saveAdditions(container: HTMLElement, ctx: OwnPersonsContext, hoo
   }
   additions = next;
   hooks.say(message, "success");
-  await renderOwnPersons(container, ctx, hooks);
+  await redraw();
 }
 
 const CERTAINTY_LABEL: Record<string, string> = { kesin: "kesin", kuvvetli: "kuvvetli", muhtemel: "muhtemel", zayif: "zayıf", ihtilafli: "ihtilaflı" };
 
-function details(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, hooks: RenderHooks): HTMLElement {
+export function details(e: OwnEntry, hooks: Pick<RenderHooks, "say">, redraw: Redraw): HTMLElement {
   const box = el("div", { className: "own-details" });
   box.style.cssText = "margin-top:6px;padding:6px;border:1px solid var(--border);border-radius:4px;cursor:auto";
   box.addEventListener("click", (ev) => ev.stopPropagation());
@@ -238,9 +245,9 @@ function details(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, ho
     ul.style.cssText = "margin:2px 0 6px;padding-left:18px";
     for (const r of e.rivayet) {
       const li = el("li", { textContent: `${r.field === "death" ? "Ölüm" : "Doğum"}: ${r.text} (${r.from})${r.rejected ? " · reddedildi" : ""} ` });
-      if (r.rejected && r.rejectKey) li.append(button("Reddi geri al", () => void saveAdditions(container, ctx, hooks, removeAddition(additions ?? {}, e.id, r.rejectKey!), `${e.name}: ${r.text} rivayeti yeniden geçerli.`)));
+      if (r.rejected && r.rejectKey) li.append(button("Reddi geri al", () => void saveAdditions(hooks, redraw, removeAddition(additions ?? {}, e.id, r.rejectKey!), `${e.name}: ${r.text} rivayeti yeniden geçerli.`)));
       else if (!r.rejected && live.filter((x) => x.field === r.field).length > 1)
-        li.append(button("Bu rivayeti reddet", () => void saveAdditions(container, ctx, hooks, addAddition(additions ?? {}, e.id, { field: "reject", role: r.field, value: r.text, certainty: "kesin" }), `${e.name}: ${r.text} rivayeti reddedildi (silinmedi, geri alınabilir).`), "Rivayet silinmez, 'reddedildi' diye kalır"));
+        li.append(button("Bu rivayeti reddet", () => void saveAdditions(hooks, redraw, addAddition(additions ?? {}, e.id, { field: "reject", role: r.field, value: r.text, certainty: "kesin" }), `${e.name}: ${r.text} rivayeti reddedildi (silinmedi, geri alınabilir).`), "Rivayet silinmez, 'reddedildi' diye kalır"));
       ul.append(li);
     }
     box.append(ul);
@@ -259,11 +266,11 @@ function details(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, ho
     if (extra) li.append(el("span", { className: "muted", textContent: ` (${extra})` }));
     if (f.unsourced && (f.field === "madhhab" || f.field === "traditions")) li.append(el("span", { className: "warn", textContent: " kaynaksız" }));
     else if (f.unsourced) li.append(el("span", { className: "muted", textContent: " · kaynaksız" }));
-    if (f.additionKey) li.append(" ", button("Kaldır", () => void saveAdditions(container, ctx, hooks, removeAddition(additions ?? {}, e.id, f.additionKey!), `${e.name}: ${f.label.toLocaleLowerCase("tr")} bilgisi kaldırıldı.`), "Yalnız sizin eklediğiniz bilgi kaldırılır"));
+    if (f.additionKey) li.append(" ", button("Kaldır", () => void saveAdditions(hooks, redraw, removeAddition(additions ?? {}, e.id, f.additionKey!), `${e.name}: ${f.label.toLocaleLowerCase("tr")} bilgisi kaldırıldı.`), "Yalnız sizin eklediğiniz bilgi kaldırılır"));
     facts.append(li);
   }
   box.append(facts);
-  box.append(addForm(e, container, ctx, hooks));
+  box.append(addForm(e, hooks, redraw));
   return box;
 }
 
@@ -273,7 +280,7 @@ function kindOf(itemType: string): SourceKind {
   return itemType === "book" || itemType === "bookSection" ? "kitap" : itemType === "journalArticle" ? "makale" : itemType === "thesis" ? "tez" : itemType === "manuscript" ? "yazma" : "diger";
 }
 
-function addForm(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, hooks: RenderHooks): HTMLElement {
+function addForm(e: OwnEntry, hooks: Pick<RenderHooks, "say">, redraw: Redraw): HTMLElement {
   const form = el("form", { className: "own-add" });
   const field = el("select", { className: "field", name: "field" });
   field.setAttribute("aria-label", "Eklenecek bilgi");
@@ -341,7 +348,7 @@ function addForm(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, ho
       hooks.say(checked.reason, "warning");
       return;
     }
-    void saveAdditions(container, ctx, hooks, addAddition(additions ?? {}, e.id, checked.addition), `${e.name}: ${FIELD_LABEL[f].toLocaleLowerCase("tr")} bilgisi eklendi${source ? "" : " (kaynaksız)"}.`);
+    void saveAdditions(hooks, redraw, addAddition(additions ?? {}, e.id, checked.addition), `${e.name}: ${FIELD_LABEL[f].toLocaleLowerCase("tr")} bilgisi eklendi${source ? "" : " (kaynaksız)"}.`);
   });
   return form;
 }

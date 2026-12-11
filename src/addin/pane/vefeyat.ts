@@ -7,7 +7,7 @@
 import { $, onShow, setMessage, showView } from "./core.js";
 import { importOldVefeyat } from "./vefeyat-import.js";
 import { onPersonTable, personTable } from "./persons.js";
-import type { OwnPersonsContext } from "../../../vefeyat/src/addin/host.js";
+import type { OwnPersonsContext, PersonCardContext } from "../../../vefeyat/src/addin/host.js";
 import { getMeta } from "../store.js";
 
 declare const __VERSION__: string;
@@ -69,6 +69,11 @@ export function mountVefeyat(): Promise<void> {
             },
           }))
           .catch((e: unknown) => setMessage(`Şahıslarım listesi kurulamadı: ${e instanceof Error ? e.message : String(e)}`, "warning")),
+      // The person card in the selected-name window (computed only when opened).
+      personCard: (container: HTMLElement, context: PersonCardContext) =>
+        void import("./sahis-karti.js")
+          .then((card) => card.renderPersonCard(container, context, { say: (text, kind) => void say(text, kind) }))
+          .catch((e: unknown) => setMessage(`Şahıs kartı kurulamadı: ${e instanceof Error ? e.message : String(e)}`, "warning")),
     });
     onPersonTable((table) => {
       host.table = table?.persons ?? [];
