@@ -1,3 +1,4 @@
+import { cardEditions, parseEditionChoices } from "../../src/core/otorite/kart.js";
 import { describe, expect, it } from "vitest";
 import { type CatalogRow, type LibraryWork, type TableRow, addAddition, cardBibliography, creatorMatch, deriveId, personEntry } from "../../src/core/otorite/index.js";
 
@@ -60,5 +61,23 @@ describe("şahıs kartı", () => {
     const short = cardBibliography(personEntry({ ...input, catalog: [{ ...catalog[2]!, shortName: "Râzî" }] }, { ...catalog[2]!, shortName: "Râzî" })!.record, [{ key: "R", title: "Râzî'nin Tefsiri", itemType: "book", creators: [] }]);
     expect(short.mentioned.kitap).toEqual([]);
     expect(b.authored.some((x) => x.work.key === "E")).toBe(false);
+  });
+});
+
+describe("kartta baskı önerisi", () => {
+  const p = personEntry(input, catalog[0]!)!.record;
+  const editions = [lib[0]!, { ...lib[0]!, key: "H", year: "2011" }];
+  const groups = (items: LibraryWork[]) => cardEditions(p.id, cardBibliography(p, items).authored);
+  it("kitapları önerir, makale ve editör eşleşmelerini katmaz", () => {
+    const result = groups([...editions, { ...lib[0]!, key: "J", itemType: "journalArticle" }, lib[6]!]);
+    expect(result).toHaveLength(1);
+    expect(result[0]!.members.map((m) => m.work.key)).toEqual(["H", "A"]);
+    expect(groups([lib[0]!])).toHaveLength(0);
+  });
+  it("sıra değişse de onayı tanır, yeni baskı bilgisi için yeniden sorar", () => {
+    const id = groups(editions)[0]!.id;
+    expect(groups([...editions].reverse())[0]!.id).toBe(id);
+    expect(groups(editions.map((w) => ({ ...w, edition: "2" })))[0]!.id).not.toBe(id);
+    expect(parseEditionChoices([id, id, "KE-bozuk", p.id, null])).toEqual([id]);
   });
 });

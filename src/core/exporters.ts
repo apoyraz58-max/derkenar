@@ -32,6 +32,7 @@ export interface BackupExtra {
   personDecisions?: unknown;
   /** Şahıs kayıtlarına eklenen kaynaklı bilgiler (Adım 11). */
   personAdditions?: unknown;
+  editionChoices?: unknown;
 }
 
 export function backup(items: readonly Item[], collections: readonly Collection[], extra?: BackupExtra): string {

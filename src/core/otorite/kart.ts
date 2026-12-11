@@ -12,6 +12,8 @@
  * - Tahkik, tercüme ve neşir (editor, translator) ayrı gösterilir: eser şahsın kendisinindir ama
  *   kayıt başkasının neşridir; yazar eşleşmesiyle aynı kurallarla bulunur.
  */
+import { type CatalogBook, editionGroups } from "./katalog.js";
+import { deriveId, isId } from "./kimlik.js";
 import { nameKey } from "./ad.js";
 import type { Certainty } from "./kaynak.js";
 import type { PersonRecord } from "./sahis.js";
@@ -27,6 +29,8 @@ export interface LibraryWork {
   key: string;
   title: string;
   year?: string;
+  publisher?: string;
+  edition?: string;
   /** Kütüphane kayıt türü (book, journalArticle, thesis …). */
   itemType: string;
   creators: readonly LibraryCreator[];
@@ -108,4 +112,27 @@ export function cardBibliography(p: PersonRecord, library: Iterable<LibraryWork>
   out.authored.sort((a, b) => (a.certainty === b.certainty ? byYear(a.work, b.work) : a.certainty === "kuvvetli" ? -1 : 1));
   for (const l of Object.values(out.mentioned)) l.sort(byYear);
   return out;
+}
+
+/** Öneri kimliği kitapların tam içeriğini izler. Başlık veya müellif değişirse yeniden sorulur. */
+export function cardEditions(person: string, rows: readonly CardWork[]) {
+  const books: CatalogBook[] = [];
+  const byKey = new Map<string, CardWork>();
+  for (const row of rows) {
+    const w = row.work;
+    if (row.role !== "muellif" || w.itemType !== "book" || byKey.has(w.key)) continue;
+    const creators = w.creators.filter((c) => c.role === "author").map((c) => ({ ...c, role: "author" as const }));
+    if (!creators.length) continue;
+    books.push({ id: w.key, title: w.title, creators });
+    byKey.set(w.key, row);
+  }
+  return editionGroups(books).filter((g) => !g.key.endsWith("|")).map(({ books }) => {
+    const members = books.map((b) => byKey.get(b.id)!);
+    const fingerprint = members.map(({ work: w }) => JSON.stringify([w.key, w.title, w.creators, w.year, w.edition, w.publisher])).sort();
+    return { id: deriveId("eser", "kart-baski", JSON.stringify([person, fingerprint])), members };
+  });
+}
+
+export function parseEditionChoices(raw: unknown): string[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter((v): v is string => typeof v === "string" && isId(v, "eser")))] : [];
 }
