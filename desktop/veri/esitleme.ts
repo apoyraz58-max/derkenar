@@ -16,7 +16,7 @@
  */
 
 /** Eşitlenen kayıt türleri. "item" bugünkü kütüphane kaydıdır; "document" (PDF belgesi: baskı, cilt,
- * sayfa eşlemesi), "annotation" (işaret) ve "fis" Adım 9'da; ötekiler E4/E5 için ayrılmıştır. */
+ * sayfa eşlemesi), "annotation" (işaret) ve "fis" Adım 9'da; şahıs ve eser otoritesi Adım 11'de. */
 export type Kind = "item" | "collection" | "search" | "person" | "work" | "fis" | "setting" | "document" | "annotation";
 
 /** Eşitleme protokolünün ve mantıksal veri şemasının sürümü. */
@@ -215,6 +215,11 @@ export function mergeData(base: Record<string, unknown> | null, a: Record<string
 export function mergeEnvelope(base: Envelope | undefined, local: Envelope | undefined, remote: Envelope | undefined): { result: Envelope | undefined; conflicts: Conflict[] } {
   if (!local) return { result: remote, conflicts: [] };
   if (!remote) return { result: local, conflicts: [] };
+  if (local.kind !== remote.kind || local.uid !== remote.uid) throw new Error("Eşitleme zarfı uyuşmuyor.");
+  const authority = local.kind === "person" || local.kind === "work";
+  if (authority && (local.key !== remote.key || (local.data?.id && remote.data?.id && local.data.id !== remote.data.id))) {
+    throw new Error("Otorite kaydının kimliği veya anahtarı değişmiş. İki kopyayı denetleyin.");
+  }
   const uid = local.uid;
   const tag = (cs: MergeOut["conflicts"]) => cs.map((c) => ({ uid, ...c }));
   const changed = (e: Envelope) => !base || !same(shared(e.data), shared(base.data)) || e.key !== base.key;
@@ -235,6 +240,12 @@ export function mergeEnvelope(base: Envelope | undefined, local: Envelope | unde
 
   if (!changed(remote)) return { result: local, conflicts: [] };
   if (!changed(local)) return { result: remote, conflicts: [] };
+  if (authority) {
+    // Kaynaklı iddialar ve ilişkiler bölünmez. Özellikle eser ilişkileri, item'daki
+    // metin kümesi değildir. İki farklı düzenlemede iki tam sürümü birlikte sakla.
+    const m = mergeScalar("", base?.data, local.data, remote.data);
+    return { result: { ...local, ...meta, data: m.value as Record<string, unknown> }, conflicts: tag(m.conflicts) };
+  }
   const m = mergeData(base?.data ?? null, local.data, remote.data);
   const key = mergeScalar("key", base?.key, local.key, remote.key);
   return { result: { ...local, ...meta, key: key.value as string, data: m.value as Record<string, unknown> }, conflicts: [...tag(m.conflicts), ...tag(key.conflicts)] };
@@ -253,7 +264,7 @@ export interface SyncStore {
   /** Anahtardan kayıt (canlı kayıtlar). */
   byKey(kind: Kind, key: string): Envelope | undefined;
   /** Uzak birleşimden gelen kayıtları tek işlemde yazar; seq artar. */
-  applyMerged(records: Envelope[]): void;
+  applyMerged(records: Envelope[], conflicts?: Conflict[]): void;
   /** Bu kopyanın `peer` ile son anlaştığı taban. */
   base(peer: string, uid: string): Envelope | undefined;
   setBase(peer: string, records: Envelope[]): void;
@@ -293,6 +304,9 @@ function resolveKeyCollisions(merged: Map<string, Envelope>, a: SyncStore, b: Sy
     if (owner === undefined || owner === e.uid) {
       taken.set(k, e.uid);
       continue;
+    }
+    if (e.kind === "person" || e.kind === "work") {
+      throw new Error("Otorite anahtarı iki farklı kayda ait. Bağlar değiştirilmeden eşitleme durduruldu.");
     }
     if (owner < e.uid) {
       const from = e.key;
@@ -340,13 +354,17 @@ export function syncPair(a: SyncStore, b: SyncStore, opts: { freshKey: () => str
   resolveKeyCollisions(merged, a, b, opts.freshKey, report);
   const toA = [...merged.values()].map((e) => forTarget(e, a.get(e.uid))).filter((e) => !same(e, a.get(e.uid)));
   const toB = [...merged.values()].map((e) => forTarget(e, b.get(e.uid))).filter((e) => !same(e, b.get(e.uid)));
-  a.applyMerged(toA);
+  // Otorite ekranında her kopya kendi değerini "yerel" görür. SQLite'ta geçici değer ve
+  // karar bekleyen iki sürüm aynı işlemde yazılır (kesintide biri kaybolmaz).
+  const forB = report.conflicts.map((c) => {
+    const kind = merged.get(c.uid)?.kind;
+    return kind === "person" || kind === "work" ? { ...c, local: c.remote, remote: c.local } : c;
+  });
+  a.applyMerged(toA, report.conflicts);
   report.written.a = toA.length;
   if (opts.failAfterApplyA) throw new Error("aktarım kesildi (deneme)");
-  b.applyMerged(toB);
+  b.applyMerged(toB, forB);
   report.written.b = toB.length;
-  a.addConflicts(report.conflicts);
-  b.addConflicts(report.conflicts);
   const records = [...merged.values()].map((e) => ({ ...e, data: shared(e.data) }));
   a.setBase(b.replicaId, records);
   b.setBase(a.replicaId, records);
@@ -394,7 +412,7 @@ export class MemoryStore implements SyncStore {
     const { seq, ...e } = r;
     this.store({ ...e, data: null, changedAt: this.clock(), changedBy: this.replicaId });
   }
-  applyMerged(records: Envelope[]) { for (const e of records) this.store(e); }
+  applyMerged(records: Envelope[], conflicts: Conflict[] = []) { for (const e of records) this.store(e); this.addConflicts(conflicts); }
   base(peer: string, uid: string) { return this.bases.get(peer)?.get(uid); }
   setBase(peer: string, records: Envelope[]) {
     const m = this.bases.get(peer) ?? new Map<string, Envelope>();

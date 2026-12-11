@@ -344,7 +344,12 @@ export class SqliteStore implements SyncStore {
   }
   items(): Item[] { return (this.st("SELECT data FROM records WHERE kind='item' AND data IS NOT NULL").all() as { data: string }[]).map((r) => JSON.parse(r.data) as Item); }
 
-  applyMerged(records: Envelope[]) { this.tx(() => this.writeBatch(records)); }
+  applyMerged(records: Envelope[], conflicts: Conflict[] = []) {
+    this.tx(() => {
+      this.writeBatch(records);
+      this.addConflicts(conflicts);
+    });
+  }
   base(peer: string, uid: string) { const r = this.st("SELECT env FROM bases WHERE peer=? AND uid=?").get(peer, uid) as { env: string } | undefined; return r && (JSON.parse(r.env) as Envelope); }
   setBase(peer: string, records: Envelope[]) {
     this.tx(() => { const st = this.st("INSERT INTO bases(peer,uid,env) VALUES(?,?,?) ON CONFLICT(peer,uid) DO UPDATE SET env=excluded.env"); for (const e of records) st.run(peer, e.uid, JSON.stringify({ ...e, data: shared(e.data) })); });

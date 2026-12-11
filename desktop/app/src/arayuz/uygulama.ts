@@ -408,7 +408,7 @@ function syncModule(): HTMLElement {
   const draw = async () => {
     const [st, conflicts] = await Promise.all([
       call<{ wordReceivedAt: string | null }>("status"),
-      call<{ id: number; key: string; title: string; kind: string; path: string; local: unknown; remote: unknown; chosen: unknown }[]>("conflicts"),
+      call<{ id: number; key: string; title: string; kind: string; authority: boolean; path: string; local: unknown; remote: unknown; chosen: unknown }[]>("conflicts"),
     ]);
     const val = (v: unknown) => (v === undefined || v === null ? "(boş)" : typeof v === "string" ? v : JSON.stringify(v).slice(0, 200));
     clear(body,
@@ -428,12 +428,28 @@ function syncModule(): HTMLElement {
           } }, "Paketi kaydet…"))),
       h("p", { class: "muted small" }, "Masaüstü kapalıyken Word'deki Künye bütün işlevleriyle çalışmayı sürdürür; eşitleme yalnız bu iki adımda olur. Canlı bağlantı (dosyasız eşitleme) Word ortamlarındaki deneme sonuçlanınca eklenecek (KI-066)."),
       h("h3", {}, `Çakışmalar (${conflicts.length})`),
-      conflicts.length ? h("div", { class: "conflicts" }, ...conflicts.map((c) => h("div", { class: "card conflict" },
+      conflicts.length ? h("div", { class: "conflicts" }, ...conflicts.map((c) => {
+        if (c.authority) {
+          const option = (take: "local" | "remote", label: string) => {
+            const value = c[take];
+            return h("div", {}, h("details", {}, h("summary", {}, label), h("pre", {}, value === null ? "Silindi" : JSON.stringify(value, null, 2))),
+              h("button", { class: "btn small", onclick: async () => {
+                if (value === null && !window.confirm("Kaydın silinmesini onaylıyor musunuz?")) return;
+                try { await call("resolveConflict", c.id, take); await draw(); }
+                catch (err) { notify((err as Error).message, "error"); }
+              } }, value === null ? "Silmeyi onayla" : label + " sürümünü kullan"));
+          };
+          return h("div", { class: "card conflict" }, h("div", { class: "card-main" },
+            h("strong", {}, c.title || c.key), h("p", {}, "Otorite kaydının iki sürümünü inceleyip birini seçin."),
+            option("local", "Bu bilgisayar"), option("remote", "Diğer kopya")));
+        }
+        return h("div", { class: "card conflict" },
         h("div", { class: "card-main" }, h("strong", {}, c.title || c.key), h("span", { class: "muted small" }, ` ${c.kind === "alan" ? c.path.replace(/^fields\./, "") : "Word'de silindi, burada düzenlenmişti"}`),
           c.kind === "alan" ? h("div", { class: "cmp" }, h("div", {}, h("span", { class: "pv-label" }, "Masaüstü"), val(c.local)), h("div", {}, h("span", { class: "pv-label" }, "Word"), val(c.remote))) : null),
         h("div", { class: "row-actions" },
           h("button", { class: "btn small", onclick: async () => { await call("resolveConflict", c.id, "local"); await draw(); } }, c.kind === "alan" ? "Masaüstündeki" : "Kaydı koru"),
-          h("button", { class: "btn small", onclick: async () => { await call("resolveConflict", c.id, "remote"); await draw(); } }, c.kind === "alan" ? "Word'deki" : "Çöpe taşı"))))) : h("p", { class: "muted" }, "Açık çakışma yok."));
+          h("button", { class: "btn small", onclick: async () => { await call("resolveConflict", c.id, "remote"); await draw(); } }, c.kind === "alan" ? "Word'deki" : "Çöpe taşı")));
+      })) : h("p", { class: "muted" }, "Açık çakışma yok."));
   };
   void draw();
   bridge.on("degisti", () => { if (state.tab === "esitleme") void draw(); });

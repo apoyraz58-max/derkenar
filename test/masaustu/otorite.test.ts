@@ -7,7 +7,9 @@ import { legacyWorkId } from "../../src/core/otorite/katalog.js";
 import { LibraryService } from "../../desktop/kutuphane/servis.js";
 import { emptyPerson } from "../../src/core/otorite/sahis.js";
 import { deriveId, mintId } from "../../src/core/otorite/kimlik.js";
-import { isUid } from "../../desktop/veri/esitleme.js";
+import { conflictList, resolveConflict } from "../../desktop/kutuphane/word-esitleme.js";
+import { Hub, syncWithHub } from "../../desktop/veri/uzak-esitleme.js";
+import { syncPair, isUid } from "../../desktop/veri/esitleme.js";
 import type { WorkRecord } from "../../src/core/otorite/eser.js";
 
 const open = new Set<LibraryService>();
@@ -123,4 +125,99 @@ it("okuyucunun yeni eserine hemen KE verir, düzenleme diğer başlıkları koru
   a.docs.saveWork({ ...w, title: "Yeni" });
   expect(a.authority.find("work", old.data.id)?.data.titles.map((t) => t.value)).toEqual(["Yeni", "Başka"]);
   expect(a.authority.legacyCount()).toBe(0);
+});
+
+it("iki yerel kopyanın farklı eser ilişkilerini tam sürümleriyle sorar, seçimi KE olarak kaydeder", () => {
+  const a = library(), b = library(), w = work();
+  const saved = a.authority.save("work", w);
+  syncPair(a.store, b.store);
+  for (const [lib, label] of [[a, "Bir"], [b, "İki"]] as const) {
+    const current = lib.authority.find("work", w.id)!;
+    lib.authority.save("work", { ...current.data, relations: [1, 2].map((n) => ({
+      target: mintId("eser"), type: "serh", sources: [{ kind: "kitap", title: label + n }], certainty: "kuvvetli",
+    })) }, current);
+  }
+  const left = a.store.get(saved.uid)!.data, right = b.store.get(saved.uid)!.data;
+  expect(syncPair(a.store, b.store).conflicts).toHaveLength(1);
+  const c = conflictList(b)[0]!;
+  expect(c).toMatchObject({ authority: true, local: right, remote: left });
+  resolveConflict(b, c.id, "remote");
+  expect(b.store.get(saved.uid)).toMatchObject({ kind: "work", data: left });
+  expect(b.store.count("item")).toBe(0);
+  expect(conflictList(b)).toHaveLength(0);
+  expect(syncPair(a.store, b.store).conflicts).toEqual([]);
+  expect(a.store.get(saved.uid)?.data).toEqual(left);
+});
+
+it("silme ve düzenleme çakışmasında kullanıcı iki yönde de seçebilir", () => {
+  const a = library(), b = library(), p = person();
+  const before = a.authority.save("person", p);
+  syncPair(a.store, b.store);
+  a.store.purge(before.uid);
+  b.authority.save("person", { ...p, description: "Düzeltme" }, before);
+  syncPair(a.store, b.store);
+  expect(conflictList(a)[0]).toMatchObject({ local: null, remote: { description: "Düzeltme" } });
+  resolveConflict(a, conflictList(a)[0]!.id, "remote");
+  expect(a.store.get(before.uid)?.data?.description).toBe("Düzeltme");
+  resolveConflict(b, conflictList(b)[0]!.id, "remote");
+  expect(b.store.get(before.uid)?.data).toBeNull();
+});
+
+it("onay beklerken gelen düzenlemeyi eski bir çakışma kararı ezemez", () => {
+  const a = library(), b = library(), p = person();
+  const e = a.authority.save("person", p);
+  syncPair(a.store, b.store);
+  a.authority.save("person", { ...p, description: "A" }, e);
+  b.authority.save("person", { ...p, description: "B" }, e);
+  syncPair(a.store, b.store);
+  a.authority.save("person", { ...p, description: "C" }, a.store.get(e.uid));
+  expect(() => resolveConflict(a, conflictList(a)[0]!.id, "remote")).toThrow(/yeniden değişmiş/);
+  expect(a.store.get(e.uid)?.data?.description).toBe("C");
+});
+
+it("merkez ve uç her iki türü taşır, yanıt ile onay arasındaki değişiklik sonraki turda gelir", async () => {
+  const a = library(), b = library(), p = person(), w = work();
+  const center = new Hub(b.store, () => "YEDEK001", () => "tur");
+  const edge = Object.assign(a.store, {
+    hubCursor: (id: string) => a.store.cursor(id).sent,
+    setHubCursor: (id: string, seq: number) => a.store.setCursor(id, { sent: seq, received: 0 }),
+  });
+  const e = a.authority.save("person", p);
+  b.authority.save("work", w);
+  b.store.put("setting", "OZEL0001", { note: "yerel" });
+  let first = true;
+  const run = () => syncWithHub(edge, {
+    start: async (r) => center.start(r, ["person", "work"]),
+    finish: async (r) => center.finish(r),
+    ack: async (session, skipped) => {
+      if (first) {
+        first = false;
+        b.authority.save("person", { ...p, description: "Arada" }, e);
+      }
+      center.ack(session, skipped);
+    },
+  }, b.store.replicaId);
+  await run();
+  expect(edge.count("setting")).toBe(0);
+  expect(a.authority.find("work", w.id)?.data).toMatchObject(w);
+  await run();
+  expect(edge.get(e.uid)?.data?.description).toBe("Arada");
+  a.authority.save("person", { ...p, description: "Uç" }, edge.get(e.uid));
+  b.authority.save("person", { ...p, description: "Merkez" }, b.store.get(e.uid));
+  const result = await run();
+  expect(result.conflicts).toHaveLength(1);
+  expect(conflictList(b)[0]).toMatchObject({ local: { description: "Merkez" }, remote: { description: "Uç" } });
+  resolveConflict(b, conflictList(b)[0]!.id, "local");
+  await run();
+  expect(edge.get(e.uid)?.data?.description).toBe("Merkez");
+});
+
+it("aynı KP ve farklı UID durumunda iki kişinin bilgileri birbirini ezmez", () => {
+  const a = library(), b = library(), p = person();
+  const one = a.authority.save("person", p);
+  const two = b.authority.save("person", { ...p, description: "Ayrı" });
+  expect(() => syncPair(a.store, b.store)).toThrow(/zarfta/);
+  expect(a.store.get(one.uid)).toEqual(one);
+  expect(b.store.get(two.uid)).toEqual(two);
+  expect(a.store.cursor(b.store.replicaId).sent).toBe(0);
 });

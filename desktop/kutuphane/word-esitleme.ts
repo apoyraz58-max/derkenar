@@ -18,6 +18,7 @@
  * Taban yalnız Word'den alınan hâlle ilerler: "Word'e ver" dosyası Word'e hiç alınmasa da bir
  * sonraki alışta masaüstündeki değişiklik Word'ün eski hâline yenilmez.
  */
+import { displayName, type PersonRecord } from "../../src/core/otorite/sahis.js";
 import { type BackupExtra, backup, isBackup, parseBackup } from "../../src/core/exporters.js";
 import type { SavedSearch } from "../../src/core/searchquery.js";
 import { type Collection, type Item, now } from "../../src/core/zotero.js";
@@ -166,11 +167,14 @@ export function packageForWord(lib: LibraryService): WordSendResult {
 }
 
 /** Açık çakışmalar, kaydın anahtarı ve başlığıyla. */
-export function conflictList(lib: LibraryService): (Conflict & { id: number; at: string; key: string; title: string })[] {
+export function conflictList(lib: LibraryService): (Conflict & { id: number; at: string; key: string; title: string; authority: boolean })[] {
   return lib.store.conflictRows().map((c) => {
     const e = lib.store.get(c.uid);
     const it = e?.data as unknown as Item | undefined;
-    return { ...c, key: e?.key ?? "", title: String(it?.fields?.title ?? "") };
+    const authority = e?.kind === "person" || e?.kind === "work";
+    const title = e?.kind === "person" && e.data ? displayName(e.data as unknown as PersonRecord)
+      : e?.kind === "work" ? String(e.data?.title ?? "") : String(it?.fields?.title ?? "");
+    return { ...c, key: e?.key ?? "", title, authority };
   });
 }
 
@@ -179,7 +183,17 @@ export function resolveConflict(lib: LibraryService, id: number, take: "local" |
   const c = lib.store.conflictRows().find((x) => x.id === id);
   if (!c) return;
   const e = lib.store.get(c.uid);
-  if (c.kind === "alan" && e?.data) {
+  if (e?.kind === "person" || e?.kind === "work") {
+    if (c.path !== "") throw new Error("Bu çakışma otorite kaydının tamamını içermiyor.");
+    if (take !== "chosen") {
+      const value = c[take];
+      if (stable(e.data) !== stable(c.chosen) && stable(e.data) !== stable(value)) {
+        throw new Error("Kayıt yeniden değişmiş. Güncel kaydı denetleyin.");
+      }
+      if (value === null) lib.store.purge(c.uid);
+      else lib.store.put(e.kind, e.key, value as Record<string, unknown>, e.uid);
+    }
+  } else if (c.kind === "alan" && e?.data) {
     const v = take === "local" ? c.local : take === "remote" ? c.remote : c.chosen;
     const data = { ...e.data } as Record<string, unknown>;
     const m = /^fields\.(.+)$/.exec(c.path);

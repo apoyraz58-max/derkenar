@@ -115,7 +115,7 @@ export class Hub {
       changedSince: (n) => store.changedSince(n).filter(ok),
       get: (uid) => store.get(uid),
       byKey: (k, key) => store.byKey(k, key),
-      applyMerged: (rs) => store.applyMerged(rs),
+      applyMerged: (rs, cs) => store.applyMerged(rs, cs),
       base: (peer, uid) => store.base(peer, uid),
       setBase: (_peer, rs) => { bases = rs; },
       cursor: (peer) => store.cursor(peer),
@@ -140,7 +140,8 @@ export class Hub {
     this.pending.delete(session);
     const skip = new Set(skipped);
     this.store.setBase(p.replicaId, p.bases.filter((e) => !skip.has(e.uid)));
-    this.store.setCursor(p.replicaId, { sent: this.store.seq(), received: p.start.seq });
+    // Yanıt ve onay arasındaki düzenleme (ör. çakışma kararı) sonraki turda gönderilmeli.
+    this.store.setCursor(p.replicaId, p.cursor);
   }
 }
 
@@ -164,8 +165,7 @@ export async function syncWithHub(spoke: SpokeStore, hub: HubTransport, hubId: s
   // yazılmaz: o kayıtlar bu turda uygulanmaz, sonraki turda birleştirilir.
   const touched = new Set(spoke.changedSince(seqAtStart).map((e) => e.uid));
   const skipped = f.toClient.filter((e) => touched.has(e.uid)).map((e) => e.uid);
-  spoke.applyMerged(f.toClient.filter((e) => !touched.has(e.uid)));
-  spoke.addConflicts(f.conflicts);
+  spoke.applyMerged(f.toClient.filter((e) => !touched.has(e.uid)), f.conflicts.filter((c) => !touched.has(c.uid)));
   for (const a of f.aliases) spoke.addKeyAlias(a.kind, a.key, a.uid);
   await hub.ack(f.session, skipped);
   // İmleç: uygulanan yazımlar ucun kendi sırasını artırır; onlar merkezden geldiği için
