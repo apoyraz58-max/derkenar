@@ -76,6 +76,25 @@ export function validIsbn(value: string): string | null {
   return sum % 10 === 0 ? isbn : null;
 }
 
+// Whether an ISBN that fails its check digit is a single keying slip away from a valid ISBN-13: one digit
+// changed, two neighbours swapped, one digit dropped or one added. A slip alone proves nothing; callers use it only
+// to confirm a record whose other publication fields already agree.
+export function isbnTypo(written: string, isbn13: string): boolean {
+  const digits = written.replace(/^ISBN(?:-1[03])?\s*:?\s*/i, "").replace(/[\s\p{Pd}]/gu, "").toUpperCase();
+  if (!/^\d{9,14}$|^\d{9}X$/.test(digits) || validIsbn(digits)) return false;
+  const hit = (s: string) => validIsbn(s) === isbn13;
+  const alphabet = "0123456789X";
+  for (let i = 0; i <= digits.length; i++) {
+    if (i < digits.length && hit(digits.slice(0, i) + digits.slice(i + 1))) return true;
+    for (const c of alphabet) {
+      if (i < digits.length && c !== digits[i] && hit(digits.slice(0, i) + c + digits.slice(i + 1))) return true;
+      if (hit(digits.slice(0, i) + c + digits.slice(i))) return true;
+    }
+    if (i + 1 < digits.length && hit(digits.slice(0, i) + digits[i + 1] + digits[i] + digits.slice(i + 2))) return true;
+  }
+  return false;
+}
+
 export function equivalent(value: string): string {
   // Ligatures ("cœur" / "coeur"), leading zeros ("02 - 04 Şubat" / "2-4 Şubat") and the honorific "Hz." / "Hazreti"
   // are spellings of the same words.
