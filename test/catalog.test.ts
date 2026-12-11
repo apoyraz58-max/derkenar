@@ -690,6 +690,23 @@ describe("bibliyografik katalog", () => {
     expect(codes).not.toContain("1995:identifier-conflict");
   });
 
+  it("miladî yılla birlikte verilen hicrî yılı ('2021/1442') aynı yayın yılı sayar", () => {
+    const db = catalog();
+    const make = (id: string, fields: Record<string, string>): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", firstName: "Ahmet", lastName: "Yazar" }, path: "100", kind: "person" as const }],
+      fields: Object.entries({ title: "Din Üzerine", publisher: "Sol Yayınları", ISBN: "9789751604439", place: "Ankara", ...fields })
+        .map(([field, value]) => ({ field, value, path: field })),
+    });
+    db.job("k10plus", "a", "a");
+    db.batch("k10plus", "a", 0, [make("miladi", { date: "2021" })], true);
+    db.job("isam", "b", "b");
+    db.batch("isam", "b", 0, [make("cift", { date: "2021/1442" }), make("ters", { date: "1442/2021" }), make("iki-hicri", { date: "1340/1342" })], true);
+    const codes = db.review(0, 25).map(x => (x as { external_id: string; code: string })).map(x => `${x.external_id}:${x.code}`);
+    expect(codes.filter(c => c.startsWith("cift:") || c.startsWith("ters:"))).toEqual([]);
+    expect(db.stats().counts.editions).toBe(2);
+  });
+
   it("bağlı harfleri, baştaki sıfırları ve 'Hz.' kısaltmasını aynı yazım sayar", () => {
     expect(equivalent("Au cœur du Bektachisme")).toBe(equivalent("Au coeur du Bektachisme"));
     expect(equivalent("Kur'an Sempozyumu: 02 - 04 Şubat 1996")).toBe(equivalent("Kur'an Sempozyumu: 2-4 Şubat 1996"));

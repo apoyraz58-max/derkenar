@@ -85,6 +85,11 @@ const localFields = new Set(["country", "format"]);
 // Values with two years ("1413/1993", ranges) are compared as written.
 const rank = (a: string) => {
   const years = a.match(/(?<!\d)\d{4}(?!\d)/g);
+  if (years?.length === 2) {
+    // A Gregorian year with its hijri year ("2021/1442", "1442/2021", "1928/1347") is one publication year.
+    const [g, h] = Number(years[0]) > Number(years[1]) ? [years[0]!, years[1]!] : [years[1]!, years[0]!];
+    if (Math.abs(Number(g) - (Number(h) * 0.970229 + 621.5643)) <= 1) return g;
+  }
   return years?.length === 1 ? years[0]! : a;
 };
 const editionNumber = (value?: string) => parseEditionNumber(value ?? "");
