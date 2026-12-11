@@ -1103,6 +1103,23 @@ try {
     if (unsafe.length) fail(`unsafe URLs in the pane: ${unsafe.join(" ")}`);
   }
 
+  // Kullanıcı bildirimi: bazı Word sürümlerinde imleç konumunu soran Word.run boş sonuç veriyor
+  // ("Cannot read properties of undefined (reading 'joinWith')"). Atıf yine yeni dipnot olmalı.
+  {
+    const before = (await notes()).length;
+    await page.evaluate(() => {
+      const run = window.Word.run;
+      window.__restoreRun = () => (window.Word.run = run);
+      window.Word.run = async (fn) => { const v = await run(fn); return String(fn).includes("parentContentControlOrNullObject") ? undefined : v; };
+      window.__doc.cursor = window.__doc.flow.length;
+    });
+    await cite("yilmaz", undefined, "51");
+    await page.waitForFunction((n) => window.__notes().length === n, before + 1, { timeout: 8000 }).catch(async () => {
+      fail(`citation not added when Word returns no insertion point: ${await page.textContent("#message")}`);
+    });
+    await page.evaluate(() => window.__restoreRun());
+  }
+
   console.log("smoke ok");
 } finally {
   await browser.close();

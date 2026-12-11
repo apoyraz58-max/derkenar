@@ -581,8 +581,12 @@ export async function insert(): Promise<void> {
       setMessage("Atıf güncellendi.", "success");
     } else {
       // In a footnote next to a citation: the new works join it ("…; …"), as İSNAD separates works in one note.
-      const point = await serial(() => word.insertionPoint()).catch(() => ({ inNote: false, joinWith: null }));
-      const target = point.joinWith && d.citations[point.joinWith] ? point.joinWith : null;
+      // Konum okunamazsa (Word hata verir ya da bazı Word sürümlerinde sonuç boş döner) atıf her
+      // zamanki gibi yeni dipnot olur; birleştirme yalnız konum kesin bilindiğinde yapılır.
+      const point = await serial(() => word.insertionPoint()).catch(() => null);
+      const joinWith = point && typeof point.joinWith === "string" ? point.joinWith : null;
+      const target = joinWith && d.citations[joinWith] ? joinWith : null;
+      const inNote = point?.inNote === true;
       if (target) {
         const existing = d.citations[target]!.items;
         putCitation(d, target, [...existing, ...refs.filter((x) => !existing.some((e) => e.id === x.id && !x.locator && !x.kitab && !x.madde))], { ...works });
@@ -601,7 +605,7 @@ export async function insert(): Promise<void> {
       const cited = Object.fromEntries(refs.flatMap((x) => (d.items[x.id] ? [[x.id, d.items[x.id]!]] : [])));
       r.previewItems(cslMap(cited, volumesCited(refs), r.meta.isnad, r.language, d.plainTitles === true));
       // Inside a note Word allows no new note: the citation is written in place.
-      const want = r.meta.note && !point.inNote ? (d.notes ?? "footnote") : "text";
+      const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";
       // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
       const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want)), (w) => ({ yer: w }));
       word.enableAutoOpen();
@@ -614,7 +618,7 @@ export async function insert(): Promise<void> {
         else void refresh(false, true).catch(() => undefined);
       } else await measure("atıf ekleme: ardından güncelleme", () => refresh(false, true));
       if (provisional) setMessage("Atıf eklendi; biçimi geçici (üstteki bildirime bakın).", "info");
-      else if (point.inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
+      else if (inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
       else if (want !== "text" && where === "text") setMessage("Bu Word sürümü dipnot eklemeye izin vermiyor; atıf metne eklendi.", "warning");
       else setMessage("", "info");
     }

@@ -4,6 +4,16 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Word eklentisi düzeltmesi (`claude/duzeltme-atif-ekle` dalı)
+
+### Düzeltilen
+
+- Atıf ekle bazı Word sürümlerinde "Cannot read properties of undefined (reading 'joinWith')"
+  hatasıyla duruyordu: Word imleç konumunu boş döndürdüğünde kod sonucun var olduğunu
+  varsayıyordu. Konum okunamazsa atıf artık her zamanki gibi yeni dipnot olarak eklenir;
+  dipnot içi birleştirme yalnız konum kesin bilindiğinde yapılır. Smoke testine bu durumun
+  regresyon denetimi eklendi.
+
 ## Yayımlanmamış — Künye Masaüstü ilk sürümü (`claude/adim-8-kunye-desktop` dalı)
 
 Word eklentisinin davranışı değişmez (yalnız parçalı katalog araması `src/core/sharded.ts`'e
