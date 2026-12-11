@@ -13,6 +13,7 @@ for (const target of ["chrome", "firefox"]) {
   await build({ entryPoints: [join(here, "src/popup.ts")], outfile: join(out, "popup.js"), bundle: true, format: "esm", target: target === "chrome" ? "chrome116" : "firefox128", minify: true, legalComments: "none", logLevel: "warning" });
   cpSync(join(here, "src/popup.html"), join(out, "popup.html"));
   cpSync(join(here, "src/popup.css"), join(out, "popup.css"));
+  cpSync(join(here, "simge"), join(out, "simge"), { recursive: true });
   const m = target === "firefox"
     ? { ...manifest, minimum_chrome_version: undefined, browser_specific_settings: { gecko: { id: "connector@kunye.invalid", strict_min_version: "128.0" } } }
     : manifest;

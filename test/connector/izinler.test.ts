@@ -36,6 +36,11 @@ describe("Connector manifesti", () => {
       expect(manifest[k], k).toBeUndefined();
     }
   });
+  it("simgeler eklentinin logosundan, dosyaları depoda", () => {
+    const icons = manifest.icons as Record<string, string>;
+    expect(Object.keys(icons).sort()).toEqual(["128", "16", "32", "48"]);
+    for (const f of Object.values(icons)) expect(readFileSync(join(root, f)).subarray(1, 4).toString()).toBe("PNG");
+  });
   it("CSP yalnız eklentinin kendi betiklerine izin verir", () => {
     const csp = (manifest.content_security_policy as { extension_pages: string }).extension_pages;
     expect(csp).toContain("script-src 'self'");

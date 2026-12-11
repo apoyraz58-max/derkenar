@@ -5,8 +5,29 @@
   "version": "0.1.0",
   "description": "Açık sayfanın künyesini (DergiPark, DİA, yayıncılar, açık arşivler, kütüphane katalogları) gözden geçirip Künye'ye kaydeder.",
   "minimum_chrome_version": "116",
-  "action": { "default_title": "Künye'ye kaydet", "default_popup": "popup.html" },
-  "permissions": ["activeTab", "scripting", "storage"],
-  "optional_host_permissions": ["http://127.0.0.1/*"],
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'" }
+  "action": {
+    "default_title": "Künye'ye kaydet",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "simge/simge-16.png",
+      "32": "simge/simge-32.png"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  },
+  "icons": {
+    "16": "simge/simge-16.png",
+    "32": "simge/simge-32.png",
+    "48": "simge/simge-48.png",
+    "128": "simge/simge-128.png"
+  }
 }

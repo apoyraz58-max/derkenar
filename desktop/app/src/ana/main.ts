@@ -175,7 +175,7 @@ function broadcast(channel: string, ...args: unknown[]) {
 
 function createWindow(hash = ""): BrowserWindow {
   const win = new BrowserWindow({
-    width: 1360, height: 860, minWidth: 880, minHeight: 560, title: "Künye", show: false, backgroundColor: "#f6f5f2",
+    width: 1360, height: 860, minWidth: 880, minHeight: 560, title: "Künye", show: false, backgroundColor: "#f6f5f2", icon: join(__dirname, "simge.png"),
     webPreferences: { preload: join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
   windows.add(win);

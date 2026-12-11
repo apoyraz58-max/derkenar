@@ -19,3 +19,5 @@ button:disabled { opacity: .5; cursor: default; }
 .ev { font-size: 11px; color: var(--muted); }
 .choice { display: flex; gap: 6px; align-items: flex-start; grid-template-columns: none; }
 .choice span { color: inherit; padding: 0; }
+.brand-row { display: flex; align-items: center; gap: 6px; }
+.brand-row img { border-radius: 4px; }

@@ -37,7 +37,8 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "Kunye-Masaustu-${version}-Windows-${arch}-kurulum.${ext}"
+      "artifactName": "Kunye-Masaustu-${version}-Windows-${arch}-kurulum.${ext}",
+      "icon": "kaynak/simge.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -47,7 +48,9 @@
       "createDesktopShortcut": true,
       "shortcutName": "Künye",
       "uninstallDisplayName": "Künye ${version}",
-      "language": "1055"
+      "language": "1055",
+      "installerIcon": "kaynak/simge.ico",
+      "uninstallerIcon": "kaynak/simge.ico"
     },
     "mac": {
       "target": [
@@ -62,6 +65,7 @@
       ],
       "category": "Education",
       "artifactName": "Kunye-Masaustu-${version}-Linux-${arch}.${ext}"
-    }
+    },
+    "icon": "kaynak/simge.png"
   }
 }

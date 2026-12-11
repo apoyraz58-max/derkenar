@@ -155,6 +155,7 @@ function drawSidebar() {
   const tagFilter = h("input", { type: "search", class: "tag-filter", placeholder: "Etiket süz", value: state.tagFilter, "aria-label": "Etiket süz" });
   tagFilter.addEventListener("input", () => { state.tagFilter = tagFilter.value; drawSidebar(); (sidebar.querySelector(".tag-filter") as HTMLInputElement)?.focus(); });
   clear(sidebar,
+    h("div", { class: "brand-row" }, h("img", { src: "kunye-mark.svg", alt: "", class: "brand", width: "22", height: "22" }), h("span", {}, "Künye")),
     h("div", { class: "side-group" }, h("h2", {}, "Kütüphane"),
       navItem("Bütün kaynaklar", { kind: "all" }, o.items),
       navItem("Koleksiyonsuz", { kind: "unfiled" }, o.unfiled),

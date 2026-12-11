@@ -27,6 +27,9 @@ await build({ ...node, entryPoints: ["src/preload.ts"], outfile: "dist/preload.c
 await build({ ...node, entryPoints: ["src/ocr/ocr-preload.ts"], outfile: "dist/ocr-preload.cjs" });
 await build({ bundle: true, platform: "browser", format: "iife", target: "chrome130", logLevel: "warning", absWorkingDir: here, entryPoints: ["src/arayuz/uygulama.ts"], outfile: "dist/arayuz.js" });
 for (const f of ["index.html", "app.css"]) copyFileSync(join(here, "src/arayuz", f), join(dist, f));
+// Eklentiyle aynı logo: arayüzdeki işaret ve pencere simgesi (scripts/desktop-icons.mjs).
+copyFileSync(join(here, "../../assets/logo/kunye-mark.svg"), join(dist, "kunye-mark.svg"));
+copyFileSync(join(here, "kaynak/simge.png"), join(dist, "simge.png"));
 
 // pdf.js: arayüz için modern derleme (Chromium), metin işçisi için Node uyumlu derleme. Yazı tipi
 // ve karakter eşlem dosyaları (cmaps) ağ yerine uygulamadan okunur.

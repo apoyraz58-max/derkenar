@@ -4,6 +4,12 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — masaüstü ve Connector simgesi
+
+- Künye Masaüstü (pencere, Windows kurulum paketi ve kısayol simgesi, kenar çubuğu başlığı) ve
+  Künye Connector, Word eklentisinin logosunu kullanır; simgeler aynı SVG'den üretilir
+  (`node scripts/desktop-icons.mjs`).
+
 ## Yayımlanmamış — transkripsiyonsuz yazımda ayn (`claude/duzeltme-ayn` dalı)
 
 ### Değişen
