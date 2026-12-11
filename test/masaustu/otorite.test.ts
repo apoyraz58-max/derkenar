@@ -1,3 +1,6 @@
+import { exportCardData } from "../../desktop/kutuphane/kart-verisi.js";
+import { indexCardData, parseCardData } from "../../src/core/otorite/kart-verisi.js";
+import { emptyItem } from "../../src/core/zotero.js";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -233,4 +236,38 @@ it("uzaktan gelen yalın KE okuyucuda açılır, bozuk zarf sıralamayı bozmaz"
   expect(() => a.store.put("work", "BOZUK001", { ...work() }, "bozuk")).toThrow(/UUID/);
   expect(() => a.store.put("work", "BOZUK002", {})).toThrow(/Geçersiz/);
   expect(a.docs.works()).toHaveLength(2);
+});
+
+it("kart aktarımı yönlendirmeyi izler, reddedilen ve kaynaksız nispetleri almaz", () => {
+  const lib = library(), p = person(), q = person(), w = work();
+  const alias = person();
+  lib.authority.save("person", p);
+  lib.authority.save("person", { ...alias, mergedInto: p.id });
+  const key = "TEST0001";
+  lib.store.put("item", key, { ...emptyItem(), key, fields: { title: "Yapay baskı", extra: "Kaynak: Künye kitap kataloğu, kayıt no. KTPDENEME0001" } });
+  const claim = { value: alias.id, certainty: "ihtilafli", origin: "katalog", sources: [{ title: "Yapay kaynak", kind: "kitap", volume: "II", page: "23" }] } as const;
+  w.attributions = [{ ...claim, sources: [...claim.sources] }, { ...claim, value: q.id, sources: [...claim.sources], rejected: true }, { ...claim, value: q.id, sources: [] }];
+  lib.authority.save("work", w);
+  const old = lib.authority.save("work", { ...work(), mergedInto: w.id });
+  lib.store.put("document", "DOC00001", { workKey: old.key, itemKey: key, path: "gizli.pdf" });
+  lib.docs.saveFis({ itemKey: key, quote: "Eser fişi" });
+  lib.docs.saveFis({ itemKey: key, quote: "Etiketli fiş", tags: [q.id] });
+  const raw = JSON.stringify(exportCardData(lib));
+  expect(raw).not.toContain("gizli.pdf");
+  const data = parseCardData(raw);
+  expect(data.claims).toMatchObject([{ person: p.id, work: w.id, certainty: "ihtilafli", editions: [{ catalog: "KTPDENEME0001" }] }]);
+  expect(data.claims[0]?.sources[0]).toMatch(/Yapay kaynak.*II.*23/);
+  const lookup = indexCardData(data);
+  expect(lookup([p.id], []).slips.map((s) => s.quote)).toEqual(["Eser fişi"]);
+  expect(lookup([q.id], data.claims[0]!.editions).slips.map((s) => s.quote)).toEqual(["Etiketli fiş"]);
+  lib.trash([key]);
+  expect(exportCardData(lib).slips).toEqual([]);
+});
+
+it("kart dosyasında geçersiz kimlik, boş kaynak ve bilinmeyen sürüm reddedilir", () => {
+  const data = exportCardData(library());
+  const c = { person: person().id, work: work().id, certainty: "kesin", title: "Yapay", sources: ["Deneme"], editions: [] };
+  for (const bad of [{ version: 2 }, { claims: [{ ...c, sources: [] }] }, { claims: [{ ...c, person: "KP-yanlış" }] }]) {
+    expect(() => parseCardData(JSON.stringify({ ...data, ...bad }))).toThrow(/geçersiz/);
+  }
 });

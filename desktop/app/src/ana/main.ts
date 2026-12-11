@@ -363,6 +363,11 @@ const mainHandlers: Record<string, MainHandler> = {
     if (!p) return null;
     return worker.call("wordReceive", p);
   },
+  async cardExport(win) {
+    const path = await pickSave(win, "card-export", { title: "Şahıs kartı verisi", defaultPath: `kunye-sahis-karti-${stamp()}.json`, filters: [{ name: "Şahıs kartı", extensions: ["json"] }] });
+    if (!path) return null;
+    return worker.call("cardExport", path);
+  },
   async wordPackage(win) {
     const path = await pickSave(win, "word-package", { title: "Word'e verilecek paket", defaultPath: `kunye-masaustu-word-${stamp()}.json`, filters: [{ name: "Künye yedeği", extensions: ["json"] }] });
     if (!path) return null;

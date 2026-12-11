@@ -1,7 +1,7 @@
 // Derlenmiş arayüz + veri işçisi, Chromium ve Node. Electron'un IPC kanalı taklit edilir.
 // Önce desktop/app altında npm run derle, ardından node test/otorite-smoke.mjs.
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,6 +28,7 @@ require(join(dist, "isci.cjs"));
 function call(method, ...args) {
   if (method === "appInfo") return { version: "deneme", platform: process.platform };
   if (method === "connectorStatus") return { enabled: false, clients: [] };
+  if (method === "cardExport") args = [join(dir, "kart.json")];
   return new Promise((resolve, reject) => {
     const id = ++seq;
     pending.set(id, { resolve, reject });
@@ -75,8 +76,11 @@ try {
   await page.getByRole("button", { name: "Diğer kopya sürümünü kullan" }).click();
   await page.getByText("Açık çakışma yok.").waitFor();
   assert.deepEqual(await call("works"), [remote]);
+  await page.getByRole("button", { name: "Şahıs kartı dosyasını kaydet…" }).click();
+  await page.getByText(/0 fiş ve 0 nispet kaydedildi/).waitFor();
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, "kart.json"), "utf8")), { format: "kunye-sahis-karti", version: 1, claims: [], slips: [] });
   assert.deepEqual(errors, []);
-  console.log("Geçti: iptal, onaylı taşıma ve çakışmada diğer sürümü seçme.");
+  console.log("Geçti: iptal, onaylı taşıma, çakışmada diğer sürümü seçme ve şahıs kartı aktarımı.");
 } finally {
   await browser.close();
   db.close();

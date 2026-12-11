@@ -427,6 +427,14 @@ function syncModule(): HTMLElement {
             if (r) notify(`${r.file}: ${r.items} kaynak Word'e verilmek üzere yazıldı.`, "success");
           } }, "Paketi kaydet…"))),
       h("p", { class: "muted small" }, "Masaüstü kapalıyken Word'deki Künye bütün işlevleriyle çalışmayı sürdürür; eşitleme yalnız bu iki adımda olur. Canlı bağlantı (dosyasız eşitleme) Word ortamlarındaki deneme sonuçlanınca eklenecek (KI-066)."),
+      h("h3", {}, "Word'de şahıs kartı"),
+      h("p", {}, "Dosya, kaynaklı eser nispetlerini ve tüm etkin kaynakların fişlerini yorumlarıyla içerir. Özel bilgilerinizi korumak için yerel bir klasör seçin. Fişi kişiye bağlamak için Künye ID’sini fişe etiket olarak ekleyin."),
+      h("button", { class: "btn", onclick: async () => {
+        try {
+          const r = await call<{ slips: number; claims: number } | null>("cardExport");
+          if (r) notify(`${r.slips} fiş ve ${r.claims} nispet kaydedildi. Word'de Şahıs kartı → Masaüstü dosyasını aç.`, "success");
+        } catch (err) { notify((err as Error).message, "error"); }
+      } }, "Şahıs kartı dosyasını kaydet…"),
       h("h3", {}, `Çakışmalar (${conflicts.length})`),
       conflicts.length ? h("div", { class: "conflicts" }, ...conflicts.map((c) => {
         if (c.authority) {

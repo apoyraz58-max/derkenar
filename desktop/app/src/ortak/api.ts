@@ -67,6 +67,7 @@ export const MAIN_METHODS = [
   "openLink",
   "wordReceive",
   "wordPackage",
+  "cardExport",
   "newWindow",
   "checkUpdate",
   "appInfo",

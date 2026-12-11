@@ -6,6 +6,8 @@
  * Başlatma: argv[2] veri klasörü, argv[3] uygulamayla gelen veri (stiller, DİA, Vefeyât),
  * argv[4] katalog önbelleği.
  */
+import { exportCardData } from "../../../kutuphane/kart-verisi.js";
+import { MAX_CARD_BYTES } from "../../../../src/core/otorite/kart-verisi.js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkCandidate, saveCandidate } from "../../../kutuphane/connector.js";
@@ -152,6 +154,13 @@ const handlers: Record<string, Handler> = {
   addFile: (k, path) => lib.addFile(str(k, "anahtar"), str(path, "yol")),
   attachmentPath: (k, a) => lib.attachmentPath(str(k, "anahtar"), str(a, "ek")),
   wordReceive: (path) => receiveFromWord(lib, readFileSync(str(path, "yol"), "utf8")),
+  cardExport: (path) => {
+    const data = exportCardData(lib);
+    const json = JSON.stringify(data);
+    if (Buffer.byteLength(json) > MAX_CARD_BYTES) throw new Error("Kart verisi 8 MB sınırını aşıyor.");
+    writeFileSync(str(path, "yol"), json);
+    return { slips: data.slips.length, claims: data.claims.length };
+  },
   wordPackage: (path) => {
     const r = packageForWord(lib);
     writeFileSync(str(path, "yol"), r.text);
