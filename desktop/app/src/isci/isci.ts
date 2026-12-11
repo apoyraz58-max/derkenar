@@ -8,6 +8,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { checkCandidate, saveCandidate } from "../../../kutuphane/connector.js";
 import { CatalogService } from "../../../kutuphane/katalog.js";
 import { type ListRequest, LibraryService } from "../../../kutuphane/servis.js";
 import { conflictList, packageForWord, receiveFromWord, resolveConflict } from "../../../kutuphane/word-esitleme.js";
@@ -95,6 +96,7 @@ const handlers: Record<string, Handler> = {
       onlineCatalog: typeof v.onlineCatalog === "boolean" ? v.onlineCatalog : settings.onlineCatalog,
       style: typeof v.style === "string" && /^[a-z0-9-]+$/.test(v.style) ? v.style : settings.style,
       locale: v.locale === "en-US" || v.locale === "tr-TR" ? v.locale : settings.locale,
+      connector: typeof v.connector === "boolean" ? v.connector : settings.connector,
     };
     lib.store.put("setting", "desktopSettings", { value: settings });
     cat.setRemote(settings.onlineCatalog);
@@ -103,6 +105,17 @@ const handlers: Record<string, Handler> = {
   status: () => ({ dataDir, schema: lib.store.schemaVersion, items: lib.store.count("item"), size: lib.store.fileSize(), catalogOnline: cat.online, downloaded: cat.downloaded, wordReceivedAt: lib.store.meta("word_received_at") ?? null }),
 
   // Yalnız ana sürecin çağırdıkları (yollar ana süreçte seçilir)
+  connectorCheck: (c) => {
+    const v = obj<{ item?: unknown; doi?: unknown; isbn?: unknown }>(c, "aday");
+    const item = obj<Item>(v.item, "künye");
+    return checkCandidate(lib, cat, { item, ...(typeof v.doi === "string" ? { doi: v.doi } : {}) });
+  },
+  connectorSave: (it, coll) => saveCandidate(lib, obj<Item>(it, "künye"), typeof coll === "string" && coll ? coll : undefined),
+  connectorClients: () => lib.setting<unknown[]>("connectorClients") ?? [],
+  setConnectorClients: (list) => {
+    if (!Array.isArray(list)) throw new Error("İstemci listesi geçersiz.");
+    lib.store.put("setting", "connectorClients", { value: list });
+  },
   importFile: async (path) => {
     const p = str(path, "yol");
     const text = readFileSync(p, "utf8");

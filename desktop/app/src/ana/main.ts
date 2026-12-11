@@ -13,6 +13,7 @@ import { basename, dirname, join } from "node:path";
 import { restoreInto } from "../../../kutuphane/geri-yukle.js";
 import { isMainMethod, isWorkerMethod, MUTATING, type WorkerResponse } from "../ortak/api.js";
 import { compareVersions, type UpdateManifest, verifyDownload, verifyManifest } from "./guncelleme.js";
+import { ConnectorHost } from "./kopru.js";
 
 const t0 = Date.now() - Math.round(process.uptime() * 1000);
 /** Ölçüm satırı (docs/BENCHMARKS.md): yalnız ölçüm ortam değişkeni varken yazılır. */
@@ -88,6 +89,8 @@ class Worker {
 }
 
 const worker = new Worker();
+/** Künye Connector köprüsü: yalnız ayar açıkken dinler. */
+const connector = new ConnectorHost(worker, () => broadcast("degisti"));
 
 // ------------------------------------------------------------------ pencereler
 
@@ -268,6 +271,9 @@ const mainHandlers: Record<string, MainHandler> = {
     createWindow(typeof hash === "string" ? hash.replace(/[^\w/=&.-]/g, "") : "");
   },
   checkUpdate: (win) => checkUpdate(win, true),
+  connectorStatus: () => connector.status(),
+  connectorPair: () => ({ code: connector.pair(), validSeconds: 120 }),
+  connectorRevoke: (_win, id) => connector.revoke(String(id)),
   appInfo: () => ({ version: VERSION, electron: process.versions.electron, platform: `${process.platform}-${process.arch}`, dataDir: DATA_DIR }),
 };
 
@@ -276,6 +282,7 @@ ipcMain.handle("kunye", async (e, method: unknown, args: unknown) => {
   const list = Array.isArray(args) ? args : [];
   if (isWorkerMethod(method)) {
     const v = await worker.call(method, ...list);
+    if (method === "setSettings") await connector.apply((v as { connector?: boolean }).connector === true);
     return v;
   }
   if (isMainMethod(method)) {
@@ -349,6 +356,8 @@ else {
       return;
     }
     mark("isci-hazir");
+    const s = await worker.call<{ connector?: boolean }>("settings").catch(() => ({ connector: false }));
+    if (s.connector) await connector.apply(true).catch((e: Error) => dialog.showErrorBox("Künye Connector", e.message));
     createWindow();
     if (app.isPackaged && process.env.KUNYE_TEST !== "1") {
       // Arka planda sessiz denetim: yalnız haber verilir, kullanıcı onaylamadan hiçbir şey indirilmez.
@@ -359,5 +368,8 @@ else {
     }
   });
   app.on("window-all-closed", () => app.quit());
-  app.on("will-quit", () => void worker.stop());
+  app.on("will-quit", () => {
+    void connector.close();
+    void worker.stop();
+  });
 }

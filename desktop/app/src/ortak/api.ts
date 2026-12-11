@@ -52,6 +52,9 @@ export const MAIN_METHODS = [
   "newWindow",
   "checkUpdate",
   "appInfo",
+  "connectorStatus",
+  "connectorPair",
+  "connectorRevoke",
 ] as const;
 
 export type WorkerMethod = (typeof WORKER_METHODS)[number];
@@ -89,6 +92,8 @@ export interface AppSettings {
   /** Atıf önizlemesinin stili ve dili. */
   style: string;
   locale: string;
+  /** Künye Connector köprüsü (127.0.0.1); varsayılan kapalı. */
+  connector: boolean;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { onlineCatalog: true, style: "isnad-dipnotlu", locale: "tr-TR" };
+export const DEFAULT_SETTINGS: AppSettings = { onlineCatalog: true, style: "isnad-dipnotlu", locale: "tr-TR", connector: false };
