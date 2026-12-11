@@ -5,10 +5,11 @@
  * "çevrimiçi katalog" ayarına bağlıdır); PDF indirme ana süreçtedir.
  */
 import { cleanBackupItem } from "../../src/core/exporters.js";
-import { findDuplicates, sameAs } from "../../src/core/library.js";
+import { findDuplicates } from "../../src/core/library.js";
 import { diaSlug } from "../../src/core/sayfa-kunye.js";
 import { type Item, newKey, now } from "../../src/core/zotero.js";
 import type { CatalogService } from "./katalog.js";
+import { IdentityIndex } from "./kimlik-dizini.js";
 import type { LibraryService } from "./servis.js";
 
 export interface ConnectorCandidate {
@@ -32,6 +33,14 @@ export interface CheckResult {
 
 const titleWords = (t: string) => t.split(/\s+/).slice(0, 8).join(" ");
 
+/** Her kütüphane için tek dizin (veri işçisinde bir kütüphane açıktır). */
+const indexes = new WeakMap<LibraryService, IdentityIndex>();
+const indexOf = (lib: LibraryService) => {
+  let i = indexes.get(lib);
+  if (!i) indexes.set(lib, (i = new IdentityIndex(lib)));
+  return i;
+};
+
 /** Aday kütüphanede var mı, yerleşik katalogda eşi var mı. */
 export async function checkCandidate(lib: LibraryService, cat: CatalogService, c: ConnectorCandidate): Promise<CheckResult> {
   const suggestions: Suggestion[] = [];
@@ -48,11 +57,9 @@ export async function checkCandidate(lib: LibraryService, cat: CatalogService, c
       }
     }
   }
-  const probes = [c.item, ...suggestions.map((s) => s.item)];
-  for (const p of probes) {
-    const same = sameAs(p, (function* () {
-      for (const { item } of lib.iterateItems()) yield item;
-    })());
+  const index = indexOf(lib);
+  for (const p of [c.item, ...suggestions.map((s) => s.item)]) {
+    const same = index.find(p);
     if (same) return { existing: { key: same.key, title: same.fields.title ?? "" }, suggestions };
   }
   return { suggestions };
@@ -73,9 +80,7 @@ export function saveCandidate(lib: LibraryService, raw: Item, collection?: strin
   if (!item) throw new Error("Künye geçersiz.");
   item.source = raw.source === "yerlesik:makale" || raw.source === "yerlesik:kitap" || /^dia/.test(raw.source) ? raw.source : "connector";
   item.deleted = false;
-  const same = sameAs(item, (function* () {
-    for (const { item: i } of lib.iterateItems()) yield i;
-  })());
+  const same = indexOf(lib).find(item);
   if (same) {
     const url = item.fields.url;
     if (url && !(same.attachments ?? []).some((a) => a.url === url) && same.fields.url !== url) lib.addLink(same.key, url, "Kaynak sayfa");

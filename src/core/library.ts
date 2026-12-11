@@ -160,18 +160,34 @@ export function findDuplicates(items: readonly Item[]): Item[][] {
 }
 
 /**
+ * Eş adayı bulmak için kimlik anahtarları: DOI, ISBN (10/13 hane) ve normalleştirilmiş başlık
+ * (en az 4 harf). İki kaydın bir anahtarı ortaksa `findDuplicates` ile karşılaştırılırlar.
+ */
+export function identityKeys(i: Item): string[] {
+  const keys: string[] = [];
+  const doi = i.fields.DOI?.trim().toLowerCase();
+  if (doi) keys.push(`doi:${doi}`);
+  for (const x of (i.fields.ISBN ?? "").split(/[\s,;]+/)) {
+    const n = x.replace(/[^0-9X]/gi, "").toUpperCase();
+    if (n.length >= 10) keys.push(`isbn:${n}`);
+  }
+  const t = normTitle(i);
+  if (t.length >= 4) keys.push(`t:${t}`);
+  return keys;
+}
+
+/**
  * The record in `items` that is the same work as `probe` by the duplicate rules above (DOI, ISBN,
  * or title + year + first author + type), or null. Only the records sharing a DOI, an ISBN or the
  * folded title are compared, so a large library is read once and not paired up.
  */
 export function sameAs(probe: Item, items: Iterable<Item>): Item | null {
-  const doi = probe.fields.DOI?.trim().toLowerCase();
-  const isbns = new Set((probe.fields.ISBN ?? "").split(/[\s,;]+/).map((x) => x.replace(/[^0-9X]/gi, "")).filter((x) => x.length >= 10));
-  const t = normTitle(probe);
+  const want = new Set(identityKeys(probe));
+  if (!want.size) return null;
   const near: Item[] = [];
   for (const i of items) {
     if (i.deleted || i.key === probe.key) continue;
-    if ((doi && i.fields.DOI?.trim().toLowerCase() === doi) || (t.length >= 4 && normTitle(i) === t) || (isbns.size && (i.fields.ISBN ?? "").split(/[\s,;]+/).some((x) => isbns.has(x.replace(/[^0-9X]/gi, ""))))) near.push(i);
+    if (identityKeys(i).some((k) => want.has(k))) near.push(i);
   }
   if (!near.length) return null;
   const group = findDuplicates([...near, probe]).find((g) => g.some((i) => i.key === probe.key));

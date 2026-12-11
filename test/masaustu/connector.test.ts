@@ -106,4 +106,24 @@ describe("Connector masaüstü tarafı", () => {
     const { lib } = services();
     expect(() => saveCandidate(lib, { itemType: "" } as never)).toThrow();
   });
+
+  it("kimlik dizini kütüphanedeki sonraki değişiklikleri görür (düzenleme, çöp, yeni kayıt)", async () => {
+    const { lib, cat } = services();
+    const a = { ...emptyItem("journalArticle"), fields: { title: "Yapay Kimlik Makalesi", date: "2010", DOI: "10.9999/a" }, creators: [{ creatorType: "author", lastName: "Kaya", firstName: "Ali" }] };
+    lib.save(a);
+    const probe = (doi: string) => ({ ...emptyItem("journalArticle"), fields: { title: "Başka başlık", date: "2010", DOI: doi } });
+    expect((await checkCandidate(lib, cat, { item: probe("10.9999/a") })).existing?.key).toBe(a.key);
+    // Düzenleme: DOI değişti; eski DOI artık eşleşmez, yenisi eşleşir.
+    lib.save({ ...lib.get(a.key)!, fields: { ...lib.get(a.key)!.fields, DOI: "10.9999/b" } });
+    expect((await checkCandidate(lib, cat, { item: probe("10.9999/a") })).existing).toBeUndefined();
+    expect((await checkCandidate(lib, cat, { item: probe("10.9999/b") })).existing?.key).toBe(a.key);
+    // Çöpe atılan kayıt eş sayılmaz; kaydetme yeni kayıt açar.
+    lib.trash([a.key]);
+    expect((await checkCandidate(lib, cat, { item: probe("10.9999/b") })).existing).toBeUndefined();
+    // Dizin kurulduktan sonra (ör. eşitlemeyle) gelen kayıt da bulunur.
+    const b = { ...emptyItem("book"), fields: { title: "Sonradan Gelen Kitap", date: "2001", ISBN: "978-975-389-123-4" } };
+    lib.store.putMany([{ kind: "item", key: b.key, data: b as unknown as Record<string, unknown> }]);
+    const r = saveCandidate(lib, { ...emptyItem("book"), fields: { title: "Sonradan Gelen Kitap", date: "2001", ISBN: "9789753891234" } });
+    expect(r).toMatchObject({ key: b.key, created: false });
+  });
 });
