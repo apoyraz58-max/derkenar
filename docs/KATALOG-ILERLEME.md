@@ -660,3 +660,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Sorgu dökümü (din.jsonl): Türkçe 538 sayfa, Osmanlıca 51 sayfa, kalan diller 1.096 sayfa, 3xx `islam` kelime araması 201 sayfa (10.010 kart) — hepsi son sayfasına kadar tamam. Eski dil sınırsız 2xx sorgusundan yalnız 152 sayfa (v1 dönemi) var.
 - Rutin "dil sınırsız genel sorguya dön" diyor; ancak 2xx toplamı (≈84.180 = Türkçe + Osmanlıca + kalan diller) zaten alınmış durumda. Genel sorgu aynı kartları ≈1.700 sayfa (≈140 saat) boyunca yeniden çekeceğinden başlatılmadı. Sıradaki ISAM sorgusu (ör. 3xx'te "fıkıh", "Kur'an", "hadis", "tasavvuf" gibi başka kelimeler ya da 1xx'te İslam felsefesi) kullanıcı kararı bekliyor.
 - Kurulum yapılmadı: son kurulumdan beri yalnız ≈1.300 yabancı dilli kart eklendi, Türkçe v2 artışı yok.
+
+## 12 Aralık 2026 (TR, gece) — ISAM 3xx kelime aramaları (kullanıcı kararı: önce 3xx kelimeleri, sonra 1xx)
+- Ölçüm (`--shelf 3 --words <kelime> --limit 1`, ilk sayfalar alındı): fıkıh 38 (bitti), kuran 337 (7 sayfa), hadis 249 (5), tasavvuf 80 (2), şeriat 378 (8), vakıf 631 (13), fetva 31 (bitti). Toplam ≈1.700 kart; "islam" aramasıyla örtüşenler toplanır, aktarımda aynı kayıt kimliği tek sayılır. din.jsonl 103.859 satır.
+- Not: arama tam kelime gibi davranıyor ("fıkıh" 38 kart); "fıkhı/fıkhî" gibi çekimler ayrıca ölçülebilir.
+- Sıra: kuran → hadis → tasavvuf → şeriat → vakıf; ardından 1xx ölçümü (`--shelf 1 --words islam --limit 1`).
