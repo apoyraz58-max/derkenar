@@ -647,3 +647,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kurulum: 220.191 baskı, 201.470 eser, ilahiyat 37.411 (doğrudan 36.027, eserden 1.384). K10plus 93 mükerrer baskı birleşti (eşleşme 3.195→3.232). ISAM: 32.918 ham, 25.436 baskı, 4.358 eşleşme, 5.177 inceleme (çift tarihli kayıtlarda kalan çatışmalar başka alan farkından). Geçersiz ISBN 931.
 - builtin-export: 217.325 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
 - Sıradaki: kalan diller dilimlerini sürdür (≈174 sayfa); Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 11 Aralık 2026 23:15 (TR) — zamanlanmış çalıştırma
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.784) 1.060. sayfa tamam, sonraki dilim (≈1.070. sayfada) sürüyor; din.jsonl 102.256 satır. Türkçe v2 artışı yok; kurulum bekleyen düzeltme için yapıldı.
+- Kalite: ISAM'da 696 kaydın ISBN'i denetim hanesini tutmuyor; 102'si "olası mükerrer" olarak incelemedeydi (başlık, yazar, yıl, baskı, yayınevi uyuşuyor, ortak kimlik yok). Ölçüm: çoğunun ISBN'i adayınkinden tek tuş farklı ("97654730849" ↔ 978-975-4730-84-5; "9759754735246" ↔ 978-975-4735-24-6). Kural: künyesi uyuşan adaylardan yalnız birinin ISBN'i tek yazım kaymasıyla (değişiklik, yer değiştirme, eksik/fazla rakam) elde ediliyorsa kayıt bağlanır (`isbn-typo-match`); ISBN düzeltilmez. Künyesi farklı yakın ISBN'ler (ör. aynı yayınevinin başka cildi) bağlanmaz. BIBLIYOGRAFIK-KATALOG.md'ye yazıldı. 857 test.
+- Kurulum: 220.854 baskı, 202.020 eser, ilahiyat 38.092 (doğrudan 36.707, eserden 1.385). isbn-typo-match 71 kayıt (ISAM 61, yayınevi 6, K10plus 3, DergiPark 1). ISAM: 33.746 ham, 26.156 baskı, 4.467 eşleşme, 5.232 inceleme (yeni dilimlerle; geçersiz ISBN'li ISAM incelemesi 102→40). Geçersiz ISBN 942.
+- builtin-export: 217.975 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+- Sıradaki: kalan diller dilimlerini sürdür (≈26 sayfa); bitince genel sorguya dönme kararı. Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
