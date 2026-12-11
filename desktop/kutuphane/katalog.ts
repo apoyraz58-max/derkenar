@@ -135,6 +135,19 @@ export class CatalogService {
     return out;
   }
 
+  /**
+   * DİA madde adresinin yerleşik katalogdaki kayıtları ("gazzali#4-tasavvufi-gorusleri" tam
+   * eşleşme; yalnız "gazzali" ise o maddenin bütün bölümleri). Ağ gerektirmez.
+   */
+  diaByWeb(path: string): { entry: DiaEntry; item: Item }[] {
+    const d = this.loadDia();
+    if (!d) return [];
+    const [slug] = path.split("#");
+    const exact = path.includes("#") ? d.entries.filter((e) => e.web === path) : [];
+    const hits = exact.length ? exact : d.entries.filter((e) => e.web === slug || e.web?.startsWith(`${slug}#`));
+    return hits.slice(0, 20).map((entry) => ({ entry, item: diaItem(entry) }));
+  }
+
   /** Bellekte tutulan kayıt parçaları (bellek sınırının denetimi için). */
   held(): { makale: number; kitap: number } {
     return { makale: this.articles.heldChunks, kitap: this.books.heldChunks };

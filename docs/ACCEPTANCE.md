@@ -184,6 +184,38 @@ yazılır (Linux kabı, Windows GitHub sanal makinesi); kullanıcının bilgisay
 | AC-E3.06-13 | Z | Arayüzden ağa istek yok; OCR penceresi kütüphane çağrısı yapamaz; ek adresi yol dışına çıkamaz (test) |
 | AC-E3.06-14 | Z | Performans ölçülür ve yazılır: dizinleme hızı, bellek, açılışta okunan bayt, arama gecikmesi (en kötü durum dahil), OCR süresi; ölçülmeyen ortam ölçülmedi diye yazılır |
 
+### E3.07 — Künye Connector (Adım 9B'de yazıldı)
+
+Z: zorunlu. Ayrıntı ve sonuçlar: `docs/RAPOR-ADIM-9B.md`.
+
+| Kimlik | Ö | Kriter |
+| --- | --- | --- |
+| AC-E3.07-1 | Z | Sayfanın kendi üstverisinden künye: Highwire `citation_*` (DergiPark, OJS, yayıncılar), Dublin Core (açık arşivler), schema.org JSON-LD, COinS (kütüphane katalogları); DİA maddesi adresinden tanınır, künyesi yerleşik DİA kataloğundan gelir. Her alanın kaynağı tutulur; sayfada olmayan bilgi yazılmaz; üstverisi olmayan sayfadan künye kurulmaz (birim test; gerçek DergiPark ve DİA sayfası örnekleri) |
+| AC-E3.07-2 | Z | Mükerrer önleme: DOI, ISBN, DİA kaydı ya da başlık+ilk yazar+yıl kütüphanede varsa yeni kayıt açılmaz, var olan kayıt gösterilir; yerleşik katalogda (DİA, makale, kitap) eşleşen kayıt varsa onun künyesi önerilir |
+| AC-E3.07-3 | Z | Kullanıcı kaydetmeden önce künyeyi görür ve düzeltir; onaysız kayıt yok; düşük güvenli aday açıkça işaretlenir |
+| AC-E3.07-4 | Z | PDF yalnız kullanıcı isteğiyle ve yalnız sayfanın bildirdiği http(s) bağlantısından, masaüstü ana süreci tarafından indirilir; içerik `%PDF-` imzasıyla ve boyut sınırıyla denetlenir; oturum çerezi gönderilmez (erişim duvarı aşılmaz) |
+| AC-E3.07-5 | Z | İzinler en az: `activeTab`, `scripting`; yalnız `http://127.0.0.1/*` isteğe bağlı; arka planda sayfa okunmaz, takip ve analitik yok, masaüstü dışında hiçbir sunucuya istek yok (manifest ve kaynak denetimi testi) |
+| AC-E3.07-6 | Z | Masaüstü köprüsü ADR-0005'e uyar: eşleştirme kodu, eklenti origin'ine bağlı kapsamlı jeton, yalnız 127.0.0.1, Host denetimi; köprü varsayılan kapalıdır, masaüstü ayarından açılır |
+| AC-E3.07-7 | Z | Masaüstü kapalıyken künye kaybolmaz: RIS ya da CSL JSON olarak indirilir ya da panoya kopyalanır (Word eklentisi ve masaüstü içe aktarır) |
+| AC-E3.07-8 | Z | Chrome ve Edge için aynı MV3 paketi; Firefox için ayrı manifest; denenmeyen tarayıcı desteklenmiş gösterilmez |
+| AC-E3.07-9 | Z | Uçtan uca (Playwright, paketlenmemiş eklenti): yerel örnek sayfada aday görünür, düzeltilir, masaüstü köprüsüne kaydedilir; mükerrer ikinci kayıtta yeni kayıt açılmaz |
+| AC-E3.07-10 | Z | Ölçüm: çıkarma süresi ve pencerenin açılışı `docs/BENCHMARKS.md`'ye yazılır |
+
+Sonuçlar (2026-12-11, dal `claude/adim-9b-connector`, Linux kabı; gerçek tarayıcı sürümlerinde denenmedi):
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-E3.07-1 | Karşılandı (birim + Chromium) | `test/connector/sayfa-kunye.test.ts` 19 test (gerçek DergiPark, DİA örnekleri); uçtan uca okuma |
+| AC-E3.07-2 | Karşılandı (birim + Chromium) | `test/masaustu/connector.test.ts`; uçtan uca ikinci kayıtta yeni kayıt yok. 100.000 kayıtta denetim <0,5 ms (kimlik dizini) |
+| AC-E3.07-3 | Karşılandı (Chromium) | Uçtan uca: başlık düzeltilip kaydedildi; düşük güven uyarısı birim testte |
+| AC-E3.07-4 | Karşılandı (birim + Chromium) | `test/masaustu/guvenli-indirme.test.ts` 19 test; uçtan uca 127.0.0.1 PDF'si reddedildi. Gerçek yayıncı PDF'siyle denenmedi |
+| AC-E3.07-5 | Karşılandı | `test/connector/izinler.test.ts` 8 test; uçtan uca ağ isteği denetimi |
+| AC-E3.07-6 | Karşılandı (birim + Electron) | `test/masaustu/kopru.test.ts`; uçtan uca: varsayılan kapalı, ayardan açılır/kapanır, yanlış kod, kaldırma |
+| AC-E3.07-7 | Kısmen | "Dosya olarak indir" (Künye yedeği) uçtan uca denendi; CSL JSON panoya kopyalama denenmedi; RIS indirme yok (yedek ve CSL JSON var) |
+| AC-E3.07-8 | Kısmen | Chrome/Edge ve Firefox paketleri derleniyor; yalnız Playwright'ın Chromium'unda denendi (KI-091) |
+| AC-E3.07-9 | Karşılandı (Linux, Chromium) | `connector/test/uctan-uca.mjs` 25/25; araç çubuğu tıklaması ve izin istemi otomasyon dışı |
+| AC-E3.07-10 | Karşılandı | `docs/BENCHMARKS.md` "Künye Connector" |
+
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 
 | Kriter | Sonuç | Kanıt |

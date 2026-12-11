@@ -159,6 +159,41 @@ export function findDuplicates(items: readonly Item[]): Item[][] {
   return [...groups.values()].filter((g) => g.length > 1);
 }
 
+/**
+ * Eş adayı bulmak için kimlik anahtarları: DOI, ISBN (10/13 hane) ve normalleştirilmiş başlık
+ * (en az 4 harf). İki kaydın bir anahtarı ortaksa `findDuplicates` ile karşılaştırılırlar.
+ */
+export function identityKeys(i: Item): string[] {
+  const keys: string[] = [];
+  const doi = i.fields.DOI?.trim().toLowerCase();
+  if (doi) keys.push(`doi:${doi}`);
+  for (const x of (i.fields.ISBN ?? "").split(/[\s,;]+/)) {
+    const n = x.replace(/[^0-9X]/gi, "").toUpperCase();
+    if (n.length >= 10) keys.push(`isbn:${n}`);
+  }
+  const t = normTitle(i);
+  if (t.length >= 4) keys.push(`t:${t}`);
+  return keys;
+}
+
+/**
+ * The record in `items` that is the same work as `probe` by the duplicate rules above (DOI, ISBN,
+ * or title + year + first author + type), or null. Only the records sharing a DOI, an ISBN or the
+ * folded title are compared, so a large library is read once and not paired up.
+ */
+export function sameAs(probe: Item, items: Iterable<Item>): Item | null {
+  const want = new Set(identityKeys(probe));
+  if (!want.size) return null;
+  const near: Item[] = [];
+  for (const i of items) {
+    if (i.deleted || i.key === probe.key) continue;
+    if (identityKeys(i).some((k) => want.has(k))) near.push(i);
+  }
+  if (!near.length) return null;
+  const group = findDuplicates([...near, probe]).find((g) => g.some((i) => i.key === probe.key));
+  return group?.find((i) => i.key !== probe.key) ?? null;
+}
+
 /** Merges into the first (master) item: empty fields filled, tags/collections/notes/relations united. */
 export function mergeItems(master: Item, others: readonly Item[]): Item {
   const m: Item = { ...master, fields: { ...master.fields }, creators: [...master.creators], tags: [...master.tags], collections: [...master.collections], notes: [...master.notes], relations: [...master.relations] };

@@ -25,8 +25,17 @@ import type { Kind } from "../veri/esitleme.js";
 import type { FinishRequest, Hub, StartRequest } from "../veri/uzak-esitleme.js";
 
 export const API_PREFIX = "/kunye/v1";
-export type Scope = "kutuphane:oku" | "kutuphane:yaz" | "esitleme" | "katalog:oku";
-export const ALL_SCOPES: Scope[] = ["kutuphane:oku", "kutuphane:yaz", "esitleme", "katalog:oku"];
+export type Scope = "kutuphane:oku" | "kutuphane:yaz" | "esitleme" | "katalog:oku" | "connector";
+export const ALL_SCOPES: Scope[] = ["kutuphane:oku", "kutuphane:yaz", "esitleme", "katalog:oku", "connector"];
+
+/** Tarayıcı eklentisi origin'i: Chrome/Edge (32 harf a–p) ya da Firefox (UUID). Web sayfası bunu taşıyamaz. */
+export const EXTENSION_ORIGIN = /^(chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+/** Künye Connector köprüsü (E3.07): aday denetimi ve onaylanmış kaydın yazımı masaüstünde. */
+export interface ConnectorBridge {
+  check(candidate: unknown): Promise<unknown>;
+  save(body: unknown): Promise<unknown>;
+}
 
 export interface Client {
   id: string;
@@ -43,7 +52,11 @@ export interface Client {
 export interface ApiOptions {
   /** Eşleştirmeye izin verilen origin'ler (eklentinin yayın adresleri). Joker yok. */
   allowedOrigins: string[];
-  hub: Hub;
+  /** Eşitleme merkezi; yalnız Connector köprüsü açıkken verilmeyebilir (eşitleme yolları 404). */
+  hub?: Hub;
+  /** Tarayıcı eklentisi origin'lerine eşleştirme izni (yalnız "connector" kapsamıyla). */
+  extensionOrigins?: boolean;
+  connector?: ConnectorBridge;
   search?: (q: string, limit: number) => unknown[];
   /** Kalıcı istemci kaydı (masaüstü veri tabanında). */
   clients?: Map<string, Client>;
@@ -115,13 +128,17 @@ export class LocalApi {
 
   // ---------------------------------------------------------------- istek işleme
 
+  private originOk(origin: string | undefined): origin is string {
+    return !!origin && (this.opts.allowedOrigins.includes(origin) || (!!this.opts.extensionOrigins && EXTENSION_ORIGIN.test(origin)));
+  }
+
   private hostOk(host: string | undefined): boolean {
     return host === `127.0.0.1:${this.port}` || host === `localhost:${this.port}`;
   }
 
   private cors(res: ServerResponse, origin: string | undefined) {
     res.setHeader("Vary", "Origin");
-    if (origin && this.opts.allowedOrigins.includes(origin)) {
+    if (this.originOk(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST");
@@ -182,21 +199,23 @@ export class LocalApi {
       this.cors(res, origin);
 
       if (req.method === "OPTIONS") {
-        if (!origin || !this.opts.allowedOrigins.includes(origin)) return this.send(res, 403, { hata: "origin izinli değil" });
+        if (!this.originOk(origin)) return this.send(res, 403, { hata: "origin izinli değil" });
         // Chromium'un yerel ağ erişimi ön denetimi (Private Network Access / Local Network Access).
         if (req.headers["access-control-request-private-network"] === "true") res.setHeader("Access-Control-Allow-Private-Network", "true");
         res.writeHead(204);
         return res.end();
       }
       // Tarayıcıdan gelen her istek izinli origin'den olmalı.
-      if (!origin || !this.opts.allowedOrigins.includes(origin)) {
+      if (!this.originOk(origin)) {
         this.log.push({ at: this.now(), event: "reddedildi: origin", origin });
         return this.send(res, 403, { hata: "origin izinli değil" });
       }
       if (req.method === "POST" && !/^application\/json\b/.test(req.headers["content-type"] ?? "")) return this.send(res, 415, { hata: "yalnız application/json" });
 
-      if (req.method === "GET" && path === "/merhaba") {
-        return this.send(res, 200, { uygulama: "Künye Masaüstü", protokol: 1, hub: this.opts.hub.store.replicaId, eslesmeAcik: !!this.pairing && this.pairing.until > this.now() });
+      // POST da kabul edilir: Chromium, 127.0.0.1 izni olan eklentinin GET isteğine Origin
+      // eklemez; Connector bu yüzden keşfi POST ile yapar (origin denetimi gevşetilmez).
+      if ((req.method === "GET" || req.method === "POST") && path === "/merhaba") {
+        return this.send(res, 200, { uygulama: "Künye Masaüstü", protokol: 1, hub: this.opts.hub?.store.replicaId ?? null, connector: !!this.opts.connector, eslesmeAcik: !!this.pairing && this.pairing.until > this.now() });
       }
 
       if (req.method === "POST" && path === "/eslesme") {
@@ -212,10 +231,12 @@ export class LocalApi {
         }
         this.pairing = null; // tek kullanımlık
         const token = randomBytes(32).toString("base64url");
-        const scopes = (b.kapsam ?? ["kutuphane:oku", "esitleme"]).filter((s): s is Scope => ALL_SCOPES.includes(s));
+        // Tarayıcı eklentisi yalnız "connector" kapsamı alır; kütüphaneyi okuyamaz, eşitleyemez.
+        const extension = !this.opts.allowedOrigins.includes(origin);
+        const scopes = extension ? (["connector"] as Scope[]) : (b.kapsam ?? ["kutuphane:oku", "esitleme"]).filter((s): s is Scope => ALL_SCOPES.includes(s) && s !== "connector");
         const client: Client = {
           id: randomBytes(8).toString("hex"), name: String(b.istemciAdi ?? "Word").slice(0, 80), origin, scopes,
-          kinds: b.turler ?? ["item", "collection", "search"], tokenHash: sha256(token), created: new Date(this.now()).toISOString(),
+          kinds: extension ? [] : (b.turler ?? ["item", "collection", "search"]), tokenHash: sha256(token), created: new Date(this.now()).toISOString(),
         };
         this.clients.set(client.id, client);
         this.log.push({ at: this.now(), event: "eşleştirildi", origin, client: client.id });
@@ -231,7 +252,14 @@ export class LocalApi {
         return this.send(res, 200, { sonuc: this.opts.search ? this.opts.search(q, Math.min(100, Number(url.searchParams.get("limit") ?? 20))) : [] });
       }
 
-      if (req.method === "POST" && path.startsWith("/esitleme/")) {
+      if (req.method === "POST" && (path === "/connector/denetle" || path === "/connector/kaydet")) {
+        const c = this.authorize(req, origin, "connector");
+        if (!c || !this.opts.connector) return this.send(res, 401, { hata: "yetkisiz" });
+        const b = await this.body(req);
+        return this.send(res, 200, path === "/connector/denetle" ? await this.opts.connector.check(b) : await this.opts.connector.save(b));
+      }
+
+      if (req.method === "POST" && path.startsWith("/esitleme/") && this.opts.hub) {
         const c = this.authorize(req, origin, "esitleme");
         if (!c) return this.send(res, 401, { hata: "yetkisiz" });
         const b = (await this.body(req)) as Record<string, unknown>;
@@ -240,15 +268,15 @@ export class LocalApi {
         const inScope = (e: { kind: Kind }) => c.kinds.includes(e.kind);
         if (path === "/esitleme/baslat") {
           const r = b as unknown as StartRequest;
-          return this.send(res, 200, this.opts.hub.start({ protocol: r.protocol, seq: Number(r.seq), replicaId, changes: (r.changes ?? []).filter(inScope) }, c.kinds));
+          return this.send(res, 200, this.opts.hub!.start({ protocol: r.protocol, seq: Number(r.seq), replicaId, changes: (r.changes ?? []).filter(inScope) }, c.kinds));
         }
         if (path === "/esitleme/tamamla") {
           const r = b as unknown as FinishRequest;
-          const out = this.opts.hub.finish({ replicaId, records: (r.records ?? []).filter(inScope), keyOwners: (r.keyOwners ?? []).filter(inScope) });
+          const out = this.opts.hub!.finish({ replicaId, records: (r.records ?? []).filter(inScope), keyOwners: (r.keyOwners ?? []).filter(inScope) });
           return this.send(res, 200, { ...out, toClient: out.toClient.filter(inScope) });
         }
         if (path === "/esitleme/onay") {
-          this.opts.hub.ack(String(b.session ?? ""), Array.isArray(b.skipped) ? (b.skipped as string[]) : []);
+          this.opts.hub!.ack(String(b.session ?? ""), Array.isArray(b.skipped) ? (b.skipped as string[]) : []);
           return this.send(res, 200, { tamam: true });
         }
       }

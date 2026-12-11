@@ -69,6 +69,15 @@ Eski `Access-Control-Request-Private-Network` ön denetim başlığı artık gö
 verilince CORS ön denetimi masaüstüne ulaşır ve eşleştirme, arama, eşitleme çalışır. Yani
 WebView2 ve Word Online'da asıl soru, Office'in bu izni kullanıcıya sorup sormadığıdır.
 
+## Ek: tarayıcı eklentisi (Künye Connector, E3.07, 2026-12-11)
+
+- Köprü yalnız masaüstü ayarından açılır (varsayılan kapalı). Eklenti origin'leri
+  (`chrome-extension://<32 harf>`, `moz-extension://<UUID>`) yalnız bu durumda kabul edilir ve
+  yalnız `connector` kapsamını alır; Word eklentisi bu kapsamı alamaz.
+- Chromium, 127.0.0.1 izni olan eklentinin GET isteğine `Origin` eklemez (POST'a ekler;
+  2026-12-11'de Playwright'ın Chromium'unda görüldü). Origin'siz istek reddedilmeye devam eder;
+  keşif için `/merhaba` POST ile de çağrılabilir.
+
 ## Sonuçlar
 
 - Yerel API bir hızlandırıcıdır, zorunlu değildir: eklentinin temel işlevleri ona bağlı değildir.

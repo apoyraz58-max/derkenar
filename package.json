@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bench.json --noEmit && tsc -p vefeyat/tsconfig.json --noEmit && tsc -p desktop/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.bench.json --noEmit && tsc -p vefeyat/tsconfig.json --noEmit && tsc -p desktop/tsconfig.json && tsc -p connector/tsconfig.json",
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs && npm run smoke:vefeyat",
     "smoke:vefeyat": "EMBED=1 node vefeyat/scripts/smoke.mjs",
@@ -21,7 +21,8 @@
     "bench:docx": "node scripts/bench.mjs docx",
     "paket:gercek-word": "node scripts/gercek-word-paket.mjs",
     "check:core": "node scripts/core-boundary.mjs",
-    "prototip:olcum": "node desktop/prototip/olcum/calistir.mjs"
+    "prototip:olcum": "node desktop/prototip/olcum/calistir.mjs",
+    "build:connector": "node connector/derle.mjs"
   },
   "dependencies": {
     "@citation-js/core": "0.7.18",

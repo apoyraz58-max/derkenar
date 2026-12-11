@@ -436,7 +436,38 @@ function syncModule(): HTMLElement {
   };
   void draw();
   bridge.on("degisti", () => { if (state.tab === "esitleme") void draw(); });
-  return h("div", { class: "module" }, body);
+  return h("div", { class: "module" }, body, connectorPanel());
+}
+
+/** Künye Connector (tarayıcı eklentisi) bağlantısı: aç/kapat, eşleştirme kodu, bağlı eklentiler. */
+function connectorPanel(): HTMLElement {
+  const box = h("section", { class: "module-body connector-panel", "aria-label": "Künye Connector" });
+  type Status = { enabled: boolean; port: number | null; clients: { id: string; name: string; created: string; lastSeen?: string }[] };
+  const draw = async () => {
+    const st = await call<Status>("connectorStatus");
+    const toggle = h("input", { type: "checkbox", "aria-label": "Connector bağlantısı", ...(st.enabled ? { checked: true } : {}) }) as HTMLInputElement;
+    toggle.addEventListener("change", () => {
+      void call<AppSettings>("setSettings", { connector: toggle.checked })
+        .then(() => draw())
+        .catch((e: Error) => { notify(e.message, "error"); void draw(); });
+    });
+    const code = h("p", { class: "pair-code", "aria-live": "polite" });
+    clear(box,
+      h("h3", {}, "Künye Connector (tarayıcı eklentisi)"),
+      h("p", {}, "Tarayıcıdaki Künye Connector, açık sayfanın künyesini (DergiPark, DİA, yayıncı sayfaları, açık arşivler, kütüphane katalogları) buraya kaydeder. Bağlantı yalnız bu bilgisayarın içindedir (127.0.0.1); eklenti kütüphanenizi okuyamaz, yalnız sizin onayladığınız kaydı ekler."),
+      h("label", { class: "check" }, toggle, " Connector bağlantısını aç"),
+      st.enabled ? h("div", {},
+        h("button", { class: "btn", onclick: async () => {
+          const r = await call<{ code: string; validSeconds: number }>("connectorPair");
+          clear(code, `Eşleştirme kodu: `, h("strong", {}, r.code), ` (${Math.round(r.validSeconds / 60)} dakika geçerli, tek kullanımlık). Kodu tarayıcıdaki Künye Connector'a yazın.`);
+        } }, "Eşleştirme kodu göster"),
+        code,
+        h("h4", {}, `Bağlı eklentiler (${st.clients.length})`),
+        st.clients.length ? h("ul", { class: "plain" }, ...st.clients.map((c) => h("li", {}, `${c.name} · eşleştirme ${c.created.slice(0, 10)}${c.lastSeen ? ` · son kullanım ${c.lastSeen.slice(0, 16).replace("T", " ")}` : ""} `,
+          h("button", { class: "btn small", onclick: async () => { await call("connectorRevoke", c.id); await draw(); } }, "Bağlantıyı kaldır")))) : h("p", { class: "muted small" }, "Henüz eşleştirilmiş eklenti yok.")) : h("p", { class: "muted small" }, "Kapalıyken Künye hiçbir bağlantı kabul etmez."));
+  };
+  void draw().catch(() => undefined);
+  return box;
 }
 
 // ------------------------------------------------------------------ yedekler

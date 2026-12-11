@@ -15,6 +15,7 @@ import { isMainMethod, isWorkerMethod, MUTATING, type WorkerResponse } from "../
 import { attachmentFile, handler as protocolHandler, ORIGIN, SCHEME } from "./protokol.js";
 import { fromPdfLabels } from "../../../../src/core/pagemap.js";
 import { compareVersions, type UpdateManifest, verifyDownload, verifyManifest } from "./guncelleme.js";
+import { ConnectorHost } from "./kopru.js";
 
 const t0 = Date.now() - Math.round(process.uptime() * 1000);
 /** Ölçüm satırı (docs/BENCHMARKS.md): yalnız ölçüm ortam değişkeni varken yazılır. */
@@ -161,6 +162,8 @@ ipcMain.on("ocr-sonuc", (e, raw: unknown) => {
     void textWorker.call("state", job.att).then(() => ocrStop(job, undefined, { pages: m.pages, ms: m.ms }));
   } else if (m.type === "hata") ocrStop(job, new Error(`Metin tanıma: ${String(m.error ?? "bilinmeyen hata").slice(0, 300)}`));
 });
+/** Künye Connector köprüsü: yalnız ayar açıkken dinler. */
+const connector = new ConnectorHost(worker, () => broadcast("degisti"));
 
 // ------------------------------------------------------------------ pencereler
 
@@ -426,6 +429,9 @@ const mainHandlers: Record<string, MainHandler> = {
     broadcast("isaret");
     return r;
   },
+  connectorStatus: () => connector.status(),
+  connectorPair: () => ({ code: connector.pair(), validSeconds: 120 }),
+  connectorRevoke: (_win, id) => connector.revoke(String(id)),
   appInfo: () => ({ version: VERSION, electron: process.versions.electron, platform: `${process.platform}-${process.arch}`, dataDir: DATA_DIR }),
 };
 
@@ -443,6 +449,7 @@ ipcMain.handle("kunye", async (e, method: unknown, args: unknown) => {
     if (method === "purge" || method === "emptyTrash") {
       void worker.call<{ attachmentKey: string }[]>("pdfAttachments").then((all) => textWorker.call("prune", all.map((x) => x.attachmentKey))).catch(() => undefined);
     }
+    if (method === "setSettings") await connector.apply((v as { connector?: boolean }).connector === true);
     return v;
   }
   if (isMainMethod(method)) {
@@ -519,6 +526,8 @@ else {
     mark("isci-hazir");
     // Metin işçisi beklenmez: açılışı geciktirmez; ilk PDF açılışında hazır olur.
     void textWorker.start().catch((err: Error) => console.error(err.message));
+    const s = await worker.call<{ connector?: boolean }>("settings").catch(() => ({ connector: false }));
+    if (s.connector) await connector.apply(true).catch((e: Error) => dialog.showErrorBox("Künye Connector", e.message));
     createWindow();
     if (app.isPackaged && process.env.KUNYE_TEST !== "1") {
       // Arka planda sessiz denetim: yalnız haber verilir, kullanıcı onaylamadan hiçbir şey indirilmez.
@@ -530,6 +539,7 @@ else {
   });
   app.on("window-all-closed", () => app.quit());
   app.on("will-quit", () => {
+    void connector.close();
     void worker.stop();
     void textWorker.stop();
   });
