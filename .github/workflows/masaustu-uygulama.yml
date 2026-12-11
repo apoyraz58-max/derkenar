@@ -34,8 +34,6 @@ jobs:
         run: |
           sudo apt-get install -y xvfb >/dev/null
           npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_SURUMU}
-          # PDF denemesi taranmış sayfa görüntüsünü Chromium tuvalinde çizer.
-          npx playwright install chromium
           node derle.mjs
           node test/uctan-uca.mjs
           node test/pdf-uctan-uca.mjs
@@ -56,7 +54,6 @@ jobs:
           npm ci --no-fund
           npm audit --omit=dev --audit-level=high
           npm install --no-save --no-audit --no-fund playwright@${{ env.PLAYWRIGHT_SURUMU }}
-          npx playwright install chromium
       - name: Uçtan uca (paketlenmemiş)
         working-directory: desktop/app
         run: |

@@ -42,30 +42,12 @@ const big = join(work, "buyuk-kitap.pdf");
 const small = join(work, "ikinci-cilt.pdf");
 writeFileSync(big, yapayKitap(PAGES, 30));
 writeFileSync(small, yapayKitap(40, 20));
-// Taranmış belge: metni yalnız görüntüde olan iki sayfa (Türkçe ve Arapça), Chromium tuvalinde
-// çizilip JPEG yapılır. OCR'ın bulması beklenen sözcükler bu görüntülerdedir.
+// Taranmış belge: metni yalnız görüntüde olan iki sayfa (Türkçe ve Arapça). Görüntüler sabittir
+// (test/ornek/taranmis-*.jpg, Linux'ta Chromium tuvalinde DejaVu Sans ile çizildi): her platform
+// aynı görüntüyü tanır. Önceden her koşuda çiziliyordu; Windows'ta yazı tipi farklı olduğundan
+// OCR girdisi de farklıydı. OCR'ın bulması beklenen sözcükler bu görüntülerdedir.
 const scanned = join(work, "taranmis.pdf");
-{
-  const { chromium } = require("playwright");
-  const b = await chromium.launch();
-  const p = await b.newPage();
-  const jpegs = await p.evaluate(async () => {
-    const out = [];
-    for (const lines of [["TARANMIŞ SAYFA", "İlim ve amel üzerine", "Gazzâlî ihlâs bahsi"], ["كتاب العلم والعمل", "الإخلاص في النية"]]) {
-      const c = document.createElement("canvas");
-      c.width = 1240; c.height = 1754;
-      const g = c.getContext("2d");
-      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-      g.fillStyle = "#111"; g.font = "64px 'DejaVu Sans', sans-serif"; g.textAlign = "center";
-      lines.forEach((l, i) => g.fillText(l, 620, 300 + i * 130));
-      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
-      out.push([...new Uint8Array(await blob.arrayBuffer())]);
-    }
-    return out;
-  });
-  await b.close();
-  writeFileSync(scanned, yapayPdf({ pages: jpegs.map((j) => ({ jpeg: { bytes: Uint8Array.from(j), width: 1240, height: 1754 } })) }));
-}
+writeFileSync(scanned, yapayPdf({ pages: [1, 2].map((n) => ({ jpeg: { bytes: new Uint8Array(readFileSync(join(import.meta.dirname, "ornek", `taranmis-${n}.jpg`))), width: 1240, height: 1754 } })) }));
 const sha = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
 const bigSha = sha(big);
 const scannedSha = sha(scanned);
