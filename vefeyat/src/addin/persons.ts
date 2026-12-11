@@ -43,15 +43,17 @@ export interface TableRow {
 /**
  * Künye's Şahıslar table as catalog entries: only persons with a death date the
  * catalog does not already have under the same name (a second "Gazzâlî" would
- * make every mention ambiguous).
+ * make every mention ambiguous). A name in `distinct` (the user said this row is
+ * not the catalog person of that name) is taken all the same: both are offered.
  */
-export function tablePeople(rows: readonly TableRow[], base: Catalog): Person[] {
+export function tablePeople(rows: readonly TableRow[], base: Catalog, distinct: readonly string[] = []): Person[] {
   if (rows.length === 0) return [];
   const known = new Set<string>();
   for (const p of base.people) {
     known.add(normalize(p.shortName));
     if (p.fullName) known.add(normalize(p.fullName));
   }
+  const apart = new Set(distinct.map(normalize));
   const out: Person[] = [];
   const seen = new Set<string>();
   for (const row of rows) {
@@ -61,7 +63,7 @@ export function tablePeople(rows: readonly TableRow[], base: Catalog): Person[] 
     if (!deathDate) continue;
     const key = normalize(shortName);
     const full = (row.diaFull ?? "").trim().replace(/\s+/g, " ");
-    if (known.has(key) || (full && known.has(normalize(full))) || seen.has(key)) continue;
+    if (seen.has(key) || (!apart.has(key) && (known.has(key) || (full && known.has(normalize(full)))))) continue;
     seen.add(key);
     // A row with its DİA (or other) link keeps it, for "DİA maddesini aç".
     const link = row.link && /^https:\/\//.test(row.link) ? row.link : TABLE_SOURCE + key.replace(/ /g, "-");

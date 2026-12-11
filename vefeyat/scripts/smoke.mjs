@@ -437,7 +437,10 @@ try {
   await tab.fill("#local-description", "Tarihçi");
   await tab.click("#local-add");
   await tab.waitForFunction(() => (window.__doc.settings["vefeyat.persons"] || "").includes("Asım Köksal"));
-  check("own person added from the selected-name window", prefilled === "Asım Köksal" && (await tab.textContent("#locals-list")).includes("(1913-1998)"));
+  // Inside Künye the own records are in the single list "Şahıslarım" (drawn by Künye once the window is open).
+  if (EMBED) await tab.waitForSelector("#own-list li:has-text('Asım Köksal')", { timeout: 5000 }).catch(() => {});
+  const ownList = await tab.textContent(EMBED ? "#own-persons" : "#locals-list");
+  check("own person added from the selected-name window", prefilled === "Asım Köksal" && ownList.includes("(1913-1998)") && (!EMBED || ownList.includes("kendi kaydı")), ownList);
   await tab.evaluate(() => history.replaceState(null, "", "?action=insert"));
   await tab.reload();
   await tab.waitForFunction(() => window.__doc.text.includes("1998"), null, { timeout: 5000 }).catch(() => {});
@@ -1076,6 +1079,49 @@ try {
     const after = await vf.textContent("#candidates");
     check("Künye's Şahıslar table gives the Vefeyât tab its persons and dates", !before.includes("600/1203") && after.includes("(ö. 600/1203)") && after.includes("Şahıslar tablosu"), `${before} | ${after}`);
     await vf.raw.close();
+  }
+
+  // Künye: Şahıslarım, the Şahıslar table and the document's own records in one list (Adım 11).
+  if (EMBED) {
+    const vf = await open("?view=katalog", "Gazzâlî der.", "Gazzâlî");
+    const csv = 'Kısa Ad (DİA),Tam Ad (DİA),Vefat,EI3 Transliterasyonu (Kısa Ad),Grup,Bağlantı\nGazzâlî,,(ö. 505/1111),al-Ghazālī,Arap,\n"Örnekî, Ebû Deneme",Ebû Deneme Örnekî,(ö. 600/1203),Örnekī,Arap,\nFahreddin er-Râzî,,(ö. 605/1209),Fakhr al-Dīn al-Rāzī,Arap,https://islamansiklopedisi.org.tr/fahreddin-er-razi\n';
+    await vf.raw.setInputFiles("#persons-file", { name: "sahislar.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await vf.waitForSelector("#own-list li:has-text('Örnekî')", { timeout: 8000 }).catch(() => {});
+    const entry = (name) => vf.locator("#own-list li", { hasText: name }).first();
+    const gazzali = await entry("Gazzâlî").textContent().catch(() => "");
+    const razi = await entry("Fahreddin").textContent().catch(() => "");
+    check("Şahıslarım: table and own records in one list, each with a Künye ID", (await vf.textContent("#own-list")).includes("Örnekî") && /KP-[0-9A-Z]{12}[0-9A-Z*~$=]/.test(gazzali), await vf.textContent("#own-persons"));
+    check("Şahıslarım: a same-named catalog person is offered, not merged", gazzali.includes("Aynı kişi olabilir: Gazzâlî") && !gazzali.includes("DİA maddesi"), gazzali);
+    if (process.env.OWN_SHOT) await vf.raw.screenshot({ path: process.env.OWN_SHOT, fullPage: true });
+    check("Şahıslarım: a linked row joins its DİA entry and a different date is shown as disputed", razi.includes("DİA") && razi.includes("İhtilaflı ölüm tarihi") && razi.includes("605/1209") && razi.includes("606/1210"), razi);
+    await entry("Gazzâlî").locator("button", { hasText: "Aynı kişi" }).click();
+    await vf.waitForSelector("#own-list li:has-text('Birleştirmeyi geri al')", { timeout: 5000 }).catch(() => {});
+    const merged = await entry("Gazzâlî").textContent();
+    check("Şahıslarım: 'Aynı kişi' merges into the DİA entry, undoably", merged.includes("DİA maddesi") && merged.includes("al-Ghazālī") && !merged.includes("Aynı kişi olabilir"), merged);
+    await vf.raw.reload();
+    await vf.waitForTimeout(1200);
+    const again = await open("?view=katalog");
+    await again.waitForSelector("#own-list li:has-text('Birleştirmeyi geri al')", { timeout: 8000 }).catch(() => {});
+    check("Şahıslarım: the decision is kept on this computer", (await again.locator("#own-list li", { hasText: "Gazzâlî" }).first().textContent().catch(() => "")).includes("Birleştirmeyi geri al"));
+    await again.locator("#own-list li", { hasText: "Gazzâlî" }).first().locator("button", { hasText: "Birleştirmeyi geri al" }).click();
+    await again.waitForSelector("#own-list li:has-text('Aynı kişi olabilir: Gazzâlî')", { timeout: 5000 }).catch(() => {});
+    const g = () => again.locator("#own-list li", { hasText: "Gazzâlî" }).first();
+    check("Şahıslarım: undoing the merge brings the suggestion back", (await g().textContent()).includes("Aynı kişi olabilir"));
+    await g().locator("button", { hasText: "Farklı kişiler" }).click();
+    await again.waitForSelector("#own-list li:has-text('farklı kişi (geri al)')", { timeout: 5000 }).catch(() => {});
+    check("Şahıslarım: 'Farklı kişiler' silences the suggestion", !(await g().textContent()).includes("Aynı kişi olabilir"), await g().textContent());
+    // Vefeyât now offers the table's Gazzâlî next to the catalog's: the user said they are two persons.
+    await again.raw.close();
+    const pick = await open("", "Gazzâlî der.", "Gazzâlî");
+    await pick.waitForTimeout(600);
+    check("Vefeyât offers both persons once they are kept apart", (await pick.textContent("#candidates")).includes("Şahıslar tablosu"), await pick.textContent("#candidates"));
+    const undo = await open("?view=katalog");
+    await undo.waitForSelector("#own-list li:has-text('farklı kişi (geri al)')", { timeout: 8000 }).catch(() => {});
+    await undo.locator("#own-list li", { hasText: "Gazzâlî" }).first().locator("button", { hasText: "farklı kişi (geri al)" }).click();
+    await undo.waitForSelector("#own-list li:has-text('Aynı kişi olabilir: Gazzâlî')", { timeout: 5000 }).catch(() => {});
+    check("Şahıslarım: 'farklı kişiler' can be undone", (await undo.locator("#own-list li", { hasText: "Gazzâlî" }).first().textContent()).includes("Aynı kişi olabilir"));
+    await undo.raw.close();
+    await pick.raw.close();
   }
 
   // Künye: one Veri bilgisi and one Kullanım kılavuzu for the whole add-in; both lead into the Vefeyât tab.

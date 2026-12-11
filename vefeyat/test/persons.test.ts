@@ -58,4 +58,10 @@ describe("Künye's Şahıslar table as a catalog", () => {
     expect(combined.find("Ebû Deneme Örnekî")[0]?.deathDate).toBe("(ö. 600/1203)");
     expect(combined.find("Gazzâlî")).toHaveLength(1);
   });
+  it("a name the user said is a different person is offered next to the catalog's", () => {
+    const apart = tablePeople([{ dia: "Gazzâlî", death: "1950", group: "Batılı" }], base, ["Gazzâlî"]);
+    expect(apart.map((p) => [p.shortName, p.deathDate])).toEqual([["Gazzâlî", "(ö. 1950)"]]);
+    expect(Catalog.combine([base], apart).find("Gazzâlî")).toHaveLength(2);
+    expect(tablePeople([{ dia: "Gazzâlî", death: "1950", group: "Batılı" }], base)).toEqual([]);
+  });
 });

@@ -150,7 +150,7 @@ export function applyLocalPersons(): void {
   if (!state.baseCatalog) return;
   let base = state.extraCatalogs.length ? Catalog.combine([state.baseCatalog, ...state.extraCatalogs]) : state.baseCatalog;
   // Künye's Şahıslar table: its persons the catalogs lack, with their death dates.
-  const table = tablePeople(host.table, base);
+  const table = tablePeople(host.table, base, host.distinctTable);
   if (table.length) base = Catalog.combine([base], table);
   state.catalog = withLocal(base, readLocalPersons());
   versions.identity++;
@@ -160,6 +160,25 @@ export function applyLocalPersons(): void {
 
 export function renderLocals(): void {
   const list = readLocalPersons();
+  if (host.ownPersons && state.baseCatalog) {
+    // Inside Künye: one list of the Şahıslar table and these records (Künye draws it).
+    $("locals-list").hidden = true;
+    $("locals-title").textContent = "Şahıslarım";
+    $("locals-summary").textContent = "Şahıslar tablonuz ve bu belgedeki kendi kayıtlarınız tek listede. Aynı ada sahip katalog kaydı varsa kendiliğinden birleştirilmez; aynı kişi olup olmadığını siz seçersiniz.";
+    const own = $("own-persons");
+    own.hidden = false;
+    const base = state.extraCatalogs.length ? Catalog.combine([state.baseCatalog, ...state.extraCatalogs]) : state.baseCatalog;
+    host.ownPersons(own, {
+      catalog: base.people,
+      locals: list,
+      edit: (shortName) => {
+        const person = readLocalPersons().find((p) => p.shortName === shortName);
+        if (person) fillLocalForm(person);
+      },
+      remove: (shortName) => removeLocal(shortName),
+    });
+    return;
+  }
   $("locals-summary").textContent = list.length
     ? `Bu belgede ${list.length} kendi kaydınız var. Katalog kayıtları gibi kullanılır; DİA bağlantıları yoktur.`
     : "Katalogda olmayan kişileri (modern yazarlar, DİA'da maddesi olmayanlar) buraya ekleyebilirsiniz. Kayıt bu belgeye kaydedilir.";
@@ -181,17 +200,17 @@ export function renderLocals(): void {
     remove.type = "button";
     remove.className = "link";
     remove.textContent = "Kaldır";
-    remove.addEventListener("click", () =>
-      void run(async () => {
-        await writeLocalPersons(readLocalPersons().filter((p) => p.shortName !== person.shortName));
-        applyLocalPersons();
-        renderLocals();
-        setMessage(`${person.shortName} kendi kayıtlarınızdan kaldırıldı.`, "success");
-      }),
-    );
+    remove.addEventListener("click", () => void run(() => removeLocal(person.shortName)));
     item.append(name, meta, " ", edit, " ", remove);
     out.append(item);
   }
+}
+
+async function removeLocal(shortName: string): Promise<void> {
+  await writeLocalPersons(readLocalPersons().filter((p) => p.shortName !== shortName));
+  applyLocalPersons();
+  renderLocals();
+  setMessage(`${shortName} kendi kayıtlarınızdan kaldırıldı.`, "success");
 }
 
 export function fillLocalForm(person: Partial<LocalPerson>): void {
