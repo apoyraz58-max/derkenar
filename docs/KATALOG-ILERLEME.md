@@ -654,3 +654,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kurulum: 220.854 baskı, 202.020 eser, ilahiyat 38.092 (doğrudan 36.707, eserden 1.385). isbn-typo-match 71 kayıt (ISAM 61, yayınevi 6, K10plus 3, DergiPark 1). ISAM: 33.746 ham, 26.156 baskı, 4.467 eşleşme, 5.232 inceleme (yeni dilimlerle; geçersiz ISBN'li ISAM incelemesi 102→40). Geçersiz ISBN 942.
 - builtin-export: 217.975 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
 - Sıradaki: kalan diller dilimlerini sürdür (≈26 sayfa); bitince genel sorguya dönme kararı. Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 12 Aralık 2026 (TR, gece) — ISAM 2xx taraması tamam
+- Kalan diller sorgusu (`--lang=-tur,-ota`) 1.096. sayfada bitti: 54.784 kart. din.jsonl 103.540 satır.
+- Sorgu dökümü (din.jsonl): Türkçe 538 sayfa, Osmanlıca 51 sayfa, kalan diller 1.096 sayfa, 3xx `islam` kelime araması 201 sayfa (10.010 kart) — hepsi son sayfasına kadar tamam. Eski dil sınırsız 2xx sorgusundan yalnız 152 sayfa (v1 dönemi) var.
+- Rutin "dil sınırsız genel sorguya dön" diyor; ancak 2xx toplamı (≈84.180 = Türkçe + Osmanlıca + kalan diller) zaten alınmış durumda. Genel sorgu aynı kartları ≈1.700 sayfa (≈140 saat) boyunca yeniden çekeceğinden başlatılmadı. Sıradaki ISAM sorgusu (ör. 3xx'te "fıkıh", "Kur'an", "hadis", "tasavvuf" gibi başka kelimeler ya da 1xx'te İslam felsefesi) kullanıcı kararı bekliyor.
+- Kurulum yapılmadı: son kurulumdan beri yalnız ≈1.300 yabancı dilli kart eklendi, Türkçe v2 artışı yok.
