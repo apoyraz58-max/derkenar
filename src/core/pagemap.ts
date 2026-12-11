@@ -143,8 +143,9 @@ export function fromPdfLabels(labels: readonly string[] | null | undefined): Pag
 }
 
 /** Kullanıcının "fiziksel X. sayfa basılı Y'dir" düzeltmesi: o sayfadan sonrası yeni bölüm. */
-export function setPrintedFrom(map: PageMap, physical: number, start: number | null, style: LabelStyle = "arabic"): PageMap {
+export function setPrintedFrom(map: PageMap, physical: number, start: number | null, style: LabelStyle = "arabic", prefix = ""): PageMap {
   const segs = map.segments.filter((s) => s.from !== physical);
-  segs.push(start === null ? { from: physical, style: "none" } : { from: physical, style, start });
+  const p = prefix.trim() ? { prefix: prefix.trim() } : {};
+  segs.push(start === null ? { from: physical, style: "none", ...p } : { from: physical, style, start, ...p });
   return normalizeMap({ source: "user", segments: segs });
 }

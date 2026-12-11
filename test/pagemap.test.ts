@@ -54,4 +54,14 @@ describe("fiziksel sayfa ↔ basılı sayfa", () => {
     expect(printedPage(m, 6)).toBe("ii");
     expect(printedPage(m, 4)).toBe("4");
   });
+
+  it("önekli bölüm: setPrintedFrom öneki saklar (KI-085)", () => {
+    let m = setPrintedFrom(IDENTITY, 1, 1);
+    m = setPrintedFrom(m, 10, 1, "arabic", " A-");
+    expect(m.segments.find((s) => s.from === 10)?.prefix).toBe("A-");
+    expect([9, 10, 12].map((p) => printedPage(m, p))).toEqual(["9", "A-1", "A-3"]);
+    expect(physicalPages(m, "A-3", 20)).toEqual([12]);
+    m = setPrintedFrom(m, 10, 1);
+    expect(m.segments.find((s) => s.from === 10)?.prefix).toBeUndefined();
+  });
 });

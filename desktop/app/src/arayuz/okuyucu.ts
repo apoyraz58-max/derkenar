@@ -712,14 +712,19 @@ export class PdfView {
     const phys = h("input", { type: "number", min: "1", max: String(this.doc.pdf.numPages), value: String(this.current), "aria-label": "Fiziksel sayfa" });
     const start = h("input", { type: "text", value: this.doc.printed(this.current), "aria-label": "Basılı numara", placeholder: "boş: numarasız" });
     const style = h("select", { "aria-label": "Numara biçimi" }, ...([["arabic", "1, 2, 3"], ["roman", "i, ii, iii"], ["Roman", "I, II, III"], ["alpha", "a, b, c"], ["Alpha", "A, B, C"]] as const).map(([v, l]) => h("option", { value: v }, l)));
-    const segs = h("ul", { class: "seg-list" }, ...d.pageMap.segments.map((s) => h("li", {}, `fiz. ${s.from} → ${s.style === "none" ? "numarasız" : `${s.prefix ?? ""}${s.style === "arabic" ? s.start ?? 1 : `${s.style} ${s.start ?? 1}`}`}`)));
+    const prefix = h("input", { type: "text", "aria-label": "Önek", placeholder: "ör. A-", maxlength: "12", size: "6" });
+    const segText = (s: PageMap["segments"][number]) => `fiz. ${s.from} → ${s.style === "none" ? `numarasız${s.prefix ? ` (${s.prefix})` : ""}` : `${s.prefix ?? ""}${s.style === "arabic" ? s.start ?? 1 : `${s.style} ${s.start ?? 1}`}`}`;
+    const segs = h("ul", { class: "seg-list" }, ...d.pageMap.segments.map((s) => h("li", {}, segText(s))));
     const vol = h("input", { type: "text", value: d.volume ?? "", "aria-label": "Cilt", placeholder: "ör. 2" });
     const work = h("select", { "aria-label": "Eser" }, h("option", { value: "" }, "— eser bağlı değil —"));
     void call<{ key: string; title: string; creator?: string }[]>("works").then((ws) => { for (const w of ws) work.append(h("option", { value: w.key, selected: w.key === d.workKey }, [w.creator, w.title].filter(Boolean).join(", "))); });
-    const parseStart = (v: string): { n: number | null; style?: LabelStyle } => {
+    // "A-12" gibi önekli numara yazılırsa önek ayrılır (önek alanı boşsa).
+    const parseStart = (v: string): { n: number | null; prefix?: string } => {
       const t = v.trim();
       if (!t) return { n: null };
       if (/^\d+$/.test(t)) return { n: Number(t) };
+      const m = /^(\D{1,12}?)(\d+)$/.exec(t);
+      if (m) return { n: Number(m[2]), prefix: m[1] };
       return { n: NaN };
     };
     const st = this.doc.text;
@@ -727,17 +732,17 @@ export class PdfView {
       h("h3", {}, "Basılı sayfa numarası"),
       h("p", { class: "muted" }, `Kaynak: ${d.pageMap.source === "user" ? "sizin düzeltmeniz" : d.pageMap.source === "pdf" ? "PDF'nin kendi sayfa etiketleri" : "eşleme yok (basılı = fiziksel)"}. Atıflarda basılı sayfa kullanılır.`),
       segs,
-      h("div", { class: "inline-form" }, h("label", {}, "Fiziksel sayfa", phys), h("label", {}, "basılı olarak", start), h("label", {}, "Biçim", style)),
-      h("p", { class: "muted" }, "Bu sayfadan sonraki sayfalar buna göre sayılır. Numarası olmayan sayfalar için basılı numarayı boş bırakın; Roma rakamlı ön sayfalar için biçimi seçip numarayı rakamla yazın (xiv için 14)."),
+      h("div", { class: "inline-form" }, h("label", {}, "Fiziksel sayfa", phys), h("label", {}, "Önek", prefix), h("label", {}, "basılı olarak", start), h("label", {}, "Biçim", style)),
+      h("p", { class: "muted" }, "Bu sayfadan sonraki sayfalar buna göre sayılır. Numarası olmayan sayfalar için basılı numarayı boş bırakın; Roma rakamlı ön sayfalar için biçimi seçip numarayı rakamla yazın (xiv için 14). Önekli numaralarda (A-12, Ek 3) öneki ayrı alana yazın ya da numarayla birlikte yazın."),
       h("div", { class: "row-actions" },
         h("button", { class: "btn small", onclick: async () => {
           const p = parseStart(start.value);
           if (Number.isNaN(p.n)) { notify("Basılı numarayı rakamla yazın (xiv için 14 ve biçim i, ii, iii).", "warning"); return; }
-          const map = setPrintedFrom(this.doc.info.pageMap, Number(phys.value), p.n, style.value as LabelStyle);
+          const map = setPrintedFrom(this.doc.info.pageMap, Number(phys.value), p.n, style.value as LabelStyle, prefix.value.trim() || p.prefix || "");
           await call("pdfSaveDocument", this.doc.itemKey, this.doc.att, { pageMap: map });
           await this.doc.refresh("document");
           notify("Sayfa numaraları güncellendi.", "success");
-          clear(segs, ...this.doc.info.pageMap.segments.map((s) => h("li", {}, `fiz. ${s.from} → ${s.style === "none" ? "numarasız" : `${s.style} ${s.start ?? 1}`}`)));
+          clear(segs, ...this.doc.info.pageMap.segments.map((s) => h("li", {}, segText(s))));
         } }, "Uygula"),
         this.doc.labels ? h("button", { class: "btn small", onclick: async () => {
           await call("pdfSaveDocument", this.doc.itemKey, this.doc.att, { pageMap: fromPdfLabels(this.doc.labels), pageMapReset: true });
