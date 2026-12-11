@@ -64,18 +64,24 @@ const ROLE_LABEL: Record<string, string> = { author: "müellif", bookAuthor: "m�
 
 /** Yazarın şahısla eşleşme derecesi; eşleşmezse null. */
 export function creatorMatch(p: PersonRecord, c: LibraryCreator): CardWork["certainty"] | null {
-  const family = nameTokens(c.family);
-  if (!family.length) return null;
-  const given = nameTokens(c.given ?? "");
+  return matcher(p)(c);
+}
+
+function matcher(p: PersonRecord) {
   const names = p.names.map((n) => nameTokens(n.value)).filter((t) => t.length);
-  if (given.length) {
-    const all = [...given, ...family];
-    // Ad ve soyad birlikte, çok sözcüklü bir adın içinde (sıra gözetilmeden).
-    return names.some((n) => n.length >= 2 && all.every((t) => n.includes(t)) && family.every((t) => n.includes(t))) ? "kuvvetli" : null;
-  }
-  // Yalnız soyadı: tek sözcüklü meşhur ad ya da (aynı sözcüklerle) bir ad.
   const famous = p.names.filter((n) => n.type === "meshur").map((n) => nameTokens(n.value));
-  return famous.some((n) => n.length === family.length && n.every((t, i) => t === family[i])) ? "muhtemel" : null;
+  return (c: LibraryCreator): CardWork["certainty"] | null => {
+    const family = nameTokens(c.family);
+    if (!family.length) return null;
+    const given = nameTokens(c.given ?? "");
+    if (given.length) {
+      const all = [...given, ...family];
+      // Ad ve soyad birlikte, çok sözcüklü bir adın içinde (sıra gözetilmeden).
+      return names.some((n) => n.length >= 2 && all.every((t) => n.includes(t)) && family.every((t) => n.includes(t))) ? "kuvvetli" : null;
+    }
+    // Yalnız soyadı: tek sözcüklü meşhur ad ya da (aynı sözcüklerle) bir ad.
+    return famous.some((n) => n.length === family.length && n.every((t, i) => t === family[i])) ? "muhtemel" : null;
+  };
 }
 
 const typeOf = (itemType: string): keyof CardBibliography["mentioned"] =>
@@ -86,10 +92,11 @@ export function cardBibliography(p: PersonRecord, library: Iterable<LibraryWork>
   const out: CardBibliography = { authored: [], mentioned: { kitap: [], makale: [], tez: [], diger: [] } };
   // Başlıkta aramak için: en az iki sözcüklü ya da altı harften uzun adlar (kısa nisbe her yerde geçer).
   const keys = [...new Set(p.names.map((n) => nameTokens(n.value).join(" ")))].filter((k) => k.split(" ").length >= 2 || k.length >= 6);
+  const match = matcher(p);
   for (const w of library) {
     let best: CardWork | null = null;
     for (const c of w.creators) {
-      const m = creatorMatch(p, c);
+      const m = match(c);
       if (!m) continue;
       const as = `${[c.family, c.given].filter(Boolean).join(", ")} · ${ROLE_LABEL[c.role] ?? c.role}`;
       const cand: CardWork = { work: w, certainty: m, as, role: AUTHOR_ROLES.has(c.role) ? "muellif" : "nesir" };

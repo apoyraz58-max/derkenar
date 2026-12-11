@@ -9,7 +9,7 @@ import { LazyNameIndex, NameIndex, shardRecords } from "../src/core/otorite/dizi
 import { deriveId } from "../src/core/otorite/kimlik.js";
 import { unify } from "../src/core/otorite/sahis.js";
 import { ownPersons, personEntry } from "../src/core/otorite/liste.js";
-import { cardBibliography } from "../src/core/otorite/kart.js";
+import { cardBibliography, cardEditions } from "../src/core/otorite/kart.js";
 import { candidatesFor, resolveMention } from "../src/core/otorite/teshis.js";
 import { skeleton } from "../src/core/otorite/ad.js";
 
@@ -87,7 +87,7 @@ for (const n of [1000, 5000]) {
     const cardMs: number[] = [];
     for (let i = 0; i < 5; i++) cardMs.push(time(() => {
       const e = personEntry({ catalog: rows, table, local }, person);
-      if (e) cardBibliography(e.record, library);
+      if (e) cardEditions(e.id, cardBibliography(e.record, library).authored);
     }));
     out[`Şahıs kartı: ${n} tablo satırı + 5.000 kütüphane kaydı, ortanca ms`] = median(cardMs).toFixed(1);
   }
