@@ -199,6 +199,45 @@ Sonraki adımlar:
 - Şahıs → cilt/sayfa eşleşmesi önce "doğrulanmadı" görünür; kullanıcı onaylayınca kesinleşir.
   Basılı sayfa, PDF okuyucusunun sayfa eşlemesinden (`src/core/pagemap.ts`) gelir (KI-097).
 
+### 11. Masaüstü ve eklenti arasında karar ve ek aktarımı (öneri)
+
+1. Masaüstü `records` tablosunda `person` ve `work` için zarfın UUIDv7'si ile sekiz
+   karakterlik anahtarından ayrı olarak `data.id` içinde kanonik KP veya KE saklanır.
+   Aynı kullanıcı iki kopyada aynı KP'yi bağımsız oluşturmuşsa UID'ler farklıdır.
+   Kimlik çakışması durdurulur, ad benzerliğiyle veya son yazım tarihiyle birleştirilmez.
+2. Eklenti `derkenar` sürüm 2'de kalır. Taşıyıcı mevcut tam yedeğin
+   `extra.personDecisions` ve `extra.personAdditions` alanlarıdır. Masaüstünde de
+   karar ve ekler katalogdan ve şahıs kayıtlarından ayrı bir katmanda, SQLite
+   `meta` içinde tutulabilir. Şahıslar tablosu bu aktarımın önkoşulu değildir.
+   `otorite:ayri-tablo` türetilmiş görünümdür, aktarılmaz. Liste yeniden
+   hesaplandığında yerel tablodan ve kararlardan üretilir.
+3. Önce iki tarafta yedek alınır. İçe aktarmada `parseDecisions`, `parseAdditions`,
+   KP denetim hanesi, kaynak ve dış kimlik denetimleri uygulanır. Geçersiz veya
+   sınırı aşan kayıtları atlayıp başarı bildirmek yerine kullanıcıya sayı ve gerekçe
+   gösterilir. Eşleşmeyen KP korunur, bir adaşa uygulanmaz.
+4. Kararın anahtarı sırasız KP çifti, ekin anahtarı (KP, ek anahtarı) olur.
+   Aynı içerik ikinci kez yazılmaz. Karşıt karar, aynı anahtarda farklı içerik veya
+   çelişen dış kimlik varsa iki değer gösterilip seçim beklenir. Eksik satır silme
+   değildir. Geri alma için ortak taban ve açık silme işareti gerekecektir.
+5. Dönüşte aynı iki alan kullanılır. Bugünkü geri yükleme dolu anahtarı değiştirmez.
+   Dolu hedef için ayrı önizleme ve onay gerekir. Onaydan önce yazılmaz, onaydan
+   sonra iki meta değeri tek işlemde yazılır. Yerel veri üçüncü tarafa gönderilmez.
+   Bu öneri kendiliğinden eşitlemeyi etkinleştirmez.
+
+### 12. KI-096 için sıkı dilim önerisi
+
+Dilimleme anahtarı ve tembel yükleme §8'deki gibi kalır. Her dilim bağımsız
+`{v:1,s:[…],p:[…]}` nesnesidir. `s` yalnız bu dilimde kullanılan kaynakları içerir.
+Tür, başlık, kayıt ve eser anahtarı, cilt, sayfa, adres ve not dahil **tüm** alanlar
+eşitse kaynak tekilleştirilir. `p` kayıtlarında örneğin `i` kimlik, `n` adlar,
+`b` doğum, `d` ölüm, `x` dış kimliklerdir. İddia dizisi
+`[değer,kaynakSıraları,kesinlik,köken,ret,not]` biçimindedir. Değer tarihse
+özgün metin, iki takvim, aralık ve yaklaşık bilgisi korunur. Eksik ve boş alanlar
+ayırt edilir. Tanınmayan sürüm, yinelenen kimlik ve geçersiz kaynak sırası
+dilimi reddettirir. Yayından önce açılmış kayıtlarla özgünlerin alan alan eşitliği,
+toplam ve en büyük dilim baytı, ilk arama ve çözme süreleri ölçülmelidir.
+Bu aşamada yerleşik veri üretilmez, katalog değişikliği ayrıca onay gerektirir.
+
 ## Sonuçlar
 
 - Bütün Künye yüzeyleri (eklenti, masaüstü, Vefeyât) aynı kimliği ve aynı kuralları ortak

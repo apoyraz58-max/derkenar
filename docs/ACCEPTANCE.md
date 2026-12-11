@@ -250,6 +250,10 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11U-5 | Z | Bağımsız Vefeyât (Künye dışı) eskisi gibi çalışır |
 | AC-11U-6 | Z | Şahıs kaydına bilgi ekleme: mezhep, ilmî gelenek, disiplin, şehir (rolüyle), kurum, biyografik kaynak, dış kimlik; kaynak (kütüphaneden ya da elle, cilt/sayfa, https adres) ve kesinlik ile. Mezhep/gelenek kaynaksız eklenemez; dış kimlik doğrulanır; çelişen ikinci kimlik reddedilir |
 | AC-11U-7 | Z | Rivayet reddi silmez, işaretler, geri alınabilir; kullanıcı yalnız kendi eklediğini kaldırabilir; ekler kalıcıdır ve tam yedeğe girer |
+| AC-11M-1 | Z | SQLite'ta şahıs ve eser ayrı ADR-0004 zarflarında saklanır. Künye ID türü ve denetim hanesi doğrulanır. Aynı kimlikle ikinci kayıt yazılmaz. Kaynaksız mezhep ve gelenek reddedilir. |
+| AC-11M-2 | Z | Eski eserler önce tam SQLite kopyası alınarak tek işlemde taşınır. UID, eski alanlar ve PDF bağları korunur. Tekrar çalıştırma, hata ve kopyadan geri dönüş yapay kayıtlarla sınanır. |
+| AC-11M-3 | Z | İki depo ve merkez protokolü şahıs ve eserleri taşır. Çelişkili düzenlemeler ve silme/düzenleme iki değeriyle kullanıcıya sunulur. Karar türü, kimliği ve diğer kayıtları bozmaz. |
+| AC-11M-4 | Z | Eklenti karar ve eklerinin aktarımı ile sıkı DİA dilimi ADR-0006'da tasarlanır. IndexedDB şeması ve katalog dosyaları korunur. |
 
 Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım arayüzü taklit Word'de denendi, gerçek Word'de denenmedi):
 
