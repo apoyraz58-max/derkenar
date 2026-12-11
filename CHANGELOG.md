@@ -4,6 +4,16 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — transkripsiyonsuz yazımda ayn (`claude/duzeltme-ayn` dalı)
+
+### Değişen
+
+- Transkripsiyonsuz kitap adlarında ayn artık her durumda, transkripsiyondaki işaretiyle (ʿ)
+  yazılır: "el-Câmiʿu’s-sahîh", "el-ʿİlel", "Mecmaʿu’z-zevâid", "Caʿfer" (önceden ‘ ile ve yalnız
+  bazı konumlarda yazılıyor, kelime başında, uzun ünlüden sonra ve harfi tarifli ekten önce
+  düşüyordu; kullanıcı kararı, KI-090). Hemze kuralı değişmedi ("Fevâid", "Kur’ân"). Kayıtlar
+  değişmez; yalnız "Transkripsiyonsuz" seçili belgelerde, sonraki güncellemede görünür.
+
 ## 0.4.0-rc.2 — Word eklentisi yaması (kararlı kanal; `v0.4.0-rc.1` + bu düzeltme)
 
 ### Düzeltilen

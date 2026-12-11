@@ -673,7 +673,7 @@ export function wireDocument(): void {
       d.plainTitles = $<HTMLSelectElement>("title-form").value === "plain";
       d.rendered = {};
       await refresh(false, true);
-      setMessage(d.plainTitles ? "Kitap adları transkripsiyonsuz yazılıyor (Câmiu’s-sahîh); kayıtlar transkripsiyonlu kaldı, istediğiniz zaman geri dönebilirsiniz." : "Kitap adları transkripsiyonlu yazılıyor (Câmiʿu’ṣ-ṣaḥîḥ).", "success");
+      setMessage(d.plainTitles ? "Kitap adları transkripsiyonsuz yazılıyor (Câmiʿu’s-sahîh); kayıtlar transkripsiyonlu kaldı, istediğiniz zaman geri dönebilirsiniz." : "Kitap adları transkripsiyonlu yazılıyor (Câmiʿu’ṣ-ṣaḥîḥ).", "success");
     });
   $("refresh").onclick = () => void run("Nihai denetim: bütün atıflar baştan hesaplanıyor", () => refresh(true));
   $<HTMLInputElement>("bib-add-q").oninput = searchUncited;

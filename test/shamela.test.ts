@@ -17,15 +17,23 @@ const locales = (l: string) => {
 };
 
 describe("transkripsiyonsuz yazım", () => {
-  it("drops DİA's marks the way DİA writes names in running text", () => {
-    expect(plainTranscription("el-Câmiʿu’ṣ-ṣaḥîḥ")).toBe("el-Câmiu’s-sahîh");
-    expect(plainTranscription("Aʿyânü’l-ʿaṣr ve aʿvânü’n-naṣr")).toBe("A‘yânü’l-asr ve a‘vânü’n-nasr");
+  it("drops the marks; ayn is always kept, as ʿ", () => {
+    expect(plainTranscription("el-Câmiʿu’ṣ-ṣaḥîḥ")).toBe("el-Câmiʿu’s-sahîh");
+    expect(plainTranscription("Aʿyânü’l-ʿaṣr ve aʿvânü’n-naṣr")).toBe("Aʿyânü’l-ʿasr ve aʿvânü’n-nasr");
     expect(plainTranscription("İġās̱etü’l-lehfân fî meṣâyidi’ş-şeyṭân")).toBe("İğâsetü’l-lehfân fî mesâyidi’ş-şeytân");
-    expect(plainTranscription("Mecmaʿu’z-zevâʾid ve menbaʿu’l-fevâʾid")).toBe("Mecmau’z-zevâid ve menbau’l-fevâid");
+    expect(plainTranscription("Mecmaʿu’z-zevâʾid ve menbaʿu’l-fevâʾid")).toBe("Mecmaʿu’z-zevâid ve menbaʿu’l-fevâid");
     expect(plainTranscription("Aḥkâmü’l-Ḳurʾân")).toBe("Ahkâmü’l-Kur’ân");
     expect(plainTranscription("eṭ-Ṭabaḳātü’l-kübrâ")).toBe("et-Tabakâtü’l-kübrâ");
-    expect(plainTranscription("el-ʿİlel")).toBe("el-İlel");
-    expect(plainTranscription("Merâtibü’l-icmâʿ")).toBe("Merâtibü’l-icmâ‘");
+    expect(plainTranscription("el-ʿİlel")).toBe("el-ʿİlel");
+    expect(plainTranscription("Merâtibü’l-icmâʿ")).toBe("Merâtibü’l-icmâʿ");
+    // Ayn is kept everywhere (KI-090): at a word's start, after a long vowel, before the article's case ending.
+    expect(plainTranscription("ʿUyûnü’l-aḫbâr")).toBe("ʿUyûnü’l-ahbâr");
+    expect(plainTranscription("Şerîʿa")).toBe("Şerîʿa");
+    expect(plainTranscription("Bedâʾiʿu’ṣ-ṣanâʾiʿ")).toBe("Bedâiʿu’s-sanâiʿ");
+    expect(plainTranscription("Fevâʾid")).toBe("Fevâid");
+    // An ayn the record wrote ‘ after a letter takes the transcription's sign; an opening quote ‘ stays.
+    expect(plainTranscription("A‘yânü’l-ʿaṣr")).toBe("Aʿyânü’l-ʿasr");
+    expect(plainTranscription("Risâle fî ‘ḥaḳîḳa’")).toBe("Risâle fî ‘hakîka’");
     expect(plainTranscription("Esmâʾü’r-ricâl ve’l-esmâʾ")).toBe("Esmâü’r-ricâl ve’l-esmâ");
     // Only a capital marked letter in it.
     expect(plainTranscription("el-Ḳader")).toBe("el-Kader");
@@ -63,7 +71,7 @@ describe("Şamile kataloğu", () => {
     const t = render(false);
     const p = render(true);
     expect(t.note).toContain("ʿUmdetü’l-ḳārî şerḥu Ṣaḥîḥi’l-Buḫârî");
-    expect(p.note).toContain("Umdetü’l-kârî şerhu Sahîhi’l-Buhârî");
+    expect(p.note).toContain("ʿUmdetü’l-kârî şerhu Sahîhi’l-Buhârî");
     // The source program is not printed.
     expect(`${t.note} ${t.bib}`).not.toContain("Şâmile");
     expect(it.fields.title).toBe(entry.title);
