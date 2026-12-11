@@ -34,7 +34,8 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.03 | Yerel veri tabanı katmanı | Otomatik testleri başarılı | Adım 8 (dal `claude/adim-8-kunye-desktop`): `desktop/veri/` üretim konumunda, şema 2 (liste dizinleri) ve v1'den geçiş (geçiş öncesi kopya); `test/prototip`, `test/masaustu`. Eklenti masaüstü olmadan çalışır |
 | E3.04 | Künye Masaüstü | Gerçek ortam doğrulaması bekliyor | Adım 8: `desktop/app` (Electron), `desktop/kutuphane`; `docs/RAPOR-ADIM-8.md`. AC-E3.04-1…8, -10, -11 otomatik testlerle (Linux kabı + CI); AC-E3.04-9 CI Windows sanal makinesinde 9/9, paketli uçtan uca 27/27 (çalıştırma 48652779141). Kullanıcının bilgisayarında denenmedi; imza yok (KI-073), macOS/Linux doğrulanmadı (KI-074) |
 | E3.05 | Word ↔ Masaüstü eşitlemesi | Geliştiriliyor | Dosya paketi yolu kodlandı ve testli (AC-E3.05-1…3; gerçek Word'de denenmedi). Canlı eşitleme (yerel API) KI-066 denemesini bekliyor (KI-076) |
-| E3.06–E3.07 | PDF işaretleme ve tam metin; Künye Connector | Başlanmadı | |
+| E3.06 | PDF araştırma merkezi | Geliştiriliyor | Adım 9A ayrı dalda (`claude/adim-9a-pdf`) |
+| E3.07 | Künye Connector (tarayıcı eklentisi) | Otomatik testleri başarılı | Adım 9B (dal `claude/adim-9b-connector`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
 | E4.01–E4.06 | Akademik veri altyapısı | Başlanmadı | |
 | E5.01–E5.07 | Özgün araştırma araçları | Başlanmadı | |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
@@ -59,6 +60,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-11 — Adım 9B (E3.07 Künye Connector)
+
+- Dal `claude/adim-9b-connector` (origin/main 5883605 üzerinde; main'e birleştirilmedi). Rapor:
+  `docs/RAPOR-ADIM-9B.md`; kurulum: `connector/README.md`.
+- MV3 tarayıcı eklentisi (Chrome/Edge; Firefox manifesti), sayfa üstverisinden künye (çekirdek),
+  masaüstü köprüsünde "connector" kapsamı, mükerrer denetimi (artımlı kimlik dizini), güvenli PDF
+  indirme, masaüstünde Connector paneli.
+- `npx vitest run` 1030 test; Connector uçtan uca 25/25, masaüstü uçtan uca 27/27, smoke geçti.
+- Denemede bulunup giderilen: Chromium'un eklenti GET isteğinde Origin göndermemesi (keşif POST);
+  100.000 kayıtta ~1 sn'lik tam tarama (kimlik dizini). Yeni bulgular: KI-091…095.
 
 ### 2026-12-10 — Adım 8 (E3.03–E3.05 Künye Masaüstü ilk sürümü)
 

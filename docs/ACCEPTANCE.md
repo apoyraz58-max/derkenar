@@ -175,6 +175,21 @@ Z: zorunlu. Ayrıntı ve sonuçlar: `docs/RAPOR-ADIM-9B.md`.
 | AC-E3.07-9 | Z | Uçtan uca (Playwright, paketlenmemiş eklenti): yerel örnek sayfada aday görünür, düzeltilir, masaüstü köprüsüne kaydedilir; mükerrer ikinci kayıtta yeni kayıt açılmaz |
 | AC-E3.07-10 | Z | Ölçüm: çıkarma süresi ve pencerenin açılışı `docs/BENCHMARKS.md`'ye yazılır |
 
+Sonuçlar (2026-12-11, dal `claude/adim-9b-connector`, Linux kabı; gerçek tarayıcı sürümlerinde denenmedi):
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-E3.07-1 | Karşılandı (birim + Chromium) | `test/connector/sayfa-kunye.test.ts` 19 test (gerçek DergiPark, DİA örnekleri); uçtan uca okuma |
+| AC-E3.07-2 | Karşılandı (birim + Chromium) | `test/masaustu/connector.test.ts`; uçtan uca ikinci kayıtta yeni kayıt yok. 100.000 kayıtta denetim <0,5 ms (kimlik dizini) |
+| AC-E3.07-3 | Karşılandı (Chromium) | Uçtan uca: başlık düzeltilip kaydedildi; düşük güven uyarısı birim testte |
+| AC-E3.07-4 | Karşılandı (birim + Chromium) | `test/masaustu/guvenli-indirme.test.ts` 19 test; uçtan uca 127.0.0.1 PDF'si reddedildi. Gerçek yayıncı PDF'siyle denenmedi |
+| AC-E3.07-5 | Karşılandı | `test/connector/izinler.test.ts` 8 test; uçtan uca ağ isteği denetimi |
+| AC-E3.07-6 | Karşılandı (birim + Electron) | `test/masaustu/kopru.test.ts`; uçtan uca: varsayılan kapalı, ayardan açılır/kapanır, yanlış kod, kaldırma |
+| AC-E3.07-7 | Kısmen | "Dosya olarak indir" (Künye yedeği) uçtan uca denendi; CSL JSON panoya kopyalama denenmedi; RIS indirme yok (yedek ve CSL JSON var) |
+| AC-E3.07-8 | Kısmen | Chrome/Edge ve Firefox paketleri derleniyor; yalnız Playwright'ın Chromium'unda denendi (KI-091) |
+| AC-E3.07-9 | Karşılandı (Linux, Chromium) | `connector/test/uctan-uca.mjs` 25/25; araç çubuğu tıklaması ve izin istemi otomasyon dışı |
+| AC-E3.07-10 | Karşılandı | `docs/BENCHMARKS.md` "Künye Connector" |
+
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 
 | Kriter | Sonuç | Kanıt |

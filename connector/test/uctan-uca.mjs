@@ -22,10 +22,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const require = createRequire(import.meta.url);
-const { _electron, chromium } = require("playwright");
 const ROOT = resolve(import.meta.dirname, "../..");
 const APP = join(ROOT, "desktop/app");
+// Playwright ve Electron masaüstü uygulamasının bağımlılıklarından (CI'da desktop/app'e kurulur).
+const require = createRequire(join(APP, "package.json"));
+const { _electron, chromium } = require("playwright");
 
 let ok = 0, fail = 0;
 const check = (name, cond, info = "") => {

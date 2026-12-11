@@ -77,6 +77,36 @@ artımlı güncelleme (silme, taşıma) 5.000 atıfta 0,39–1,7 sn; B-07 en uzu
 50 sn'den 1,1 sn'ye; B-08 tam güncelleme (Nihai denetim) eskisiyle aynı mertebede, dilimli.
 Ayrıntı: "Adım 5" bölümleri.
 
+## Künye Connector (Adım 9B, 2026-12-11)
+
+Ortam: bu Linux kabı (Node 22, Electron 45.7.0, Playwright'ın Chromium'u, Xvfb). Kullanıcının
+bilgisayarında, Windows'ta ve kurulu Chrome/Edge'de **ölçülmedi**. Word'le ilgisi yoktur:
+Connector masaüstüne kaydeder, Word eklentisinin yoluna girmez.
+
+```bash
+node connector/test/olc.mjs 100000      # çıkarma + masaüstü denetim/kaydetme (yapay kütüphane)
+node connector/test/uctan-uca.mjs       # uçtan uca süreler (sayfa içinden ölçülür)
+```
+
+| Ölçüm | Sonuç |
+| --- | --- |
+| Çıkarma, gerçek DergiPark makalesi (ortanca, 200 tekrar; 2 koşu) | 0,10–0,17 ms (ilk çağrı 11–12 ms) |
+| Çıkarma, toplama sınırını dolduran sayfa (500 meta, 20 JSON-LD, 100 COinS) | 3,3–5,3 ms |
+| Pencere açılışı → form hazır, eşleşmemiş (4 koşu) | 58–93 ms |
+| Pencere açılışı → form hazır / "zaten var" uyarısı, eşleşmiş | 31–37 ms / 51–68 ms |
+| Kaydet → sonuç (eklenti → köprü → işçi → geri) | 117–160 ms |
+| Mükerrer kaydet → sonuç | 5–8 ms |
+| 100.000 kayıt, ilk denetim (kimlik dizini kurulumu dahil) | 1,43–1,54 sn; RSS +30–35 MB |
+| 100.000 kayıt, denetim: yeni aday / kütüphanede olan (ortanca) | 0,16–0,20 ms / 0,19–0,42 ms |
+| 100.000 kayıt, kaydetme: yeni / mükerrer (ortanca) | 0,10–0,16 ms / 0,06–0,12 ms |
+| Kimlik dizininden önce (aynı ölçüm, tam tarama) | denetim ~0,93 sn, kaydetme ~0,99 sn |
+| Eklenti paketi | 61 KB (`popup.js` 58 KB, küçültülmüş) |
+
+Masaüstü ölçümünde yerleşik katalog boştu; katalog araması bu tablodaki denetim süresine dahil
+değildir (uçtan uca süreler paketlenmiş katalogla). Pencere sınamada arka plan sekmesinde
+durduğundan Playwright'ın bekleme döngüsü yavaşlar; süreler bu yüzden sayfa içinden
+(`MutationObserver`, `performance.now`) ölçüldü.
+
 ## Künye Masaüstü (Adım 8, 2026-12-10)
 
 Ortam: bu Linux kabı (Node 22, Electron 45.7.0, Xvfb, yazılım çizimi). Kullanıcının

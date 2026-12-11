@@ -3,8 +3,8 @@ name: masaustu-uygulama
 # Kurulum paketleri yapıt olarak kalır (imzasız: yalnız deneme içindir).
 on:
   push:
-    branches: ["claude/adim-8-**"]
-    paths: ["desktop/**", "src/core/**", ".github/workflows/masaustu-uygulama.yml"]
+    branches: ["claude/adim-8-**", "claude/adim-9b-**"]
+    paths: ["desktop/**", "src/core/**", "connector/**", ".github/workflows/masaustu-uygulama.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,17 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_SURUMU}
           node derle.mjs
           node test/uctan-uca.mjs
+      - name: Künye Connector (tarayıcı eklentisi, uçtan uca)
+        run: |
+          npx tsc -p connector/tsconfig.json
+          node connector/derle.mjs
+          npx --prefix desktop/app playwright install chromium
+          node connector/test/uctan-uca.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kunye-connector-paketlenmemis
+          path: connector/dist
+          retention-days: 14
 
   windows:
     runs-on: windows-latest

@@ -4,6 +4,39 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — Künye Connector (`claude/adim-9b-connector` dalı)
+
+Word eklentisinin davranışı değişmez. Eklenti mağazada yayımlanmadı; geliştirici kipinde yüklenir
+(`connector/README.md`).
+
+### Eklenen
+
+- **Künye Connector** tarayıcı eklentisi (Chrome, Edge; Firefox manifesti): açık sayfanın
+  künyesini sayfanın kendi üstverisinden (citation_*, Dublin Core, JSON-LD, COinS, PRISM) okur,
+  düzenlenebilir formda gösterir, onayınızla Künye Masaüstü'ne kaydeder. Her alanın hangi
+  etiketten geldiği yazılır; sayfada olmayan bilgi yazılmaz. DİA maddesinin künyesi yerleşik
+  DİA kataloğundan gelir.
+- Kütüphanede zaten olan kaynak (DOI, ISBN ya da başlık + yazar + yıl) için uyarı; ikinci
+  kayıtta yeni kayıt açılmaz, sayfa adresi var olan kayda bağlantı olarak eklenir. Yerleşik
+  katalogda doğrulanmış künyesi olan kaynak için öneri.
+- İstenirse PDF: masaüstü indirir, çerez göndermez, yerel ağ adreslerine gitmez, yalnız gerçek
+  PDF'yi kaydeder.
+- Masaüstü yoksa künye dosya olarak indirilir ya da CSL JSON olarak panoya kopyalanır.
+- Masaüstü → Eşitleme: "Connector bağlantısını aç" (varsayılan kapalı), eşleştirme kodu,
+  bağlı eklentiler listesi ve bağlantıyı kaldırma.
+
+### Güvenlik
+
+- Eklenti izinleri: `activeTab`, `scripting`, `storage`; yalnız 127.0.0.1 için isteğe bağlı izin.
+  Arka plan betiği, takip ve analitik yok; masaüstü dışında istek yok (testle denetlenir).
+- Eklenti yalnız künye denetletme ve kaydetme yetkisi alır, kütüphaneyi okuyamaz; jeton
+  eşleştirildiği eklentiye bağlıdır.
+
+### Bilinen sorunlar
+
+- Yalnız Linux'ta Playwright'ın Chromium'unda denendi; kurulu Chrome/Edge, Windows ve Firefox'ta
+  denenmedi (KI-091). Diğerleri: KI-092…095.
+
 ## 0.4.0-rc.2 — Word eklentisi yaması (kararlı kanal; `v0.4.0-rc.1` + bu düzeltme)
 
 ### Düzeltilen
