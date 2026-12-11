@@ -1166,6 +1166,38 @@ try {
     check("Şahıslarım: one's own information can be removed and a rejection undone", !back.includes("Mezhep: Şâfiî") && back.includes("İhtilaflı ölüm tarihi"), back);
     await kept.raw.close();
     await pick.raw.close();
+    // Künye: the person card in the selected-name window (11D): identity, sourced information, own works.
+    const card = await open("", "Bu konuda Fahreddin er-Râzî der.", "Fahreddin er-Râzî");
+    const bib = "@book{a,title={Mefâtîhu'l-gayb},author={Râzî, Fahreddin},year={1981}}\n@article{b,title={Fahreddin er-Râzî'de nübüvvet},author={Deneme, Yapay},year={2010},journal={Yapay Dergi}}\n@book{c,title={Başka bir kitap},author={Örnek, Yazar},year={2000}}\n";
+    await card.raw.setInputFiles("#file", { name: "kutuphane.bib", mimeType: "application/x-bibtex", buffer: Buffer.from(bib) });
+    await card.raw.waitForTimeout(1200);
+    await openTab(card.raw);
+    await card.waitForSelector("#person-card:not([hidden]) details.person-card", { timeout: 5000 }).catch(() => {});
+    check("person card: offered closed in the selected-name window", (await card.isVisible("#person-card details.person-card")) && !(await card.evaluate(() => document.querySelector("#person-card details").open)));
+    await card.click("#person-card summary");
+    await card.waitForSelector("#person-card .own-details", { timeout: 5000 }).catch(() => {});
+    const cardText = (await card.textContent("#person-card")) ?? "";
+    if (process.env.CARD_SHOT) await card.locator("#person-card").screenshot({ path: process.env.CARD_SHOT });
+    check("person card: Künye ID, origins and the rivayet list", /KP-[0-9A-Z]{12}[0-9A-Z*~$=]/.test(cardText) && cardText.includes("DİA") && cardText.includes("605/1209"), cardText);
+    check("person card: the person's own work and a work naming them in its title, kept apart", /eserleri.*Mefâtîhu'l-gayb.*Başlığında adı geçen.*nübüvvet/s.test(cardText) && !cardText.includes("Başka bir kitap"), cardText);
+    await card.locator("#person-card li", { hasText: "Mefâtîhu" }).locator("button", { hasText: "Sepete ekle" }).click();
+    await card.raw.waitForTimeout(300);
+    check("person card: a work goes into the basket", ((await card.raw.textContent("#message")) ?? "").includes("sepete eklendi") || ((await card.raw.textContent("body")) ?? "").includes("sepete eklendi"), await card.raw.textContent("#message"));
+    const cf = () => card.locator("#person-card form.own-add");
+    await cf().locator("select[name=field]").selectOption("madhhab");
+    await cf().locator("input[name=value]").fill("Şâfiî");
+    await cf().locator("input[name=source]").fill("Yapay Tabakat");
+    await cf().locator("button[type=submit]").click();
+    await card.waitForSelector("#person-card :text('Mezhep: Şâfiî')", { timeout: 5000 }).catch(() => {});
+    check("person card: sourced information can be added from the card", ((await card.textContent("#person-card")) ?? "").includes("Mezhep: Şâfiî (kaynak: Yapay Tabakat"), await card.textContent("#person-card"));
+    await select(card, "Bu konuda");
+    await select(card, "Fahreddin er-Râzî");
+    await card.raw.waitForTimeout(400);
+    check("person card: stays open for the next selection", await card.evaluate(() => document.querySelector("#person-card details")?.open === true));
+    await card.locator("#person-card button", { hasText: "Yerleşik katalogda" }).click();
+    await card.raw.waitForTimeout(300);
+    check("person card: searching the built-in catalog opens the Atıf tab with the name", (await card.raw.inputValue("#q")) === "Fahreddin er-Râzî" && (await card.raw.isVisible("#q")), await card.raw.inputValue("#q"));
+    await card.raw.close();
   }
 
   // Künye: one Veri bilgisi and one Kullanım kılavuzu for the whole add-in; both lead into the Vefeyât tab.

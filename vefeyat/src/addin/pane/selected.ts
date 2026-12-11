@@ -1,5 +1,5 @@
 /** Vefeyât pane — the selected-name window: candidates, dates, spellings, earlier mentions, Şahıs değil. */
-import { paneRoot } from "../host.js";
+import { host, paneRoot } from "../host.js";
 import { TABLE_LABEL, isLocal, isTable } from "../persons.js";
 import { applyLocalPersons, fillLocalForm, renderLocals } from "./catalog.js";
 import { type WikidataHit, searchWikidata } from "../wikidata-live.js";
@@ -9,7 +9,7 @@ import { sourceLabel, addConfirmation, confirmedPerson, exclusionKey, mentionKey
 import { type InventoryRow, isFirstUse, placeOf } from "../inventory.js";
 import { rowKey } from "../bulk.js";
 import { preferenceOf, preferredSpelling, withPreferred } from "../prefs.js";
-import { readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
+import { readLocalPersons, readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
 
 import { $, documentRows, loadSettings, logHistory, setMessage, state, versions, showView } from "./core.js";
 
@@ -323,6 +323,13 @@ export function renderDetails(): void {
   // A choice among several bearers can be given to every other uncertain mention of this spelling at once.
   $("apply-all").hidden = person === null || !state.alias || !state.found || state.found.automatic !== null || state.found.candidates.length < 2;
   $<HTMLButtonElement>("insert").disabled = person === null || state.busy;
+  // Inside Künye: the person card (drawn by Künye, computed only when opened).
+  if (host.personCard) {
+    const card = $("person-card");
+    card.hidden = person === null;
+    if (person) host.personCard(card, { person, catalog: state.catalog?.people ?? [], locals: readLocalPersons() });
+    else card.replaceChildren();
+  }
   const spelling = $<HTMLSelectElement>("spelling");
   const picked = spelling.value; // kept across re-renders (busy state, settings)
   spelling.replaceChildren();

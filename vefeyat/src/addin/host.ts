@@ -35,9 +35,19 @@ export interface Host {
   distinctTable: readonly string[];
   /** Künye draws one list of the Şahıslar table and the document's own records in this container; null on its own. */
   ownPersons: ((container: HTMLElement, context: OwnPersonsContext) => void) | null;
+  /** Künye draws the selected person's card (identity, sourced information, works) in this container; null on its own. */
+  personCard: ((container: HTMLElement, context: PersonCardContext) => void) | null;
 }
 
-export const host: Host = { root: null, base: "", embedded: false, visible: () => true, table: [], distinctTable: [], ownPersons: null };
+/** What Künye's person card needs: the person Vefeyât resolved the selected name to. */
+export interface PersonCardContext {
+  readonly person: Person;
+  /** The working catalog (DİA, extra catalogs, the Şahıslar table and the document's own records). */
+  readonly catalog: readonly Person[];
+  readonly locals: readonly LocalPerson[];
+}
+
+export const host: Host = { root: null, base: "", embedded: false, visible: () => true, table: [], distinctTable: [], ownPersons: null, personCard: null };
 
 /** A ribbon path in a message: Vefeyât's own tab on its own, Künye's groups inside Künye. */
 export const ribbonPath = (own: string, kunye: string): string => (host.embedded ? kunye : own);
