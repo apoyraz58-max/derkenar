@@ -4,6 +4,18 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## Yayımlanmamış — Adım 9 kapanışı (`claude/adim-9-tamamlama` dalı)
+
+### Eklenen
+
+- PDF belge ayarlarında basılı sayfa düzeltmesine "Önek" alanı (A-12, Ek 3 gibi numaralar);
+  numara önekiyle birlikte yazılırsa önek ayrılır (KI-085).
+
+### Güvenlik
+
+- Connector'ın PDF indirmesi bağlantıyı ad çözümünde denetlenen IP adresine sabitler; DNS
+  yeniden bağlamayla denetimden sonra yerel ağa yönelme payı kapandı (KI-094).
+
 ## Yayımlanmamış — masaüstü ve Connector simgesi
 
 - Künye Masaüstü (pencere, Windows kurulum paketi ve kısayol simgesi, kenar çubuğu başlığı) ve

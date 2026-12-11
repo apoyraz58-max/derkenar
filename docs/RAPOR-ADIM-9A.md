@@ -1,7 +1,8 @@
 # Adım 9A raporu — PDF araştırma merkezi (test ve performans)
 
 - **Tarih:** 2026-12-11
-- **Dal:** `claude/adim-9a-pdf` (origin/main 5883605 üzerinde; main'e birleştirilmedi)
+- **Dal:** `claude/adim-9a-pdf` (origin/main 5883605 üzerinde). 2026-12-11'de kullanıcı onayıyla
+  `main`'e birleştirildi (c4ee02c). Sonraki düzeltmeler ve kapanış: `docs/RAPOR-ADIM-9.md`
 - **İş paketi:** E3.06 PDF araştırma merkezi. 9B (Künye Connector, E3.07) ayrı dalda ve ayrı
   raporda (`docs/RAPOR-ADIM-9B.md`); iki paket birbirinden bağımsız birleştirilebilir.
 - **Kabul kriterleri:** `docs/ACCEPTANCE.md` AC-E3.06-1…14.
@@ -113,7 +114,7 @@ KI-081…088 (`docs/KNOWN-ISSUES.md`). Özetle: çekirdeğin `fold`'u Arapça ha
 çeviriyor (eklenti aramasında; tam metinde ayrı katlama var); Künye yedeği (JSON) işaret ve
 fişleri taşımıyor (tam yedek taşıyor); OCR yalnız yapay sayfalarla denendi, Arapça sözcük
 aralarını yer yer düşürüyor; arama vurgusu metin parçası düzeyinde; sayfa numarası düzeltmesi
-önek desteklemiyor; parola korumalı ve döndürülmüş PDF denenmedi; kötü sayfa ağacında açılış
+önek desteklemiyordu (sonradan giderildi, `docs/RAPOR-ADIM-9.md`); parola korumalı ve döndürülmüş PDF denenmedi; kötü sayfa ağacında açılış
 dosyanın büyük kısmını okuyabilir.
 
 ## Bağımsız denetim için

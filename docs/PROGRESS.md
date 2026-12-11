@@ -34,8 +34,8 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.03 | Yerel veri tabanı katmanı | Otomatik testleri başarılı | Adım 8 (dal `claude/adim-8-kunye-desktop`): `desktop/veri/` üretim konumunda, şema 2 (liste dizinleri) ve v1'den geçiş (geçiş öncesi kopya); `test/prototip`, `test/masaustu`. Eklenti masaüstü olmadan çalışır |
 | E3.04 | Künye Masaüstü | Gerçek ortam doğrulaması bekliyor | Adım 8: `desktop/app` (Electron), `desktop/kutuphane`; `docs/RAPOR-ADIM-8.md`. AC-E3.04-1…8, -10, -11 otomatik testlerle (Linux kabı + CI); AC-E3.04-9 CI Windows sanal makinesinde 9/9, paketli uçtan uca 27/27 (çalıştırma 48652779141). Kullanıcının bilgisayarında denenmedi; imza yok (KI-073), macOS/Linux doğrulanmadı (KI-074) |
 | E3.05 | Word ↔ Masaüstü eşitlemesi | Geliştiriliyor | Dosya paketi yolu kodlandı ve testli (AC-E3.05-1…3; gerçek Word'de denenmedi). Canlı eşitleme (yerel API) KI-066 denemesini bekliyor (KI-076) |
-| E3.06 | PDF araştırma merkezi | Otomatik testleri başarılı | Adım 9A (dal `claude/adim-9a-pdf`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). Windows CI'da ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla denenmedi |
-| E3.07 | Künye Connector (tarayıcı eklentisi) | Otomatik testleri başarılı | Adım 9B (dal `claude/adim-9b-connector`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
+| E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). Windows CI'da ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla denenmedi |
+| E3.07 | Künye Connector (tarayıcı eklentisi) | Gerçek ortam doğrulaması bekliyor | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
 | E4.01–E4.06 | Akademik veri altyapısı | Başlanmadı | |
 | E5.01–E5.07 | Özgün araştırma araçları | Başlanmadı | |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
@@ -60,6 +60,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-11 — Adım 9 kapanışı
+
+- Dal `claude/adim-9-tamamlama` (origin/main 90b28cf üzerinde; main'e birleştirilmedi). Rapor:
+  `docs/RAPOR-ADIM-9.md`; elle deneme kılavuzu `docs/ADIM-9-DENEME.md`.
+- 9A ve 9B kullanıcı onayıyla main'e birleştirildi (c4ee02c; simge 90b28cf). Aşağıdaki iki
+  girdideki "birleştirilmedi" notu o güne kadarki durumdur.
+- Giderilen: KI-094 (PDF indirmesi denetlenen IP'ye sabitlendi), KI-085 (sayfa düzeltmesinde
+  önek). KI-089'a tanı çıktısı eklendi (sebep üretilemedi; 90b28cf yayını bu adımda düştü,
+  yeniden çalıştırıldı).
+- E3.06 ve E3.07: Gerçek ortam doğrulaması bekliyor (gerçek tarayıcı, Windows, gerçek kitap).
 
 ### 2026-12-11 — Adım 9B (E3.07 Künye Connector)
 

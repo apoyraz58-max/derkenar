@@ -1,7 +1,8 @@
 # Adım 9B raporu — Künye Connector (test ve performans)
 
 - **Tarih:** 2026-12-11
-- **Dal:** `claude/adim-9b-connector` (origin/main 5883605 üzerinde; main'e birleştirilmedi)
+- **Dal:** `claude/adim-9b-connector` (origin/main 5883605 üzerinde). 2026-12-11'de kullanıcı
+  onayıyla `main`'e birleştirildi (c4ee02c). Sonraki düzeltmeler ve kapanış: `docs/RAPOR-ADIM-9.md`
 - **İş paketi:** E3.07 Künye Connector. 9A (PDF araştırma merkezi, E3.06) ayrı dalda ve ayrı
   raporda (`docs/RAPOR-ADIM-9A.md`); iki paket birbirinden bağımsız birleştirilebilir.
 - **Kabul kriterleri:** `docs/ACCEPTANCE.md` AC-E3.07-1…10.
@@ -118,7 +119,7 @@ Chromium Playwright'ın bekleme döngüsünü yavaşlattığı içindi; süreler
 
 KI-091…KI-095 (`docs/KNOWN-ISSUES.md`): gerçek tarayıcılarda ve Firefox'ta denenmedi; yazar
 adı bölme; DOI/ISBN çevrimiçi çözümleme yok; PDF indirmesinde ad çözümü ile bağlantı arasındaki
-DNS yeniden bağlama payı; kimlik dizininin ilk kurulum maliyeti.
+DNS yeniden bağlama payı (sonradan giderildi, `docs/RAPOR-ADIM-9.md`); kimlik dizininin ilk kurulum maliyeti.
 
 ## Bağımsız denetim için
 
