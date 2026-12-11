@@ -90,11 +90,15 @@ const once = (await call("status")).items;
 // ---------------------------------------------------------------- tarayıcı
 const browser = await chromium.launchPersistentContext(join(work, "tarayici"), {
   headless: false,
+  acceptDownloads: true,
   env: { ...process.env, ...display },
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--no-first-run", "--disable-background-networking", "--disable-component-update", "--disable-sync"],
 });
 const hatalar = [];
 const popup = await browser.newPage();
+// Eklenti penceresinin bütün ağ istekleri (Chromium'un kendi hizmetleri bu sayfadan gelmez).
+const istekler = [];
+popup.on("request", (r) => istekler.push(r.url()));
 // Beklenen 4xx yanıtlarını (yanlış kod, kaldırılmış jeton) Chromium konsola "Failed to load
 // resource" olarak yazar; bunlar ayrıca denetlenir. Sayılan: betik hataları.
 const kaynakYanitlari = [];
@@ -139,6 +143,10 @@ check("eklenti yüklendi, sayfa künyesi okundu", (await popup.inputValue("#f-ti
 check("DOI ve dergi alanı dolu", (await popup.inputValue("#f-DOI")) === "10.5152/ilted.2022.2243108" && (await popup.inputValue("#f-publicationTitle")).length > 0);
 check("eşleşmeden kaydet düğmesi yok, dosya ve pano var", (await popup.$("#kaydet")) === null && (await popup.$("#dosya")) !== null && (await popup.$("#kopyala")) !== null);
 check("eşleşmeden masaüstüne kayıt yok", (await call("status")).items === once);
+// Masaüstü yokken künye dosya olarak alınır (Word eklentisi ve masaüstü içe aktarır).
+const [indirme] = await Promise.all([popup.waitForEvent("download", { timeout: 10_000 }), popup.click("#dosya")]);
+const dosya = JSON.parse(readFileSync(await indirme.path(), "utf8"));
+check("'Dosya olarak indir' Künye yedeği verir, künye içinde", dosya.derkenar === 1 && dosya.items?.length === 1 && dosya.items[0].fields.DOI === "10.5152/ilted.2022.2243108", indirme.suggestedFilename());
 
 // Eşleştirme: masaüstü kodu gösterir, kullanıcı eklentiye yazar.
 const { code } = await call("connectorPair");
@@ -206,6 +214,8 @@ check("bağlantı kaldırılınca eklenti eşleşmeyi unutur", (await popup.text
 await call("setSettings", { ...(await call("settings")), connector: false });
 const kapandi = await fetch(`http://127.0.0.1:${acik.port}/kunye/v1/merhaba`).then(() => false, () => true);
 check("ayar kapatılınca port kapanır", kapandi);
+const dis = istekler.filter((u) => !u.startsWith(`chrome-extension://${extId}/`) && !/^http:\/\/127\.0\.0\.1:4176[0-3]\/kunye\/v1\//.test(u) && !u.startsWith("blob:"));
+check("eklenti yalnız kendi dosyalarına ve 127.0.0.1 köprüsüne istek attı", istekler.length > 0 && dis.length === 0, dis.slice(0, 3).join(" "));
 check("eklenti konsolunda betik hatası yok", hatalar.length === 0, hatalar.join(" | "));
 check("konsoldaki ağ yanıtları yalnız beklenen 403 (yanlış kod) ve 401 (kaldırılan jeton)", kaynakYanitlari.every((k) => k === "403" || k === "401"), kaynakYanitlari.join(","));
 
