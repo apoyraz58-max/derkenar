@@ -130,9 +130,9 @@ Gerçek Word'de denenmedi.
    - masaüstünde `person` ve `work` türleri (ADR-0004 zarfı) ve eski eser kayıtlarının taşınması;
    - eklentide IndexedDB deposu (şema yükseltmesi, sürüm notuyla);
    - sıkı dilim biçimi (KI-096, KI-099).
-2. **Word'de şahıs kartı (11D):** seçili adın kimliği, kaynaklı bilgileri, kendi eserleri,
-   başlığında adı geçen çalışmalar; buradan bilgi ekleme.
-3. **Word'de şahıs kartı (11D):** "başlığında adı geçen" ayrımı dürüstçe adlandırılacak (KI-102).
+2. **Word'de şahıs kartı (11D):** yapıldı (taklit Word): seçili adın kimliği, kaynaklı bilgileri,
+   kendi eserleri, başlığında adı geçen çalışmalar (KI-102 notuyla), karttan bilgi ekleme.
+3. **Şahıs kartının kalanı:** baskı grupları ve fişler (KI-106); gerçek Word denemesi.
 4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
 5. **Tabakat pilotu (11F):** izinli neşir ve kullanıcı kararı gerekiyor (KI-097). Doğrulanmamış
    cilt/sayfa girilmeyecek.

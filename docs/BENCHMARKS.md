@@ -105,8 +105,10 @@ npx tsx bench/otorite.ts
 | Şahıslarım listesi: 5.000 tablo + 50 yerel satır | 216–218 ms |
 | Şahıslarım listesi: 5.000 satır + 23 karar | 290–299 ms |
 | Aynısı, bilgi ve rivayet gösterimi eklendikten sonra: 1.000 / 5.000 satır / 5.000 + 23 karar | 60 / 231–235 / 307–352 ms |
+| Şahıs kartı (Word, kart açılınca): bir kişi, 5.000 tablo satırı + 5.000 kayıtlık yapay kütüphane | 33–39 ms (iki çalıştırma) |
 
-Şahıslarım ölçümünde tablo yapaydır: satırların yarısı DİA adlarını taşır, dörtte biri DİA
+Şahıs kartı yalnız kart açılınca hesaplanır (kapalı kart, seçim değişince iş yapmaz); ölçüm Node'da,
+tarayıcıda ve gerçek Word'de yapılmadı. Şahıslarım ölçümünde tablo yapaydır: satırların yarısı DİA adlarını taşır, dörtte biri DİA
 bağlantılıdır. Liste yalnız Vefeyât'ın Katalog penceresi açıkken hesaplanır; pencere önce çizilir,
 aynı girdiyle ikinci açılış önbellekten gelir. İlk ölçümde 5.000 satır 313–379 ms sürüyordu:
 girdi başına bütün listeyi tarayan iki döngü eşlemlere çevrilince 216 ms'ye indi. Kalan sürenin

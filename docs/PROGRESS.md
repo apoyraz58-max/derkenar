@@ -40,7 +40,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | Dal `claude/adim-11-otorite`: `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…6, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü bağlı değil (KI-099) |
 | E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı; depo yok (KI-099) |
 | E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4 çekirdekte. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
-| E4.07 | Word'de şahıs kartı (Adım 11D) | Planlandı | AC-11D-1; çekirdekte `bibliographyOf` (KI-102) |
+| E4.07 | Word'de şahıs kartı (Adım 11D) | Otomatik testleri başarılı | Dal `claude/adim-11-otorite`: `src/core/otorite/kart.ts`, `src/addin/pane/sahis-karti.ts`; AC-11D-1 kısmen (taklit Word, smoke:vefeyat 174/174). Baskı grubu ve fişler yok (KI-106), "başlığında adı geçen" sınırı (KI-102). Gerçek Word'de denenmedi |
 | E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
 | E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. İlişki arayüzü yok |
@@ -68,6 +68,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-11 — Adım 11D: Word'de şahıs kartı
+
+- Vefeyât'ın seçili ad penceresinde kapalı "Şahıs kartı"; açılınca hesaplanır, açık kalırsa
+  sonraki seçimde de açık gelir.
+- İçerik: Künye ID, kökenler, diğer yazımlar; kütüphanedeki kendi eserleri (ad + soyadı → kuvvetli,
+  yalnız meşhur ad → "muhtemel"; tahkik/tercüme ayrı); başlığında adı geçen kayıtlar (konusu
+  olduğu iddia edilmez, KI-102); "Sepete ekle", "Aç"; yerleşik katalogda arama; tarih rivayetleri
+  ve kaynaklı bilgi ekleme (Şahıslarım'daki panelin aynısı).
+- Testler: birim 1133/1133, `kart.test.ts` 4 test; smoke:vefeyat 174/174 (7 kart adımı), bağımsız
+  Vefeyât 143/143, Künye smoke tamam. Ölçüm: kart 33–39 ms (Node). Gerçek Word'de denenmedi.
 
 ### 2026-12-11 — Adım 11: şahıs kaydına kaynaklı bilgi
 

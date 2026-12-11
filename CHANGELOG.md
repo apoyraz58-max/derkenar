@@ -57,6 +57,11 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
   - Mezhep ve gelenek kaynaksız eklenmez.
   - Tarih rivayetlerinden biri reddedilebilir: silinmez, "reddedildi" diye kalır, geri alınabilir.
   - Eklenenler tam yedeğe girer.
+- **Şahıs kartı** (Vefeyât sekmesi → seçili ad): metinde bir ad seçince kişinin Künye ID'si,
+  kökenleri, tarih rivayetleri ve kaynaklı bilgileri; kütüphanenizdeki eserleri (neşir, tahkik ve
+  tercümeler ayrı; yalnız soyadıyla eşleşenler "muhtemel" diye işaretli) ve başlığında adı geçen
+  kayıtlar. Karttan kaynak sepete eklenir, kayıt açılır, yerleşik katalogda aranır ve bilgi eklenir.
+  Kart kapalı gelir, açılınca hesaplanır.
 
 - Ortak çekirdekte şahıs ve eser otoritesi (`src/core/otorite/`, ADR-0006): denetim haneli
   Künye ID (şahıs, eser, versiyon, baskı, nüsha, pasaj), kaynaklı ve ihtilaflı bilgi, hicrî/milâdî

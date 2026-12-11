@@ -267,7 +267,7 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11C-2 | Karşılandı (çekirdek) | `eser-iliski.test.ts` (şerh zinciri, ihtilaflı nispet) |
 | AC-11C-3 | Karşılandı (çekirdek) | `eser-iliski.test.ts` birleştirmede `itemKeys` korunur; ilişkili eserler birleştirilmez |
 | AC-11C-4 | Karşılandı (çekirdek) | `katalog.test.ts` (yerleşik `kitap-1` salt okunur); masaüstü deposuna bağlanmadı (KI-099) |
-| AC-11D-1 | Planlandı | Çekirdekte `bibliographyOf` (kendi eserleri / başlığında adı geçen) var; kart arayüzü yok |
+| AC-11D-1 | Kısmen (taklit Word) | Seçili ad penceresinde kapalı "Şahıs kartı": Künye ID, kökenler, tarih rivayetleri, kaynaklı bilgiler ve biyografik kaynaklar (karttan eklenir), kütüphanedeki kendi eserleri (tahkik/tercüme ayrı, "muhtemel" eşleşme işaretli), "başlığında adı geçen" kayıtlar ayrı, yerleşik katalogda arama; her açılışta güncel katalogla hesaplanır. `test/otorite/kart.test.ts`, smoke:vefeyat "person card" 7 adım. Eksik: baskıların gruplanması, ilgili fişler (KI-106). Gerçek Word'de denenmedi |
 | AC-11E-1 | Karşılandı (çekirdek) | `checkRelation` kaynaksızı reddeder |
 | AC-11E-2 | Karşılandı (çekirdek) | `checkChronology`, `checkWork`, `contemporaneity` testleri |
 | AC-11F-1 | Planlandı | İzinli neşir ve kullanıcı kararı bekliyor (KI-097); hiçbir cilt/sayfa girilmedi |
