@@ -10,26 +10,13 @@
  */
 import { createRequire } from "node:module";
 import type { DatabaseSync as DB } from "node:sqlite";
-import { fold } from "../../src/core/search.js";
+import { foldText } from "./katla.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
 
-export type TextSource = "metin" | "ocr";
+export { foldText };
 
-/**
- * Tam metin için normalleştirme: çekirdeğin `fold`'u ve ayrıca Arapça harekeler, tatvil ve elif
- * biçimleri (أ إ آ ٱ → ا, ى → ي, ة → ه). Çekirdeğin `fold`'u Arapça harekeleri boşluğa çevirir
- * (KI-081); eklentinin aramasını değiştirmemek için burada ayrıca yapılır.
- */
-export function foldText(text: string): string {
-  return fold(
-    text
-      .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "")
-      .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
-      .replace(/\u0649/g, "\u064A")
-      .replace(/\u0629/g, "\u0647"),
-  );
-}
+export type TextSource = "metin" | "ocr";
 
 export interface DocState {
   attachmentKey: string;
@@ -188,10 +175,10 @@ export class TextIndex {
     return { hits, documents: [...perDoc.values()].sort((a, b) => b.pages - a.pages), total, truncated: total > hits.length, tooShort: false };
   }
 
-  stats(): { documents: number; pages: number; bytes: number } {
+  stats(): { documents: number; pages: number; ocrPages: number; bytes: number } {
     const d = this.db.prepare("SELECT count(*) n FROM docs").get() as { n: number };
-    const p = this.db.prepare("SELECT count(*) n, coalesce(sum(length(text)),0) b FROM pages").get() as { n: number; b: number };
-    return { documents: d.n, pages: p.n, bytes: p.b };
+    const p = this.db.prepare("SELECT count(*) n, coalesce(sum(source='ocr'),0) o, coalesce(sum(length(text)),0) b FROM pages WHERE text<>''").get() as { n: number; o: number; b: number };
+    return { documents: d.n, pages: p.n, ocrPages: p.o, bytes: p.b };
   }
 }
 

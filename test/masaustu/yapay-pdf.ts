@@ -71,7 +71,15 @@ export function yapayPdf(o: YapayPdfOptions): Uint8Array {
   const pagesObj = add("");
   const font = add(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [128 ${EXTRA.map(([, g]) => `/${g}`).join(" ")}] >> >>`);
   const pageIds: number[] = [];
-  for (const p of o.pages) {
+  // Gerçek PDF yazıcıları gibi dengeli sayfa ağacı: 16'dan çok sayfada 16 sayfalık ara düğümler.
+  // (Düz ve çok uzun bir /Kids dizisinde pdf.js son sayfaya ulaşmak için bütün sayfa nesnelerini
+  // okur; bu, parça parça okuma ölçümünü bozar.) Ara düğümler, PDF yazıcılarının yaptığı gibi
+  // dosyada bir arada durur: pdf.js son sayfayı denetlerken her düğümün /Count'unu okur.
+  const FAN = 16;
+  const flat = o.pages.length <= FAN;
+  const leaves: { id: number; kids: number[] }[] = flat ? [] : Array.from({ length: Math.ceil(o.pages.length / FAN) }, () => ({ id: add(""), kids: [] }));
+  for (const [i, p] of o.pages.entries()) {
+    const parent = flat ? pagesObj : leaves[Math.floor(i / FAN)]!.id;
     let content = "";
     let res = `/Font << /F1 ${font} 0 R >>`;
     if (p.jpeg) {
@@ -86,9 +94,12 @@ export function yapayPdf(o: YapayPdfOptions): Uint8Array {
     }
     const stream = bin(content);
     const c = add({ dict: `<< /Length ${stream.length} >>`, stream });
-    pageIds.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 595 842] /Resources << ${res} >> /Contents ${c} 0 R >>`));
+    pageIds.push(add(`<< /Type /Page /Parent ${parent} 0 R /MediaBox [0 0 595 842] /Resources << ${res} >> /Contents ${c} 0 R >>`));
+    if (!flat) leaves[Math.floor(i / FAN)]!.kids.push(pageIds[pageIds.length - 1]!);
   }
-  objs[pagesObj - 1] = `<< /Type /Pages /Kids [${pageIds.map((i) => `${i} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+  for (const l of leaves) objs[l.id - 1] = `<< /Type /Pages /Parent ${pagesObj} 0 R /Kids [${l.kids.map((i) => `${i} 0 R`).join(" ")}] /Count ${l.kids.length} >>`;
+  const top = flat ? pageIds : leaves.map((l) => l.id);
+  objs[pagesObj - 1] = `<< /Type /Pages /Kids [${top.map((i) => `${i} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
 
   let extra = "";
   if (o.labels) {

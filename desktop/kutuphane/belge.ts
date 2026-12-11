@@ -135,8 +135,8 @@ export class DocumentService {
     return { attachmentKey, itemKey, pageMap: IDENTITY, ...(a.fileName ? { fileName: a.fileName } : {}), ...(a.size ? { size: a.size } : {}), dateModified: now() };
   }
 
-  /** Belge bilgisini günceller. Sayfa eşlemesi PDF'den geliyorsa kullanıcınınkini ezmez. */
-  saveDocument(itemKey: string, attachmentKey: string, patch: Partial<DocumentInfo>): DocumentInfo {
+  /** Belge bilgisini günceller. Sayfa eşlemesi PDF'den geliyorsa kullanıcınınkini ezmez (`pageMapReset` hariç). */
+  saveDocument(itemKey: string, attachmentKey: string, patch: Partial<DocumentInfo> & { pageMapReset?: boolean }): DocumentInfo {
     const cur = this.document(itemKey, attachmentKey);
     const next: DocumentInfo = { ...cur, dateModified: now() };
     if ("volume" in patch) {
@@ -150,7 +150,8 @@ export class DocumentService {
     }
     if (patch.pageMap) {
       const m = cleanMap(patch.pageMap);
-      if (!(m.source === "pdf" && cur.pageMap.source === "user")) next.pageMap = m;
+      // `pageMapReset`: kullanıcı kendi düzeltmesini bilerek bırakıp PDF etiketlerine döner.
+      if (patch.pageMapReset === true || !(m.source === "pdf" && cur.pageMap.source === "user")) next.pageMap = m;
     }
     if (fin(patch.pages) && patch.pages > 0) next.pages = Math.floor(patch.pages);
     if (typeof patch.sha256 === "string" && /^[0-9a-f]{64}$/.test(patch.sha256)) next.sha256 = patch.sha256;
