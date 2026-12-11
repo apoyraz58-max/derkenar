@@ -132,6 +132,13 @@ try {
   await win.waitForSelector('.pdf-page[data-n="300"] canvas', { timeout: 10000 });
   const drawn2 = await win.locator(".pdf-page canvas").count();
   check("uzak sayfaya atlayınca çizili sayfa sınırı korundu", drawn2 <= 10, `${drawn2} tuval`);
+  // Bellek: 60 sayfa boyunca kaydırıldıktan sonra süreçlerin çalışma kümesi (yalnız raporlanır).
+  const mem0 = await app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ type: m.type, kb: m.memory.workingSetSize })));
+  for (let n = 300; n <= 360; n += 4) { await win.fill(".pdf-page-input", `f${n}`); await win.press(".pdf-page-input", "Enter"); await win.waitForSelector(`.pdf-page[data-n="${n}"] canvas`, { timeout: 10000 }); }
+  const mem1 = await app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ type: m.type, kb: m.memory.workingSetSize })));
+  const sum = (ms, t) => Math.round(ms.filter((m) => m.type === t).reduce((a, m) => a + m.kb, 0) / 1024);
+  const drawn3 = await win.locator(".pdf-page canvas").count();
+  check("60 sayfa kaydırmada çizili sayfa sınırı korundu", drawn3 <= 10, `${drawn3} tuval; arayüz süreci ${sum(mem0, "Tab")} → ${sum(mem1, "Tab")} MB, GPU ${sum(mem1, "GPU")} MB, yardımcı süreçler ${sum(mem1, "Utility")} MB`);
 
   // içindekiler
   await win.locator(".pdf-side-tab", { hasText: "İçindekiler" }).click();

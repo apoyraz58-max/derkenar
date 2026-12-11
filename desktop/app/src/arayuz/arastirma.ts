@@ -29,7 +29,7 @@ export function textSearchModule(open: OpenPdf): HTMLElement {
     if (!r.hits.length) { clear(out, h("p", { class: "muted" }, "Sonuç yok.")); return; }
     const byDoc = new Map<string, typeof r.hits>();
     for (const x of r.hits) byDoc.set(x.attachmentKey, [...(byDoc.get(x.attachmentKey) ?? []), x]);
-    clear(out, h("p", { class: "muted" }, `${r.total} sayfa, ${r.documents.length} PDF · ${ms} ms${r.truncated ? " · ilk 300 sonuç" : ""}`),
+    clear(out, h("p", { class: "muted" }, `${(r as { atLeast?: boolean }).atLeast ? "en az " : ""}${r.total} sayfa, ${r.documents.length} PDF · ${ms} ms${r.truncated ? " · ilk 300 sonuç" : ""}`),
       ...r.documents.map((d) => {
         const it = r.items[d.itemKey];
         const hits = byDoc.get(d.attachmentKey) ?? [];
