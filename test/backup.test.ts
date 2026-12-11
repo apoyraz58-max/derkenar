@@ -8,7 +8,7 @@ const work = { ...emptyItem("book"), key: "K1", fields: { title: "Mukaddime" }, 
 describe("Künye backup", () => {
   it("a full backup round-trips records, trash and what lives beside them", () => {
     const trashed = { ...emptyItem("book"), key: "T1", deleted: true };
-    const text = backup([work, trashed], [{ key: "C", name: "Tez" }], { searches: [{ key: "S1" }], tagColors: [{ tag: "tarih", color: "#f00" }], persons: [{ name: "x" }], tombstones: { Z: "2024-01-01" }, personDecisions: [{ a: "KP-A", b: "KP-B", verdict: "farkli", at: "2026-12-11" }] });
+    const text = backup([work, trashed], [{ key: "C", name: "Tez" }], { searches: [{ key: "S1" }], tagColors: [{ tag: "tarih", color: "#f00" }], persons: [{ name: "x" }], tombstones: { Z: "2024-01-01" }, personDecisions: [{ a: "KP-A", b: "KP-B", verdict: "farkli", at: "2026-12-11" }], personAdditions: { "KP-A": [{ key: "k", field: "disciplines", value: "kelâm", certainty: "muhtemel", at: "t" }] } });
     expect(isBackup(text)).toBe(true);
     const b = parseBackup(text);
     expect(b.items.map((i) => i.key)).toEqual(["K1", "T1"]);
@@ -16,6 +16,7 @@ describe("Künye backup", () => {
     expect(b.items[0]!.notes).toHaveLength(1);
     expect(b.extra?.tagColors?.[0]?.color).toBe("#f00");
     expect(b.extra?.tombstones).toEqual({ Z: "2024-01-01" });
+    expect(b.extra?.personAdditions).toEqual({ "KP-A": [{ key: "k", field: "disciplines", value: "kelâm", certainty: "muhtemel", at: "t" }] });
     expect(b.extra?.personDecisions).toEqual([{ a: "KP-A", b: "KP-B", verdict: "farkli", at: "2026-12-11" }]);
     expect(b.skipped).toBe(0);
   });

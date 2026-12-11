@@ -95,6 +95,15 @@ async function restoreExtra(extra: BackupExtra): Promise<string[]> {
       done.push(`${list.length} şahıs kararı (Şahıslarım)`);
     }
   }
+  if (extra.personAdditions && (await getMeta<unknown>("otorite:ekler")) === undefined) {
+    const { parseAdditions } = await import("../../core/otorite/ek.js");
+    const adds = parseAdditions(extra.personAdditions);
+    const n = Object.values(adds).reduce((k, l) => k + l.length, 0);
+    if (n) {
+      await setMeta("otorite:ekler", adds);
+      done.push(`${n} şahıs bilgisi (Şahıslarım)`);
+    }
+  }
   return done;
 }
 
@@ -505,10 +514,10 @@ async function exportText(only?: readonly Item[]): Promise<{ name: string; text:
     case "backup": {
       if ($<HTMLSelectElement>("ex-scope").value === "library") {
         // The whole library, losslessly: trash too, and what is kept beside the records (no API keys, no files).
-        const [persons, citeTemplates, customStyles, tombstones, personDecisions] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar"].map((k) => getMeta<unknown>(k)));
+        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler"].map((k) => getMeta<unknown>(k)));
         return {
           name: `kunye-yedek-${date}.json`,
-          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions }),
+          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions }),
           type: "application/json",
         };
       }

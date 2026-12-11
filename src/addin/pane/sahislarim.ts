@@ -7,12 +7,17 @@
  * Kararlar ("aynı kişi", "farklı kişiler") bu bilgisayardaki Künye deposunun ayarlarında
  * (`meta`) durur: şema değişmez, yedeğe girer, belgeye yazılmaz.
  */
+import { type AdditionField, type PersonAdditions, FIELD_LABEL, PLACE_ROLES, SCHEMES, addAddition, checkAddition, parseAdditions, removeAddition } from "../../core/otorite/ek.js";
+import type { SourceKind, SourceRef } from "../../core/otorite/kaynak.js";
 import { type OwnEntry, type OwnList, type PersonDecision, decide, ownPersons, parseDecisions } from "../../core/otorite/liste.js";
+import { S } from "./core.js";
 import type { OwnPersonsContext } from "../../../vefeyat/src/addin/host.js";
 import { getMeta, setMeta } from "../store.js";
 import { personTable } from "./persons.js";
 
 export const DECISIONS_KEY = "otorite:kararlar";
+/** Kullanıcının şahıs kayıtlarına eklediği kaynaklı bilgiler (Künye ID → ekler). */
+export const ADDITIONS_KEY = "otorite:ekler";
 /** Ayrı kişi denmiş tablo adları: Vefeyât açılırken, liste hesaplanmadan okunur. */
 export const DISTINCT_KEY = "otorite:ayri-tablo";
 /** Bir seferde çizilen girdi sayısı; fazlası aramayla daraltılır. */
@@ -21,13 +26,21 @@ export const SHOWN = 200;
 type Filter = "hepsi" | "oneri" | "ihtilaf";
 
 let decisions: PersonDecision[] | null = null;
-let cache: { table: object; decisions: PersonDecision[]; key: string; list: OwnList } | null = null;
+let additions: PersonAdditions | null = null;
+let cache: { table: object; decisions: PersonDecision[]; additions: PersonAdditions; key: string; list: OwnList } | null = null;
+/** Ayrıntısı açık girdiler (Künye ID). */
+const open = new Set<string>();
 let query = "";
 let filter: Filter = "hepsi";
 
 async function loadDecisions(): Promise<PersonDecision[]> {
   decisions ??= parseDecisions(await getMeta<unknown>(DECISIONS_KEY).catch(() => undefined));
   return decisions;
+}
+
+async function loadAdditions(): Promise<PersonAdditions> {
+  additions ??= parseAdditions(await getMeta<unknown>(ADDITIONS_KEY).catch(() => undefined));
+  return additions;
 }
 
 /** Vefeyât açılırken: ayrı kişi denmiş tablo adları (liste hesaplanmadan). */
@@ -67,15 +80,16 @@ export async function renderOwnPersons(container: HTMLElement, ctx: OwnPersonsCo
   if (container.closest<HTMLElement>(".view")?.hidden) return null;
   const table = personTable()?.persons ?? [];
   const decided = await loadDecisions();
+  const added = await loadAdditions();
   const key = [ctx.catalog.length, ctx.catalog[0]?.source ?? "", ctx.catalog.at(-1)?.source ?? "", JSON.stringify(ctx.locals)].join("\u0001");
   let list: OwnList;
-  if (cache && cache.table === table && cache.decisions === decided && cache.key === key) list = cache.list;
+  if (cache && cache.table === table && cache.decisions === decided && cache.additions === added && cache.key === key) list = cache.list;
   else {
     // The window is drawn first; a large table takes a few hundred ms (docs/BENCHMARKS.md).
     if (!container.firstChild) container.replaceChildren(el("p", { className: "muted", textContent: "Şahıslarım hazırlanıyor…" }));
     await new Promise((r) => setTimeout(r, 0));
-    list = ownPersons({ catalog: ctx.catalog, table, local: ctx.locals, decisions: decided });
-    cache = { table, decisions: decided, key, list };
+    list = ownPersons({ catalog: ctx.catalog, table, local: ctx.locals, decisions: decided, additions: added });
+    cache = { table, decisions: decided, additions: added, key, list };
   }
   const before = await distinctTableNames();
   if (before.join("\u0001") !== list.distinctTableNames.join("\u0001")) {
@@ -163,7 +177,13 @@ function entryItem(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, 
   }
   for (const m of e.merged) tools.append(" · ", button("Birleştirmeyi geri al", () => void record(container, ctx, hooks, e.id, m, null, `${e.name}: birleştirme geri alındı.`), `Birleştirilen kayıt: ${m}`));
   for (const k of e.keptApart) tools.append(" · ", button(`${k.name} ile farklı kişi (geri al)`, () => void record(container, ctx, hooks, e.id, k.id, null, `${e.name}: "farklı kişiler" kararı geri alındı.`)));
+  tools.append(" · ", button(open.has(e.id) ? "Ayrıntıyı kapat" : "Ayrıntı", () => {
+    if (open.has(e.id)) open.delete(e.id);
+    else open.add(e.id);
+    li.replaceWith(entryItem(e, container, ctx, hooks));
+  }));
   li.append(tools);
+  if (open.has(e.id)) li.append(details(e, container, ctx, hooks));
 
   for (const c of e.candidates) {
     const row = el("span", { className: "meta own-candidate" });
@@ -182,7 +202,146 @@ function entryItem(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, 
 /** Testler için: modül durumunu sıfırlar. */
 export function resetOwnPersons(): void {
   decisions = null;
+  additions = null;
   cache = null;
+  open.clear();
   query = "";
   filter = "hepsi";
+}
+
+// ---------------------------------------------------------------- ayrıntı ve ekleme formu
+
+async function saveAdditions(container: HTMLElement, ctx: OwnPersonsContext, hooks: RenderHooks, next: PersonAdditions, message: string): Promise<void> {
+  try {
+    await setMeta(ADDITIONS_KEY, next);
+  } catch (e) {
+    hooks.say(`Bilgi kaydedilemedi: ${e instanceof Error ? e.message : String(e)}`, "warning");
+    return;
+  }
+  additions = next;
+  hooks.say(message, "success");
+  await renderOwnPersons(container, ctx, hooks);
+}
+
+const CERTAINTY_LABEL: Record<string, string> = { kesin: "kesin", kuvvetli: "kuvvetli", muhtemel: "muhtemel", zayif: "zayıf", ihtilafli: "ihtilaflı" };
+
+function details(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, hooks: RenderHooks): HTMLElement {
+  const box = el("div", { className: "own-details" });
+  box.style.cssText = "margin-top:6px;padding:6px;border:1px solid var(--border);border-radius:4px;cursor:auto";
+  box.addEventListener("click", (ev) => ev.stopPropagation());
+
+  // Doğum ve ölüm rivayetleri: reddetmek silmez.
+  const live = e.rivayet.filter((r) => !r.rejected);
+  if (e.rivayet.length) {
+    box.append(el("strong", { textContent: "Tarih rivayetleri" }));
+    const ul = el("ul", { className: "own-rivayet" });
+    ul.style.cssText = "margin:2px 0 6px;padding-left:18px";
+    for (const r of e.rivayet) {
+      const li = el("li", { textContent: `${r.field === "death" ? "Ölüm" : "Doğum"}: ${r.text} (${r.from})${r.rejected ? " · reddedildi" : ""} ` });
+      if (r.rejected && r.rejectKey) li.append(button("Reddi geri al", () => void saveAdditions(container, ctx, hooks, removeAddition(additions ?? {}, e.id, r.rejectKey!), `${e.name}: ${r.text} rivayeti yeniden geçerli.`)));
+      else if (!r.rejected && live.filter((x) => x.field === r.field).length > 1)
+        li.append(button("Bu rivayeti reddet", () => void saveAdditions(container, ctx, hooks, addAddition(additions ?? {}, e.id, { field: "reject", role: r.field, value: r.text, certainty: "kesin" }), `${e.name}: ${r.text} rivayeti reddedildi (silinmedi, geri alınabilir).`), "Rivayet silinmez, 'reddedildi' diye kalır"));
+      ul.append(li);
+    }
+    box.append(ul);
+  }
+
+  // Kaynaklı bilgiler.
+  box.append(el("strong", { textContent: "Bilgiler" }));
+  const facts = el("ul", { className: "own-facts" });
+  facts.style.cssText = "margin:2px 0 6px;padding-left:18px";
+  if (!e.facts.length) facts.append(el("li", { className: "muted", textContent: "Henüz bilgi yok." }));
+  for (const f of e.facts) {
+    const li = el("li");
+    li.append(`${f.label}: `);
+    li.append(f.url ? link(f.url, f.value) : f.value);
+    const extra = [f.sources.length ? `kaynak: ${f.sources.join("; ")}` : "", f.certainty ? CERTAINTY_LABEL[f.certainty] ?? f.certainty : ""].filter(Boolean).join(" · ");
+    if (extra) li.append(el("span", { className: "muted", textContent: ` (${extra})` }));
+    if (f.unsourced && (f.field === "madhhab" || f.field === "traditions")) li.append(el("span", { className: "warn", textContent: " kaynaksız" }));
+    else if (f.unsourced) li.append(el("span", { className: "muted", textContent: " · kaynaksız" }));
+    if (f.additionKey) li.append(" ", button("Kaldır", () => void saveAdditions(container, ctx, hooks, removeAddition(additions ?? {}, e.id, f.additionKey!), `${e.name}: ${f.label.toLocaleLowerCase("tr")} bilgisi kaldırıldı.`), "Yalnız sizin eklediğiniz bilgi kaldırılır"));
+    facts.append(li);
+  }
+  box.append(facts);
+  box.append(addForm(e, container, ctx, hooks));
+  return box;
+}
+
+const FIELDS: AdditionField[] = ["madhhab", "traditions", "disciplines", "places", "institutions", "bioSources", "external"];
+
+function kindOf(itemType: string): SourceKind {
+  return itemType === "book" || itemType === "bookSection" ? "kitap" : itemType === "journalArticle" ? "makale" : itemType === "thesis" ? "tez" : itemType === "manuscript" ? "yazma" : "diger";
+}
+
+function addForm(e: OwnEntry, container: HTMLElement, ctx: OwnPersonsContext, hooks: RenderHooks): HTMLElement {
+  const form = el("form", { className: "own-add" });
+  const field = el("select", { className: "field", name: "field" });
+  field.setAttribute("aria-label", "Eklenecek bilgi");
+  for (const f of FIELDS) field.append(el("option", { value: f, textContent: FIELD_LABEL[f] }));
+  const value = el("input", { className: "field", name: "value", placeholder: "Değer (ör. Hanefî)" });
+  value.setAttribute("aria-label", "Değer");
+  const role = el("select", { className: "field", name: "role" });
+  role.setAttribute("aria-label", "Rol ya da kimlik türü");
+  const title = el("input", { className: "field", name: "source", placeholder: "Kaynak (kütüphanenizden ya da elle)" });
+  title.setAttribute("aria-label", "Kaynak");
+  const listId = `own-src-${e.id}`;
+  const datalist = el("datalist", { id: listId });
+  title.setAttribute("list", listId);
+  const volume = el("input", { className: "field", name: "volume", placeholder: "Cilt" });
+  volume.setAttribute("aria-label", "Cilt");
+  const page = el("input", { className: "field", name: "page", placeholder: "Sayfa" });
+  page.setAttribute("aria-label", "Sayfa");
+  const url = el("input", { className: "field", name: "url", placeholder: "Adres (https://, isteğe bağlı)" });
+  url.setAttribute("aria-label", "Kaynak adresi");
+  const certainty = el("select", { className: "field", name: "certainty" });
+  certainty.setAttribute("aria-label", "Kesinlik");
+  for (const c of ["kuvvetli", "kesin", "muhtemel", "zayif"]) certainty.append(el("option", { value: c, textContent: CERTAINTY_LABEL[c]! }));
+  const small = (...xs: HTMLElement[]) => {
+    const row = el("div", { className: "actions" }, ...xs);
+    row.style.cssText = "display:flex;gap:4px;flex-wrap:wrap";
+    for (const x of xs) x.style.flex = "1 1 80px";
+    return row;
+  };
+  const sync = () => {
+    const f = field.value as AdditionField;
+    role.replaceChildren();
+    if (f === "places") for (const [k, v] of Object.entries(PLACE_ROLES)) role.append(el("option", { value: k, textContent: v }));
+    if (f === "external") for (const s of SCHEMES) role.append(el("option", { value: s, textContent: s === "dia" ? "DİA" : s.toUpperCase() }));
+    role.hidden = !(f === "places" || f === "external");
+    value.hidden = f === "bioSources";
+    value.placeholder = f === "external" ? "Kimlik (ör. Q42, 0000-0002-1825-0097)" : f === "places" ? "Şehir" : f === "institutions" ? "Kurum (ör. Nizâmiye Medresesi)" : "Değer (ör. Hanefî)";
+  };
+  field.addEventListener("change", sync);
+  sync();
+  // Kütüphaneden öneri: yazdıkça ilk sekiz eşleşen başlık.
+  title.addEventListener("input", () => {
+    const q = title.value.trim().toLocaleLowerCase("tr");
+    datalist.replaceChildren();
+    if (q.length < 2) return;
+    let n = 0;
+    for (const it of S.items) {
+      if (it.deleted) continue;
+      const t = it.fields.title ?? "";
+      if (t && t.toLocaleLowerCase("tr").includes(q)) {
+        datalist.append(el("option", { value: t }));
+        if (++n >= 8) break;
+      }
+    }
+  });
+  const submit = el("button", { type: "submit", className: "secondary", textContent: "Bilgiyi ekle" });
+  form.append(el("strong", { textContent: "Bilgi ekle" }), small(field, role), value, title, datalist, small(volume, page), url, small(certainty, submit));
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = field.value as AdditionField;
+    const t = title.value.trim();
+    const item = t ? S.items.find((it) => !it.deleted && it.fields.title === t) : undefined;
+    const source: SourceRef | undefined = t ? { kind: item ? kindOf(item.itemType) : /^DİA\b/i.test(t) ? "dia" : "diger", title: t, ...(item ? { itemKey: item.key } : {}), volume: volume.value, page: page.value, url: url.value } : undefined;
+    const checked = checkAddition({ field: f, value: f === "bioSources" ? t : value.value, role: role.hidden ? undefined : role.value, source, certainty: certainty.value as "kesin" | "kuvvetli" | "muhtemel" | "zayif" }, e.record);
+    if (!checked.ok) {
+      hooks.say(checked.reason, "warning");
+      return;
+    }
+    void saveAdditions(container, ctx, hooks, addAddition(additions ?? {}, e.id, checked.addition), `${e.name}: ${FIELD_LABEL[f].toLocaleLowerCase("tr")} bilgisi eklendi${source ? "" : " (kaynaksız)"}.`);
+  });
+  return form;
 }

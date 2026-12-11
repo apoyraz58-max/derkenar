@@ -30,6 +30,8 @@ export interface BackupExtra {
   tombstones?: Record<string, string>;
   /** Şahıslarım'da "aynı kişi" / "farklı kişiler" kararları (Adım 11). */
   personDecisions?: unknown;
+  /** Şahıs kayıtlarına eklenen kaynaklı bilgiler (Adım 11). */
+  personAdditions?: unknown;
 }
 
 export function backup(items: readonly Item[], collections: readonly Collection[], extra?: BackupExtra): string {
