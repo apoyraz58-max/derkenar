@@ -9,3 +9,4 @@ export * from "./iliski.js";
 export * from "./teshis.js";
 export * from "./dizin.js";
 export * from "./katalog.js";
+export * from "./liste.js";

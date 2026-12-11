@@ -24,6 +24,9 @@ export interface DateValue {
   doubtful?: boolean;
 }
 
+/** Takvimsiz yalın yılın milâdî sayıldığı alt sınır: bundan büyük hicrî yıl henüz yaşanmadı. */
+export const LATEST_HIJRI = 1450;
+
 /** "Yaklaşık" (y., civarı, ca.) için kabul edilen pay, yıl. */
 export const CIRCA = 10;
 /** "-den önce/sonra" için üst sınır payı: bir ömrün ötesine taşmaz. */
@@ -125,7 +128,8 @@ export function parseDate(input: string, bare: "hicri" | "miladi" | null = null)
     if (h.min !== h.max || g.min !== g.max) precision = precision === "yil" ? "aralik" : precision;
   } else if (slash.length === 1) {
     const y = yearsOf(t);
-    const which = cal ?? bare;
+    // Takvim yazılmamışsa: bugünden ileri bir hicrî yıl olamaz (h. 1450 ≈ 2028), daha büyük yıl milâdîdir.
+    const which = cal ?? bare ?? (y && y.min > LATEST_HIJRI ? "miladi" : null);
     if (!y || !which) return out({ precision: "bilinmiyor" });
     if (which === "hicri") { hijri = y; range = span(hijriToGregorian(y.min), hijriToGregorian(y.max)); } else range = y;
     if (y.min !== y.max && precision === "yil") precision = "aralik";

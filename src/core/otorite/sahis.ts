@@ -154,8 +154,8 @@ export function fromCatalog(row: CatalogRow): PersonRecord | null {
   return p;
 }
 
-const tableKey = (r: TableRow): string => `sahislar:${normalize(r.dia)}|${clean(r.death)}`;
-const localKey = (r: LocalRow): string => `vefeyat-yerel:${normalize(r.shortName)}|${clean(r.deathDate)}`;
+export const tableKey = (r: TableRow): string => `sahislar:${normalize(r.dia)}|${clean(r.death)}`;
+export const localKey = (r: LocalRow): string => `vefeyat-yerel:${normalize(r.shortName)}|${clean(r.deathDate)}`;
 
 function tablePerson(r: TableRow, id: string): PersonRecord {
   const src: SourceRef = { kind: "kullanici", title: "Şahıslar tablosu" };
@@ -190,6 +190,9 @@ export interface UnifyResult {
   updated: number;
 }
 
+/** Kaynak izinden belirlenimci şahıs kimliği: aynı tablo satırı her bilgisayarda aynı kimliği alır. */
+export const ownIdOf = (provenance: string): string => deriveId("sahis", "kunye-kendi", provenance);
+
 /**
  * Katalog, Şahıslar tablosu ve Vefeyât'ın yerel şahıslarını tek otoritede toplar.
  * - Var olan kayda yalnız aynı kaynak izi (provenance) ya da aynı güçlü dış kimlikle eklenir.
@@ -197,8 +200,10 @@ export interface UnifyResult {
  *   katalog kaydına uyuyorsa yalnız "aday" olarak bildirilir, birleştirilmez.
  * İşlem belirlenimcidir: aynı girdi iki kez verilirse ikinci sefer kayıt eklemez.
  */
-export function unify(input: { existing?: readonly PersonRecord[]; catalog?: readonly CatalogRow[]; table?: readonly TableRow[]; local?: readonly LocalRow[]; mint?: () => string }): UnifyResult {
+export function unify(input: { existing?: readonly PersonRecord[]; catalog?: readonly CatalogRow[]; table?: readonly TableRow[]; local?: readonly LocalRow[]; mint?: () => string; idOf?: (provenance: string) => string }): UnifyResult {
   const mint = input.mint ?? (() => mintId("sahis"));
+  /** Dış kimliği olmayan tablo ve yerel satırın kimliği: verilmişse kaynak izinden türetilir (ADR-0006 §2). */
+  const own = (key: string): string => input.idOf?.(key) ?? mint();
   const byId = new Map<string, PersonRecord>();
   const byProv = new Map<string, PersonRecord>();
   const byExt = new Map<string, PersonRecord>();
@@ -234,7 +239,7 @@ export function unify(input: { existing?: readonly PersonRecord[]; catalog?: rea
       index(have);
       continue;
     }
-    const id = ext ? idFromExternal([ext])! : mint();
+    const id = ext ? idFromExternal([ext])! : own(tableKey(row));
     index(tablePerson(row, id));
     added++;
   }
@@ -242,7 +247,7 @@ export function unify(input: { existing?: readonly PersonRecord[]; catalog?: rea
   for (const row of input.local ?? []) {
     if (!clean(row.shortName)) continue;
     if (byProv.get(localKey(row))) continue;
-    const p = emptyPerson(mint(), "vefeyat-yerel", clean(row.shortName));
+    const p = emptyPerson(own(localKey(row)), "vefeyat-yerel", clean(row.shortName));
     const src: SourceRef = { kind: "kullanici", title: "Vefeyât, kendi şahıslarım" };
     if (clean(row.fullName)) p.names.push({ type: "tam", value: clean(row.fullName), sources: [src] });
     const d = parseLifespan(clean(row.deathDate));

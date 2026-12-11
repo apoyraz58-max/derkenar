@@ -88,6 +88,13 @@ describe("tarihler", () => {
     expect(parseDate("").precision).toBe("bilinmiyor");
   });
 
+  it("takvimsiz yalın yıl yalnız hicrî olamayacak kadar büyükse milâdî sayılır", () => {
+    expect(parseDate("1950").range).toEqual({ min: 1950, max: 1950 });
+    expect(parseDate("ö. 1998").range).toEqual({ min: 1998, max: 1998 });
+    expect(parseDate("1440").precision).toBe("bilinmiyor"); // h. 1440 de olabilir
+    expect(parseDate("1440", "hicri").hijri).toEqual({ min: 1440, max: 1440 });
+  });
+
   it("ömür yazımları", () => {
     expect(parseLifespan("(1879-1955)")).toMatchObject({ birth: { range: { min: 1879, max: 1879 } }, death: { range: { min: 1955, max: 1955 } } });
     expect(parseLifespan("(450-505/1058-1111)")).toMatchObject({ birth: { hijri: { min: 450 } }, death: { hijri: { min: 505 } } });
