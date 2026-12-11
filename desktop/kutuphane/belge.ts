@@ -10,6 +10,8 @@
  * - Atıfta basılı sayfa kullanılır (src/core/pagemap.ts); basılı sayfası bilinmeyen pasaj için
  *   fiziksel sayfa ayrıca saklanır, basılı sayfa uydurulmaz.
  */
+import { mintId } from "../../src/core/otorite/kimlik.js";
+import type { WorkRecord } from "../../src/core/otorite/eser.js";
 import { type PageMap, IDENTITY, normalizeMap, printedPage } from "../../src/core/pagemap.js";
 import { type Item, newKey, now } from "../../src/core/zotero.js";
 import type { Envelope } from "../veri/esitleme.js";
@@ -274,7 +276,24 @@ export class DocumentService {
     if (!title) throw new Error("Eserin adı boş.");
     const key = raw.key && KEY.test(raw.key) ? raw.key : newKey();
     const w: Work = { key, title, ...(str(raw.creator, 500)?.trim() ? { creator: str(raw.creator, 500)!.trim() } : {}), ...(str(raw.note, 5000)?.trim() ? { note: str(raw.note, 5000)!.trim() } : {}), dateModified: now() };
-    this.lib.store.put("work", key, asRecord(w));
+    const old = this.lib.store.byKey("work", key);
+    if (old && !raw.key) throw new Error("Eser anahtarı çakıştı.");
+    const data = { ...old?.data, ...asRecord(w) };
+    if ("creator" in raw && !w.creator) delete data.creator;
+    if ("note" in raw && !w.note) delete data.note;
+    if (!old) {
+      const record: WorkRecord = {
+        id: mintId("eser"), titles: [{ type: "meshur", value: title }], modified: w.dateModified,
+        attributions: [], composed: [], subjects: [], relations: [], external: [],
+      };
+      Object.assign(data, record);
+    } else if (old.data?.id) {
+      const record = old.data as unknown as WorkRecord;
+      const main = record.titles.find((t) => t.type === "meshur") ?? record.titles[0];
+      data.titles = record.titles.map((t) => t === main ? { ...t, value: title } : t);
+      data.modified = w.dateModified;
+    }
+    this.lib.store.put("work", key, data);
     return w;
   }
 

@@ -476,7 +476,7 @@ function connectorPanel(): HTMLElement {
 function backupModule(): HTMLElement {
   const body = h("div", { class: "module-body" });
   const draw = async () => {
-    const [b, st, info] = await Promise.all([call<{ file: string; size: number; at: string }[]>("backups"), call<{ dataDir: string; size: number; items: number; schema: number }>("status"), call<{ version: string; platform: string }>("appInfo")]);
+    const [b, st, info, count] = await Promise.all([call<{ file: string; size: number; at: string }[]>("backups"), call<{ dataDir: string; size: number; items: number; schema: number }>("status"), call<{ version: string; platform: string }>("appInfo"), call<number>("legacyWorkCount")]);
     clear(body,
       h("p", {}, `Kütüphane: ${st.items} kaynak, ${(st.size / 1048576).toFixed(1)} MB, şema v${st.schema}. Veri klasörü: `, h("code", {}, st.dataDir)),
       h("div", { class: "row-actions" },
@@ -484,7 +484,18 @@ function backupModule(): HTMLElement {
         h("button", { class: "btn", onclick: async () => { await call("autoBackup"); await draw(); } }, "Şimdi kopya al"),
         h("button", { class: "btn", onclick: async () => { const r = await call<{ previous: string; items: number } | null>("restore"); if (r) { notify(`Geri yüklendi (${r.items} kaynak). Önceki hâlin kopyası: ${r.previous}`, "success", 12000); await refresh(); await draw(); } } }, "Yedekten geri yükle…"),
         h("button", { class: "btn", onclick: () => exportForm() }, "Künye yedeği / dışa aktar…")),
-      h("h3", {}, "Otomatik kopyalar"),
+      count ? h("section", {},
+        h("h3", {}, "Eski eserler"),
+        h("p", {}, `${count} eski esere Künye ID verilebilir. PDF bağlantıları korunur. Önce ayrı bir veritabanı kopyası alınır.`),
+        h("button", { class: "btn", onclick: async () => {
+          if (!window.confirm(`${count} eser taşınsın mı? Geri dönmek için işlem öncesi yedeği yükleyebilirsiniz. Bu, sonraki değişiklikleri de geri alır.`)) return;
+          try {
+            const r = await call<{ count: number; backup?: string }>("migrateWorks", count);
+            if (r.count) notify(`${r.count} eser taşındı. Önceki kopya: ${r.backup}`, "success", 12000);
+          } catch (err) { notify((err as Error).message, "error"); }
+          await draw();
+        } }, "Eski eserleri taşı…")) : null,
+      h("h3", {}, "Veritabanı kopyaları"),
       h("p", { class: "muted small" }, "Künye her gün ilk açılışta, Word'den almadan önce ve şema geçişinden önce kütüphanenin kopyasını alır (en yeni 10 kopya kalır)."),
       h("table", { class: "table" }, h("thead", {}, h("tr", {}, h("th", {}, "Dosya"), h("th", {}, "Boyut"), h("th", {}, "Tarih"))),
         h("tbody", {}, ...b.map((x) => h("tr", {}, h("td", {}, x.file.split(/[\\/]/).pop() ?? ""), h("td", {}, `${(x.size / 1048576).toFixed(1)} MB`), h("td", {}, x.at.slice(0, 16).replace("T", " ")))))),

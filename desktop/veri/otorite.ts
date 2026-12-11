@@ -1,4 +1,7 @@
 /** ADR-0006: Künye ID zarf anahtarından bağımsızdır, PDF bağları zarf anahtarını kullanır. */
+import { join } from "node:path";
+import { fromLegacyWork, type LegacyWork } from "../../src/core/otorite/katalog.js";
+import { newUid } from "./esitleme.js";
 import { type WorkRecord, validateWork } from "../../src/core/otorite/eser.js";
 import { type PersonRecord, validatePerson } from "../../src/core/otorite/sahis.js";
 import { isId } from "../../src/core/otorite/kimlik.js";
@@ -37,6 +40,31 @@ export function checkAuthority(kind: AuthorityKind, data: Record<string, unknown
 /** Yeni kayıt ile düzenleme ayrıdır. Düzenleyen, okuduğu zarfı geri verir. */
 export class AuthorityStore {
   constructor(private readonly store: SqliteStore) {}
+
+  /** Yalnız Yedekler sekmesinde sorulur. Açılışta kayıt taranmaz. */
+  legacyCount(): number {
+    return this.store.ofKind("work").filter((e) => e.data && !("id" in e.data)).length;
+  }
+
+  migrateWorks(confirmedCount: number): { count: number; backup?: string } {
+    const rows = this.store.ofKind("work").filter((e) => e.data && !("id" in e.data));
+    if (!rows.length) return { count: 0 };
+    if (confirmedCount !== rows.length) throw new Error("Eser sayısı değişti. Yeniden onaylayın.");
+    const dir = this.store.opts.backupDir;
+    if (!dir) throw new Error("Yedek klasörü yok.");
+    const changes = rows.map(({ key, uid, data }) => {
+      if (!data || data.key !== key || typeof data.title !== "string" || !data.title.trim() ||
+          typeof data.dateModified !== "string" || ["creator", "note"].some((k) => k in data && typeof data[k] !== "string")) {
+        throw new Error("Eski eser kaydı geçersiz: " + key);
+      }
+      const converted = fromLegacyWork(data as unknown as LegacyWork);
+      if (Object.keys(converted).some((k) => k in data)) throw new Error("Mevcut eser alanı ezilemez: " + key);
+      return { kind: "work" as const, uid, key, data: { ...data, ...converted } };
+    });
+    const backup = this.store.backup(join(dir, `kunye-eser-oncesi-${newUid()}.sqlite`));
+    this.store.putMany(changes);
+    return { count: rows.length, backup };
+  }
 
   find<K extends AuthorityKind>(kind: K, id: string): (Envelope & { data: Records[K] }) | undefined {
     const uid = this.store.authorityUid(kind, id);

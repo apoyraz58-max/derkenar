@@ -113,6 +113,11 @@ const handlers: Record<string, Handler> = {
   saveFis: (f) => lib.docs.saveFis(obj(f, "fiş")),
   deleteFis: (k) => lib.docs.deleteFis(str(k, "fiş")),
   fisCitation: (k) => lib.docs.fisCitation(str(k, "fiş"), settings.style, settings.locale),
+  legacyWorkCount: () => lib.authority.legacyCount(),
+  migrateWorks: (n) => {
+    if (typeof n !== "number" || !Number.isSafeInteger(n) || n <= 0) throw new Error("Eser sayısı geçersiz.");
+    return lib.authority.migrateWorks(n);
+  },
   works: () => lib.docs.works(),
   saveWork: (w) => lib.docs.saveWork(obj(w, "eser")),
   workDocuments: (k) => lib.docs.workDocuments(str(k, "eser")),

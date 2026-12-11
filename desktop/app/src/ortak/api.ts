@@ -48,6 +48,8 @@ export const WORKER_METHODS = [
   "saveFis",
   "deleteFis",
   "fisCitation",
+  "legacyWorkCount",
+  "migrateWorks",
   "works",
   "saveWork",
   "workDocuments",
@@ -110,7 +112,7 @@ export const MUTATING = new Set<string>([
   "save", "create", "trash", "purge", "emptyTrash", "setCollection", "setTag", "renameTag", "saveCollection", "deleteCollection",
   "saveSearch", "deleteSearch", "merge", "addLink", "removeAttachment", "catalogAdd", "resolveConflict",
   "importText", "addFile", "wordReceive", "restore",
-  "pdfSaveDocument", "saveAnnotation", "deleteAnnotation", "saveFis", "deleteFis", "saveWork", "importAnnotations",
+  "pdfSaveDocument", "saveAnnotation", "deleteAnnotation", "saveFis", "deleteFis", "saveWork", "migrateWorks", "importAnnotations",
 ]);
 
 export interface AppSettings {

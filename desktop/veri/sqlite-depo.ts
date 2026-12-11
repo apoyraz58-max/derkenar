@@ -261,7 +261,18 @@ export class SqliteStore implements SyncStore {
     return row?.uid;
   }
 
-  private write(e: Envelope) {
+  /** Toplu aktarımda her satır için bütün JSON kayıtlarını yeniden tarama. */
+  private writeBatch(records: Envelope[]) {
+    const ids = new Map<string, string>();
+    for (const kind of ["person", "work"] as const) {
+      if (!records.some((e) => e.kind === kind && e.data?.id)) continue;
+      const rows = this.st("SELECT uid, json_extract(data, '$.id') AS id FROM records WHERE kind=? AND data IS NOT NULL").all(kind) as { uid: string; id: string | null }[];
+      for (const r of rows) if (r.id) ids.set(r.id, r.uid);
+    }
+    for (const e of records) this.write(e, ids);
+  }
+
+  private write(e: Envelope, ids?: Map<string, string>) {
     const old = this.st("SELECT rowid,kind FROM records WHERE uid=?").get(e.uid) as { rowid: number; kind: Kind } | undefined;
     if (old && old.kind !== e.kind) throw new Error("Zarf türü değiştirilemez.");
     if (e.data && (e.kind === "person" || e.kind === "work")) {
@@ -270,7 +281,9 @@ export class SqliteStore implements SyncStore {
       // Adım 9'un yalın eserleri taşınana kadar kendi biçimlerinde okunabilir.
       if (e.kind === "person" || "id" in e.data || "titles" in e.data) {
         checkAuthority(e.kind, e.data);
-        const owner = this.authorityUid(e.kind, e.data.id as string);
+        const id = e.data.id as string;
+        const owner = ids ? ids.get(id) : this.authorityUid(e.kind, id);
+        ids?.set(id, e.uid);
         if (owner && owner !== e.uid) throw new Error("Aynı Künye ID başka bir zarfta kayıtlı. Kayıtları denetleyin.");
       }
     }
@@ -308,7 +321,7 @@ export class SqliteStore implements SyncStore {
   /** Toplu yerel yazım (içe aktarma, ilk geçiş): tek işlem. */
   putMany(rows: { kind: Kind; key: string; data: Record<string, unknown>; uid?: string }[]): void {
     const at = new Date().toISOString();
-    this.tx(() => { for (const r of rows) this.write({ uid: r.uid ?? newUid(), kind: r.kind, key: r.key, schema: SCHEMA, data: r.data, changedAt: at, changedBy: this.replicaId }); });
+    this.tx(() => this.writeBatch(rows.map((r) => ({ ...r, uid: r.uid ?? newUid(), schema: SCHEMA, changedAt: at, changedBy: this.replicaId }))));
   }
 
   purge(uid: string) {
@@ -331,7 +344,7 @@ export class SqliteStore implements SyncStore {
   }
   items(): Item[] { return (this.st("SELECT data FROM records WHERE kind='item' AND data IS NOT NULL").all() as { data: string }[]).map((r) => JSON.parse(r.data) as Item); }
 
-  applyMerged(records: Envelope[]) { this.tx(() => { for (const e of records) this.write(e); }); }
+  applyMerged(records: Envelope[]) { this.tx(() => this.writeBatch(records)); }
   base(peer: string, uid: string) { const r = this.st("SELECT env FROM bases WHERE peer=? AND uid=?").get(peer, uid) as { env: string } | undefined; return r && (JSON.parse(r.env) as Envelope); }
   setBase(peer: string, records: Envelope[]) {
     this.tx(() => { const st = this.st("INSERT INTO bases(peer,uid,env) VALUES(?,?,?) ON CONFLICT(peer,uid) DO UPDATE SET env=excluded.env"); for (const e of records) st.run(peer, e.uid, JSON.stringify({ ...e, data: shared(e.data) })); });
