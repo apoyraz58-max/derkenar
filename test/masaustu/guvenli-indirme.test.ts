@@ -2,7 +2,8 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Lookup, downloadPdf, isPrivateAddress, publicTarget } from "../../desktop/kutuphane/guvenli-indirme.js";
+import { createServer } from "node:http";
+import { type Lookup, downloadPdf, isPrivateAddress, pinnedFetch, publicTarget } from "../../desktop/kutuphane/guvenli-indirme.js";
 
 const pub: Lookup = async () => [{ address: "93.184.216.34" }];
 const dest = () => join(mkdtempSync(join(tmpdir(), "kunye-pdf-")), "x.pdf");
@@ -60,5 +61,33 @@ describe("güvenli PDF indirme", () => {
     const d = dest();
     await expect(downloadPdf("https://dergi.ornek.org/a.pdf", d, { fetchFn: f, lookup: pub, maxBytes: 1000 })).rejects.toThrow(/büyük/);
     expect(existsSync(d)).toBe(false);
+  });
+
+  it("adres her istekte bir kez çözülür; yönlendirmede yeniden denetlenir (DNS yeniden bağlama)", async () => {
+    let calls = 0;
+    // İlk çözümde genel, sonrakilerde yerel adres veren kötü niyetli ad sunucusu.
+    const rebinding: Lookup = async () => (calls++ === 0 ? [{ address: "93.184.216.34" }] : [{ address: "192.168.1.1" }]);
+    const fetchFn = (async () => new Response(pdfBytes, { status: 200 })) as unknown as typeof fetch;
+    await downloadPdf("https://yayinci.ornek/m.pdf", dest(), { fetchFn, lookup: rebinding });
+    expect(calls).toBe(1);
+    const redirect = (async () => new Response(null, { status: 302, headers: { location: "https://yayinci.ornek/b.pdf" } })) as unknown as typeof fetch;
+    calls = 0;
+    await expect(downloadPdf("https://yayinci.ornek/a.pdf", dest(), { fetchFn: redirect, lookup: rebinding })).rejects.toThrow(/Yerel ağ/);
+  });
+
+  it("bağlantı denetlenen IP'ye açılır, ad yeniden çözülmez; sunucu özgün adı görür", async () => {
+    const seen: string[] = [];
+    const srv = createServer((req, res) => { seen.push(req.headers.host ?? ""); res.writeHead(200, { "content-type": "application/pdf" }).end(pdfBytes); });
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+    const port = (srv.address() as { port: number }).port;
+    try {
+      // ".invalid" hiçbir zaman çözülmez: yanıt geldiyse bağlantı yalnız verilen IP'ye açılmıştır.
+      const res = await pinnedFetch({ url: new URL(`http://kunye-deneme.invalid:${port}/m.pdf`), address: "127.0.0.1" }, { signal: new AbortController().signal, headers: { Accept: "application/pdf" } });
+      expect(res.status).toBe(200);
+      expect(Buffer.from(await res.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
+      expect(seen).toEqual([`kunye-deneme.invalid:${port}`]);
+    } finally {
+      srv.close();
+    }
   });
 });
