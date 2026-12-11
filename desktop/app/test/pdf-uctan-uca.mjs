@@ -4,7 +4,7 @@
  * açılır, okuyucu Playwright ile kullanılır. PDF'ler yapaydır (test/masaustu/yapay-pdf.ts);
  * kullanıcı verisi yoktur. Dosya pencereleri yerine KUNYE_TEST_YOLLAR kullanılır.
  *
- * Kullanım: node desktop/app/test/pdf-uctan-uca.mjs [--ekran <png>] [--sayfa <n>]
+ * Kullanım: node desktop/app/test/pdf-uctan-uca.mjs [--paket <kurulu Kunye.exe>] [--ekran <png>] [--sayfa <n>]
  * Denenen: PDF'nin parça parça okunması (Range), sayfa çizimi ve sanallaştırma, basılı/fiziksel
  * sayfa göstergesi, sayfaya gitme, içindekiler, metin seçimi → renkli işaret, alt çizgi,
  * açıklama, sayfa notu, yer imi, seçimden fiş ve atıf önizlemesi (basılı sayfa ile), PDF içinde
@@ -26,6 +26,7 @@ const ROOT = resolve(APP, "../..");
 const args = process.argv.slice(2);
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
 const shot = opt("--ekran");
+const packaged = opt("--paket");
 const PAGES = Number(opt("--sayfa") ?? 800);
 
 let ok = 0, fail = 0;
@@ -77,7 +78,7 @@ if (process.platform === "linux" && !process.env.DISPLAY) {
   await new Promise((r) => setTimeout(r, 800));
   env.DISPLAY = ":97";
 }
-const app = await _electron.launch({ executablePath: require(join(APP, "node_modules/electron")), args: [APP, ...(process.platform === "linux" ? ["--no-sandbox"] : [])], env });
+const app = await _electron.launch({ executablePath: packaged ?? require(join(APP, "node_modules/electron")), args: [...(packaged ? [] : [APP]), ...(process.platform === "linux" ? ["--no-sandbox"] : [])], env });
 const win = await app.firstWindow();
 await win.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
 const errors = [];

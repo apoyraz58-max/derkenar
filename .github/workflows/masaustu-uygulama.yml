@@ -1,10 +1,10 @@
 name: masaustu-uygulama
-# Adım 8: Künye Masaüstü. Yalnız derler ve dener; yayın yapmaz, sürüm üretmez, imzalamaz.
+# Adım 8 ve 9A: Künye Masaüstü (PDF araştırma merkezi dahil). Yalnız derler ve dener; yayın yapmaz, sürüm üretmez, imzalamaz.
 # Kurulum paketleri yapıt olarak kalır (imzasız: yalnız deneme içindir).
 on:
   push:
-    branches: ["claude/adim-8-**"]
-    paths: ["desktop/**", "src/core/**", ".github/workflows/masaustu-uygulama.yml"]
+    branches: ["claude/adim-8-**", "claude/adim-9a-**"]
+    paths: ["desktop/**", "src/core/**", "test/masaustu/**", "package.json", "package-lock.json", ".github/workflows/masaustu-uygulama.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,7 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_SURUMU}
           node derle.mjs
           node test/uctan-uca.mjs
+          node test/pdf-uctan-uca.mjs
 
   windows:
     runs-on: windows-latest
@@ -58,6 +59,7 @@ jobs:
         run: |
           node derle.mjs
           node test/uctan-uca.mjs
+          node test/pdf-uctan-uca.mjs
       - name: Kurulum paketleri (0.1.0 ve güncelleme denemesi için 0.1.1)
         working-directory: desktop/app
         shell: bash
@@ -78,6 +80,8 @@ jobs:
           Start-Process -Wait -FilePath "paket\Kunye-Masaustu-0.1.0-Windows-x64-kurulum.exe" -ArgumentList "/S", "/D=$hedef"
           node test/uctan-uca.mjs --paket (Join-Path $hedef "Kunye.exe") --ekran paket/ekran-windows.png
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node test/pdf-uctan-uca.mjs --paket (Join-Path $hedef "Kunye.exe") --ekran paket/ekran-windows-pdf.png
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Özet
         if: always()
         shell: bash
@@ -90,7 +94,7 @@ jobs:
           path: |
             desktop/app/paket/*.exe
             desktop/app/paket/kurulum-sonucu.json
-            desktop/app/paket/ekran-windows.png
+            desktop/app/paket/ekran-windows*.png
           retention-days: 14
 
   # macOS ve Linux paketleri yalnız derlenir; kurulum doğrulaması yapılmadığı için desteklenmiş sayılmaz.

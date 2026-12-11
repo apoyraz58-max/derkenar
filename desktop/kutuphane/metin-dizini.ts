@@ -53,6 +53,8 @@ export interface TextSearchResult {
   documents: { attachmentKey: string; itemKey: string; pages: number }[];
   total: number;
   truncated: boolean;
+  /** Kısa sözcüklü sorguda aday sınırı aşıldı: toplam "en az" bu kadardır. */
+  atLeast?: boolean;
   /** 3 harften kısa sözcükler dizinle aranamaz. */
   tooShort: boolean;
 }
@@ -157,22 +159,37 @@ export class TextIndex {
     const empty: TextSearchResult = { hits: [], documents: [], total: 0, truncated: false, tooShort: words.length > 0 && !long.length };
     if (!long.length) return empty;
     const match = long.map((w) => `"${w.replace(/"/g, "")}"`).join(" AND ");
-    const sql = opts.attachmentKey
-      ? "SELECT p.id, p.att, p.page, p.source, p.text, d.item FROM pages_fts f JOIN pages p ON p.id=f.rowid JOIN docs d ON d.att=p.att WHERE pages_fts MATCH ? AND p.att=? ORDER BY p.page"
-      : "SELECT p.id, p.att, p.page, p.source, p.text, d.item FROM pages_fts f JOIN pages p ON p.id=f.rowid JOIN docs d ON d.att=p.att WHERE pages_fts MATCH ? ORDER BY f.rank";
-    const rows = (opts.attachmentKey ? this.db.prepare(sql).all(match, opts.attachmentKey) : this.db.prepare(sql).all(match)) as { att: string; page: number; source: TextSource; text: string; item: string }[];
+    const att = opts.attachmentKey;
+    const where = `WHERE pages_fts MATCH ?${att ? " AND p.att=?" : ""}`;
+    const params = att ? [match, att] : [match];
+    const from = "FROM pages_fts f JOIN pages p ON p.id=f.rowid JOIN docs d ON d.att=p.att";
+    const order = att ? "ORDER BY p.page" : "ORDER BY f.rank";
+    const hit = (r: Row, f: string): TextHit => ({ attachmentKey: r.att, itemKey: r.item, page: r.page, source: r.source, snippet: snippet(r.text, words), count: occurrences(f, words[0]!) });
+    type Row = { att: string; page: number; source: TextSource; text: string; item: string };
+    // Trigram dizininde 3 harf ve üstü sözcüklerin eşleşmesi katlanmış metinde tam alt dize
+    // eşleşmesidir: doğrulama gerekmez, sayımlar dizinden gelir, metin yalnız gösterilecek
+    // sonuçlar için okunur. Kısa sözcük varsa adaylar sayfa metninde doğrulanır (en çok
+    // VERIFY_CAP aday; aşılırsa toplam "en az" olarak bildirilir).
+    if (long.length === words.length) {
+      const counts = this.db.prepare(`SELECT p.att, d.item, count(*) n ${from} ${where} GROUP BY p.att`).all(...params) as { att: string; item: string; n: number }[];
+      const rows = this.db.prepare(`SELECT p.att, p.page, p.source, p.text, d.item ${from} ${where} ${order} LIMIT ?`).all(...params, limit) as Row[];
+      const total = counts.reduce((n, c) => n + c.n, 0);
+      return { hits: rows.map((r) => hit(r, foldText(r.text))), documents: counts.map((c) => ({ attachmentKey: c.att, itemKey: c.item, pages: c.n })).sort((a, b) => b.pages - a.pages), total, truncated: total > rows.length, tooShort: false };
+    }
     const hits: TextHit[] = [];
     const perDoc = new Map<string, { attachmentKey: string; itemKey: string; pages: number }>();
-    for (const r of rows) {
+    let scanned = 0, capped = false;
+    for (const r of this.db.prepare(`SELECT p.att, p.page, p.source, p.text, d.item ${from} ${where} ${order} LIMIT ?`).all(...params, VERIFY_CAP + 1) as Row[]) {
+      if (++scanned > VERIFY_CAP) { capped = true; break; }
       const f = foldText(r.text);
       if (!words.every((w) => f.includes(w))) continue; // kısa sözcükler de sayfada geçmeli
       const d = perDoc.get(r.att) ?? { attachmentKey: r.att, itemKey: r.item, pages: 0 };
       d.pages++;
       perDoc.set(r.att, d);
-      if (hits.length < limit) hits.push({ attachmentKey: r.att, itemKey: r.item, page: r.page, source: r.source, snippet: snippet(r.text, words), count: occurrences(f, words[0]!) });
+      if (hits.length < limit) hits.push(hit(r, f));
     }
     const total = [...perDoc.values()].reduce((n, d) => n + d.pages, 0);
-    return { hits, documents: [...perDoc.values()].sort((a, b) => b.pages - a.pages), total, truncated: total > hits.length, tooShort: false };
+    return { hits, documents: [...perDoc.values()].sort((a, b) => b.pages - a.pages), total, truncated: capped || total > hits.length, tooShort: false, ...(capped ? { atLeast: true } : {}) };
   }
 
   stats(): { documents: number; pages: number; ocrPages: number; bytes: number } {
@@ -182,22 +199,33 @@ export class TextIndex {
   }
 }
 
+/** Kısa sözcüklü sorguda metni doğrulanan en çok aday sayfa. */
+const VERIFY_CAP = 1000;
+
 function occurrences(hay: string, needle: string): number {
   let n = 0;
   for (let i = hay.indexOf(needle); i >= 0 && n < 999; i = hay.indexOf(needle, i + needle.length)) n++;
   return n;
 }
 
-/** Eşleşmenin çevresinden ±12 sözcük; eşleşen sözcükler işaretli. */
+/**
+ * Eşleşmenin çevresinden ±12 sözcük; eşleşen sözcükler işaretli. Sözcükler gerektikçe katlanır
+ * (ilk eşleşmeye kadar ve pencere içinde): bütün sayfayı katlamaktan çok daha ucuzdur.
+ */
 export function snippet(text: string, words: string[], radius = 12): Snippet[] {
   const tokens = text.split(/(\s+)/).filter((t) => t.length);
   const isWord = (t: string) => !/^\s+$/.test(t);
-  const folded = tokens.map((t) => (isWord(t) ? foldText(t) : ""));
-  const hit = (i: number) => folded[i] !== "" && words.some((w) => folded[i]!.includes(w));
-  let first = folded.findIndex((f) => f && words.some((w) => f.includes(w)));
-  if (first < 0) first = 0;
+  const cache = new Map<number, string>();
+  const folded = (i: number) => {
+    let f = cache.get(i);
+    if (f === undefined) { f = isWord(tokens[i]!) ? foldText(tokens[i]!) : ""; cache.set(i, f); }
+    return f;
+  };
+  const hit = (i: number) => { const f = folded(i); return f !== "" && words.some((w) => f.includes(w)); };
+  let first = 0;
+  for (let i = 0; i < tokens.length; i++) if (hit(i)) { first = i; break; }
   const wordIdx = tokens.map((t, i) => (isWord(t) ? i : -1)).filter((i) => i >= 0);
-  const pos = wordIdx.indexOf(first);
+  const pos = Math.max(0, wordIdx.indexOf(first));
   const from = wordIdx[Math.max(0, pos - radius)] ?? 0;
   const to = wordIdx[Math.min(wordIdx.length - 1, pos + radius)] ?? tokens.length - 1;
   const out: Snippet[] = [];

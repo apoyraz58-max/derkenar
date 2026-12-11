@@ -662,7 +662,7 @@ export class PdfView {
     const query = q.trim();
     this.find = { query, words: foldText(query).split(" ").filter((w) => [...w].length >= 2), result: null };
     if (query) {
-      this.find.result = await call<TextSearch>("textSearch", query, { attachmentKey: this.doc.att, limit: 2000 });
+      this.find.result = await call<TextSearch>("textSearch", query, { attachmentKey: this.doc.att, limit: 500 });
       if (this.find.result.hits.length) this.go(this.find.result.hits[0]!.page);
     }
     for (const s of this.slots) if (s.text) this.markFind(s);
