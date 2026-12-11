@@ -8,6 +8,7 @@
  * - "Aynı kişi" kararı kaydı yönlendirerek birleştirir, "farklı kişiler" kararı öneriyi susturur.
  *   Kararlar yalnız kullanıcıdan gelir; ad benzerliği tek başına hiçbir şey birleştirmez.
  */
+import { normalize } from "../../../vefeyat/src/core/normalize.js";
 import { nameKey } from "./ad.js";
 import { type AdditionField, type PersonAddition, type PersonAdditions, FIELD_LABEL, PLACE_ROLES, applyAdditions, sourceText } from "./ek.js";
 import type { Claim } from "./kaynak.js";
@@ -19,6 +20,7 @@ import {
   type TableRow,
   displayName,
   externalFromUrl,
+  idFromExternal,
   localKey,
   mergeBlocker,
   mergePersons,
@@ -169,9 +171,61 @@ export function relevantCatalog(catalog: readonly CatalogRow[], table: readonly 
  * Şahıslarım listesi. `catalog` Vefeyât'ın katalog satırlarıdır (DİA ve ek kataloglar; tablo ve
  * yerel kayıtlar hariç). Saf ve belirlenimci: aynı girdi aynı listeyi verir.
  */
-export function ownPersons(input: { catalog: readonly CatalogRow[]; table: readonly TableRow[]; local: readonly LocalRow[]; decisions?: readonly PersonDecision[]; additions?: PersonAdditions }): OwnList {
+export interface ListInput {
+  catalog: readonly CatalogRow[];
+  table: readonly TableRow[];
+  local: readonly LocalRow[];
+  decisions?: readonly PersonDecision[];
+  additions?: PersonAdditions;
+}
+
+export function ownPersons(input: ListInput): OwnList {
+  const { byId, live, entryOf, stale, decisions } = build(input, relevantCatalog(input.catalog, input.table, input.local));
+  const entries = live.filter((p) => !p.mergedInto && isOwn(p)).map(entryOf);
+  entries.sort((x, y) => x.name.localeCompare(y.name, "tr"));
+
+  const distinct = new Set<string>();
+  const apart = decisions.filter((d) => d.verdict === "farkli");
+  if (apart.length) {
+    // Tablo satırı → kimlik bir kez hesaplanır (karar sayısı × satır sayısı kadar SHA-256 yapılmaz).
+    const rowOf = new Map(input.table.map((row) => [ownIdOf(tableKey(row)), row]));
+    for (const d of apart) {
+      for (const [mine, other] of [[d.a, d.b], [d.b, d.a]] as const) {
+        const row = rowOf.get(mine), o = byId.get(other);
+        if (row && o?.external.length) distinct.add(row.dia);
+      }
+    }
+  }
+  return { entries, distinctTableNames: [...distinct], stale };
+}
+
+/**
+ * Tek bir şahsın girdisi (Word'deki şahıs kartı için): Vefeyât'ın seçtiği katalog satırı
+ * (DİA, ek katalog, Şahıslar tablosu ya da kendi kaydı) ve onunla aynı adı taşıyan kayıtlar.
+ * Kararlar ve ekler Şahıslarım'dakiyle aynıdır. Bulunamazsa null.
+ */
+export function personEntry(input: ListInput, person: CatalogRow): OwnEntry | null {
+  const keys = new Set([person.shortName, person.fullName].map((x) => nameKey(x ?? "")).filter((k) => k.length > 1));
+  const near = (s: string | undefined) => keys.has(nameKey(s ?? ""));
+  const table = input.table.filter((r) => near(r.dia) || near(r.diaFull));
+  const local = input.local.filter((r) => near(r.shortName) || near(r.fullName));
+  const catalog = input.catalog.filter((c) => near(c.shortName) || near(c.fullName) || c.source === person.source);
+  if (externalFromUrl(person.source) && !catalog.some((c) => c.source === person.source)) catalog.push(person);
+  const { byId, entryOf } = build({ ...input, table, local }, catalog);
+  const ext = externalFromUrl(person.source);
+  let id: string | undefined = ext ? idFromExternal([ext]) ?? undefined : undefined;
+  if (!id) {
+    const row = local.find((r) => normalize(r.shortName) === normalize(person.shortName));
+    const trow = table.find((r) => normalize(r.dia) === normalize(person.shortName));
+    id = person.source.startsWith("vefeyat:yerel:") && row ? ownIdOf(localKey(row)) : trow ? ownIdOf(tableKey(trow)) : row ? ownIdOf(localKey(row)) : undefined;
+  }
+  const p = id ? follow(byId, id) : undefined;
+  return p ? entryOf(p) : null;
+}
+
+function build(input: ListInput, catalogRows: readonly CatalogRow[]) {
   const decisions = latestDecisions(input.decisions ?? []);
-  const { records } = unify({ catalog: relevantCatalog(input.catalog, input.table, input.local), table: input.table, local: input.local, idOf: ownIdOf });
+  const { records } = unify({ catalog: catalogRows, table: input.table, local: input.local, idOf: ownIdOf });
   const byId = new Map(records.map((p) => [p.id, p]));
   const stale: OwnList["stale"] = [];
 
@@ -219,9 +273,7 @@ export function ownPersons(input: { catalog: readonly CatalogRow[]; table: reado
     apartOf.set(d.b, [...(apartOf.get(d.b) ?? []), d.a]);
   }
 
-  const entries: OwnEntry[] = [];
-  for (const p of live) {
-    if (p.mergedInto || !isOwn(p)) continue;
+  const entryOf = (p: PersonRecord): OwnEntry => {
     const deaths = deathTexts(p);
     const candidates: Candidate[] = [];
     for (const c of pairsOf.get(p.id) ?? []) {
@@ -232,7 +284,7 @@ export function ownPersons(input: { catalog: readonly CatalogRow[]; table: reado
       candidates.push({ id: other.id, name: displayName(other), death: deathTexts(other).map((x) => x.text).join(" · "), origin: originsOf(other).join(", ") || (ORIGIN_LABEL[other.origin] ?? other.origin), url: urlOf(other), reason: c.reason });
     }
     const name = displayName(p);
-    entries.push({
+    return {
       id: p.id,
       name,
       otherNames: [...new Set(p.names.filter((n) => n.value !== name).map((n) => n.value))],
@@ -252,23 +304,9 @@ export function ownPersons(input: { catalog: readonly CatalogRow[]; table: reado
       facts: factsOf(p, addsOf.get(p.id) ?? []),
       rivayet: rivayetOf(p, addsOf.get(p.id) ?? []),
       record: p,
-    });
-  }
-  entries.sort((x, y) => x.name.localeCompare(y.name, "tr"));
-
-  const distinct = new Set<string>();
-  const apart = decisions.filter((d) => d.verdict === "farkli");
-  if (apart.length) {
-    // Tablo satırı → kimlik bir kez hesaplanır (karar sayısı × satır sayısı kadar SHA-256 yapılmaz).
-    const rowOf = new Map(input.table.map((row) => [ownIdOf(tableKey(row)), row]));
-    for (const d of apart) {
-      for (const [mine, other] of [[d.a, d.b], [d.b, d.a]] as const) {
-        const row = rowOf.get(mine), o = byId.get(other);
-        if (row && o?.external.length) distinct.add(row.dia);
-      }
-    }
-  }
-  return { entries, distinctTableNames: [...distinct], stale };
+    };
+  };
+  return { byId, live, entryOf, stale, decisions };
 }
 
 function localNameOf(p: PersonRecord, local: readonly LocalRow[]): string | undefined {

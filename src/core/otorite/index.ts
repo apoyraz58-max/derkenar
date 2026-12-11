@@ -10,4 +10,5 @@ export * from "./teshis.js";
 export * from "./dizin.js";
 export * from "./katalog.js";
 export * from "./ek.js";
+export * from "./kart.js";
 export * from "./liste.js";

@@ -8,7 +8,8 @@ import { parseCatalogCsv } from "../vefeyat/src/core/catalog.js";
 import { LazyNameIndex, NameIndex, shardRecords } from "../src/core/otorite/dizin.js";
 import { deriveId } from "../src/core/otorite/kimlik.js";
 import { unify } from "../src/core/otorite/sahis.js";
-import { ownPersons } from "../src/core/otorite/liste.js";
+import { ownPersons, personEntry } from "../src/core/otorite/liste.js";
+import { cardBibliography } from "../src/core/otorite/kart.js";
 import { candidatesFor, resolveMention } from "../src/core/otorite/teshis.js";
 import { skeleton } from "../src/core/otorite/ad.js";
 
@@ -74,6 +75,21 @@ for (const n of [1000, 5000]) {
     const first = ownPersons({ catalog: rows, table, local });
     const decisions = first.entries.filter((e) => e.candidates.length).slice(0, 500).map((e, i) => ({ a: e.id, b: e.candidates[0]!.id, verdict: (i % 2 ? "ayni" : "farkli") as "ayni" | "farkli", at: "" }));
     out[`Şahıslarım: ${n} satır + ${decisions.length} karar, ms`] = time(() => ownPersons({ catalog: rows, table, local, decisions }), 3).toFixed(1);
+    // Şahıs kartı (Word, açılınca): bir kişinin kaydı + 5.000 kayıtlık yapay kütüphanede eserleri.
+    const person = rows.find((r) => r.shortName === "Gazzâlî") ?? rows[0]!;
+    const library = Array.from({ length: 5000 }, (_, i) => ({
+      key: `K${i}`,
+      title: i % 50 === 0 ? `${person.shortName} üzerine yapay çalışma ${i}` : `Yapay kitap ${i}`,
+      year: "2000",
+      itemType: i % 3 ? "book" : "journalArticle",
+      creators: [{ family: i % 100 === 0 ? person.shortName : `Yazar${i}`, given: i % 100 === 0 ? "" : "Ad", role: "author" }],
+    }));
+    const cardMs: number[] = [];
+    for (let i = 0; i < 5; i++) cardMs.push(time(() => {
+      const e = personEntry({ catalog: rows, table, local }, person);
+      if (e) cardBibliography(e.record, library);
+    }));
+    out[`Şahıs kartı: ${n} tablo satırı + 5.000 kütüphane kaydı, ortanca ms`] = median(cardMs).toFixed(1);
   }
 }
 out["RSS (MB)"] = (process.memoryUsage().rss / 1e6).toFixed(0);
