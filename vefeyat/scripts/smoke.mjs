@@ -718,6 +718,7 @@ try {
   await tab.evaluate(() => { history.replaceState(null, "", "?view=gecmis"); });
   await tab.reload();
   await tab.waitForSelector("#view-gecmis:not([hidden])");
+  await tab.locator("#history-list").getByText("Gazzâlî (ö. 505/1111)", { exact: false }).first().waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
   check("İşlem geçmişi lists the change after reopening", ((await tab.textContent("#history-list")) ?? "").includes("Gazzâlî (ö. 505/1111)"));
   await tab.close();
   // Toplu düzeltme offers a wrong written date unchecked and corrects it once checked.
@@ -1168,8 +1169,14 @@ try {
     await pick.raw.close();
     // Künye: the person card in the selected-name window (11D): identity, sourced information, own works.
     const card = await open("", "Bu konuda Fahreddin er-Râzî der.", "Fahreddin er-Râzî");
-    const bib = "@book{a,title={Mefâtîhu'l-gayb},author={Râzî, Fahreddin},year={1981}}\n@article{b,title={Fahreddin er-Râzî'de nübüvvet},author={Deneme, Yapay},year={2010},journal={Yapay Dergi}}\n@book{c,title={Başka bir kitap},author={Örnek, Yazar},year={2000}}\n";
-    await card.raw.setInputFiles("#file", { name: "kutuphane.bib", mimeType: "application/x-bibtex", buffer: Buffer.from(bib) });
+    const bib = "@book{a,title={Mefâtîhu'l-gayb},author={Râzî, Fahreddin},year={1981}}\n@article{b,title={Fahreddin er-Râzî'de nübüvvet},author={Deneme, Yapay},year={2010},journal={Yapay Dergi}}\n@book{c,title={Başka bir kitap},author={Örnek, Yazar},year={2000}}\n@book{d,title={Yapay eser},author={Râzî, Fahreddin},year={2001},publisher={Bir}}\n@book{e,title={Yapay eser},author={Râzî, Fahreddin},year={2002},publisher={İki}}\n";
+    const noteBook = { key: "NOT00001", itemType: "book", fields: { title: "Notlu kitap" },
+      creators: [{ creatorType: "author", firstName: "Fahreddin", lastName: "Râzî" }],
+      notes: [{ key: "NOT00002", note: "<p>Yapay kart notu</p>", dateModified: "2026-01-01" }] };
+    await card.raw.setInputFiles("#file", [
+      { name: "kutuphane.bib", mimeType: "application/x-bibtex", buffer: Buffer.from(bib) },
+      { name: "not.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ derkenar: 1, items: [noteBook], collections: [] })) },
+    ]);
     await card.raw.waitForTimeout(1200);
     await openTab(card.raw);
     await card.waitForSelector("#person-card:not([hidden]) details.person-card", { timeout: 5000 }).catch(() => {});
@@ -1183,6 +1190,36 @@ try {
     await card.locator("#person-card li", { hasText: "Mefâtîhu" }).locator("button", { hasText: "Sepete ekle" }).click();
     await card.raw.waitForTimeout(300);
     check("person card: a work goes into the basket", ((await card.raw.textContent("#message")) ?? "").includes("sepete eklendi") || ((await card.raw.textContent("body")) ?? "").includes("sepete eklendi"), await card.raw.textContent("#message"));
+    const part = (selector) => card.locator("#person-card " + selector);
+    check("person card: suggestion only, notes still deferred", await part(".card-suggestion").count() === 1 && !cardText.includes("Yapay kart notu"));
+    await part(".card-suggestion button").click({ timeout: 5000 });
+    await part(".card-editions").waitFor();
+    check("person card: separate editions after approval", await part(".card-editions li").count() === 2);
+    await part(".card-editions > button").click();
+    await part(".card-suggestion").waitFor();
+    check("person card: grouping undone", await part(".card-editions").count() === 0);
+    await part(".card-notes summary").click();
+    await part(".card-notes p").first().waitFor({ timeout: 3000 }).catch(() => {});
+    check("person card: related note on demand", (await part(".card-notes").textContent()).includes("Yapay kart notu"));
+    const kp = cardText.match(/KP-[0-9A-Z]{12}[0-9A-Z*~$=]/)[0];
+    const loaded = () => card.raw.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes("/kart-verisi-")));
+    check("person card: file reader still unloaded", !(await loaded()));
+    const file = { format: "kunye-sahis-karti", version: 1,
+      claims: [{ person: kp, work: "KE-0000000000000", title: "Yapay nispet", certainty: "ihtilafli", sources: ["Yapay kaynak"], editions: [] }],
+      slips: [{ persons: [kp], item: { key: "TEST0001", title: "Yapay kitap" }, quote: "<b>Fiş</b>", page: "34", volume: "II" }] };
+    for (let i = 2; i <= 31; i++) file.slips.push({ ...file.slips[0], quote: "Yapay fiş " + i });
+    await part(".card-desktop input").setInputFiles({ name: "kart.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+    await part(".card-claims summary").click({ timeout: 5000 });
+    await part(".card-slips summary").click();
+    await part(".card-slips p").first().waitFor();
+    check("person card: file reader loaded on demand and only first page rendered", await loaded() && await part(".card-slips p").count() === 30);
+    await part(".card-slips button").click();
+    check("person card: next page without duplicates", await part(".card-slips p").count() === 31 && (await part(".card-slips").textContent()).includes("Yapay fiş 31"));
+    check("person card: sourced and disputed", /Yapay nispet.*ihtilaflı.*Yapay kaynak/s.test(await part(".card-claims").textContent()));
+    check("person card: slip as literal text", /c. II, s. 34.*<b>Fiş<\/b>/s.test(await part(".card-slips").textContent()));
+    await part(".card-desktop button").filter({ hasText: "Dosyayı kapat" }).click();
+    await part(".card-notes").waitFor();
+    check("person card: session closed", await part(".card-slips").count() === 0);
     const cf = () => card.locator("#person-card form.own-add");
     await cf().locator("select[name=field]").selectOption("madhhab");
     await cf().locator("input[name=value]").fill("Şâfiî");
