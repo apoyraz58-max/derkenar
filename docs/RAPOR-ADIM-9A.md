@@ -1,7 +1,7 @@
 # Adım 9A raporu — PDF araştırma merkezi (test ve performans)
 
 - **Tarih:** 2026-12-11
-- **Dal:** `claude/adim-9a-pdf` (origin/main f7909d8 üzerinde; main'e birleştirilmedi)
+- **Dal:** `claude/adim-9a-pdf` (origin/main 5883605 üzerinde; main'e birleştirilmedi)
 - **İş paketi:** E3.06 PDF araştırma merkezi. 9B (Künye Connector, E3.07) ayrı dalda ve ayrı
   raporda (`docs/RAPOR-ADIM-9B.md`); iki paket birbirinden bağımsız birleştirilebilir.
 - **Kabul kriterleri:** `docs/ACCEPTANCE.md` AC-E3.06-1…14.
