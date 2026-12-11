@@ -101,14 +101,37 @@ Gerçek Word'de denenmedi.
 
 Yeni sorunlar: KI-103…KI-105.
 
+## Şahıs kaydına kaynaklı bilgi (üçüncü bölüm)
+
+Kullanıcı kararları:
+
+- sıra: (1) bilgi ekleme, (2) Word'de şahıs kartı, (3) masaüstü;
+- tabakat için A: kendi nüshalarından yerel indeks.
+
+| Parça | İş |
+| --- | --- |
+| `src/core/otorite/ek.ts` | Ek katmanı (Künye ID → ekler): denetim (kaynaksız mezhep/gelenek yok, şehir rolü, https adres, dış kimlik denetim hanesi ve çelişki), uygulama (iddia olarak, köken "kullanıcı"), rivayet reddi (silmez; ihtilafı yeniden hesaplar), bozuk kaydın düşmesi |
+| `src/core/otorite/liste.ts` | Girdiye bilgiler ve tarih rivayetleri; birleştirilmiş kayda eklenen bilgi hedefte |
+| `src/addin/pane/sahislarim.ts` | Ayrıntı paneli ve ekleme formu (kaynak önerisi kütüphaneden); kaldır / reddet / reddi geri al |
+| `src/addin/pane/io.ts` | Ekler tam yedekte; geri yüklemede var olanın üstüne yazılmaz |
+
+Doğrulama:
+
+- vitest 1129/1129 (`test/otorite/ek.test.ts` 7 test);
+- gömülü Vefeyât smoke 167/167, bağımsız 143/143;
+- Künye smoke;
+- tip denetimi.
+
+Gerçek Word'de denenmedi.
+
 ## Kalanlar (sıra önerisi)
 
 1. **Depo:**
    - masaüstünde `person` ve `work` türleri (ADR-0004 zarfı) ve eski eser kayıtlarının taşınması;
    - eklentide IndexedDB deposu (şema yükseltmesi, sürüm notuyla);
    - sıkı dilim biçimi (KI-096, KI-099).
-2. **Şahıs kaydına bilgi ekleme:** kaynaklı mezhep, disiplin, biyografik kaynak ve dış kimlik
-   (Wikidata, VIAF, ORCID).
+2. **Word'de şahıs kartı (11D):** seçili adın kimliği, kaynaklı bilgileri, kendi eserleri,
+   başlığında adı geçen çalışmalar; buradan bilgi ekleme.
 3. **Word'de şahıs kartı (11D):** "başlığında adı geçen" ayrımı dürüstçe adlandırılacak (KI-102).
 4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
 5. **Tabakat pilotu (11F):** izinli neşir ve kullanıcı kararı gerekiyor (KI-097). Doğrulanmamış

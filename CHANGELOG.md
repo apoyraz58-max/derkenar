@@ -51,6 +51,12 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
   - Katalogda aynı adlı biri varsa kendiliğinden birleştirilmez; "Aynı kişi" ya da "Farklı
     kişiler" diye siz seçersiniz. Karar geri alınabilir ve tam yedeğe girer.
   - "Farklı kişiler" dediğiniz tablo kişisi Vefeyât'ta adaşının yanında ayrı seçenek olur.
+- Şahıslarım → **Ayrıntı**: kişiye kaynaklı bilgi eklenir (mezhep, ilmî gelenek, disiplin, şehir,
+  kurum, biyografik kaynak; Wikidata, VIAF, ISNI, ORCID).
+  - Kaynak kütüphanenizden seçilir ya da elle yazılır; cilt/sayfa ve kesinlik girilir.
+  - Mezhep ve gelenek kaynaksız eklenmez.
+  - Tarih rivayetlerinden biri reddedilebilir: silinmez, "reddedildi" diye kalır, geri alınabilir.
+  - Eklenenler tam yedeğe girer.
 
 - Ortak çekirdekte şahıs ve eser otoritesi (`src/core/otorite/`, ADR-0006): denetim haneli
   Künye ID (şahıs, eser, versiyon, baskı, nüsha, pasaj), kaynaklı ve ihtilaflı bilgi, hicrî/milâdî

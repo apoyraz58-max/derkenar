@@ -87,6 +87,13 @@ Kurallar:
   "ihtilaflı" işaretlenir.
 - Çok değerli bilgide (disiplin, şehir, kurum) farklı değerler ihtilaf sayılmaz.
 - Mezhep ve ilmî gelenek bilgisi kaynaksız kaydedilirse denetimde bildirilir.
+- Kullanıcının eklediği bilgi ayrı bir katmandır (`ek.ts`: Künye ID → ekler). Otorite her
+  açılışta katalogdan yeniden kurulur ve ekler bunun üstüne uygulanır. Böylece katalog güncellemesi
+  kullanıcının bilgisini silmez, kullanıcının bilgisi de katalogunkini ezmez.
+- Mezhep ve ilmî gelenek kullanıcı arayüzünden kaynaksız eklenemez.
+- Bir rivayetin reddi de bir ektir: rivayet "reddedildi" diye kalır, geri alınabilir.
+- Birleştirilmiş kayda eklenen bilgi hedef kayda uygulanır.
+- Ekler `meta` deposunda (`otorite:ekler`) durur ve tam yedeğe girer.
 
 ### 4. Ad ve tarih
 
@@ -185,7 +192,12 @@ Sonraki adımlar:
 - Biyografik eserlerden indeks yalnız yeniden dağıtımı izinli neşirlerden kurulur. Lisans
   `docs/VERI-LISANSLARI.md`'ye yazılır.
 - Cilt ve sayfa bilgisi yalnız doğrulanmış neşirden girilir; uydurulmaz.
-- İlk pilot: Hanefî fakih ve usûlcüler. Neşir ve lisans seçimi kullanıcı kararıdır (KI-097).
+- İlk pilot: Hanefî fakih ve usûlcüler.
+- **Karar (kullanıcı, 2026-12-11): yerel indeks.** İndeks kullanıcının kendi nüshalarından (PDF),
+  masaüstünde, yalnız onun bilgisayarında kurulur. Metin de indeks de dağıtılmaz, bu yüzden
+  yeniden dağıtım izni gerekmez.
+- Şahıs → cilt/sayfa eşleşmesi önce "doğrulanmadı" görünür; kullanıcı onaylayınca kesinleşir.
+  Basılı sayfa, PDF okuyucusunun sayfa eşlemesinden (`src/core/pagemap.ts`) gelir (KI-097).
 
 ## Sonuçlar
 

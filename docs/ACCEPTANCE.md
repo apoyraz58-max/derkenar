@@ -248,6 +248,8 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11U-3 | Z | "Farklı kişiler" denmiş tablo kişisi Vefeyât'ta katalogdaki adaşının yanında ayrı seçenek olarak sunulur; karar yoksa Vefeyât'ın bugünkü davranışı değişmez |
 | AC-11U-4 | Z | Otorite kodu yalnız liste ilk çizilirken yüklenir; liste Katalog penceresi kapalıyken hesaplanmaz; pencere önce çizilir, hesap sonra |
 | AC-11U-5 | Z | Bağımsız Vefeyât (Künye dışı) eskisi gibi çalışır |
+| AC-11U-6 | Z | Şahıs kaydına bilgi ekleme: mezhep, ilmî gelenek, disiplin, şehir (rolüyle), kurum, biyografik kaynak, dış kimlik; kaynak (kütüphaneden ya da elle, cilt/sayfa, https adres) ve kesinlik ile. Mezhep/gelenek kaynaksız eklenemez; dış kimlik doğrulanır; çelişen ikinci kimlik reddedilir |
+| AC-11U-7 | Z | Rivayet reddi silmez, işaretler, geri alınabilir; kullanıcı yalnız kendi eklediğini kaldırabilir; ekler kalıcıdır ve tam yedeğe girer |
 
 Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım arayüzü taklit Word'de denendi, gerçek Word'de denenmedi):
 
@@ -276,6 +278,8 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11U-3 | Karşılandı (taklit Word + birim) | Smoke "Vefeyât offers both persons once they are kept apart"; `vefeyat/test/persons.test.ts` |
 | AC-11U-4 | Karşılandı | Ayrı parça `chunks/sahislarim-*.js` (24,5 KB); `docs/BENCHMARKS.md` |
 | AC-11U-5 | Karşılandı (taklit Word) | Bağımsız Vefeyât smoke 143/143 |
+| AC-11U-6 | Karşılandı (taklit Word + birim) | `test/otorite/ek.test.ts` 7 test; gömülü smoke: kaynaksız mezhep reddedildi, kaynaklı mezhep cilt/sayfayla eklendi, bozuk Wikidata kimliği reddedildi |
+| AC-11U-7 | Karşılandı (taklit Word + birim) | Smoke: ret → yeniden aç → kalıcı → kaldır / reddi geri al; `test/backup.test.ts` |
 | AC-11P-1 | Karşılandı (çekirdek, Linux) | `bench/otorite.ts`; tembel ilk arama 0,5–0,7 ms. Eklenti otoriteyi henüz yüklemiyor (yazıma etkisi yok); 10 MB JSON yayın öncesi küçültülmeli (KI-096) |
 
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)

@@ -69,6 +69,19 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-11 — Adım 11: şahıs kaydına kaynaklı bilgi
+
+- Kullanıcı kararları: sıra (1) bilgi ekleme, (2) Word'de şahıs kartı, (3) masaüstü; tabakat
+  için **A**, yani kendi nüshalarından yerel indeks (KI-097).
+- Şahıslarım → Ayrıntı:
+  - tarih rivayetleri; reddetmek silmez, geri alınabilir;
+  - kaynaklı bilgiler: mezhep, ilmî gelenek, disiplin, şehir, kurum, biyografik kaynak, dış kimlik;
+  - ekleme formu; kaynak kütüphaneden önerilir, cilt/sayfa, https adres ve kesinlik girilir;
+  - mezhep ve gelenek kaynaksız eklenemez; dış kimlikler doğrulanır.
+- Ekler `meta`'da durur (şema değişmedi) ve tam yedeğe girer. Çekirdek: `src/core/otorite/ek.ts`.
+- Doğrulama: vitest 1129/1129; Künye smoke; gömülü Vefeyât smoke 167/167; bağımsız Vefeyât
+  smoke 143/143; tip denetimi. Gerçek Word'de denenmedi.
+
 ### 2026-12-11 — Adım 11: Şahıslarım arayüzü
 
 - Aynı dal (`claude/adim-11-otorite`; main'e birleştirilmedi). Kullanıcı kararı: dalda bekletilip

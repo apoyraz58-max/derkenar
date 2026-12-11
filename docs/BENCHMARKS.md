@@ -104,6 +104,7 @@ npx tsx bench/otorite.ts
 | Şahıslarım listesi: 1.000 tablo + 50 yerel satır | 55–66 ms |
 | Şahıslarım listesi: 5.000 tablo + 50 yerel satır | 216–218 ms |
 | Şahıslarım listesi: 5.000 satır + 23 karar | 290–299 ms |
+| Aynısı, bilgi ve rivayet gösterimi eklendikten sonra: 1.000 / 5.000 satır / 5.000 + 23 karar | 60 / 231–235 / 307–352 ms |
 
 Şahıslarım ölçümünde tablo yapaydır: satırların yarısı DİA adlarını taşır, dörtte biri DİA
 bağlantılıdır. Liste yalnız Vefeyât'ın Katalog penceresi açıkken hesaplanır; pencere önce çizilir,
