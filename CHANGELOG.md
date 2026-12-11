@@ -4,7 +4,7 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
-## Word eklentisi düzeltmesi (`claude/duzeltme-atif-ekle` dalı)
+## 0.4.0-rc.2 — Word eklentisi yaması (kararlı kanal; `v0.4.0-rc.1` + bu düzeltme)
 
 ### Düzeltilen
 

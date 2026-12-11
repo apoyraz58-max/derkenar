@@ -1,4 +1,4 @@
 {
-  "kararli": "v0.4.0-rc.1",
+  "kararli": "v0.4.0-rc.2",
   "not": "Sitenin kökünde yayımlanan kararlı sürümün etiketi (ör. v0.4.0-rc.1). Boşken kök main'den yapılır (eski davranış). Yalnız kullanıcının onayıyla değiştirilir; geri dönüş için önceki etiket yazılır. Bkz. docs/SURUM.md."
 }
