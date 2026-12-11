@@ -370,9 +370,23 @@ try {
   const usul = page.locator(".tag-row").nth(usulIndex);
   await usul.locator("select").selectOption({ index: 1 });
   await page.waitForFunction(() => [...document.querySelectorAll(".tag-row select")].some((x) => x.value !== ""));
+  // Yeniden adlandırmadan önce renk kaydının bitmesi beklenir (KI-060, KI-089: bu adım CI'da ara sıra
+  // zaman aşımına uğruyor; sebebi yerelde üretilemedi, aşağıdaki tanı çıktısı bir dahakine gösterecek).
+  await page.waitForSelector("#lib-list .dot");
+  await page.waitForFunction(() => [...document.querySelectorAll(".tag-row")].some((r) => r.querySelector("input")?.value === "usûl" && r.querySelector("select")?.value !== ""));
   await usul.locator("input").fill("usûl-i fıkıh");
   await usul.locator("input").press("Enter");
-  await page.waitForSelector("#message:has-text('usûl-i fıkıh')");
+  try {
+    await page.waitForSelector("#message:has-text('usûl-i fıkıh')");
+  } catch (e) {
+    const state = await page.evaluate(() => ({
+      message: document.querySelector("#message")?.textContent,
+      busy: document.querySelector("#busy-text")?.textContent,
+      rows: [...document.querySelectorAll(".tag-row")].map((r) => [r.querySelector("input")?.value, r.querySelector("select")?.value]),
+    }));
+    console.error("KI-089 tanı:", JSON.stringify(state));
+    throw e;
+  }
   await page.uncheck("#tag-manage");
   if (!(await page.locator("#lib-list .dot").count())) fail("tag color dot missing");
   // Standalone rich note and a link attachment.
