@@ -25,7 +25,8 @@ export async function discover(): Promise<string | null> {
   for (const p of PORTS) {
     const base = `http://127.0.0.1:${p}${PREFIX}`;
     try {
-      const r = await timed(`${base}/merhaba`, {}, 500);
+      // POST: Chromium eklentinin GET isteğine Origin eklemez, köprü de origin'siz isteği reddeder.
+      const r = await timed(`${base}/merhaba`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }, 500);
       if (!r.ok) continue;
       const j = (await r.json()) as { uygulama?: string; connector?: boolean };
       if (j.uygulama === "Künye Masaüstü" && j.connector) return base;

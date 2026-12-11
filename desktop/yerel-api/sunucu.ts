@@ -212,7 +212,9 @@ export class LocalApi {
       }
       if (req.method === "POST" && !/^application\/json\b/.test(req.headers["content-type"] ?? "")) return this.send(res, 415, { hata: "yalnız application/json" });
 
-      if (req.method === "GET" && path === "/merhaba") {
+      // POST da kabul edilir: Chromium, 127.0.0.1 izni olan eklentinin GET isteğine Origin
+      // eklemez; Connector bu yüzden keşfi POST ile yapar (origin denetimi gevşetilmez).
+      if ((req.method === "GET" || req.method === "POST") && path === "/merhaba") {
         return this.send(res, 200, { uygulama: "Künye Masaüstü", protokol: 1, hub: this.opts.hub?.store.replicaId ?? null, connector: !!this.opts.connector, eslesmeAcik: !!this.pairing && this.pairing.until > this.now() });
       }
 

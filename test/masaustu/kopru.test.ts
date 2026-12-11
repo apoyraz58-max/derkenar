@@ -58,6 +58,16 @@ describe("Connector köprüsü (yerel API)", () => {
     expect(web.status).toBe(403);
     expect(web.headers.get("access-control-allow-origin")).toBeNull();
     expect((await call(WEB, `${base}/merhaba`)).status).toBe(403);
+    expect((await call(WEB, `${base}/merhaba`, { method: "POST", body: "{}" })).status).toBe(403);
+  });
+
+  it("eklenti masaüstünü POST /merhaba ile bulur (Chromium GET'te Origin göndermez)", async () => {
+    const { base } = await setup();
+    const r = await call(EXT, `${base}/merhaba`, { method: "POST", body: "{}" });
+    expect(r.status).toBe(200);
+    expect(r.headers.get("access-control-allow-origin")).toBe(EXT);
+    expect(await r.json()).toMatchObject({ uygulama: "Künye Masaüstü", connector: true });
+    expect((await fetch(`${base}/merhaba`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).status).toBe(403);
   });
 
   it("Word eklentisi 'connector' kapsamı alamaz", async () => {
