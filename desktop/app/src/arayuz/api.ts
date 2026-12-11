@@ -4,7 +4,7 @@ import { h } from "./dom.js";
 
 interface Bridge {
   call(method: Method, ...args: unknown[]): Promise<unknown>;
-  on(event: "degisti" | "komut" | "guncelleme", fn: (...args: unknown[]) => void): void;
+  on(event: "degisti" | "komut" | "guncelleme" | "metin" | "isaret", fn: (...args: unknown[]) => void): void;
   ready(rapor: unknown): void;
 }
 

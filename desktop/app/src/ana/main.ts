@@ -338,7 +338,12 @@ const mainHandlers: Record<string, MainHandler> = {
     for (const x of all) void indexPdf(x.itemKey, x.attachmentKey).catch(() => undefined);
     return { queued: all.length, pruned };
   },
-  textState: (_win, att) => textWorker.call("state", keyArg(att, "ek")),
+  // Ek verilirse o PDF'nin durumu, verilmezse dizinin geneli ve kuyruk.
+  async textState(_win, att) {
+    if (att !== undefined && att !== null) return textWorker.call("state", keyArg(att, "ek"));
+    const [s, q] = await Promise.all([textWorker.call<Record<string, number>>("stats"), textWorker.call<Record<string, unknown>>("queue")]);
+    return { ...s, ...q };
+  },
   async exportAnnotations(win, itemKey, att) {
     const data = await worker.call<{ item: { title: string } }>("exportAnnotations", keyArg(itemKey, "kaynak"), keyArg(att, "ek"));
     const name = `${(data.item.title || "isaretler").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60).trim()}.kunye-isaretler.json`;

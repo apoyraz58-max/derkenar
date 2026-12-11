@@ -13,6 +13,8 @@ import { bridge, call, notify } from "./api.js";
 import { clear, h } from "./dom.js";
 import { Editor } from "./duzenleyici.js";
 import { type ListRow, type Page, VirtualList } from "./liste.js";
+import { fisModule, textSearchModule } from "./arastirma.js";
+import { Reader } from "./okuyucu.js";
 
 type View =
   | { kind: "all" }
@@ -35,8 +37,8 @@ interface Overview {
   path: string;
 }
 
-type TabId = "kutuphane" | "katalog" | "vefeyat" | "esitleme" | "yedek";
-const TAB_LABEL: Record<TabId, string> = { kutuphane: "Kütüphane", katalog: "Yerleşik katalog", vefeyat: "Vefeyât", esitleme: "Word eşitlemesi", yedek: "Yedekler" };
+type TabId = "kutuphane" | "okuyucu" | "metin" | "fisler" | "katalog" | "vefeyat" | "esitleme" | "yedek";
+const TAB_LABEL: Record<TabId, string> = { kutuphane: "Kütüphane", okuyucu: "PDF okuyucu", metin: "Tam metin", fisler: "Fişler", katalog: "Yerleşik katalog", vefeyat: "Vefeyât", esitleme: "Word eşitlemesi", yedek: "Yedekler" };
 
 const state = {
   view: { kind: "all" } as View,
@@ -167,7 +169,7 @@ function drawSidebar() {
     h("div", { class: "side-group tags" }, h("h2", {}, "Etiketler"), o.tags.length > 8 ? tagFilter : null,
       h("div", { class: "tag-cloud" }, ...tagList.slice(0, 300).map((t) => h("button", { class: `tag${state.view.kind === "tag" && state.view.tag === t.tag ? " active" : ""}${t.automatic ? " auto" : ""}`, title: `${t.count} kaynak`, onclick: () => void setView({ kind: "tag", tag: t.tag }), oncontextmenu: (e: MouseEvent) => { e.preventDefault(); tagMenu(t.tag); } }, t.tag)))),
     h("div", { class: "side-group" }, h("h2", {}, "Modüller"),
-      ...(["katalog", "vefeyat", "esitleme", "yedek"] as TabId[]).map((t) => h("button", { class: `nav${state.tab === t ? " active" : ""}`, onclick: () => openTab(t) }, h("span", { class: "nav-label" }, TAB_LABEL[t]), t === "esitleme" && o.conflicts ? h("span", { class: "count warn" }, String(o.conflicts)) : null))),
+      ...(["okuyucu", "metin", "fisler", "katalog", "vefeyat", "esitleme", "yedek"] as TabId[]).map((t) => h("button", { class: `nav${state.tab === t ? " active" : ""}`, onclick: () => openTab(t) }, h("span", { class: "nav-label" }, TAB_LABEL[t]), t === "esitleme" && o.conflicts ? h("span", { class: "count warn" }, String(o.conflicts)) : null))),
   );
 }
 
@@ -303,6 +305,7 @@ const modulePanes: Partial<Record<TabId, HTMLElement>> = {};
 
 function drawCenter() {
   drawTabs();
+  center.parentElement?.classList.toggle("reading", state.tab === "okuyucu");
   if (state.tab === "kutuphane") {
     clear(center, tabs, libraryPane);
     return;
@@ -313,12 +316,26 @@ function drawCenter() {
 
 function buildModule(t: TabId): HTMLElement {
   switch (t) {
+    case "okuyucu": return reader().el;
+    case "metin": return textSearchModule(openPdf);
+    case "fisler": return fisModule(openPdf);
     case "katalog": return catalogModule();
     case "vefeyat": return vefeyatModule();
     case "esitleme": return syncModule();
     case "yedek": return backupModule();
     default: return h("div");
   }
+}
+
+// ------------------------------------------------------------------ PDF okuyucu
+
+let readerInst: Reader | null = null;
+const reader = () => (readerInst ??= new Reader({ modal }));
+
+/** PDF'yi okuyucu sekmesinde açar (sağ bölmedeki "Künye'de aç", tam metin ve fiş listesi). */
+function openPdf(itemKey: string, att: string, page?: number): void {
+  openTab("okuyucu");
+  void reader().open(itemKey, att, page).catch((e: Error) => notify(e.message, "error"));
 }
 
 // ------------------------------------------------------------------ yerleşik katalog
@@ -545,6 +562,7 @@ async function start() {
     }
   });
   bridge.on("degisti", () => scheduleRefresh());
+  document.addEventListener("kunye:pdf", (e) => { const d = (e as CustomEvent<{ itemKey: string; att: string; page?: number }>).detail; openPdf(d.itemKey, d.att, d.page); });
   bridge.on("guncelleme", (r) => { if ((r as { status: string }).status === "var") notify(`Künye ${(r as { latest: string }).latest} yayımlandı. Yedekler → Güncellemeleri denetle.`, "info", 15000); });
   bridge.on("komut", (cmd) => {
     switch (cmd) {
