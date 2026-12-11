@@ -4,6 +4,42 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## 0.5.0-beta.1 — Adım 9 sonu (beta; etiket `v0.5.0-beta.1`, kararlı kanal)
+
+Yol haritasının 9. adımının bitişi. Beta: geniş deneme içindir, kararlı sürüm ölçütlerini
+(`docs/SURUM.md` §3) karşıladığı iddia edilmez; gerçek Word, gerçek tarayıcı ve kullanıcı
+bilgisayarında yapılmamış denemeler aşağıda yazılıdır. `v0.4.0-rc.2`'ye göre içerdikleri, bu
+başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" bölümlerinde ayrıntılıdır
+(performans laboratuvarı zaten rc.1'deydi).
+
+### Word eklentisi (sitenin kökü)
+
+- Artımlı atıf motoru; Akıllı güncelleme ve Hızlı yazım kipleri; "Nihai denetim" (Adım 5).
+- Transkripsiyonsuz yazımda ayn her durumda yazılır (KI-090).
+- `v0.4.0-rc.2`'deki "joinWith" düzeltmesi korunur.
+- Kütüphane şeması değişmedi (`DB_VERSION` 2): `v0.4.0-rc.2`'ye geri dönüşte kütüphane açılır.
+  Şerit değişmedi: yeniden kurulum gerekmez.
+
+### Künye Masaüstü 0.1.0 (Windows, imzasız) ve Künye Connector 0.1.0
+
+- Masaüstü (Adım 8): kütüphane, içe/dışa aktarma, Word eşitlemesi (dosya paketi), yedekler.
+- PDF araştırma merkezi (Adım 9A): okuyucu, işaretler, fişler, basılı/fiziksel sayfa ve önek,
+  tam metin araması, isteğe bağlı OCR.
+- Künye Connector (Adım 9B): Chrome/Edge eklentisi (Firefox paketi denenmedi); sayfa
+  üstverisinden künye, eşleştirmeyle masaüstüne kaydetme, mükerrer denetimi, güvenli PDF
+  indirme.
+- Paketler GitHub sürüm sayfasına iş akışıyla eklenir (`masaustu-uygulama`): o etiketten
+  yeniden derlenir, Linux ve Windows'ta uçtan uca denenir.
+
+### Bilinen sorunlar ve yapılmamış denemeler
+
+- Gerçek Word'de doğrulama ve ölçüm yok: KI-005, KI-056 (`docs/GERCEK-WORD-KONTROL.md`).
+- Artımlı motor gerçek Word'de ölçülmedi (KI-056); APA/Chicago'da artımlı yol kapalı (KI-057).
+- Masaüstü imzasız (KI-073); yalnız GitHub'ın Windows sanal makinesinde kuruldu (KI-074).
+- Connector gerçek Chrome/Edge/Firefox'ta denenmedi (KI-091); OCR yalnız yapay sayfalarla
+  (KI-083). Elle deneme: `docs/ADIM-9-DENEME.md`.
+- Word eklentisinden masaüstüne canlı bağlantı yok; eşitleme dosya paketiyle (KI-066, KI-076).
+
 ## Yayımlanmamış — Adım 9 kapanışı (`claude/adim-9-tamamlama` dalı)
 
 ### Eklenen

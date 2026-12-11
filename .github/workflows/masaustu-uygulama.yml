@@ -1,11 +1,14 @@
 name: masaustu-uygulama
 # Adım 8 ve 9A: Künye Masaüstü (PDF araştırma merkezi dahil). Yalnız derler ve dener; yayın yapmaz, sürüm üretmez, imzalamaz.
-# Kurulum paketleri yapıt olarak kalır (imzasız: yalnız deneme içindir).
+# Kurulum paketleri yapıt olarak kalır (imzasız: yalnız deneme içindir). GitHub'da bir sürüm
+# (Release) yayımlanınca aynı denemeler o etiketten yapılır ve paketler sürüme eklenir.
 on:
   push:
-    branches: ["claude/adim-8-**", "claude/adim-9a-**", "claude/adim-9b-**", "claude/adim-9-birlesik"]
+    branches: ["claude/adim-8-**", "claude/adim-9a-**", "claude/adim-9b-**", "claude/adim-9-birlesik", "claude/surum-**"]
     paths: ["desktop/**", "src/core/**", "connector/**", "test/masaustu/**", "test/connector/**", "package.json", "package-lock.json", ".github/workflows/masaustu-uygulama.yml"]
   workflow_dispatch:
+  release:
+    types: [published]
 permissions:
   contents: read
 env:
@@ -130,3 +133,31 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_SURUMU}
           node derle.mjs
           node test/uctan-uca.mjs
+
+  # Yalnız sürüm yayımlanınca: denemeleri geçen paketler sürüme eklenir.
+  surume-ekle:
+    if: github.event_name == 'release'
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kunye-connector-paketlenmemis
+          path: connector
+      - uses: actions/download-artifact@v4
+        with:
+          name: kunye-masaustu-windows-x64-imzasiz
+          path: masaustu
+      - name: Paketleri sürüme ekle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          (cd connector/chrome && zip -qr "../../Kunye-Connector-${TAG}-Chrome-Edge.zip" .)
+          (cd connector/firefox && zip -qr "../../Kunye-Connector-${TAG}-Firefox.zip" .)
+          gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" \
+            masaustu/Kunye-Masaustu-0.1.0-Windows-x64-kurulum.exe \
+            "Kunye-Connector-${TAG}-Chrome-Edge.zip" "Kunye-Connector-${TAG}-Firefox.zip"
