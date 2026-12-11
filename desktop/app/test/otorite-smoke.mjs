@@ -1,0 +1,84 @@
+// Derlenmiş arayüz + veri işçisi, Chromium ve Node. Electron'un IPC kanalı taklit edilir.
+// Önce desktop/app altında npm run derle, ardından node test/otorite-smoke.mjs.
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const dir = mkdtempSync(join(tmpdir(), "kunye-otorite-smoke-"));
+const dist = join(import.meta.dirname, "../dist");
+const pending = new Map();
+let send, seq = 0;
+process.parentPort = {
+  on(_name, handler) { send = handler; },
+  postMessage({ id, ok, value, error }) {
+    if (id === 0) return assert.ok(ok, error);
+    const req = pending.get(id);
+    pending.delete(id);
+    if (ok) req.resolve(value);
+    else req.reject(new Error(error));
+  },
+};
+process.argv = [process.execPath, "isci.cjs", dir, join(dist, "veri"), join(dir, "cache")];
+require(join(dist, "isci.cjs"));
+function call(method, ...args) {
+  if (method === "appInfo") return { version: "deneme", platform: process.platform };
+  if (method === "connectorStatus") return { enabled: false, clients: [] };
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, { resolve, reject });
+    send({ data: { id, method, args } });
+  });
+}
+
+const db = new DatabaseSync(join(dir, "kunye.sqlite"));
+const browser = await chromium.launch();
+try {
+  const legacy = { key: "ESKI0001", title: "Yapay eser", dateModified: "2026-12-11" };
+  const uid = "019ba001-0000-7000-8000-000000000011";
+  db.prepare("INSERT INTO records VALUES (?, 'work', ?, 1, ?, ?, 'test', 0)").run(uid, legacy.key, JSON.stringify(legacy), legacy.dateModified);
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(8000);
+  await page.exposeFunction("invoke", call);
+  await page.addInitScript(() => { window.kunye = { call: window.invoke, ready() {}, on() {} }; });
+  const url = "http://127.0.0.1/index.html";
+  await page.route("**/*", (route) => {
+    const file = new URL(route.request().url()).pathname.slice(1);
+    return ["index.html", "app.css", "arayuz.js", "kunye-mark.svg"].includes(file)
+      ? route.fulfill({ path: join(dist, file) }) : route.abort();
+  });
+  await page.goto(url + "#sekme=yedek");
+  const button = page.getByRole("button", { name: "Eski eserleri taşı…" });
+  page.once("dialog", (d) => d.dismiss());
+  await button.click();
+  assert.equal(await call("legacyWorkCount"), 1);
+  assert.equal((await call("backups")).length, 0);
+  page.once("dialog", (d) => d.accept());
+  await button.click();
+  await page.getByText(/1 eser taşındı/).waitFor();
+  assert.equal(await call("legacyWorkCount"), 0);
+  assert.equal((await call("backups")).length, 1);
+  const [local] = await call("works");
+  assert.match(local.id, /^KE-/);
+  const remote = { ...local, title: "Diğer başlık", titles: [{ type: "meshur", value: "Diğer başlık" }] };
+  db.prepare("INSERT INTO conflicts(uid, kind, path, local, remote, chosen, at) VALUES (?, 'alan', '', ?, ?, ?, ?)").run(
+    uid, JSON.stringify(local), JSON.stringify(remote), JSON.stringify(local), legacy.dateModified);
+  await page.goto(url + "?2#sekme=esitleme");
+  await page.getByText("Diğer kopya", { exact: true }).click();
+  await page.getByText(/Diğer başlık/).waitFor();
+  await page.getByRole("button", { name: "Diğer kopya sürümünü kullan" }).click();
+  await page.getByText("Açık çakışma yok.").waitFor();
+  assert.deepEqual(await call("works"), [remote]);
+  assert.deepEqual(errors, []);
+  console.log("Geçti: iptal, onaylı taşıma ve çakışmada diğer sürümü seçme.");
+} finally {
+  await browser.close();
+  db.close();
+  await call("close");
+}
