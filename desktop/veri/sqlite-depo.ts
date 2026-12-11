@@ -11,6 +11,7 @@
  * Burada `node:sqlite` kullanılır (Electron ana süreci ve Node). Tauri'de aynı şema Rust
  * tarafında (rusqlite) ya da eklentiyle (tauri-plugin-sql) uygulanır; bkz. ADR-0002.
  */
+import { checkAuthority } from "./otorite.js";
 import { createRequire } from "node:module";
 import { copyFileSync, existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -255,8 +256,24 @@ export class SqliteStore implements SyncStore {
     }
   }
 
+  authorityUid(kind: "person" | "work", id: string): string | undefined {
+    const row = this.st("SELECT uid FROM records WHERE kind=? AND data IS NOT NULL AND json_extract(data, '$.id')=?").get(kind, id) as { uid: string } | undefined;
+    return row?.uid;
+  }
+
   private write(e: Envelope) {
-    const old = this.st("SELECT rowid FROM records WHERE uid=?").get(e.uid) as { rowid: number } | undefined;
+    const old = this.st("SELECT rowid,kind FROM records WHERE uid=?").get(e.uid) as { rowid: number; kind: Kind } | undefined;
+    if (old && old.kind !== e.kind) throw new Error("Zarf türü değiştirilemez.");
+    if (e.data && (e.kind === "person" || e.kind === "work")) {
+      const before = old && this.get(e.uid)?.data;
+      if (before?.id && before.id !== e.data.id) throw new Error("Künye ID değiştirilemez.");
+      // Adım 9'un yalın eserleri taşınana kadar kendi biçimlerinde okunabilir.
+      if (e.kind === "person" || "id" in e.data || "titles" in e.data) {
+        checkAuthority(e.kind, e.data);
+        const owner = this.authorityUid(e.kind, e.data.id as string);
+        if (owner && owner !== e.uid) throw new Error("Aynı Künye ID başka bir zarfta kayıtlı. Kayıtları denetleyin.");
+      }
+    }
     const seq = ++this.counter;
     const data = e.data === null ? null : JSON.stringify(e.data);
     let rowid: number;

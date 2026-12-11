@@ -22,6 +22,7 @@ import { type SavedSearch, matches } from "../../src/core/searchquery.js";
 import { zoteroCsv, zoteroRdf } from "../../src/core/zoteroexport.js";
 import { type Attachment, type Collection, type Item, emptyItem, newKey, now } from "../../src/core/zotero.js";
 import { type Envelope, stable } from "../veri/esitleme.js";
+import { AuthorityStore } from "../veri/otorite.js";
 import { SqliteStore } from "../veri/sqlite-depo.js";
 import { DocumentService } from "./belge.js";
 import { checkBackup, copyTree, restoreInto } from "./geri-yukle.js";
@@ -126,6 +127,7 @@ const SORT_SQL: Record<Exclude<ListSort, "relevance">, string> = {
 };
 
 export class LibraryService {
+  readonly authority: AuthorityStore;
   readonly store: SqliteStore;
   readonly dir: string;
   readonly fileDir: string;
@@ -145,6 +147,7 @@ export class LibraryService {
     this.stylesDir = opts.stylesDir;
     this.store = new SqliteStore({ path: join(opts.dir, "kunye.sqlite"), backupDir: this.backupDir, ...(opts.replicaId ? { replicaId: opts.replicaId } : {}) });
     this.docs = new DocumentService(this);
+    this.authority = new AuthorityStore(this.store);
   }
 
   close(): void {
