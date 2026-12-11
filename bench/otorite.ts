@@ -1,0 +1,63 @@
+/**
+ * Otorite ölçümü (Adım 11): DİA kataloğundan otorite kurma, dilimleme, tembel ad araması,
+ * bağlamsal teşhis, kimlik türetme. Çalıştırma: npx tsx bench/otorite.ts
+ */
+import { readFileSync } from "node:fs";
+import { performance } from "node:perf_hooks";
+import { parseCatalogCsv } from "../vefeyat/src/core/catalog.js";
+import { LazyNameIndex, NameIndex, shardRecords } from "../src/core/otorite/dizin.js";
+import { deriveId } from "../src/core/otorite/kimlik.js";
+import { unify } from "../src/core/otorite/sahis.js";
+import { candidatesFor, resolveMention } from "../src/core/otorite/teshis.js";
+import { skeleton } from "../src/core/otorite/ad.js";
+
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+const time = (f: () => void, n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) f(); return (performance.now() - t) / n; };
+
+const csv = readFileSync("vefeyat/data/catalog.csv", "utf8");
+const rows = parseCatalogCsv(csv);
+let seq = 0;
+const mint = () => `KP-B${String(++seq).padStart(11, "0")}X`;
+const out: Record<string, string> = {};
+
+const unifyMs: number[] = [];
+let records = unify({ catalog: rows, mint }).records;
+for (let i = 0; i < 5; i++) unifyMs.push(time(() => { records = unify({ catalog: rows, mint }).records; }));
+out["DİA kataloğundan otorite (satır)"] = String(rows.length);
+out["otorite kurma, ortanca ms"] = median(unifyMs).toFixed(1);
+out["yeniden aktarım (değişiklik yok), ms"] = time(() => unify({ existing: records, catalog: rows, mint })).toFixed(1);
+
+const shardMs = time(() => shardRecords(records), 3);
+const shards = shardRecords(records);
+const sizes = [...shards.values()].map((l) => l.length);
+out["dilimleme, ms"] = shardMs.toFixed(1);
+out["dilim sayısı / en büyük dilim"] = `${shards.size} / ${Math.max(...sizes)}`;
+
+const json = JSON.stringify(records);
+out["otorite JSON boyutu (MB)"] = (json.length / 1e6).toFixed(1);
+const biggest = [...shards.entries()].sort((a, b) => b[1].length - a[1].length)[0]!;
+out["en büyük dilimin JSON boyutu (KB)"] = (JSON.stringify(biggest[1]).length / 1e3).toFixed(0);
+
+const names = records.slice(0, 2000).map((p) => p.names[0]!.value);
+const lazy = new LazyNameIndex(async (s) => shards.get(s) ?? []);
+const t0 = performance.now();
+await lazy.find("Gazzâlî");
+out["tembel dizin: ilk arama (dilim yükleme dahil), ms"] = (performance.now() - t0).toFixed(2);
+const lookMs: number[] = [];
+for (const n of names.slice(0, 500)) { const t = performance.now(); await lazy.find(n); lookMs.push(performance.now() - t); }
+out["tembel dizin: arama ortanca / en kötü, ms"] = `${median(lookMs).toFixed(3)} / ${Math.max(...lookMs).toFixed(2)}`;
+out["500 aramada yüklenen dilim"] = String(lazy.loaded);
+
+const full = new NameIndex(records);
+const resolveMs: number[] = [];
+for (const n of names) {
+  const c = candidatesFor(n, full.find(n));
+  const t = performance.now();
+  resolveMention(n, c, { text: `${n} bu meseleyi Hanefî fakihlerden farklı ele alır; fıkıh usulünde 505/1111 tarihinden sonra…`, datesNearby: [{ min: 1100, max: 1120 }] });
+  resolveMs.push(performance.now() - t);
+}
+out["teşhis (adaylar bulunmuş), ortanca / en kötü, ms"] = `${median(resolveMs).toFixed(3)} / ${Math.max(...resolveMs).toFixed(2)}`;
+out["kimlik türetme (SHA-256), µs"] = (time(() => deriveId("sahis", "dia", "gazzali"), 20000) * 1000).toFixed(1);
+out["ad iskeleti, µs"] = (time(() => skeleton("Abū Ḥāmid Muḥammad b. Muḥammad al-Ghazālī"), 20000) * 1000).toFixed(1);
+out["RSS (MB)"] = (process.memoryUsage().rss / 1e6).toFixed(0);
+console.log(JSON.stringify(out, null, 2));
