@@ -98,7 +98,7 @@ export interface DocState {
   abbrSig?: string;
   /** Bibliography divided by kind (Yazma Eserler, Kitaplar, Makaleler …). */
   bibSections?: boolean;
-  /** Kitap adları transkripsiyonsuz: "Câmi‘u’s-sahîh" for "Câmiʿu’ṣ-ṣaḥîḥ" (the records keep the transcription). */
+  /** Kitap adları transkripsiyonsuz: "Câmiʿu’s-sahîh" for "Câmiʿu’ṣ-ṣaḥîḥ" (the records keep the transcription). */
   plainTitles?: boolean;
   /**
    * Güncelleme kipi: "akilli" (default) puts a new citation in order at once, rewriting only

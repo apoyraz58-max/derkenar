@@ -3,11 +3,12 @@
  * without the transcription marks — as DİA writes names in running text.
  *
  *   transkripsiyonlu   Câmiʿu’ṣ-ṣaḥîḥ · Aʿyânü’l-ʿaṣr · İġās̱etü’l-lehfân · Fevâʾid · Ḳurʾân
- *   transkripsiyonsuz  Câmi‘u’s-sahîh · A‘yânü’l-‘asr · İğâsetü’l-lehfân  · Fevâid · Kur’ân
+ *   transkripsiyonsuz  Câmiʿu’s-sahîh · Aʿyânü’l-ʿasr · İğâsetü’l-lehfân  · Fevâid · Kur’ân
  *
  * The long vowels (â, î, û) stay; the dotted letters become plain (ḳ → k, ġ → ğ,
- * s̱ → s …). Ayn is always written ‘, wherever it stands ("Câmi‘u’s-sahîh",
- * "el-‘İlel", "Mecma‘u’z-zevâid"; kullanıcı kararı 2026-12-11, KI-090). Hamza is
+ * s̱ → s …). Ayn is always kept, wherever it stands, with the transcription's own
+ * sign ʿ ("Câmiʿu’s-sahîh", "el-ʿİlel", "Mecmaʿu’z-zevâid"; an ayn the record wrote
+ * ‘ after a letter becomes ʿ; kullanıcı kararı 2026-12-11, KI-090). Hamza is
  * written ’ ("Me’mûn", "Kur’ân"), but neither at a word's start nor after a long
  * vowel ("Fevâʾid" → "Fevâid"), nor before a case ending joined to the article.
  */
@@ -25,7 +26,7 @@ export function plainTranscription(s: string): string {
     .replace(/(^|[\s(“"’-])ʾ/gu, "$1")
     .replace(/([âîûāīūÂÎÛĀĪŪ])ʾ/gu, "$1")
     .replace(/ʾ(?=[uüiı]’)/gu, "")
-    .replace(/ʿ/g, "‘")
+    .replace(/(\p{L})‘/gu, "$1ʿ")
     .replace(/ʾ/g, "’");
   return [...t].map((ch) => LETTERS[ch] ?? ch).join("");
 }
