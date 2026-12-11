@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Künye Connector",
+  "short_name": "Künye",
+  "version": "0.1.0",
+  "description": "Açık sayfanın künyesini (DergiPark, DİA, yayıncılar, açık arşivler, kütüphane katalogları) gözden geçirip Künye'ye kaydeder.",
+  "minimum_chrome_version": "116",
+  "action": { "default_title": "Künye'ye kaydet", "default_popup": "popup.html" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["http://127.0.0.1/*"],
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'" }
+}

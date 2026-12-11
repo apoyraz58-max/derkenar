@@ -16,3 +16,4 @@ desktop/prototip/kabuk/electron/paket/
 desktop/app/node_modules
 desktop/app/dist/
 desktop/app/paket/
+connector/dist/
