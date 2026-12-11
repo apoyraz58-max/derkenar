@@ -1,0 +1,34 @@
+{
+ "_not": "Gerçek sayfadan 2026-12-11'de alınan üstveri (yalnız meta etiketleri; kaynakça ve uzun özet çıkarıldı).",
+ "url": "https://islamansiklopedisi.org.tr/gazzali",
+ "title": "GAZZÂLÎ - TDV İslâm Ansiklopedisi",
+ "metas": [
+  {
+   "property": "og:url",
+   "content": "/gazzali"
+  },
+  {
+   "property": "og:site_name",
+   "content": "TDV İslâm Ansiklopedisi"
+  },
+  {
+   "property": "og:title",
+   "content": "GAZZÂLÎ - TDV İslâm Ansiklopedisi"
+  },
+  {
+   "property": "og:type",
+   "content": "website"
+  },
+  {
+   "property": "og:description",
+   "content": "Eş‘arî kelâmcısı, Şâfiî fakihi, mutasavvıf, filozoflara yönelttiği eleştirilerle tanınan İslâm düşünürü."
+  },
+  {
+   "property": "og:image",
+   "content": "https://cdn2.islamansiklopedisi.org.tr/assets/w/images/layouts/controls/dia-f-logo.jpg"
+  }
+ ],
+ "jsonld": [],
+ "coins": [],
+ "lang": "tr"
+}
