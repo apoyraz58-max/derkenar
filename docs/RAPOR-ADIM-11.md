@@ -13,7 +13,8 @@ bütünleşmesi. Bu adımda yalnız bu öncelik ve ona dayanan saf mantık (teş
 yapıldı. Hepsi Office, DOM ve IndexedDB kullanmayan ortak çekirdekte durur; eklenti, masaüstü ve
 Vefeyât aynı kodu kullanacak.
 
-**Bu adımda arayüz yoktur.** Vefeyât'ın bugünkü işlevleri değişmedi. Vefeyât koduna, katalog
+İlk bölümde arayüz yoktu. İkinci bölümde (aşağıda "Şahıslarım arayüzü") çekirdek, Künye içindeki
+Vefeyât'a bağlandı. Vefeyât'ın bugünkü işlevleri değişmedi. Vefeyât koduna, katalog
 dosyalarına ve kullanıcı verisine dokunulmadı.
 
 ## Yapılan
@@ -71,14 +72,43 @@ adımda değişen bir yüzeyi sınamaz.
   - 10 MB düz JSON (KI-096);
   - yeniden aktarmanın 0,4 sn sürmesi (KI-100).
 
+## Şahıslarım arayüzü (ikinci bölüm)
+
+Kullanıcı kararıyla dal birleştirilmeden arayüz bağlantısına geçildi.
+
+| Parça | İş |
+| --- | --- |
+| `src/core/otorite/liste.ts` | Tek liste: katalogdan yalnız kullanıcının kayıtlarına dokunan satırlar; tablo ve yerel kayıtların kaynak izinden türetilen kimliği; "aynı kişi" (yönlendirmeli birleştirme) ve "farklı kişiler" kararları; uygulanamayan kararların bildirimi |
+| `src/addin/pane/sahislarim.ts` | Çizim (arama, süzgeç, ilk 200 girdi), kararların `meta` deposunda saklanması, önbellek; ayrı parça, yalnız liste çizilirken yüklenir |
+| `vefeyat/src/addin/host.ts`, `pane/catalog.ts` | Vefeyât bağımsız kalır: Künye içindeyse listeyi Künye çizer; "farklı kişiler" denen tablo adları adaşlarının yanında ayrı kişi olur |
+| `src/addin/pane/io.ts`, `src/core/exporters.ts` | Kararlar tam yedeğe girer; geri yüklemede var olan kararların üzerine yazılmaz |
+| `src/core/otorite/tarih.ts` | Takvimsiz yalın yıl 1450'den büyükse milâdî (tablodaki "1950" gibi yıllar artık okunuyor) |
+
+Doğrulama:
+
+- vitest 1122/1122;
+- Künye smoke;
+- gömülü Vefeyât smoke 161/161 (yeni "Şahıslarım" adımları dahil);
+- bağımsız Vefeyât smoke 143/143;
+- tip denetimi.
+
+Gerçek Word'de denenmedi.
+
+Ölçüm (Node, Linux):
+
+- 1.000 satırlık tablo 55–66 ms, 5.000 satır 216–218 ms;
+- iki iç içe döngü bulunup giderildi (önce 313–379 ms).
+
+Yeni sorunlar: KI-103…KI-105.
+
 ## Kalanlar (sıra önerisi)
 
 1. **Depo:**
    - masaüstünde `person` ve `work` türleri (ADR-0004 zarfı) ve eski eser kayıtlarının taşınması;
    - eklentide IndexedDB deposu (şema yükseltmesi, sürüm notuyla);
    - sıkı dilim biçimi (KI-096, KI-099).
-2. **Vefeyât bütünleşmesi:** Kendi şahıslarım ve Şahıslar tablosunun tek listede gösterimi. Olası
-   eşler kullanıcıya sorulacak.
+2. **Şahıs kaydına bilgi ekleme:** kaynaklı mezhep, disiplin, biyografik kaynak ve dış kimlik
+   (Wikidata, VIAF, ORCID).
 3. **Word'de şahıs kartı (11D):** "başlığında adı geçen" ayrımı dürüstçe adlandırılacak (KI-102).
 4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
 5. **Tabakat pilotu (11F):** izinli neşir ve kullanıcı kararı gerekiyor (KI-097). Doğrulanmamış
@@ -88,4 +118,4 @@ adımda değişen bir yüzeyi sınamaz.
 
 ## Açık sorunlar
 
-KI-096…KI-102 (`docs/KNOWN-ISSUES.md`). Kritik ya da yüksek (P1) sorun yok.
+KI-096…KI-105 (`docs/KNOWN-ISSUES.md`). Kritik ya da yüksek (P1) sorun yok.

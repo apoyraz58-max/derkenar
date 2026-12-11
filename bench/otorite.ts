@@ -8,6 +8,7 @@ import { parseCatalogCsv } from "../vefeyat/src/core/catalog.js";
 import { LazyNameIndex, NameIndex, shardRecords } from "../src/core/otorite/dizin.js";
 import { deriveId } from "../src/core/otorite/kimlik.js";
 import { unify } from "../src/core/otorite/sahis.js";
+import { ownPersons } from "../src/core/otorite/liste.js";
 import { candidatesFor, resolveMention } from "../src/core/otorite/teshis.js";
 import { skeleton } from "../src/core/otorite/ad.js";
 
@@ -59,5 +60,21 @@ for (const n of names) {
 out["teşhis (adaylar bulunmuş), ortanca / en kötü, ms"] = `${median(resolveMs).toFixed(3)} / ${Math.max(...resolveMs).toFixed(2)}`;
 out["kimlik türetme (SHA-256), µs"] = (time(() => deriveId("sahis", "dia", "gazzali"), 20000) * 1000).toFixed(1);
 out["ad iskeleti, µs"] = (time(() => skeleton("Abū Ḥāmid Muḥammad b. Muḥammad al-Ghazālī"), 20000) * 1000).toFixed(1);
+// Şahıslarım listesi (Vefeyât Katalog penceresi): yapay tablo, satırların yarısı DİA adlarıyla, dörtte biri DİA bağlantılı.
+for (const n of [1000, 5000]) {
+  const table = Array.from({ length: n }, (_, i) => {
+    const c = rows[(i * 7) % rows.length]!;
+    return i % 2 ? { dia: `Yapay Şahıs ${i}`, death: "1950", ei3: "", group: "Batılı" } : { dia: c.shortName, death: "500/1106", ei3: "", group: "Arap", ...(i % 4 === 0 ? { link: c.source } : {}) };
+  });
+  const local = Array.from({ length: 50 }, (_, i) => ({ shortName: `Yerel Kişi ${i}`, fullName: "", deathDate: "(ö. 1990)", description: "" }));
+  const ms: number[] = [];
+  for (let i = 0; i < 5; i++) ms.push(time(() => ownPersons({ catalog: rows, table, local })));
+  out[`Şahıslarım: ${n} tablo + 50 yerel satır, ortanca ms`] = median(ms).toFixed(1);
+  if (n === 5000) {
+    const first = ownPersons({ catalog: rows, table, local });
+    const decisions = first.entries.filter((e) => e.candidates.length).slice(0, 500).map((e, i) => ({ a: e.id, b: e.candidates[0]!.id, verdict: (i % 2 ? "ayni" : "farkli") as "ayni" | "farkli", at: "" }));
+    out[`Şahıslarım: ${n} satır + ${decisions.length} karar, ms`] = time(() => ownPersons({ catalog: rows, table, local, decisions }), 3).toFixed(1);
+  }
+}
 out["RSS (MB)"] = (process.memoryUsage().rss / 1e6).toFixed(0);
 console.log(JSON.stringify(out, null, 2));

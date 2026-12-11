@@ -42,20 +42,31 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ## Yayımlanmamış — Adım 11: ortak şahıs ve eser otoritesi (`claude/adim-11-otorite` dalı)
 
-Kullanıcıya görünen değişiklik yoktur: çekirdek henüz hiçbir yüzeye bağlanmadı (KI-099).
-
 ### Eklenen
+
+- **Şahıslarım** (Vefeyât sekmesi → Katalog): Şahıslar tablosu ve belgedeki kendi kayıtlarınız
+  tek listede.
+  - Her kişinin değişmez bir Künye ID'si, kökeni, ölüm tarihi ve DİA bağlantısı görünür.
+  - Tablo ile DİA'nın farklı tarihleri "ihtilaflı" diye gösterilir.
+  - Katalogda aynı adlı biri varsa kendiliğinden birleştirilmez; "Aynı kişi" ya da "Farklı
+    kişiler" diye siz seçersiniz. Karar geri alınabilir ve tam yedeğe girer.
+  - "Farklı kişiler" dediğiniz tablo kişisi Vefeyât'ta adaşının yanında ayrı seçenek olur.
 
 - Ortak çekirdekte şahıs ve eser otoritesi (`src/core/otorite/`, ADR-0006): denetim haneli
   Künye ID (şahıs, eser, versiyon, baskı, nüsha, pasaj), kaynaklı ve ihtilaflı bilgi, hicrî/milâdî
   tarih aralıkları, DİA kataloğu + Şahıslar tablosu + Kendi şahıslarım bütünleştirmesi, eser
   ilişkileri (şerh, hâşiye, ihtisar, reddiye, tercüme…), kronolojik tahkik, bağlamsal teşhis,
   alfabeler arası aday eşleştirme, tembel dilimli ad dizini, yerleşik katalogla bütünleşme.
-- `bench/otorite.ts` ölçüm betiği; 50 birim testi.
+- `bench/otorite.ts` ölçüm betiği; birim testleri.
+
+### Düzeltilen
+
+- Tarih okuyucu: takvimi yazılmamış ve hicrî olamayacak kadar büyük yıl (1450'den büyük) milâdî
+  sayılır. Daha küçük yalın yıl eskisi gibi "takvimi belirsiz" kalır.
 
 ### Bilinen sorunlar
 
-- KI-096…KI-102.
+- KI-096…KI-105.
 
 ## Yayımlanmamış — Adım 9 kapanışı (`claude/adim-9-tamamlama` dalı)
 

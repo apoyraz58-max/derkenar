@@ -243,8 +243,13 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11G-1 | Z | Vefeyât Atlası (masaüstü): ağ, silsile, kronoloji, coğrafya; belirsizlik gizlenmez (sahte kesinlik yok) |
 | AC-11H-1 | Z | DİA, EI3, IJMES yazımları ve Arapça arasında eşleştirme; çağdaş şahısta ORCID |
 | AC-11P-1 | Z | Word yazım hızını düşürmez; açılışta bütün kayıtlar yüklenmez; tembel, dizinli erişim; ölçüm `docs/BENCHMARKS.md`'de |
+| AC-11U-1 | Z | Şahıslarım: Künye'nin Vefeyât sekmesinde (Katalog penceresi) Şahıslar tablosu ve Kendi şahıslarım tek listede; her girdide Künye ID, köken, ölüm tarihi (ihtilaf işaretli), DİA bağlantısı |
+| AC-11U-2 | Z | Aynı adlı katalog kaydı yalnız önerilir; "Aynı kişi" ve "Farklı kişiler" kullanıcı kararıdır, geri alınabilir, bu bilgisayarda kalıcıdır ve tam yedeğe girer |
+| AC-11U-3 | Z | "Farklı kişiler" denmiş tablo kişisi Vefeyât'ta katalogdaki adaşının yanında ayrı seçenek olarak sunulur; karar yoksa Vefeyât'ın bugünkü davranışı değişmez |
+| AC-11U-4 | Z | Otorite kodu yalnız liste ilk çizilirken yüklenir; liste Katalog penceresi kapalıyken hesaplanmaz; pencere önce çizilir, hesap sonra |
+| AC-11U-5 | Z | Bağımsız Vefeyât (Künye dışı) eskisi gibi çalışır |
 
-Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; arayüz yok, gerçek Word'de denenmedi):
+Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım arayüzü taklit Word'de denendi, gerçek Word'de denenmedi):
 
 | Kriter | Sonuç | Kanıt |
 | --- | --- | --- |
@@ -252,7 +257,7 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; arayüz yok, g
 | AC-11A-2 | Karşılandı (çekirdek) | `src/core/otorite/sahis.ts` `NameForm`; `modern` yalnız çağdaş şahısta |
 | AC-11A-3 | Karşılandı (çekirdek) | `kimlik-tarih.test.ts` (h./m., yaklaşık, yüzyıl, önce/sonra, okunamaz); `sahis.test.ts` ihtilaf |
 | AC-11A-4 | Karşılandı (çekirdek) | `kaynak.ts`, `validatePerson`; testler |
-| AC-11A-5 | Karşılandı (çekirdek) | `sahis.test.ts`: 7.934 DİA satırı, yapay tablo satırları, ikinci aktarmada 0 ekleme; aynı adlı DİA kayıtları birleşmez |
+| AC-11A-5 | Karşılandı (çekirdek + taklit Word arayüzü) | `sahis.test.ts`: 7.934 DİA satırı, yapay tablo satırları, ikinci aktarmada 0 ekleme; aynı adlı DİA kayıtları birleşmez |
 | AC-11A-6 | Karşılandı (çekirdek) | `kimlik-tarih.test.ts` (ORCID/ISNI denetim hanesi, DİA `--` ayırıcısı); `mergeBlocker` testi |
 | AC-11B-1 | Karşılandı (çekirdek) | `eser-iliski.test.ts` teşhis testleri (tek aday, eser kanıtı, belirsizlikte soru, red) |
 | AC-11B-2 | Kısmen | Eser, tarih, mezhep, disiplin, yakın şahıs, onay/red var; dipnot metninin okunması ve belgeden bağlam toplama Word tarafında yok |
@@ -266,6 +271,11 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; arayüz yok, g
 | AC-11F-1 | Planlandı | İzinli neşir ve kullanıcı kararı bekliyor (KI-097); hiçbir cilt/sayfa girilmedi |
 | AC-11G-1 | Planlandı | `displayRange` yaklaşık işareti çekirdekte; arayüz yok |
 | AC-11H-1 | Kısmen | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme (testli); ORCID doğrulaması var; çağdaş kayıtların açık kaynaklardan çekilmesi yok |
+| AC-11U-1 | Karşılandı (taklit Word) | `vefeyat/scripts/smoke.mjs` (EMBED) "Şahıslarım" adımları; `test/otorite/liste.test.ts` 11 test |
+| AC-11U-2 | Karşılandı (taklit Word) | Smoke: birleştir → yeniden aç → kalıcı → geri al → farklı kişiler → geri al; `test/backup.test.ts` |
+| AC-11U-3 | Karşılandı (taklit Word + birim) | Smoke "Vefeyât offers both persons once they are kept apart"; `vefeyat/test/persons.test.ts` |
+| AC-11U-4 | Karşılandı | Ayrı parça `chunks/sahislarim-*.js` (24,5 KB); `docs/BENCHMARKS.md` |
+| AC-11U-5 | Karşılandı (taklit Word) | Bağımsız Vefeyât smoke 143/143 |
 | AC-11P-1 | Karşılandı (çekirdek, Linux) | `bench/otorite.ts`; tembel ilk arama 0,5–0,7 ms. Eklenti otoriteyi henüz yüklemiyor (yazıma etkisi yok); 10 MB JSON yayın öncesi küçültülmeli (KI-096) |
 
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)

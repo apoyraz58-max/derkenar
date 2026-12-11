@@ -54,8 +54,12 @@ işaretlenmek zorundadır.
   - Böylece bir kayıt defteri tutmaya ve onu dağıtmaya gerek kalmaz; aynı madde her bilgisayarda
     aynı kimliği verir.
   - Katalog dosyalarına (katalog oturumunun alanı) dokunulmaz.
-- Kullanıcının oluşturduğu kayda rastgele kimlik verilir; kayıt kullanıcının kendi otorite
-  deposunda saklanır.
+- Şahıslar tablosu satırının ve Vefeyât'ın "Kendi şahıslarım" kaydının kimliği kaynak izinden
+  türetilir (`ownIdOf`: ad + ölüm tarihi). Aynı satır her bilgisayarda aynı kimliği alır, kayıt
+  defteri gerekmez. Satırın adı ya da tarihi değişirse kimlik de değişir; o satırla ilgili eski
+  karar "uygulanamadı" diye gösterilir, sessizce kaybolmaz (KI-103).
+- Kullanıcının arayüzde sıfırdan oluşturacağı kayda (sonraki adım) rastgele kimlik verilir; kayıt
+  kullanıcının kendi otorite deposunda saklanır.
 - Katalogdaki kitap kaydının baskı kimliği katalog kayıt numarasından türetilir.
 - Eski masaüstü eser kaydının kimliği eski anahtarından türetilir (`legacyWorkId`). Belgelerdeki
   `workKey` bağları aynı esere varır; eski kayıt silinmez.
@@ -158,7 +162,16 @@ Diğer bütün durumlarda kullanıcıya sorulur. Puanlar `teshis.ts`'de `WEIGHTS
   otorite kodu yoktur: yazım hızına etkisi sıfırdır.
 - Ölçüm: `docs/BENCHMARKS.md` "Şahıs ve eser otoritesi".
 
-### 9. Depolama (sonraki adımlar)
+### 9. Depolama
+
+- **Bugün (Şahıslarım):** kalıcı olarak yalnız kullanıcının kararları saklanır ("aynı kişi",
+  "farklı kişiler"). Kararlar Künye ID çiftleri olarak IndexedDB `derkenar` içindeki `meta`
+  deposunda tutulur (`otorite:kararlar`). Şema değişmez, kararlar tam yedeğe girer, belgeye
+  yazılmaz.
+- Liste her açılışta katalogdan, tablodan ve belgeden belirlenimci olarak yeniden kurulur.
+  Kimlikler türetildiği için ayrıca kayıt saklamak gerekmez.
+
+Sonraki adımlar:
 
 - Masaüstünde ADR-0004 zarfı kullanılır: `kind: "person"` ve `kind: "work"` (uid UUIDv7, Künye ID
   verinin içinde). Eski `work` kayıtları `fromLegacyWork` ile okunur.

@@ -100,7 +100,17 @@ npx tsx bench/otorite.ts
 | Bağlamsal teşhis (`resolveMention`) ortanca / en kötü | 0,024 ms / 4,9–10,2 ms |
 | Kimlik türetme (`deriveId`, SHA-256) | ~8 µs |
 | Ünsüz iskeleti | ~5–6 µs |
-| Süreç belleği (RSS, ölçüm sonunda) | ~300–340 MB (bütün katalog ve ölçüm yapıları bellekte) |
+| Süreç belleği (RSS, ölçüm sonunda) | ~300–400 MB (bütün katalog ve ölçüm yapıları bellekte) |
+| Şahıslarım listesi: 1.000 tablo + 50 yerel satır | 55–66 ms |
+| Şahıslarım listesi: 5.000 tablo + 50 yerel satır | 216–218 ms |
+| Şahıslarım listesi: 5.000 satır + 23 karar | 290–299 ms |
+
+Şahıslarım ölçümünde tablo yapaydır: satırların yarısı DİA adlarını taşır, dörtte biri DİA
+bağlantılıdır. Liste yalnız Vefeyât'ın Katalog penceresi açıkken hesaplanır; pencere önce çizilir,
+aynı girdiyle ikinci açılış önbellekten gelir. İlk ölçümde 5.000 satır 313–379 ms sürüyordu:
+girdi başına bütün listeyi tarayan iki döngü eşlemlere çevrilince 216 ms'ye indi. Kalan sürenin
+çoğu kayıt birleştirmede (`unify`; ayrı ölçümde 187–260 ms). Tarayıcıda, taklit Word'de ve gerçek
+Word'de bu liste için ayrıca süre ölçülmedi (KI-104).
 
 Dilim yükleme ölçümü bellekten okumadır; IndexedDB ya da ağdan dilim getirme süresi dahil
 değildir. RSS bütün kataloğu bir arada tutan ölçüm betiğinindir, eklentinin tembel kullanımını
