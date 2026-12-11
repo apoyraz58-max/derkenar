@@ -640,3 +640,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kurulum (Crossref "Ankara: Pegem" düzeltmesi için): 220.152 baskı, 201.366 eser, ilahiyat 37.287 (doğrudan 35.897, eserden 1.390). ISAM: 32.734 ham, 25.301 baskı, 4.345 eşleşme, 5.138 inceleme. Crossref: 12.215 baskı, 395 inceleme. Geçersiz ISBN 924. Doğrulama: yayınevi alanında "Ankara: Pegem…" kalmadı; iki noktasız "Ankara Pegem Akademi Yayıncılık" (573) kanıtsız olduğundan ayrılmadı.
 - builtin-export: 217.305 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
 - Sıradaki: kalan diller dilimlerini sürdür (≈243 sayfa kaldı); ardından genel sorguya dönme kararı. Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 11 Aralık 2026 11:20 (TR) — zamanlanmış çalıştırma
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.782) 922. sayfa tamam, sonraki dilim sürüyor; din.jsonl 95.056 satır. Türkçe v2 artışı yok.
+- Kalite: ISAM'da 851 kayıt yılı miladî/hicrî çift olarak veriyor ("2021/1442", "1928/1347"). Eşleştirme iki yıllı değeri tek yıl saymadığından aynı ISBN'li "2021" kaydıyla yıl farkı (yeniden basım ya da kimlik çatışması) görünüyordu. Hicrî yıl miladî yıla ±1 içinde uyuyorsa çift tek yayın yılı sayılıyor (yalnız karşılaştırmada; künye değeri olduğu gibi kalır). İki hicrî yıl ("1340/1342") etkilenmez. 856 test. Commit yazarı CLAUDE.md'ye göre "Derkenar" yapıldı.
+- Kurulum: 220.191 baskı, 201.470 eser, ilahiyat 37.411 (doğrudan 36.027, eserden 1.384). K10plus 93 mükerrer baskı birleşti (eşleşme 3.195→3.232). ISAM: 32.918 ham, 25.436 baskı, 4.358 eşleşme, 5.177 inceleme (çift tarihli kayıtlarda kalan çatışmalar başka alan farkından). Geçersiz ISBN 931.
+- builtin-export: 217.325 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+- Sıradaki: kalan diller dilimlerini sürdür (≈174 sayfa); Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
