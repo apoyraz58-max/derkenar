@@ -1,12 +1,11 @@
 /** ADR-0006: Künye ID zarf anahtarından bağımsızdır, PDF bağları zarf anahtarını kullanır. */
 import { join } from "node:path";
 import { fromLegacyWork, type LegacyWork } from "../../src/core/otorite/katalog.js";
-import { newUid } from "./esitleme.js";
 import { type WorkRecord, validateWork } from "../../src/core/otorite/eser.js";
 import { type PersonRecord, validatePerson } from "../../src/core/otorite/sahis.js";
 import { isId } from "../../src/core/otorite/kimlik.js";
 import { newKey } from "../../src/core/zotero.js";
-import type { Envelope } from "./esitleme.js";
+import { type Envelope, newUid, stable } from "./esitleme.js";
 import type { SqliteStore } from "./sqlite-depo.js";
 
 type Records = { person: PersonRecord; work: WorkRecord };
@@ -41,13 +40,17 @@ export function checkAuthority(kind: AuthorityKind, data: Record<string, unknown
 export class AuthorityStore {
   constructor(private readonly store: SqliteStore) {}
 
+  private legacyRows() {
+    return this.store.ofKind("work").filter((e) => e.data && !("id" in e.data));
+  }
+
   /** Yalnız Yedekler sekmesinde sorulur. Açılışta kayıt taranmaz. */
   legacyCount(): number {
-    return this.store.ofKind("work").filter((e) => e.data && !("id" in e.data)).length;
+    return this.legacyRows().length;
   }
 
   migrateWorks(confirmedCount: number): { count: number; backup?: string } {
-    const rows = this.store.ofKind("work").filter((e) => e.data && !("id" in e.data));
+    const rows = this.legacyRows();
     if (!rows.length) return { count: 0 };
     if (confirmedCount !== rows.length) throw new Error("Eser sayısı değişti. Yeniden onaylayın.");
     const dir = this.store.opts.backupDir;
@@ -74,12 +77,16 @@ export class AuthorityStore {
   save<K extends AuthorityKind>(kind: K, record: Records[K], previous?: Envelope): Envelope {
     const old = this.find(kind, record.id);
     if (old && !previous) throw new Error("Künye ID zaten kayıtlı.");
-    if (previous && (!old || old.uid !== previous.uid || JSON.stringify(old.data) !== JSON.stringify(previous.data))) {
+    if (previous && (!old || old.uid !== previous.uid || stable(old.data) !== stable(previous.data))) {
       throw new Error("Kayıt değişti. Yeniden açın.");
     }
     const key = old?.key ?? newKey();
     if (!old && this.store.byKey(kind, key)) throw new Error("Kayıt anahtarı çakıştı.");
     const data: Record<string, unknown> = { ...record };
+    // Saf WorkRecord düzenlenirken eski okuyucunun alanları düşmesin.
+    if (kind === "work" && old) {
+      for (const k of ["creator", "note", "legacy"]) if (!(k in data) && k in old.data) data[k] = old.data[k];
+    }
     if (kind === "work") {
       const w = record as WorkRecord;
       const title = (w.titles.find((t) => t.type === "meshur") ?? w.titles[0])?.value;

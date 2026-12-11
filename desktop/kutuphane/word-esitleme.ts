@@ -167,14 +167,15 @@ export function packageForWord(lib: LibraryService): WordSendResult {
 }
 
 /** Açık çakışmalar, kaydın anahtarı ve başlığıyla. */
-export function conflictList(lib: LibraryService): (Conflict & { id: number; at: string; key: string; title: string; authority: boolean })[] {
+export function conflictList(lib: LibraryService): (Conflict & { id: number; at: string; key: string; title: string; authority: boolean; current?: unknown })[] {
   return lib.store.conflictRows().map((c) => {
     const e = lib.store.get(c.uid);
     const it = e?.data as unknown as Item | undefined;
     const authority = e?.kind === "person" || e?.kind === "work";
     const title = e?.kind === "person" && e.data ? displayName(e.data as unknown as PersonRecord)
       : e?.kind === "work" ? String(e.data?.title ?? "") : String(it?.fields?.title ?? "");
-    return { ...c, key: e?.key ?? "", title, authority };
+    const stale = authority && stable(e.data) !== stable(c.chosen);
+    return { ...c, key: e?.key ?? "", title, authority, ...(stale ? { current: e.data } : {}) };
   });
 }
 

@@ -268,7 +268,13 @@ export class DocumentService {
   // ------------------------------------------------------------ eserler
 
   works(): Work[] {
-    return this.lib.store.ofKind("work").map((e) => e.data as unknown as Work).sort((a, b) => a.title.localeCompare(b.title, "tr"));
+    return this.lib.store.ofKind("work").map(({ key, data }) => {
+      const row = data as unknown as Work & Partial<WorkRecord>;
+      if (!row.titles) return row;
+      // Uzak kopyadan yalnız otorite alanları da gelebilir.
+      const title = (row.titles.find((t) => t.type === "meshur") ?? row.titles[0]!).value;
+      return { ...row, key, title, dateModified: row.modified ?? row.dateModified };
+    }).sort((a, b) => a.title.localeCompare(b.title, "tr"));
   }
 
   saveWork(raw: Partial<Work>): Work {

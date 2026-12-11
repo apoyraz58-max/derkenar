@@ -18,7 +18,7 @@ import { join } from "node:path";
 import type { DatabaseSync as DB } from "node:sqlite";
 import { type SearchEntry, type SortKey, compareSortKeys, fold, scoreWords, searchEntry, sortKey } from "../../src/core/search.js";
 import { type Item, creatorLine, titleOf, yearOf } from "../../src/core/zotero.js";
-import { type Conflict, type Envelope, type Kind, type SyncStore, SCHEMA, newUid, shared } from "./esitleme.js";
+import { type Conflict, type Envelope, type Kind, type SyncStore, SCHEMA, newUid, shared, isUid } from "./esitleme.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
 
@@ -277,9 +277,14 @@ export class SqliteStore implements SyncStore {
     if (old && old.kind !== e.kind) throw new Error("Zarf türü değiştirilemez.");
     if (e.data && (e.kind === "person" || e.kind === "work")) {
       const before = old && this.get(e.uid)?.data;
+      if (e.kind === "work" && !("id" in e.data) && (e.data.key !== e.key ||
+          typeof e.data.title !== "string" || !e.data.title.trim() || typeof e.data.dateModified !== "string")) {
+        throw new Error("Geçersiz eski eser kaydı.");
+      }
       if (before?.id && before.id !== e.data.id) throw new Error("Künye ID değiştirilemez.");
       // Adım 9'un yalın eserleri taşınana kadar kendi biçimlerinde okunabilir.
       if (e.kind === "person" || "id" in e.data || "titles" in e.data) {
+        if (!isUid(e.uid)) throw new Error("Otorite zarfı UUIDv7 gerektirir.");
         checkAuthority(e.kind, e.data);
         const id = e.data.id as string;
         const owner = ids ? ids.get(id) : this.authorityUid(e.kind, id);

@@ -408,7 +408,7 @@ function syncModule(): HTMLElement {
   const draw = async () => {
     const [st, conflicts] = await Promise.all([
       call<{ wordReceivedAt: string | null }>("status"),
-      call<{ id: number; key: string; title: string; kind: string; authority: boolean; path: string; local: unknown; remote: unknown; chosen: unknown }[]>("conflicts"),
+      call<{ id: number; key: string; title: string; kind: string; authority: boolean; current?: unknown; path: string; local: unknown; remote: unknown; chosen: unknown }[]>("conflicts"),
     ]);
     const val = (v: unknown) => (v === undefined || v === null ? "(boş)" : typeof v === "string" ? v : JSON.stringify(v).slice(0, 200));
     clear(body,
@@ -430,18 +430,19 @@ function syncModule(): HTMLElement {
       h("h3", {}, `Çakışmalar (${conflicts.length})`),
       conflicts.length ? h("div", { class: "conflicts" }, ...conflicts.map((c) => {
         if (c.authority) {
-          const option = (take: "local" | "remote", label: string) => {
-            const value = c[take];
+          const option = (take: "local" | "remote" | "chosen", label: string) => {
+            const value = take === "chosen" ? c.current : c[take];
             return h("div", {}, h("details", {}, h("summary", {}, label), h("pre", {}, value === null ? "Silindi" : JSON.stringify(value, null, 2))),
               h("button", { class: "btn small", onclick: async () => {
-                if (value === null && !window.confirm("Kaydın silinmesini onaylıyor musunuz?")) return;
+                if (take !== "chosen" && value === null && !window.confirm("Kaydın silinmesini onaylıyor musunuz?")) return;
                 try { await call("resolveConflict", c.id, take); await draw(); }
                 catch (err) { notify((err as Error).message, "error"); }
-              } }, value === null ? "Silmeyi onayla" : label + " sürümünü kullan"));
+              } }, take === "chosen" ? "Güncel kaydı koru ve kapat" : value === null ? "Silmeyi onayla" : label + " sürümünü kullan"));
           };
           return h("div", { class: "card conflict" }, h("div", { class: "card-main" },
             h("strong", {}, c.title || c.key), h("p", {}, "Otorite kaydının iki sürümünü inceleyip birini seçin."),
-            option("local", "Bu bilgisayar"), option("remote", "Diğer kopya")));
+            option("local", "Bu bilgisayar"), option("remote", "Diğer kopya"),
+            c.current !== undefined ? option("chosen", "Karar beklerken değişen kayıt") : null));
         }
         return h("div", { class: "card conflict" },
         h("div", { class: "card-main" }, h("strong", {}, c.title || c.key), h("span", { class: "muted small" }, ` ${c.kind === "alan" ? c.path.replace(/^fields\./, "") : "Word'de silindi, burada düzenlenmişti"}`),

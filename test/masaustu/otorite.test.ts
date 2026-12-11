@@ -172,6 +172,9 @@ it("onay beklerken gelen düzenlemeyi eski bir çakışma kararı ezemez", () =>
   syncPair(a.store, b.store);
   a.authority.save("person", { ...p, description: "C" }, a.store.get(e.uid));
   expect(() => resolveConflict(a, conflictList(a)[0]!.id, "remote")).toThrow(/yeniden değişmiş/);
+  expect(conflictList(a)[0]?.current).toMatchObject({ description: "C" });
+  resolveConflict(a, conflictList(a)[0]!.id, "chosen");
+  expect(conflictList(a)).toHaveLength(0);
   expect(a.store.get(e.uid)?.data?.description).toBe("C");
 });
 
@@ -220,4 +223,14 @@ it("aynı KP ve farklı UID durumunda iki kişinin bilgileri birbirini ezmez", (
   expect(a.store.get(one.uid)).toEqual(one);
   expect(b.store.get(two.uid)).toEqual(two);
   expect(a.store.cursor(b.store.replicaId).sent).toBe(0);
+});
+
+it("uzaktan gelen yalın KE okuyucuda açılır, bozuk zarf sıralamayı bozmaz", () => {
+  const a = library(), w = work();
+  a.docs.saveWork({ title: "Öteki" });
+  a.store.put("work", "UZAK0001", { ...w });
+  expect(a.docs.works()).toContainEqual(expect.objectContaining({ key: "UZAK0001", title: "Yapay eser" }));
+  expect(() => a.store.put("work", "BOZUK001", { ...work() }, "bozuk")).toThrow(/UUID/);
+  expect(() => a.store.put("work", "BOZUK002", {})).toThrow(/Geçersiz/);
+  expect(a.docs.works()).toHaveLength(2);
 });
