@@ -6,7 +6,7 @@
   raporda (`docs/RAPOR-ADIM-9B.md`); iki paket birbirinden bağımsız birleştirilebilir.
 - **Kabul kriterleri:** `docs/ACCEPTANCE.md` AC-E3.06-1…14.
 - **Sınanan ortam:** Linux kabı (4 çekirdek Xeon 2,1 GHz, Node 22.23, Electron 45.7.0, Xvfb,
-  yazılım çizimi). Windows'ta CI'da çalışacak (iş akışına eklendi). **Kullanıcının
+  yazılım çizimi). GitHub CI'da (run 48845974613) Linux, Windows (paketlenmemiş ve kurulu uygulama) ve macOS'ta uçtan uca geçti; taranmış sayfa görüntüleri sabit dosyadır (`desktop/app/test/ornek/`), çünkü her koşuda sistem yazı tipiyle çizilince Windows'ta OCR girdisi farklılaşıyordu. **Kullanıcının
   bilgisayarında ve gerçek taranmış kitaplarla denenmedi.**
 
 ## Ne yapıldı
