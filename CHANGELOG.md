@@ -4,7 +4,7 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
-## 0.5.0-beta.1 — Adım 9 sonu (beta; etiket `v0.5.0-beta.1`, kararlı kanal)
+## 0.5.0-beta.1 — Adım 9 sonu (2026-12-11; beta; etiket `v0.5.0-beta.1` → `0f300f1`, kararlı kanal)
 
 Yol haritasının 9. adımının bitişi. Beta: geniş deneme içindir, kararlı sürüm ölçütlerini
 (`docs/SURUM.md` §3) karşıladığı iddia edilmez; gerçek Word, gerçek tarayıcı ve kullanıcı
