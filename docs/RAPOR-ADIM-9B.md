@@ -6,7 +6,9 @@
   raporda (`docs/RAPOR-ADIM-9A.md`); iki paket birbirinden bağımsız birleştirilebilir.
 - **Kabul kriterleri:** `docs/ACCEPTANCE.md` AC-E3.07-1…10.
 - **Sınanan ortam:** Linux kabı (Node 22.23, Electron 45.7.0, Playwright'ın Chromium'u, Xvfb).
-  **Chrome ve Edge'in mağaza sürümlerinde, Windows'ta ve Firefox'ta denenmedi** (KI-091).
+  GitHub CI'da (run 48842135718) Linux işinde Connector tip denetimi ve uçtan uca denemesi geçti;
+  aynı koşuda masaüstü Windows ve macOS işleri de geçti (Connector denemesi yalnız Linux'ta
+  çalışır). **Chrome ve Edge'in kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi** (KI-091).
 
 ## Ne yapıldı
 
