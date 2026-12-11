@@ -214,6 +214,21 @@ try {
   await win.press(".pdf-page-input", "Enter");
   await win.waitForTimeout(500);
   check("gösterge düzeltmeye uydu (fiz. 10 → s. 16)", (await win.inputValue(".pdf-page-input")) === "16");
+  // Önekli numara (KI-085): numarayla birlikte yazılan önek ayrılır, bölüm listesinde görünür.
+  await win.locator('.pdf-toolbar button[title^="Belge ayarları"]').click();
+  await win.fill('.modal input[aria-label="Fiziksel sayfa"]', "700");
+  await win.fill('.modal input[aria-label="Basılı numara"]', "A-1");
+  await win.locator(".modal button", { hasText: "Uygula" }).click();
+  await win.waitForFunction(() => [...document.querySelectorAll(".modal .seg-list li")].some((li) => li.textContent === "fiz. 700 → A-1"), null, { timeout: 5000 }).catch(() => {});
+  const segTexts = await win.locator(".modal .seg-list li").allTextContents();
+  await win.locator(".modal button", { hasText: "Kaydet" }).click();
+  await win.waitForTimeout(400);
+  const doc2 = await win.evaluate(([i, a]) => globalThis.kunye.call("pdfDocument", i, a), [setup.item, setup.atts[0]]);
+  check("önekli basılı numara kaydedildi ve listede göründü (fiz. 700 → A-1)", segTexts.includes("fiz. 700 → A-1") && doc2.pageMap.segments.some((s) => s.from === 700 && s.prefix === "A-" && s.start === 1), segTexts.join(" | "));
+  await win.fill(".pdf-page-input", "f702");
+  await win.press(".pdf-page-input", "Enter");
+  await win.waitForTimeout(500);
+  check("gösterge önekli numarayı gösteriyor (fiz. 702 → A-3)", (await win.inputValue(".pdf-page-input")) === "A-3", await win.inputValue(".pdf-page-input"));
 
   // ---------------------------------------------------------------- dışa/içe aktarma
   await win.locator('.pdf-toolbar button[title^="Belge ayarları"]').click();
