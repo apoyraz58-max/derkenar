@@ -24,7 +24,7 @@ erişim katmanını kullanır.
 | Fotoğraftan/PDF'ten kaynak ekleme (OCR) | Var (Tesseract.js, pdf.js; ilk kullanımda yüklenir) | — |
 | Kurulum ve güncelleme | Betikle kurulum (Windows PowerShell, Mac), kurulum sayfası, şerit değişince uyarı | E1.06, E1.07 |
 | Künye Desktop, yerel veri tabanı | Yok | E3.* |
-| Künye ID (eser, baskı, nüsha kimlikleri) | Yok; katalogda kaynak kimliğinden türetilen kalıcı kayıt numaraları var | E4.05 |
+| Künye ID (eser, baskı, nüsha kimlikleri) | Ortak çekirdek var (Adım 11, `src/core/otorite/`, ADR-0006); hiçbir yüzeye bağlanmadı. Katalogda kaynak kimliğinden türetilen kalıcı kayıt numaraları var | E4.05 |
 | Künye Fiş, Hafıza, Argüman, Mukayese, Tahkik, Editör | Yok | E4.03, E5.*, E6.01 |
 | Künye Connector (tarayıcı) | Yok | E3.07 |
 | PDF okuma, işaretleme, tam metin arama | Yok (pencerede yalnız PDF'ten künye okuma) | E3.06 |
@@ -94,6 +94,8 @@ Güvenlik, kararlılık ve performans sorunları (E1, E2) giderilmeden başlanma
 | E4.04 | Vefeyât şahıs otoritesi: kalıcı şahıs kimlikleri, çok dilli ad ve transkripsiyon, bağlamsal teşhis | E1.01 |
 | E4.05 | Künye ID: eser, baskı ve yazma nüsha kimlikleri; tahkik ve neşirlerin ayrılması | E4.04 |
 | E4.06 | Katalog ile Vefeyât'ın ortak şahıs kimlikleri | E4.04, E4.05 |
+| E4.07 | Word'de şahıs kartı: biyografi, kendi eserleri ve baskıları, hakkındaki araştırmalar, biyografik kaynaklar, ilgili fişler (Adım 11D) | E4.04, E4.06 |
+| E4.08 | Uluslararası yazım ve eşleştirme: DİA, EI3, IJMES, Arapça; çağdaş araştırmacılarda ORCID ve açık kayıtlar (Adım 11H) | E4.04 |
 
 ### E5 — Özgün araştırma araçları
 
@@ -106,6 +108,8 @@ Güvenlik, kararlılık ve performans sorunları (E1, E2) giderilmeden başlanma
 | E5.05 | Künye Mukayese: metin ve pasaj karşılaştırma | E3.06 |
 | E5.06 | Baskılar arası pasaj ve sayfa eşleştirme | E4.05, E5.05 |
 | E5.07 | Vefeyât ileri: şahıs-eser, hoca-talebe, silsile, ihtilaflı bilgi, kronolojik tutarlılık, tabakat motoru | E4.04 |
+| E5.08 | Tabakat motoru pilotu: izinli neşirlerden Hanefî fukahâsı indeksi, doğrulanmış cilt/sayfa, karşılaştırma, Fiş ve Tahkik'e aktarma (Adım 11F) | E5.07 |
+| E5.09 | Vefeyât Atlası (masaüstü): ağ, silsile, kronoloji, coğrafya, kurumlar; belirsizlik gösterimi (Adım 11G) | E5.07, E3.04 |
 
 ### E6 — Akademik ekosistem
 

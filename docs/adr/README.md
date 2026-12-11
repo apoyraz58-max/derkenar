@@ -16,3 +16,4 @@ kalır ve Word eklentisinin davranışını değiştirmez. Genel bakış: `docs/
 | [ADR-0003](0003-yerel-veri-tabani.md) | Yerel veri tabanı: SQLite + FTS5 | Kabul edildi |
 | [ADR-0004](0004-esitleme.md) | Word ↔ masaüstü eşitleme ve geçiş | Kabul edildi |
 | [ADR-0005](0005-yerel-iletisim.md) | Güvenli yerel iletişim | Kabul edildi |
+| [ADR-0006](0006-sahis-eser-otoritesi.md) | Şahıs ve eser otoritesi (Vefeyât ve Künye ID) | Önerildi |

@@ -74,4 +74,4 @@ Eşitlikten sonra iki eklentinin aynı işi iki kez yapmaması için.
 | Künye'nin Şahıslar tablosu Vefeyât sekmesinde ek katalog: DİA kataloğunda (ve açık ek kataloglarda) aynı adla bulunmayan, ölüm tarihi olan kişiler; tablo yüklenince, değişince ya da kaldırılınca hemen. Tablo yalnız kullanıcının bilgisayarında kalır | Tamam | birim (persons: "Künye's Şahıslar table as a catalog"), G-smoke: "Künye's Şahıslar table gives the Vefeyât tab its persons" |
 | Vefeyât Künye atıflarını tanır (yazmaz, dökümde işaretler) | Tamam | yukarıda, "Birlikte çalışma kuralları" |
 | İngilizce adlar tek düzende: EI3. Künye adları Şahıslar tablosunun EI3 yazımıyla yazar; Vefeyât İngilizce adları yazmaz, yalnız tanır ve önce EI3 biçimini arar | Tamam | birim (english) |
-| Kendi şahıslarım ile Şahıslar tablosunun tek listede yönetilmesi | Açık | — |
+| Kendi şahıslarım ile Şahıslar tablosunun tek listede yönetilmesi | Açık (çekirdek modeli hazır: `src/core/otorite/sahis.ts` `unify`, ADR-0006; arayüze bağlanmadı, KI-099) | `test/otorite/sahis.test.ts` |

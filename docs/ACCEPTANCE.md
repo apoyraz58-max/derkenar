@@ -216,6 +216,58 @@ Sonuçlar (2026-12-11, dal `claude/adim-9b-connector`, Linux kabı; gerçek tara
 | AC-E3.07-9 | Karşılandı (Linux, Chromium) | `connector/test/uctan-uca.mjs` 25/25; araç çubuğu tıklaması ve izin istemi otomasyon dışı |
 | AC-E3.07-10 | Karşılandı | `docs/BENCHMARKS.md` "Künye Connector" |
 
+### Adım 11 — Vefeyât ve Künye ID (E4.04, E4.05, E4.06, E5.07; 2026-12-11'de yazıldı)
+
+Z: zorunlu. Karar kaydı: `docs/adr/0006-sahis-eser-otoritesi.md`. Rapor: `docs/RAPOR-ADIM-11.md`.
+Vefeyât'ın bugünkü işlevleri (ölüm tarihi ekleme, yazım denetimi, döküm, dizin, toplu düzeltme,
+DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmadan eklenir.
+
+| Kimlik | Ö | Kriter |
+| --- | --- | --- |
+| AC-11A-1 | Z | Her şahsın değişmez Künye ID'si var: denetim haneli; DİA maddesi olan şahsınki her bilgisayarda aynı (belirlenimci); birleştirmede kayıt silinmez, yönlendirilir |
+| AC-11A-2 | Z | Tipli adlar (meşhur, tam, ism, künye, lakap, nisbe, Arapça, Türkçe/İngilizce akademik, varyant); klasik şahıs ad-soyada indirgenmez |
+| AC-11A-3 | Z | Doğum ve ölüm tarihi hicrî/milâdî, kesinlik dereceli aralık; farklı rivayetler ayrı ve "ihtilaflı" işaretli; okunamayan tarih uydurulmaz |
+| AC-11A-4 | Z | Her bilgi kaynaklı iddia (eser, cilt, sayfa, kesinlik, köken); kaynaksız mezhep/gelenek denetimde bildirilir; reddedilen iddia silinmez |
+| AC-11A-5 | Z | DİA kataloğu, Şahıslar tablosu ve Kendi şahıslarım tek modelde birleşir; yeniden aktarma çoğaltmaz; otomatik birleştirme yalnız aynı güçlü dış kimlikle; aynı adlı farklı kişi birleştirilmez |
+| AC-11A-6 | Z | DİA, Wikidata, VIAF, ISNI, ORCID kimlikleri doğrulanarak saklanır; çelişen dış kimlik birleştirmeyi engeller |
+| AC-11B-1 | Z | Teşhis belirlenimci; her puanın gerekçesi var; tek çelişkisiz aday ya da güçlü kanıt + fark varsa kendiliğinden, aksi hâlde kullanıcıya sorulur |
+| AC-11B-2 | Z | Bağlam: eser adı, dönem, mezhep, disiplin, yakındaki şahıslar, önceki onaylar ve redler |
+| AC-11C-1 | Z | Şahıs, soyut eser, versiyon/tercüme, baskı/tahkik, yazma nüsha ve pasaj ayrı varlık ve ayrı kalıcı kimlik (IFLA LRM / BIBFRAME eşlemesi ADR'de) |
+| AC-11C-2 | Z | Eser ilişkileri: şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme, iktibas, nazm, zeyl, tekmile; ihtilaflı nispet ayrı ve işaretli |
+| AC-11C-3 | Z | Cilt/sayfa baskıya özgü; eser birleştirmesi kütüphane kayıt anahtarlarını, dolayısıyla dipnot ve kaynakçayı değiştirmez |
+| AC-11C-4 | Z | Katalogla güvenli bütünleşme: katalog kaydı baskı olur (kimlik katalog numarasından); eser kendiliğinden kurulmaz, yalnız önerilir; eski masaüstü eser kaydı kimliğini korur |
+| AC-11D-1 | Z | Word'de şahıs kartı: biyografi, kendi eserleri ve baskıları, hakkındaki araştırmalar ayrı, biyografik kaynaklar, ilgili fişler; katalog güncellenince yenilenir |
+| AC-11E-1 | Z | Şahıslar arası ilişki yalnız kaynakla (eser, cilt/sayfa, tarih, yer, kesinlik) kaydedilir |
+| AC-11E-2 | Z | Anakronizm, kronolojik imkânsızlık ve müellif-eser uyuşmazlığı bildirilir; çağdaşlık görüşme kanıtı sayılmaz, ilişki üretmez |
+| AC-11F-1 | Z | Tabakat indeksi yalnız izinli neşirlerden; cilt/sayfa yalnız doğrulanmış; pilot Hanefî fukahâsı; karşılaştırma ve Fiş/Tahkik'e aktarma |
+| AC-11G-1 | Z | Vefeyât Atlası (masaüstü): ağ, silsile, kronoloji, coğrafya; belirsizlik gizlenmez (sahte kesinlik yok) |
+| AC-11H-1 | Z | DİA, EI3, IJMES yazımları ve Arapça arasında eşleştirme; çağdaş şahısta ORCID |
+| AC-11P-1 | Z | Word yazım hızını düşürmez; açılışta bütün kayıtlar yüklenmez; tembel, dizinli erişim; ölçüm `docs/BENCHMARKS.md`'de |
+
+Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; arayüz yok, gerçek Word'de denenmedi):
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-11A-1 | Karşılandı (çekirdek) | `test/otorite/kimlik-tarih.test.ts` (tek karakter hataları, türetme kararlılığı); `sahis.test.ts` birleştirme/yönlendirme |
+| AC-11A-2 | Karşılandı (çekirdek) | `src/core/otorite/sahis.ts` `NameForm`; `modern` yalnız çağdaş şahısta |
+| AC-11A-3 | Karşılandı (çekirdek) | `kimlik-tarih.test.ts` (h./m., yaklaşık, yüzyıl, önce/sonra, okunamaz); `sahis.test.ts` ihtilaf |
+| AC-11A-4 | Karşılandı (çekirdek) | `kaynak.ts`, `validatePerson`; testler |
+| AC-11A-5 | Karşılandı (çekirdek) | `sahis.test.ts`: 7.934 DİA satırı, yapay tablo satırları, ikinci aktarmada 0 ekleme; aynı adlı DİA kayıtları birleşmez |
+| AC-11A-6 | Karşılandı (çekirdek) | `kimlik-tarih.test.ts` (ORCID/ISNI denetim hanesi, DİA `--` ayırıcısı); `mergeBlocker` testi |
+| AC-11B-1 | Karşılandı (çekirdek) | `eser-iliski.test.ts` teşhis testleri (tek aday, eser kanıtı, belirsizlikte soru, red) |
+| AC-11B-2 | Kısmen | Eser, tarih, mezhep, disiplin, yakın şahıs, onay/red var; dipnot metninin okunması ve belgeden bağlam toplama Word tarafında yok |
+| AC-11C-1 | Karşılandı (çekirdek) | `eser.ts`; ADR-0006 §1 |
+| AC-11C-2 | Karşılandı (çekirdek) | `eser-iliski.test.ts` (şerh zinciri, ihtilaflı nispet) |
+| AC-11C-3 | Karşılandı (çekirdek) | `eser-iliski.test.ts` birleştirmede `itemKeys` korunur; ilişkili eserler birleştirilmez |
+| AC-11C-4 | Karşılandı (çekirdek) | `katalog.test.ts` (yerleşik `kitap-1` salt okunur); masaüstü deposuna bağlanmadı (KI-099) |
+| AC-11D-1 | Planlandı | Çekirdekte `bibliographyOf` (kendi eserleri / başlığında adı geçen) var; kart arayüzü yok |
+| AC-11E-1 | Karşılandı (çekirdek) | `checkRelation` kaynaksızı reddeder |
+| AC-11E-2 | Karşılandı (çekirdek) | `checkChronology`, `checkWork`, `contemporaneity` testleri |
+| AC-11F-1 | Planlandı | İzinli neşir ve kullanıcı kararı bekliyor (KI-097); hiçbir cilt/sayfa girilmedi |
+| AC-11G-1 | Planlandı | `displayRange` yaklaşık işareti çekirdekte; arayüz yok |
+| AC-11H-1 | Kısmen | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme (testli); ORCID doğrulaması var; çağdaş kayıtların açık kaynaklardan çekilmesi yok |
+| AC-11P-1 | Karşılandı (çekirdek, Linux) | `bench/otorite.ts`; tembel ilk arama 0,5–0,7 ms. Eklenti otoriteyi henüz yüklemiyor (yazıma etkisi yok); 10 MB JSON yayın öncesi küçültülmeli (KI-096) |
+
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 
 | Kriter | Sonuç | Kanıt |

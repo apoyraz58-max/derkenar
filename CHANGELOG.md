@@ -40,6 +40,23 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
   (KI-083). Elle deneme: `docs/ADIM-9-DENEME.md`.
 - Word eklentisinden masaüstüne canlı bağlantı yok; eşitleme dosya paketiyle (KI-066, KI-076).
 
+## Yayımlanmamış — Adım 11: ortak şahıs ve eser otoritesi (`claude/adim-11-otorite` dalı)
+
+Kullanıcıya görünen değişiklik yoktur: çekirdek henüz hiçbir yüzeye bağlanmadı (KI-099).
+
+### Eklenen
+
+- Ortak çekirdekte şahıs ve eser otoritesi (`src/core/otorite/`, ADR-0006): denetim haneli
+  Künye ID (şahıs, eser, versiyon, baskı, nüsha, pasaj), kaynaklı ve ihtilaflı bilgi, hicrî/milâdî
+  tarih aralıkları, DİA kataloğu + Şahıslar tablosu + Kendi şahıslarım bütünleştirmesi, eser
+  ilişkileri (şerh, hâşiye, ihtisar, reddiye, tercüme…), kronolojik tahkik, bağlamsal teşhis,
+  alfabeler arası aday eşleştirme, tembel dilimli ad dizini, yerleşik katalogla bütünleşme.
+- `bench/otorite.ts` ölçüm betiği; 50 birim testi.
+
+### Bilinen sorunlar
+
+- KI-096…KI-102.
+
 ## Yayımlanmamış — Adım 9 kapanışı (`claude/adim-9-tamamlama` dalı)
 
 ### Eklenen

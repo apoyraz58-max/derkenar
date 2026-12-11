@@ -77,6 +77,35 @@ artımlı güncelleme (silme, taşıma) 5.000 atıfta 0,39–1,7 sn; B-07 en uzu
 50 sn'den 1,1 sn'ye; B-08 tam güncelleme (Nihai denetim) eskisiyle aynı mertebede, dilimli.
 Ayrıntı: "Adım 5" bölümleri.
 
+## Şahıs ve eser otoritesi (Adım 11, 2026-12-11)
+
+Ortam: bu Linux kabı (Node 22, tsx). Ortak çekirdeğin Word'den bağımsız hesabı ("Çekirdek
+motor"). Word eklentisi otoriteyi **henüz yüklemiyor**; yazım hızına bugünkü etkisi yoktur.
+Gerçek Word'de ve kullanıcının bilgisayarında ölçülmedi. Veri: Vefeyât'ın DİA kataloğu
+(`vefeyat/data/catalog.csv`, 7.934 satır).
+
+```bash
+npx tsx bench/otorite.ts
+```
+
+| Ölçüm (2 koşu) | Sonuç |
+| --- | --- |
+| Otoriteyi kurma (7.934 satır → kayıt) | ~185 ms |
+| Yeniden aktarma, değişiklik yok | 389–402 ms (KI-100) |
+| Dilimleme | 25–27 ms; 678 dilim, en büyüğü 866 kayıt |
+| Otorite JSON / en büyük dilim | 10,0 MB / 1.181 KB (KI-096) |
+| Tembel dizin, ilk arama (dilim yükleme dahil) | 0,5–0,7 ms |
+| Ad araması ortanca / en kötü | 0,001–0,002 ms / 2,8–3,9 ms |
+| 500 aramada yüklenen dilim | 7 |
+| Bağlamsal teşhis (`resolveMention`) ortanca / en kötü | 0,024 ms / 4,9–10,2 ms |
+| Kimlik türetme (`deriveId`, SHA-256) | ~8 µs |
+| Ünsüz iskeleti | ~5–6 µs |
+| Süreç belleği (RSS, ölçüm sonunda) | ~300–340 MB (bütün katalog ve ölçüm yapıları bellekte) |
+
+Dilim yükleme ölçümü bellekten okumadır; IndexedDB ya da ağdan dilim getirme süresi dahil
+değildir. RSS bütün kataloğu bir arada tutan ölçüm betiğinindir, eklentinin tembel kullanımını
+temsil etmez.
+
 ## Künye Connector (Adım 9B, 2026-12-11)
 
 Ortam: bu Linux kabı (Node 22, Electron 45.7.0, Playwright'ın Chromium'u, Xvfb). Kullanıcının

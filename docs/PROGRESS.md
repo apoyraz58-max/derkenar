@@ -36,8 +36,16 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.05 | Word ↔ Masaüstü eşitlemesi | Geliştiriliyor | Dosya paketi yolu kodlandı ve testli (AC-E3.05-1…3; gerçek Word'de denenmedi). Canlı eşitleme (yerel API) KI-066 denemesini bekliyor (KI-076) |
 | E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). Windows CI'da ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla denenmedi |
 | E3.07 | Künye Connector (tarayıcı eklentisi) | Gerçek ortam doğrulaması bekliyor | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
-| E4.01–E4.06 | Akademik veri altyapısı | Başlanmadı | |
-| E5.01–E5.07 | Özgün araştırma araçları | Başlanmadı | |
+| E4.01–E4.03 | Akademik veri altyapısı | Başlanmadı | |
+| E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | Dal `claude/adim-11-otorite`: `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…6, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüze, Vefeyât paneline ve masaüstüne bağlanmadı (KI-099) |
+| E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı; depo yok (KI-099) |
+| E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4 çekirdekte. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
+| E4.07 | Word'de şahıs kartı (Adım 11D) | Planlandı | AC-11D-1; çekirdekte `bibliographyOf` (KI-102) |
+| E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
+| E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
+| E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. İlişki arayüzü yok |
+| E5.08 | Tabakat motoru pilotu (Adım 11F) | Engellendi | İzinli neşir ve kullanıcı kararı bekliyor (KI-097) |
+| E5.09 | Vefeyât Atlası (Adım 11G) | Planlandı | AC-11G-1 |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
 | K.01 | Kitap kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
 | K.02 | Makale kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
@@ -60,6 +68,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-11 — Adım 11 (Vefeyât ve Künye ID: ortak otorite çekirdeği)
+
+- Dal `claude/adim-11-otorite` (origin/main f1fd75b üzerinde; main'e birleştirilmedi). Rapor:
+  `docs/RAPOR-ADIM-11.md`; karar kaydı ADR-0006 (önerildi).
+- İlk teknik öncelik olarak ortak şahıs ve eser kimliği ile katalog bütünleşmesi ortak çekirdekte
+  (`src/core/otorite/`) kodlandı: 50 birim testi, tam vitest ve tip denetimi geçti.
+- Ölçüm (`bench/otorite.ts`, Linux kabı): 7.934 DİA kaydı ~185 ms'de kuruluyor; tembel ilk arama
+  0,5–0,7 ms. Word eklentisi otoriteyi henüz yüklemiyor.
+- Arayüz yok: 11D (şahıs kartı), 11F (tabakat; KI-097 karar bekliyor) ve 11G (Atlas) planlandı.
+  Yeni sorunlar KI-096…KI-102.
 
 ### 2026-12-11 — Adım 9 kapanışı
 
