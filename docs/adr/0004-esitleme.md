@@ -81,6 +81,35 @@ Ayrıntılı plan: `docs/MASAUSTU-MIMARI.md` §7. Özet:
    eklenti olduğu gibi çalışır.
 3. Her eşitlemeden önce masaüstünde zorunlu kopya; eklentide bugünkü tam yedek.
 
+## Ek karar — periyodik eşitleme, eklentinin bağımsızlığı (2026-12-11, kullanıcı kararı)
+
+Kullanıcı: "Eklentide hızdan taviz veremem." Eklenti bilgileri masaüstünden canlı almaz; masaüstü
+kaydetse bile bilgiler eklentiye belli aralıklarla gelir; eklentinin kütüphanesi masaüstünde
+görünür ve düzenlenebilir; eklentide ekleme sürer, nereye eklenirse eklensin iki tarafta da görünür.
+Bu ek, yukarıdaki "Düzen ve protokol" bölümünü şöyle daraltır (birleştirme, silme ve kimlik
+kuralları aynen geçerlidir):
+
+- **Eklenti hiçbir işte masaüstünü beklemez.** Atıf ekleme, arama, belge güncelleme ve kaynakça
+  her zaman eklentinin kendi IndexedDB'sinden çalışır. Ekleme ve düzenleme önce yerel olarak
+  yazılır; eşitleme onları sonra taşır. "Canlı" (her değişiklikte anında) eşitleme yapılmaz.
+- **Zamanlama:** ilk deneme pencere açıldıktan ≈30 sn sonra; sonra varsayılan 15 dakikada bir.
+  Ayar: kapalı / 15 dk / 1 saat / yalnız elle. Masaüstüne ulaşılamazsa aralık katlanarak uzar
+  (15 → 30 → 60 dk); kullanıcıya hata gösterilmez, ayarlarda "son eşitleme" yazar.
+- **Yalnız boşta:** atıf ekleme, belge güncelleme ya da Word çağrısı sürerken tur başlamaz;
+  başlamışsa parça arasında durur ve sırasını bekler (`requestIdleCallback` ya da eşdeğeri).
+  Bağlantı denemesinin zaman aşımı 1,5 sn'dir ve hiçbir kullanıcı işini bekletmez.
+- **Yalnız fark:** imleçle son turdan beri değişenler alınır ve gönderilir; eklentide 200 kayıtlık
+  parçalar ayrı kısa IndexedDB işlemleriyle yazılır. İlk tur eklentinin bütün kütüphanesini
+  masaüstüne aynı parçalarla taşır.
+- **İki taraftan bağımsız eklenen aynı kaynak** (farklı uid): eşitleme DOI, ISBN ya da yazar +
+  başlık + yıl ile olası mükerreri bulur ve kullanıcıya birleştirmeyi önerir; kendiliğinden
+  birleştirmez.
+- **Önkoşul:** eklenti ile masaüstü arasında kendiliğinden aktarım yalnız yerel API'yle (ADR-0005)
+  mümkündür; Word'ün bu bağlantıya izin verdiği gerçek Word'de doğrulanmadıkça (KI-066) özellik
+  kapalı kalır, aktarım dosya paketiyle elle yapılır.
+- **Ölçüt:** eşitleme açıkken ve kapalıyken atıf ekleme ve belge güncelleme süreleri ölçülür;
+  ölçülebilir fark varsa iş tamamlanmış sayılmaz (AC-E3.05-4…8).
+
 ## Ölçüm
 
 `desktop/prototip/olcum/sonuc/veri-olcum.md` (IndexedDB taklidi → SQLite, süreç içi):

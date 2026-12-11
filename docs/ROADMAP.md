@@ -80,7 +80,7 @@ Güvenlik, kararlılık ve performans sorunları (E1, E2) giderilmeden başlanma
 | E3.02 | Fizibilite: Electron ve Tauri, SQLite yerel veri tabanı, Word eklentisiyle veri paylaşımı | E3.01 |
 | E3.03 | Yerel veri tabanı katmanı (Word eklentisi masaüstü kapalıyken de çalışır) | E3.02 |
 | E3.04 | Künye Desktop iskeleti | E3.03 |
-| E3.05 | Word ↔ Desktop güvenli eşitleme | E3.04 |
+| E3.05 | Word ↔ Desktop güvenli eşitleme: periyodik, boşta, eklenti masaüstünü hiç beklemez (ADR-0004 ek karar) | E3.04 |
 | E3.06 | PDF okuyucu, işaretleme, tam metin arama | E3.04 |
 | E3.07 | Künye Connector: tarayıcıdan kaynak toplama | E3.05 |
 
@@ -132,6 +132,28 @@ Ayrı zamanlanmış oturumun işidir; günlüğü `docs/KATALOG-ILERLEME.md`, y�
 | K.05 | Yazma eser nüshaları | E4.05 |
 | K.06 | Uluslararası İslâm araştırmaları literatürü | K.02 |
 | K.07 | Ansiklopedi maddeleri ve kitap bölümleri | K.01 |
+| K.08 | DergiPark'ın tamamı ve sürekli güncelleme (kullanıcı kararı 2026-12-11; aşağıda) | K.02 |
+
+**K.08 kararı.** Kullanıcı: "Öncelik her zaman ilahiyat ama tüm makaleler olmalı"; DergiPark tam
+olmalı ve en geç ayda bir güncellenmeli; yeni makaleler eklentide ve masaüstünde "Yeni" diye
+görünmeli. Kitaplar sonra. Önerilen tasarım (iş başlarken kesinleşir, katalog alanına dokunmadan
+önce kullanıcıya sorulur):
+
+- Toplama merkezde: zamanlanmış iş (haftalık) DergiPark OAI-PMH'den yalnız son turdan beri
+  eklenen/değişen kayıtları alır; her kullanıcının masaüstü ayrıca toplamaz. Eklenti yeni
+  makaleleri masaüstüne ihtiyaç duymadan doğrudan yayın adresinden alır.
+- Tamlık: her turda dergi başına DergiPark kayıt sayısı katalogla karşılaştırılır, eksik dergi
+  raporlanır ve sonraki turda tamamlanır.
+- Öncelik: ilahiyat dergileri önce toplanır, aramada önce gelir ve eklentinin yerleşik
+  kataloğunda kalır; öteki alanlar ayrı parçalarda.
+- "Yeni": her kayda kataloğa eklenme tarihi yazılır; eklenti ve masaüstü son bakıştan sonra
+  gelenleri "Yeni" diye gösterir, "Yeni makaleler" listesi takip edilen dergilerle süzülebilir.
+- Veri kanalı: katalog güncellemesi kod sürümünden ayrı yayımlanır (bugün veri yalnız kararlı
+  sürüm etiketiyle ulaşıyor); kod değişmez, eklenti küçük fark dosyasını boşta alır. Her turun
+  onaysız yayımlanması için kullanıcının bir kerelik genel onayı gerekir (yalnız veri).
+- Açık sorular: bütün DergiPark (>1 milyon makale) GitHub Pages'in 1 GB sınırını aşar (bugün
+  yerleşik veri ≈530 MB); ilahiyat dışı parçaların barındırma yeri ölçülerek seçilir. DergiPark
+  üstverisinin yeniden dağıtım şartları `docs/BIBLIYOGRAFIK-KATALOG.md`'de doğrulanır.
 
 ## Sıradaki adım
 
