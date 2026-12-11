@@ -158,6 +158,27 @@ yazılır (Linux kabı, Windows GitHub sanal makinesi); kullanıcının bilgisay
 | AC-E3.04-10 | Z | Güncelleme: bildirim yalnız https, sürüm karşılaştırması; indirme ve kurulum ayrı ayrı kullanıcı onayıyla; SHA-512 ve boyut doğrulanmadan kurulum çalıştırılmaz (birim test) |
 | AC-E3.04-11 | Z | Dağıtım raporu: imza (Authenticode, macOS noter onayı), SmartScreen, güvenli kurulum şartları yazılır; denenmemiş işletim sistemi desteklenmiş gösterilmez (`docs/MASAUSTU-DAGITIM.md`) |
 
+### E3.06 — PDF araştırma merkezi (Adım 9A'da yazıldı)
+
+"Doğrulandı" yalnız sınanan ortam için yazılır. Bütün denemeler yapay PDF'lerle yapılır.
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-E3.06-1 | Z | Birden çok PDF sekmelerde açılır; iki PDF (ya da aynı PDF) yan yana iki bölmede gösterilir |
+| AC-E3.06-2 | Z | Sayfa küçük resimleri, PDF içindekiler (hedef sayfaya gider), yer imleri ve işaretler listesi |
+| AC-E3.06-3 | Z | Metin seçilir; seçimden altı renkte işaret, alt çizgi, metne bağlı açıklama; sayfaya bağlı not; konumlar PDF kullanıcı uzayında saklanır (yakınlaştırmadan bağımsız) |
+| AC-E3.06-4 | Z | PDF içinde arama sayfa listesi verir ve eşleşen metni sayfada vurgular; kaynaklar arası tam metin araması belgeye göre gruplu sonuç verir, sonuçtan PDF o sayfada açılır |
+| AC-E3.06-5 | Z | Arama Türkçe (İ/ı, şapka) ve Arapça (hareke, elif biçimleri, ى/ي, ة/ه) normalleştirmesiyle çalışır; harekeli metin harekesiz sorguyla bulunur |
+| AC-E3.06-6 | Z | Seçili pasajdan fiş: pasaj, açıklama, etiket, basılı ve fiziksel sayfa ayrı; atıf önizlemesi seçili stille ve basılı sayfayla ("a.g.e." ve ölüm tarihi yok); fiş listesi |
+| AC-E3.06-7 | Z | Fiziksel sayfa ile basılı sayfa ayrıdır: PDF sayfa etiketlerinden eşleme (Roma rakamlı ön sayfalar, numarasız sayfa); kullanıcı düzeltmesi önceliklidir, PDF etiketi onu ezmez; numarasız sayfaya numara uydurulmaz |
+| AC-E3.06-8 | Z | PDF bir kaynak kaydına (baskı) bağlıdır; cilt ve eser kimliği belgeye yazılır; çok ciltli eserin ciltleri aynı kaynağa ayrı PDF olarak eklenir ve cilt sırasıyla listelenir |
+| AC-E3.06-9 | Z | Özgün PDF değişmez (işlem öncesi ve sonrası SHA-256 aynı); işaretler ayrı saklanır ve taşınabilir dosyaya aktarılıp geri alınır; başka bir PDF'ye özet tutmadan alınmaz |
+| AC-E3.06-10 | Z | Büyük PDF belleğe tümüyle alınmaz: okuyucu parça parça okur (açılışta okunan bayt ölçülür), en fazla 10 sayfa çizili tutulur; metin çıkarma sayfa sayfa ve bellek sayfa sayısıyla büyümez |
+| AC-E3.06-11 | Z | OCR, metin çıkarma ve dizin atıf motorundan ayrıdır: ayrı süreç/pencere ve ayrı veri tabanı; veri işçisi dizini açmaz; dizin silinirse yeniden kurulur |
+| AC-E3.06-12 | Z | Taranmış sayfalar tespit edilir; OCR isteğe bağlıdır, çevrimdışı çalışır (Türkçe, Arapça, İngilizce), sonucu "OCR" diye işaretlenir, sayfanın kendi metnini ezmez, PDF'yi değiştirmez; iş durdurulabilir |
+| AC-E3.06-13 | Z | Arayüzden ağa istek yok; OCR penceresi kütüphane çağrısı yapamaz; ek adresi yol dışına çıkamaz (test) |
+| AC-E3.06-14 | Z | Performans ölçülür ve yazılır: dizinleme hızı, bellek, açılışta okunan bayt, arama gecikmesi (en kötü durum dahil), OCR süresi; ölçülmeyen ortam ölçülmedi diye yazılır |
+
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 
 | Kriter | Sonuç | Kanıt |
@@ -200,3 +221,15 @@ Ek kriterler (bu adımda yazıldı):
 | AC-E1.06-6 | Karşılandı (yerel) | Deneme derlemesi `derkenar-deneme` kullanır, `data/` üretmez (65 MB); iş akışı 950 MB'ta durur |
 | AC-E1.08-1 | Bekliyor | `docs/GERCEK-WORD-KONTROL.md` hazır, satırlar boş |
 
+
+## Adım 9A sonuçları (2026-12-11, dal `claude/adim-9a-pdf`)
+
+| Kriter | Sonuç | Kanıt |
+| --- | --- | --- |
+| AC-E3.06-1…4, -6, -9, -12, -13 | Karşılandı (Linux kabı) | `desktop/app/test/pdf-uctan-uca.mjs` 38/38 |
+| AC-E3.06-5 | Karşılandı | `test/masaustu/metin.test.ts` (harekeli/harekesiz), uçtan uca şapkasız arama ve Arapça OCR araması |
+| AC-E3.06-7 | Karşılandı | `test/pagemap.test.ts`, `test/masaustu/belge.test.ts`, uçtan uca düzeltme |
+| AC-E3.06-8 | Karşılandı (birim) | `test/masaustu/belge.test.ts` (ciltler, eser); arayüzde cilt kaydı uçtan uca |
+| AC-E3.06-10 | Karşılandı | 800 sayfa: açılışta 180 KB / 2,2 MB; 3.000 sayfa: %3,4 okundu; çizili sayfa ≤10; dizinlemede +3,6 MB |
+| AC-E3.06-11 | Karşılandı | Ayrı `metin.cjs` süreci ve `metin-dizini/metin.sqlite`; OCR ayrı pencere |
+| AC-E3.06-14 | Karşılandı (Linux kabı) | `docs/RAPOR-ADIM-9A.md`, `docs/BENCHMARKS.md`; Windows ve kullanıcı bilgisayarı ölçülmedi |

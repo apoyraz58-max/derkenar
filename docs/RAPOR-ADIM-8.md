@@ -1,7 +1,8 @@
 # Adım 8 raporu — Künye Masaüstü ilk sürümü
 
 - **Tarih:** 2026-12-10
-- **Dal:** `claude/adim-8-kunye-desktop` (origin/main 28b3803 üzerinde; main'e birleştirilmedi)
+- **Dal:** `claude/adim-8-kunye-desktop` (origin/main 28b3803 üzerinde). Kullanıcı onayıyla
+  2026-12-10'da main'e birleştirildi (f7909d8); kurulum paketi yalnız CI yapıtıdır, imzasızdır.
 - **İş paketleri:** E3.03 yerel veri tabanı katmanı, E3.04 Künye Masaüstü, E3.05 Word eşitlemesi
   (dosya paketi bölümü). Statüler `docs/PROGRESS.md`'de.
 - **Kapsam dışı:** tahkik, argüman, yapay zekâ modülleri; PDF işaretleme ve tam metin (E3.06).

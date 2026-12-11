@@ -34,7 +34,8 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.03 | Yerel veri tabanı katmanı | Otomatik testleri başarılı | Adım 8 (dal `claude/adim-8-kunye-desktop`): `desktop/veri/` üretim konumunda, şema 2 (liste dizinleri) ve v1'den geçiş (geçiş öncesi kopya); `test/prototip`, `test/masaustu`. Eklenti masaüstü olmadan çalışır |
 | E3.04 | Künye Masaüstü | Gerçek ortam doğrulaması bekliyor | Adım 8: `desktop/app` (Electron), `desktop/kutuphane`; `docs/RAPOR-ADIM-8.md`. AC-E3.04-1…8, -10, -11 otomatik testlerle (Linux kabı + CI); AC-E3.04-9 CI Windows sanal makinesinde 9/9, paketli uçtan uca 27/27 (çalıştırma 48652779141). Kullanıcının bilgisayarında denenmedi; imza yok (KI-073), macOS/Linux doğrulanmadı (KI-074) |
 | E3.05 | Word ↔ Masaüstü eşitlemesi | Geliştiriliyor | Dosya paketi yolu kodlandı ve testli (AC-E3.05-1…3; gerçek Word'de denenmedi). Canlı eşitleme (yerel API) KI-066 denemesini bekliyor (KI-076) |
-| E3.06–E3.07 | PDF işaretleme ve tam metin; Künye Connector | Başlanmadı | |
+| E3.06 | PDF araştırma merkezi | Otomatik testleri başarılı | Adım 9A (dal `claude/adim-9a-pdf`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). Windows CI'da ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla denenmedi |
+| E3.07 | Künye Connector (tarayıcı eklentisi) | Geliştiriliyor | Adım 9B ayrı dalda (`claude/adim-9b-connector`) |
 | E4.01–E4.06 | Akademik veri altyapısı | Başlanmadı | |
 | E5.01–E5.07 | Özgün araştırma araçları | Başlanmadı | |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
@@ -59,6 +60,18 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-11 — Adım 9A (E3.06 PDF araştırma merkezi)
+
+- Dal `claude/adim-9a-pdf` (origin/main f7909d8 üzerinde; main'e birleştirilmedi). Rapor:
+  `docs/RAPOR-ADIM-9A.md`.
+- PDF okuyucu (sekmeler, yan yana, küçük resimler, içindekiler, işaret/alt çizgi/açıklama/yer
+  imi, PDF içinde arama, seçimden fiş), basılı/fiziksel sayfa eşlemesi, cilt ve eser bağlantısı,
+  taşınabilir işaret dosyası, ayrı süreçte metin çıkarma ve tam metin dizini, isteğe bağlı OCR.
+- Uçtan uca 38/38, Adım 8 uçtan uca 27/27. Ölçüm: `docs/BENCHMARKS.md` "PDF araştırma merkezi".
+- Yeni bulgular: KI-081…088.
+- Not: Adım 8 dalı kullanıcı onayıyla 2026-12-10'da main'e birleştirildi (f7909d8); aşağıdaki
+  Adım 8 girdisindeki "birleştirilmedi" notu o güne kadarki durumdur.
 
 ### 2026-12-10 — Adım 8 (E3.03–E3.05 Künye Masaüstü ilk sürümü)
 
