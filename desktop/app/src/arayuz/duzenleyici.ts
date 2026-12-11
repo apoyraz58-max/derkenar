@@ -172,7 +172,7 @@ export class Editor {
         a.kind === "link"
           ? h("button", { class: "btn small", onclick: () => call("openLink", a.url).catch((e: Error) => notify(e.message, "error")) }, "Aç")
           : h("span", { class: "att-actions" },
-            /pdf/.test(a.contentType ?? "") ? h("button", { class: "btn small", onclick: () => call("openAttachment", it.key, a.key, "ic").catch((e: Error) => notify(e.message, "error")) }, "Künye'de aç") : null,
+            /pdf/.test(a.contentType ?? "") || /\.pdf$/i.test(a.fileName ?? "") ? h("button", { class: "btn small", onclick: () => document.dispatchEvent(new CustomEvent("kunye:pdf", { detail: { itemKey: it.key, att: a.key } })) }, "Künye'de aç") : null,
             h("button", { class: "btn small", onclick: () => call("openAttachment", it.key, a.key, "sistem").catch((e: Error) => notify(e.message, "error")) }, "Sistemde aç")),
         h("button", { class: "icon-btn", title: "Eki kaldır", onclick: async () => {
           if (!window.confirm(`"${a.title}" eki kaldırılsın mı?${a.kind === "file" ? " Dosyanın Künye'deki kopyası silinir." : ""}`)) return;

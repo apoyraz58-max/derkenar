@@ -23,6 +23,7 @@ import { zoteroCsv, zoteroRdf } from "../../src/core/zoteroexport.js";
 import { type Attachment, type Collection, type Item, emptyItem, newKey, now } from "../../src/core/zotero.js";
 import { type Envelope, stable } from "../veri/esitleme.js";
 import { SqliteStore } from "../veri/sqlite-depo.js";
+import { DocumentService } from "./belge.js";
 import { checkBackup, copyTree, restoreInto } from "./geri-yukle.js";
 
 export type ListView =
@@ -133,6 +134,8 @@ export class LibraryService {
   private orderCache = new Map<string, { seq: number; ids: number[] }>();
   private setCache = new Map<string, { seq: number; set: Set<number> }>();
   private renderers = new Map<string, Renderer>();
+  /** PDF belgeleri, işaretler, fişler ve eserler (belge.ts). */
+  readonly docs: DocumentService;
 
   constructor(readonly opts: ServiceOptions) {
     this.dir = opts.dir;
@@ -141,6 +144,7 @@ export class LibraryService {
     for (const d of [this.dir, this.fileDir, this.backupDir]) mkdirSync(d, { recursive: true });
     this.stylesDir = opts.stylesDir;
     this.store = new SqliteStore({ path: join(opts.dir, "kunye.sqlite"), backupDir: this.backupDir, ...(opts.replicaId ? { replicaId: opts.replicaId } : {}) });
+    this.docs = new DocumentService(this);
   }
 
   close(): void {
@@ -372,7 +376,10 @@ export class LibraryService {
     let n = 0;
     for (const it of this.getMany(keys)) {
       if (!it.deleted) continue;
-      for (const a of it.attachments ?? []) this.removeFile(a);
+      for (const a of it.attachments ?? []) {
+        this.removeFile(a);
+        this.docs.forgetAttachment(a.key);
+      }
       this.store.purge(this.store.byKey("item", it.key)!.uid);
       n++;
     }
@@ -657,6 +664,7 @@ export class LibraryService {
     const a = it?.attachments?.find((x) => x.key === attKey);
     if (!it || !a) return;
     this.removeFile(a);
+    this.docs.forgetAttachment(a.key);
     this.putItems([touched({ ...it, attachments: (it.attachments ?? []).filter((x) => x.key !== attKey) })]);
   }
 
@@ -713,6 +721,37 @@ export class LibraryService {
       subsequent: items.map((_, i) => out.get(`sonraki-${i}`) ?? ""),
       bibliography: bib ? bib.entries.filter((e) => !e.heading).map((e) => e.html) : [],
     };
+  }
+
+  /** Kısa özetler (tam metin sonuçlarında başlık göstermek için): JSON çözülmeden. */
+  summaries(keys: readonly string[]): Record<string, { title: string; creator: string; year: string }> {
+    const out: Record<string, { title: string; creator: string; year: string }> = {};
+    const st = this.store.db.prepare("SELECT m.title, m.creator, m.year FROM records r JOIN item_meta m ON m.rowid=r.rowid WHERE r.kind='item' AND r.key=? AND r.data IS NOT NULL");
+    for (const k of keys.slice(0, 1000)) {
+      const r = st.get(k) as { title: string; creator: string; year: string } | undefined;
+      if (r) out[k] = r;
+    }
+    return out;
+  }
+
+  /** Bütün PDF ekleri (tam metin dizinine almak için); çöptekiler hariç. */
+  pdfAttachments(): { itemKey: string; attachmentKey: string }[] {
+    const out: { itemKey: string; attachmentKey: string }[] = [];
+    const rows = this.all<{ data: string }>("SELECT r.data FROM item_meta m JOIN records r ON r.rowid=m.rowid WHERE m.deleted=0 AND m.files>0");
+    for (const r of rows) {
+      const it = JSON.parse(r.data) as Item;
+      for (const a of it.attachments ?? []) if (a.kind === "file" && /\.pdf$/i.test(a.fileName ?? "")) out.push({ itemKey: it.key, attachmentKey: a.key });
+    }
+    return out;
+  }
+
+  /** Tek atıf (konumla): fiş ve PDF'den atıf önizlemesi için; belgeye yazılmaz. */
+  cite(itemKey: string, ref: { locator?: string; volume?: string; label?: string } = {}, style = "isnad-dipnotlu", locale = "tr-TR"): string {
+    const it = this.get(itemKey);
+    if (!it) throw new Error("Kayıt bulunamadı.");
+    const r = this.renderer(style, locale);
+    r.setItems(cslMap({ [it.key]: it }, new Set(), r.meta.isnad, r.language));
+    return r.preview([{ id: it.key, ...ref }]);
   }
 
   /** Eşitleme için tek kayıt zarfı. */

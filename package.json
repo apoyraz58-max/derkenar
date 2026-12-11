@@ -37,6 +37,7 @@
     "tesseract.js-core": "6.0.0"
   },
   "devDependencies": {
+    "@tesseract.js-data/ara": "1.0.0",
     "@types/node": "22.10.2",
     "@types/office-js": "1.0.617",
     "esbuild": "0.28.2",

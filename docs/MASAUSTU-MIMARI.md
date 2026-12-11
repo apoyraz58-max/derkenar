@@ -114,6 +114,20 @@ gerçek zarftır.
 - Mantıksal geçiş: yeni alanlar eklenir, eski alanlar silinmez. Okuyan sürüm bilmediği alanı
   korur. Daha yeni şemayla yazılmış kayıt gelirse eşitleme durur ("uygulamayı güncelleyin").
 
+### 4.5 PDF araştırma merkezi (Adım 9A, E3.06)
+
+- **Belge bilgisi** (`document`): PDF eki başına baskı, cilt, isteğe bağlı eser kimliği ve sayfa
+  eşlemesi (`src/core/pagemap.ts`; kullanıcı düzeltmesi PDF etiketinden önce gelir). **İşaret**
+  (`annotation`) PDF kullanıcı uzayında dikdörtgenlerle; **fiş** basılı ve fiziksel sayfayı ayrı
+  saklar. Şema 3. Özgün PDF'ye yazma yolu yoktur.
+- **Süreçler:** metin çıkarma ve tam metin dizini ayrı yardımcı süreçte (`metin.cjs`) ve ayrı
+  SQLite dosyasında (`metin-dizini/metin.sqlite`, FTS5 trigram, türetilmiş, yedeğe girmez); veri
+  işçisi (kütüphane, atıf motoru) bu dosyayı açmaz. OCR görünmez, kum havuzlu bir pencerede
+  (tesseract.js); sonucu yalnız metin işçisine gider.
+- **Okuma:** arayüz ekleri `kunye://app/ek/<anahtar>` adresinden HTTP Range ile alır; pdf.js
+  `PDFDataRangeTransport` ile 64 KB'lık parçalar okur, en çok 10 sayfa çizili tutulur.
+- Ayrıntı ve ölçüm: `docs/RAPOR-ADIM-9A.md`, `docs/BENCHMARKS.md`.
+
 ## 5. Eşitleme
 
 Tasarım ve gerekçe: ADR-0004. İstenen başlıkların karşılığı:

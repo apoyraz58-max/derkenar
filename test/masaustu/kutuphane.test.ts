@@ -266,13 +266,13 @@ describe("masaüstü kütüphane servisi", () => {
     expect(s.preview(["P1"], "apa", "en-US").bibliography[0]).toMatch(/2001/);
   });
 
-  it("şema v1 veri tabanı açılınca v2 dizinleri eski kayıtlarla kurulur", () => {
+  it("şema v1 veri tabanı açılınca v2 dizinleri eski kayıtlarla kurulur ve son şemaya geçilir", () => {
     const dir = tmp();
     const v1 = new SqliteStore({ path: join(dir, "kunye.sqlite"), migrations: MIGRATIONS("unicode61").filter((m) => m.to === 1) });
     v1.put("item", "V1000001", item("V1000001", "Eski kayıt", "Yazar", { tags: [{ tag: "eski" }] }) as unknown as Record<string, unknown>);
     v1.close();
     const s = svc(dir);
-    expect(s.store.schemaVersion).toBe(2);
+    expect(s.store.schemaVersion).toBe(MIGRATIONS("unicode61").length);
     expect(s.overview()).toMatchObject({ items: 1, tags: [{ tag: "eski", count: 1, automatic: false }] });
     expect(s.backups().some((b) => /gecis-oncesi-v1/.test(b.file))).toBe(true);
   });
