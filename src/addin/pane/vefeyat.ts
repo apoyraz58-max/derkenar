@@ -7,6 +7,8 @@
 import { $, onShow, setMessage, showView } from "./core.js";
 import { importOldVefeyat } from "./vefeyat-import.js";
 import { onPersonTable, personTable } from "./persons.js";
+import type { OwnPersonsContext } from "../../../vefeyat/src/addin/host.js";
+import { getMeta } from "../store.js";
 
 declare const __VERSION__: string;
 
@@ -47,7 +49,27 @@ export function mountVefeyat(): Promise<void> {
     shadow.append(css, body);
     await styled;
     // Künye's Şahıslar table is one more catalog for Vefeyât: its persons the DİA catalog lacks, with their death dates.
-    Object.assign(host, { root: shadow, base: "vefeyat/", embedded: true, visible: vefeyatVisible, table: personTable()?.persons ?? [] });
+    // Şahıslarım: the Şahıslar table and the document's own records in one list, drawn by Künye (src/addin/pane/sahislarim.ts).
+    // The authority code loads only when the list is first drawn (Katalog window); the names the user kept apart are read now.
+    const distinctTable = await getMeta<unknown>("otorite:ayri-tablo").then((v) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []), () => []);
+    Object.assign(host, {
+      root: shadow,
+      base: "vefeyat/",
+      embedded: true,
+      visible: vefeyatVisible,
+      table: personTable()?.persons ?? [],
+      distinctTable,
+      ownPersons: (container: HTMLElement, context: OwnPersonsContext) =>
+        void import("./sahislarim.js")
+          .then((own) => own.renderOwnPersons(container, context, {
+            say: (text, kind) => void say(text, kind),
+            distinctChanged: (names) => {
+              host.distinctTable = names;
+              void reloadCatalog();
+            },
+          }))
+          .catch((e: unknown) => setMessage(`Şahıslarım listesi kurulamadı: ${e instanceof Error ? e.message : String(e)}`, "warning")),
+    });
     onPersonTable((table) => {
       host.table = table?.persons ?? [];
       void reloadCatalog();
@@ -76,12 +98,13 @@ async function importByHand(): Promise<void> {
 
 /** Vefeyât's working catalog again (persons taken over, the Şahıslar table changed), and the selected name looked up in it. */
 async function reloadCatalog(): Promise<void> {
-  const [{ applyLocalPersons }, { refresh }, { state }] = await Promise.all([
+  const [{ applyLocalPersons, renderLocals }, { refresh }, { state }] = await Promise.all([
     import("../../../vefeyat/src/addin/pane/catalog.js"),
     import("../../../vefeyat/src/addin/pane/selected.js"),
     import("../../../vefeyat/src/addin/pane/core.js"),
   ]);
   applyLocalPersons();
+  renderLocals(); // Şahıslarım (drawn only while the Katalog window is open)
   state.alias = null; // look the selected name up again
   if (vefeyatVisible()) await refresh(true).catch(() => undefined);
 }

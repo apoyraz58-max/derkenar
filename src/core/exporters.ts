@@ -28,6 +28,8 @@ export interface BackupExtra {
   citeTemplates?: unknown;
   customStyles?: unknown;
   tombstones?: Record<string, string>;
+  /** Şahıslarım'da "aynı kişi" / "farklı kişiler" kararları (Adım 11). */
+  personDecisions?: unknown;
 }
 
 export function backup(items: readonly Item[], collections: readonly Collection[], extra?: BackupExtra): string {
