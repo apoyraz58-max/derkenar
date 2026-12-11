@@ -4,6 +4,16 @@ Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunl
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
 
+## 0.4.0-rc.2 — Word eklentisi yaması
+
+### Düzeltilen
+
+- Atıf ekle bazı Word sürümlerinde "Cannot read properties of undefined (reading 'joinWith')"
+  hatasıyla duruyordu: Word imleç konumunu boş döndürdüğünde kod sonucun var olduğunu
+  varsayıyordu. Konum okunamazsa atıf artık her zamanki gibi yeni dipnot olarak eklenir;
+  dipnot içi birleştirme yalnız konum kesin bilindiğinde yapılır. Smoke testine bu durumun
+  regresyon denetimi eklendi. Bu yama `v0.4.0-rc.1` üzerine yalnız bu düzeltmeyi ekler.
+
 ## Yayımlanmamış — performans laboratuvarı (`claude/adim-4-performans` dalı)
 
 ### Eklenen

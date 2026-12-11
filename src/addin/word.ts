@@ -153,7 +153,8 @@ const NOTE_BODIES = new Set(["Footnote", "Endnote", "NoteItem"]);
  * (only spaces, ";" or "," after it), the new works join that citation.
  */
 export async function insertionPoint(): Promise<InsertionPoint> {
-  return Word.run(async (context) => {
+  // Bazı Word sürümlerinde Word.run sonucu boş dönebiliyor: çağıran her zaman bir nesne alır.
+  const r = await Word.run(async (context): Promise<InsertionPoint> => {
     const sel = context.document.getSelection();
     const inside = sel.parentContentControlOrNullObject;
     inside.load("tag");
@@ -178,6 +179,7 @@ export async function insertionPoint(): Promise<InsertionPoint> {
     }
     return { inNote, joinWith };
   });
+  return r && typeof r === "object" ? r : { inNote: false, joinWith: null };
 }
 
 /** The citation the cursor is in, if any. */
