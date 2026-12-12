@@ -92,7 +92,7 @@ const FAKE_OFFICE = String.raw`
       const whole = () => new R(start, end < 0 ? t.length : end, this.st);
       return { getLast: whole, getFirst: whole };
     }
-    get footnotes() { return this.st === doc ? notesIn("foot", paraOf(this.s), paraOf(this.e)) : { items: [], load() { return this; } }; }
+    get footnotes() { doc.rangeReads = (doc.rangeReads || 0) + 1; return this.st === doc ? notesIn("foot", paraOf(this.s), paraOf(this.e)) : { items: [], load() { return this; } }; }
     get endnotes() { return this.st === doc ? notesIn("end", paraOf(this.s), paraOf(this.e)) : { items: [], load() { return this; } }; }
     get parentBody() { return bodyOf(this.st); }
     getRange(loc) {
@@ -290,6 +290,7 @@ try {
     notes: [{ kind: "foot", para: 0, text: "Yapay Ahmed Kemal" }, { kind: "end", para: 0, text: "Baskı 2020" }] });
   if (EMBED) {
     const before = await docText(manyTab);
+    check("no automatic paragraph note reads", await manyTab.evaluate(() => !window.__doc.rangeReads));
     await manyTab.click("#candidates button:has-text('Paragraf ve dipnotlarla')");
     await manyTab.waitForSelector("#candidates [role=status] p");
     const evidence = await manyTab.textContent("#candidates [role=status]");
@@ -327,6 +328,12 @@ try {
   check("its date goes into the text", (await docText(wdTab)).includes("Hasan et-Türâbî (1932-2016)"), await docText(wdTab));
   await wdTab.close();
   const keyTab = await open("", "Ahmed Kemal bu yazıyı yazdı.", "Ahmed Kemal");
+  if (EMBED) {
+    await keyTab.click("#candidates button:has-text('Paragraf ve dipnotlarla')");
+    await keyTab.waitForSelector("#candidates [role=status] p");
+    check("paragraph only without WordApi 1.5", (await keyTab.textContent("#candidates [role=status]")).includes("Yalnız paragraf")
+      && await keyTab.evaluate(() => !window.__doc.rangeReads));
+  }
   await keyTab.focus("#candidate-0");
   await keyTab.keyboard.press("ArrowDown");
   await keyTab.keyboard.press("ArrowDown");

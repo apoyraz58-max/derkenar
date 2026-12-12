@@ -10,7 +10,7 @@ import { deriveId } from "../src/core/otorite/kimlik.js";
 import { unify } from "../src/core/otorite/sahis.js";
 import { ownPersons, personEntry } from "../src/core/otorite/liste.js";
 import { cardBibliography, cardEditions } from "../src/core/otorite/kart.js";
-import { candidatesFor, resolveMention } from "../src/core/otorite/teshis.js";
+import { candidatesFor, noteContext, resolveMention } from "../src/core/otorite/teshis.js";
 import { skeleton } from "../src/core/otorite/ad.js";
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
@@ -59,6 +59,13 @@ for (const n of names) {
   resolveMs.push(performance.now() - t);
 }
 out["teşhis (adaylar bulunmuş), ortanca / en kötü, ms"] = `${median(resolveMs).toFixed(3)} / ${Math.max(...resolveMs).toFixed(2)}`;
+const sample = records.slice(0, 9);
+const claims = sample.map((p, i) => ({ person: p.id, title: "Yapay eser " + i, certainty: "kesin", sources: ["Yapay kaynak"] }));
+const measured = Array.from({ length: 500 }, (_, i) => time(() => {
+  const ctx = noteContext("Yapay", "Yapay (ö. 505/1111)\nYapay eser " + (i % 9) + ", s. " + i, claims);
+  resolveMention("Yapay", sample, ctx);
+}));
+out["9 aday, 9 nispet, bağlam ve puanlama, ortanca ms"] = median(measured).toFixed(3);
 out["kimlik türetme (SHA-256), µs"] = (time(() => deriveId("sahis", "dia", "gazzali"), 20000) * 1000).toFixed(1);
 out["ad iskeleti, µs"] = (time(() => skeleton("Abū Ḥāmid Muḥammad b. Muḥammad al-Ghazālī"), 20000) * 1000).toFixed(1);
 // Şahıslarım listesi (Vefeyât Katalog penceresi): yapay tablo, satırların yarısı DİA adlarıyla, dörtte biri DİA bağlantılı.
