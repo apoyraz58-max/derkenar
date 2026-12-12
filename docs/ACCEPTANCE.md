@@ -5,6 +5,19 @@ hepsi karşılanıp kanıtı `docs/PROGRESS.md`'ye yazılmadan "Tamamlandı" ola
 adı ve sonucu, ölçüm satırı (`docs/BENCHMARKS.md`) ya da commit kimliği. Kriterler iş paketi
 başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse gerekçesiyle yazılır.
 
+## Bitişik atıflar
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-ATIF-1 | Z | İmleç bir Künye atfının veya tek atıflı dipnot ya da sonnot numarasının hemen arkasındaysa yeni kaynak aynı gruba girer. İSNAD ayıracı tek noktalı virgüldür. Önceki cilt ve sayfa korunur. |
+| AC-ATIF-2 | Z | Açıklama, paragraf sınırı, seçili metin ve belirsiz notta otomatik birleştirme yapılmaz. Denetim yalnız eklemede çalışır. |
+| AC-ATIF-3 | Z | İmleç mevcut Künye atfının içindeyken önce veya sonra seçilen yeni kaynak aynı grubun sonuna eklenir. Eski sayfalar korunur, ikinci not açılmaz. |
+
+AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
+konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta
+önceki kaynakların korunmasını ve elle yazılan ayıracın kaldırılmasını sınar.
+Ayrı test belgesinde önce imleç veya önce kaynak seçildiğinde aynı atıfta dört kayıt kalır. Gerçek Word doğrulaması KI-127 kapsamında bekliyor.
+
 ## Her iş paketi için ortak kriterler
 
 | Kimlik | Z | Kriter |

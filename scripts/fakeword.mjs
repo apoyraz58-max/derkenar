@@ -29,7 +29,7 @@ export const FAKE = String.raw`
           doc.flow.splice(i + 1, 0, { fn });
           return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; fn.controls.push(n); return n; } }; } }; } } };
         },
-        expandTo() { return { text: doc.noteGap ?? "", load() { return this; } }; },
+        expandTo: cursorGap,
       }; },
       select() { doc.selected = cc; },
       clear() { cc.paras = [[]]; cc.runs = []; },
@@ -57,7 +57,9 @@ export const FAKE = String.raw`
   const bodyControls = () => doc.flow.filter((x) => x.cc).map((x) => x.cc);
   function insertAtCursor(entry) { doc.flow.splice(doc.cursor, 0, entry); doc.cursor++; }
   const noteAtCursor = () => (doc.noteCursor == null ? null : doc.flow.filter((x) => x.fn)[doc.noteCursor].fn);
+  const cursorGap = () => ({ text: doc.noteGap ?? "", load() { return this; }, delete() { doc.noteGap = ""; } });
   const selection = {
+    get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
     search(t, o) { return body.search(t, o); },
     load() { return this; },
@@ -106,6 +108,15 @@ export const FAKE = String.raw`
     get paragraphs() {
       const paragraph = () => ({
         styleBuiltIn: "",
+        getRange() { return { expandTo() {
+          const fn = noteAtCursor();
+          const ref = doc.referenceCursor == null ? [] : body.footnotes.items.slice(doc.referenceCursor, doc.referenceCursor + 1);
+          return {
+            contentControls: collection(fn ? fn.controls : doc.inlineCursor == null ? [] : bodyControls().slice(doc.inlineCursor, doc.inlineCursor + 1)),
+            footnotes: collection(doc.endRef ? [] : ref),
+            endnotes: collection(doc.endRef ? ref : []),
+          };
+        } }; },
         insertParagraph(t) {
           const p = paragraph();
           p.text = t;
@@ -116,7 +127,7 @@ export const FAKE = String.raw`
           return p;
         },
       });
-      return { getLast: () => paragraph() };
+      return { getFirst: paragraph, getLast: paragraph };
     },
   };
   // Fields of another citation program: in the text and in footnotes.
@@ -139,7 +150,7 @@ export const FAKE = String.raw`
         return {
           body: { getRange() { return { insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
           delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
-          reference: { insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
+          reference: { getRange() { return { expandTo: cursorGap }; }, insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
         };
       }));
     },

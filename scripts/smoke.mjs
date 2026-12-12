@@ -35,7 +35,8 @@ const fail = (m) => {
   throw new Error(m);
 };
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 380, height: 900 }, acceptDownloads: true });
+const context = await browser.newContext({ viewport: { width: 380, height: 900 }, acceptDownloads: true });
+const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -163,6 +164,48 @@ try {
   await waitNotes(() => window.__notes().length === 1, "first note");
   let n = await notes();
   if (n[0] !== "Ebû Hâmid Muhammed b. Muhammed Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, nşr. Ali Nâşir, thk. Hamza b. Züheyr Hâfız, haz. Veli Hazır (Medine: el-Câmiʿatü’l-İslâmiyye, 1413/1993), 1/45.") fail(`note 1: ${n[0]}`);
+  // Separate document, same library. Put the caret inside an existing control
+  // both before and after choosing an additional source.
+  {
+    const inner = await page.context().newPage();
+    await inner.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await inner.goto(base + "taskpane.html?action=insert");
+    await inner.waitForSelector("#summary:has-text('kaynak')");
+    const choose = async (q, key) => {
+      await inner.fill("#q", q);
+      await inner.waitForSelector("#results .r-title");
+      await inner.press("#q", key);
+    };
+    const inside = () => inner.evaluate(() => window.__select(window.__doc.flow.find((x) => x.fn).fn.controls[0]));
+    const checkGroup = async (pages) => {
+      await inner.waitForSelector("#basket-section[hidden]", { state: "attached", timeout: 8000 });
+      const state = await inner.evaluate(() => ({
+        notes: window.__notes(), groups: Object.values(JSON.parse(window.__doc.settings.derkenar).citations),
+      }));
+      if (state.notes.length !== 1 || state.groups.length !== 1 ||
+          state.groups[0].items.map((r) => r.locator).join(",") !== pages ||
+          state.groups[0].items[0].volume !== "1" || !state.notes[0].includes("1/45; ")) fail("inside citation: " + JSON.stringify(state));
+    };
+    await choose("gazzali mustasfa 1/45", "Enter");
+    await inner.click("#insert");
+    await inner.waitForFunction(() => window.__notes()[0]?.endsWith("1/45."));
+    await inside();
+    await inner.waitForSelector("#edit-bar:not([hidden])");
+    await choose("yilmaz 71", "Control+Enter");
+    await checkGroup("45,71");
+    await inner.evaluate(() => window.__select(null));
+    await choose("kemalpasazade 13b", "Enter");
+    await inside();
+    await inner.waitForTimeout(350);
+    await inner.click("#insert");
+    await checkGroup("45,71,13b");
+    await inside();
+    await inner.waitForSelector("#edit-bar:not([hidden])");
+    await choose("gazzali mustasfa 2/82", "Enter");
+    await inner.getByRole("button", { name: "Atfa ekle", exact: true }).click();
+    await checkGroup("45,71,13b,82");
+    await inner.close();
+  }
   // Quick format: "gazzali 2/10" fills cilt and sayfa.
   await page.fill("#q", "gazzali 2/10");
   await page.press("#q", "Enter");
@@ -274,6 +317,14 @@ try {
   await cite("kemalpasazade", undefined, "3a");
   await waitNotes(() => window.__notes()[0].includes("; Kemalpaşazâde"), "join with ;");
   if ((await notes()).length !== before) fail("a new footnote was opened inside a footnote");
+  // Main text directly after a footnote marker. No second note or stray separator.
+  const firstGroup = (await notes())[0];
+  await page.evaluate(() => { window.__doc.noteCursor = null; window.__doc.referenceCursor = 0; window.__doc.noteGap = "; "; });
+  await cite("mustasfa", "2", "83");
+  await waitNotes(() => window.__notes()[0].includes("2/83") && !window.__doc.noteGap, "extend from note reference");
+  const extendedNote = (await notes())[0];
+  if ((await notes()).length !== before || !extendedNote.startsWith(firstGroup.slice(0, -1) + "; ") || extendedNote.includes(";;")) fail("lost previous citation: " + extendedNote);
+  await page.evaluate(() => { window.__doc.referenceCursor = null; window.__doc.noteCursor = 0; });
   // After own text in the note ("Ayrıca bk. "): a second citation in the same note.
   await page.evaluate(() => { window.__doc.noteGap = " Ayrıca bk. "; });
   await cite("mustasfa", undefined, "9");
