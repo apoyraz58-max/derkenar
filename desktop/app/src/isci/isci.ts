@@ -1,4 +1,4 @@
-import { relations, saveRelation, deleteRelation, type RelationDraft } from "../../../kutuphane/iliskiler.js";
+import { atlasSnapshot, relations, saveRelation, deleteRelation, type RelationDraft } from "../../../kutuphane/iliskiler.js";
 import { localEditions } from "../../../kutuphane/tabakat.js";
 /**
  * Veri işçisi (Electron utilityProcess): SQLite, içe/dışa aktarma, katalog araması, yedek ve
@@ -90,6 +90,7 @@ const handlers: Record<string, Handler> = {
     return { item: out, existed: false };
   },
   vefeyatSearch: (q) => cat.vefeyatSearch(str(q, "sorgu")),
+  atlasSnapshot: () => atlasSnapshot(lib),
   relationList: (id) => relations(lib, str(id, "şahıs")),
   relationSave: (d) => saveRelation(lib, cat, obj<RelationDraft>(d, "ilişki")),
   relationDelete: (id) => deleteRelation(lib, str(id, "ilişki")),

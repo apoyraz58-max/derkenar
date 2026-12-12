@@ -1,0 +1,56 @@
+import { expect, it } from "vitest";
+import { atlas, dateLabel, inventory, lineage, type Snapshot } from "../../desktop/kutuphane/atlas.js";
+import { fromCatalog } from "../../src/core/otorite/sahis.js";
+import { parseDate } from "../../src/core/otorite/tarih.js";
+import { inventoryTable, toTsv } from "../../vefeyat/src/addin/submit.js";
+
+const row = (id: number) => ({ shortName: "Yapay", fullName: "", originalName: "", deathDate: "(1800-1880)", description: "", source: "https://islamansiklopedisi.org.tr/yapay-" + id });
+const kp = (id: number) => fromCatalog(row(id))!.id;
+const source = { title: "Yapay kaynak", kind: "kitap" as const };
+function data(pairs: number[][]): Snapshot {
+  return { people: [], works: [], slips: pairs.map(([a = 1, b = 2], i) => ({
+    id: String(i), first: row(a), second: row(b), findings: [], institution: "Yapay kurum",
+    relation: { type: "hoca-talebe", from: kp(a), to: kp(b), certainty: "ihtilafli", place: "Yapay şehir", sources: [source] },
+  })) };
+}
+
+it("aynı adlı çağdaşlardan bağ üretmez, kaynaksız ilişkiyi çizmez", () => {
+  const d = data([[1, 2]]);
+  d.slips[0]!.relation.sources = [];
+  const map = atlas(d, [row(1), row(2)]);
+  expect(map.nodes.size).toBe(2);
+  expect(map.edges).toEqual([]);
+});
+it("silsile iki yönde dallanır, çevrimde sonlanır ve kesinliği korur", () => {
+  const d = data([[1, 2], [2, 3], [3, 1], [1, 4], [4, 5]]);
+  d.slips[4]!.relation.type = "karsilasma";
+  const { edges, nodes } = atlas(d);
+  expect(lineage(edges, kp(1), false).map((r) => r.depth)).toEqual([1, 1, 2, 3]);
+  expect(lineage(edges, kp(1), true).map((r) => r.repeated)).toEqual([false, false, true]);
+  expect(nodes.get(kp(4))!.facts[0]!.certainty).toBe("ihtilafli");
+});
+it("reddiye yerini muhataba yüklemez, reddedilen mezhebi ve kaynaksız eseri gizler", () => {
+  const d = data([[1, 2]]);
+  d.slips[0]!.relation.type = "reddiye";
+  const p = fromCatalog(row(1))!;
+  p.madhhab.push({ value: "Yapay", origin: "kullanici", sources: [source], certainty: "kesin", rejected: true });
+  d.people.push(p);
+  d.works.push({ person: p.id, work: "X", title: "Yapay", certainty: "kesin", sources: [] });
+  const map = atlas(d);
+  expect(map.nodes.get(kp(2))!.facts).toEqual([]);
+  expect(map.nodes.get(kp(1))!.facts.map((f) => f.kind)).toEqual(["place", "institution"]);
+  expect(map.nodes.get(kp(1))!.works).toEqual([]);
+});
+it("yaklaşık, şüpheli ve bilinmeyen tarihleri ayırır", () => {
+  expect(dateLabel(parseDate("XIX. yüzyıl"))).toContain("≈ 1801–1900");
+  expect(dateLabel(parseDate("1875?"))).toContain("≈");
+  expect(dateLabel()).toContain("bilinmiyor");
+});
+it("Word dökümünü ada göre birleştirmez, atıf alanı ile anılmayı ayırır", () => {
+  const header = inventoryTable([], [], () => "")[0]!;
+  const line = (url: string, status = "uyumlu") => ["1", "", "", "", "Yapay", "", "", status, "", url];
+  const doc = inventory(toTsv([header, line(row(1).source), line(row(1).source, "uyumlu · Künye atıfında: tarih eklenmez, yazım değişmez"), line(row(2).source), line("")]));
+  expect(doc.unknown).toBe(1);
+  expect(doc.rows.map((r) => [r.cited, r.mentioned])).toEqual([[1, 1], [0, 1]]);
+  expect(() => inventory("bozuk")).toThrow();
+});

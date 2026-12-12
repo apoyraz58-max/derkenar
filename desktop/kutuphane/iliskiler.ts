@@ -1,3 +1,6 @@
+import type { PersonRecord } from "../../src/core/otorite/sahis.js";
+import type { WorkRecord } from "../../src/core/otorite/eser.js";
+import { sourceText } from "../../src/core/otorite/ek.js";
 /** Bu cihazdaki ilişki fişleri. Her fiş ayrı bir SQLite meta satırıdır. */
 import { randomUUID } from "node:crypto";
 import { fromCatalog, type CatalogRow } from "../../src/core/otorite/sahis.js";
@@ -8,11 +11,11 @@ import type { LibraryService } from "./servis.js";
 import type { CatalogService } from "./katalog.js";
 
 export interface RelationDraft {
-  first: string; second: string; type: PersonRelation["type"]; certainty: Certainty;
+  institution?: string; first: string; second: string; type: PersonRelation["type"]; certainty: Certainty;
   source: string; volume: string; page: string; place: string; date: string; work: string; note: string;
 }
 export interface RelationSlip {
-  id: string; relation: PersonRelation; first: CatalogRow; second: CatalogRow; findings: Finding[]; title?: string;
+  institution?: string; id: string; relation: PersonRelation; first: CatalogRow; second: CatalogRow; findings: Finding[]; title?: string;
 }
 const prefix = "relation:v1:";
 function field(value: unknown): string {
@@ -46,7 +49,7 @@ export function saveRelation(lib: LibraryService, cat: CatalogService, d: Relati
   const findings = checkChronology(relation, (id) => id === a.id ? a : b);
   const impossible = findings.find((f) => f.verdict === "imkansiz");
   if (impossible) throw new Error(impossible.message);
-  const slip: RelationSlip = { id: randomUUID(), relation, first, second, findings, title };
+  const slip: RelationSlip = { institution: field(d.institution ?? ""), id: randomUUID(), relation, first, second, findings, title };
   lib.store.setMeta(prefix + slip.id, JSON.stringify(slip));
   return slip;
 }
@@ -54,4 +57,24 @@ export function saveRelation(lib: LibraryService, cat: CatalogService, d: Relati
 export function deleteRelation(lib: LibraryService, id: string) {
   if (!lib.store.db.prepare("DELETE FROM meta WHERE k=?").run(prefix + field(id)).changes)
     throw new Error("İlişki kaydı bulunamadı.");
+}
+
+/** Yalnız Atlas açıldığında okunur. PDF metni, kişisel fişler ve yorumlar taşınmaz. */
+export function atlasSnapshot(lib: LibraryService): import("./atlas.js").Snapshot {
+  const rows = lib.store.db.prepare("SELECT v FROM meta WHERE k GLOB 'relation:v1:*'").all() as { v: string }[];
+  const people = lib.store.ofKind("person").flatMap(({ data }) =>
+    typeof data?.id === "string" ? [data as unknown as PersonRecord] : []);
+  const works: import("./atlas.js").Attribution[] = [];
+  for (const { data } of lib.store.ofKind("work")) {
+    if (typeof data?.id !== "string" || data.mergedInto) continue;
+    const w = data as unknown as WorkRecord;
+    const title = (w.titles.find((t) => t.type === "meshur") ?? w.titles[0])?.value;
+    if (!title) continue;
+    for (const c of w.attributions) {
+      if (c.rejected) continue;
+      const sources = c.sources.filter((s) => s.title.trim()).map(sourceText);
+      if (sources.length) works.push({ person: c.value, work: w.id, title, certainty: c.certainty, sources });
+    }
+  }
+  return { people, works, slips: rows.map((row) => JSON.parse(row.v) as RelationSlip) };
 }
