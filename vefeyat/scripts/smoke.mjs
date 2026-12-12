@@ -100,7 +100,7 @@ const FAKE_OFFICE = String.raw`
       if (loc === "Start" || loc === "Before") return new R(this.s, this.s, this.st);
       return new R(this.s, this.e, this.st);
     }
-    expandTo(r) { if (doc.expandFails) throw new Error("InvalidArgument"); return new R(Math.min(this.s, r.s), Math.max(this.e, r.e), this.st); }
+    expandTo(r) { if (doc.expandFails) doc.pendingFailure = true; return new R(Math.min(this.s, r.s), Math.max(this.e, r.e), this.st); }
     insertText(t, loc) {
       const st = this.st;
       if (loc === "After") { st.text = st.text.slice(0, this.e) + t + st.text.slice(this.e); shift(st, this.e, t.length); return new R(this.e, this.e + t.length, st); }
@@ -166,12 +166,18 @@ const FAKE_OFFICE = String.raw`
       }, load() { return this; } };
       doc.handlers = doc.handlers || { changed: [], added: [], deleted: [] };
       const events = (kind) => ({ add: (h) => { doc.handlers[kind].push(h); } });
-      return fn({ document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
+      // Real Word (seen in a long thesis): a request Word refuses fails at sync, and once a
+      // sync of the batch has failed, Word.run comes back with nothing even if the batch caught it.
+      let failed = false;
+      const value = await fn({ document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
         getParagraphByUniqueLocalId: (id) => items[Number(id.slice(1))], getSelection: () => {
           // A Word that cannot read the selection (seen in a long thesis): the batch fails with a TypeError.
           if (doc.selectionFails) throw new TypeError("Cannot read properties of undefined (reading 'text')");
           return new R(doc.sel[0], doc.sel[1], doc.selStory || doc);
-        }, body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async () => {} });
+        }, body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { if (doc.citationsFail) doc.pendingFailure = true; return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async () => {
+        if (doc.pendingFailure) { doc.pendingFailure = false; failed = true; throw new Error("InvalidArgument"); }
+      } });
+      return failed ? undefined : value;
     },
   };
   window.Office = {
@@ -273,6 +279,7 @@ try {
       initControls: options.controls ?? [],
       expandFails: options.expandFails ?? false,
       selectionFails: options.selectionFails ?? false,
+      citationsFail: options.citationsFail ?? false,
     });
     // In Künye a Vefeyât ribbon button opens taskpane.html?vefeyat=1&<query>: the pane shows the Vefeyât tab itself.
     const embedQuery = EMBED && query ? `?vefeyat=1&${query.slice(1)}` : query;
@@ -542,6 +549,11 @@ try {
   check("Tarihi buraya taşı: one date, at the first mention", (await docText(tab)) === "Önce Gazzâlî (ö. 505/1111) der.\rSonra Gazzâlî yazar.", await docText(tab));
   await tab.close();
   // Şahıs dökümü süzgeci and name search.
+  // Word refuses reading the citations: the inventory is still made (the names in citations are not told apart then).
+  tab = await open("?view=dokum", "Gazzâlî der.\rSonra Gazali'nin eseri.\rFahreddin er-Râzî (ö. 606/1210) de.", "", { citationsFail: true });
+  const refusedRows = await tab.waitForFunction(() => document.querySelectorAll("#inventory-list li").length === 3, null, { timeout: 5000 }).then(() => true, () => false);
+  check("Şahıs dökümü is made when Word refuses reading the citations", refusedRows, await tab.textContent("#message"));
+  await tab.close();
   tab = await open("?view=dokum", "Gazzâlî der.\rSonra Gazali'nin eseri.\rFahreddin er-Râzî (ö. 606/1210) de.");
   await tab.waitForFunction(() => document.querySelectorAll("#inventory-list li").length === 3);
   const filterLabels = await tab.$$eval("#inventory-filter option", (o) => o.map((x) => x.textContent));

@@ -53,26 +53,33 @@ export async function readSelection(): Promise<SelectionText> {
 }
 
 async function readSelectionInWord(): Promise<SelectionText> {
-  return Word.run(async (context) => {
-    const selection = context.document.getSelection();
-    selection.load("text");
-    await context.sync();
-    // The text around the name only helps choose between bearers. Word refuses these
-    // ranges in some places (a footnote mark, a field result, a table cell edge): the
-    // selected name is still read then, without its surroundings.
-    try {
+  // What was read is kept here, not taken from Word.run's result: in real Word (a long
+  // thesis, inside Künye) Word.run came back with nothing once a read in the batch had
+  // failed, and the name already read was lost with it.
+  const read: { value?: SelectionText } = {};
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load("text");
+      await context.sync();
+      read.value = { text: selection.text, following: "", preceding: "" };
+      // The text around the name only helps choose between bearers. Word refuses these
+      // ranges in some places (a footnote mark, a field result, a table cell edge): the
+      // selected name is still read then, without its surroundings.
       const paragraphEnd = selection.paragraphs.getLast().getRange("End");
       const following = selection.getRange("End").expandTo(paragraphEnd);
       following.load("text");
       const preceding = selection.paragraphs.getFirst().getRange("Start").expandTo(selection.getRange("Start"));
       preceding.load("text");
       await context.sync();
-      return { text: selection.text, following: following.text, preceding: preceding.text };
-    } catch (error) {
-      console.warn("Seçimin çevresi okunamadı:", error);
-      return { text: selection.text, following: "", preceding: "" };
-    }
-  });
+      read.value = { text: selection.text, following: following.text, preceding: preceding.text };
+    });
+  } catch (error) {
+    if (!read.value) throw error;
+    console.warn("Seçimin çevresi okunamadı:", error);
+  }
+  if (!read.value || typeof read.value.text !== "string") throw new Error("Word seçimi bildirmedi");
+  return read.value;
 }
 
 /**
@@ -396,23 +403,35 @@ export type Progress = (done: number, total: number) => void;
  * body.contentControls and those of each note in its own body; a document
  * without Künye costs two small reads.
  */
-async function kunyeLinesIn(context: Word.RequestContext, notes: boolean): Promise<Set<string>> {
+/**
+ * In a batch of its own: when Word refuses this reading, a failed sync inside a larger
+ * batch would make real Word give that batch's Word.run back with nothing.
+ */
+async function kunyeLinesInDocument(notes: boolean): Promise<Set<string>> {
+  const read: { lines: Set<string> } = { lines: new Set() };
   try {
-    const texts: string[] = [];
-    const body = context.document.body.contentControls;
-    body.load("items/tag,items/text");
-    const sets: Word.NoteItemCollection[] = notes ? [context.document.body.footnotes, context.document.body.endnotes] : [];
-    for (const set of sets) set.load("items");
-    await context.sync();
-    for (const c of body.items) if (isKunyeTag(c.tag)) texts.push(c.text);
-    const inNotes = sets.flatMap((set) => set.items.map((n) => n.body.contentControls));
-    for (const c of inNotes) c.load("items/tag,items/text");
-    if (inNotes.length) await context.sync();
-    for (const list of inNotes) for (const c of list.items) if (isKunyeTag(c.tag)) texts.push(c.text);
-    return kunyeLines(texts);
+    await Word.run(async (context) => {
+      read.lines = await kunyeLinesIn(context, notes);
+    });
   } catch {
-    return new Set();
+    /* no Künye citations read: names in them are then not told apart */
   }
+  return read.lines;
+}
+
+async function kunyeLinesIn(context: Word.RequestContext, notes: boolean): Promise<Set<string>> {
+  const texts: string[] = [];
+  const body = context.document.body.contentControls;
+  body.load("items/tag,items/text");
+  const sets: Word.NoteItemCollection[] = notes ? [context.document.body.footnotes, context.document.body.endnotes] : [];
+  for (const set of sets) set.load("items");
+  await context.sync();
+  for (const c of body.items) if (isKunyeTag(c.tag)) texts.push(c.text);
+  const inNotes = sets.flatMap((set) => set.items.map((n) => n.body.contentControls));
+  for (const c of inNotes) c.load("items/tag,items/text");
+  if (inNotes.length) await context.sync();
+  for (const list of inNotes) for (const c of list.items) if (isKunyeTag(c.tag)) texts.push(c.text);
+  return kunyeLines(texts);
 }
 
 /** Segments with the spans of Künye's citations in them. */
@@ -426,7 +445,7 @@ function withCitations(segments: Segment[], pieces: Set<string>): Segment[] {
 
 /** Main-text paragraphs and, where WordApi 1.5 is available, footnotes and endnotes. */
 export async function readSegments(progress: Progress = () => {}): Promise<{ segments: Segment[]; footnotes: boolean }> {
-  return Word.run(async (context) => {
+  const read = await Word.run(async (context) => {
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items/text,items/styleBuiltIn");
     await context.sync();
@@ -450,8 +469,9 @@ export async function readSegments(progress: Progress = () => {}): Promise<{ seg
         progress(Math.min(from + CHUNK, paragraphs.items.length), paragraphs.items.length);
       }
     }
-    return { segments: withCitations(segments, await kunyeLinesIn(context, footnotes)), footnotes };
+    return { segments, footnotes };
   });
+  return { segments: withCitations(read.segments, await kunyeLinesInDocument(read.footnotes)), footnotes: read.footnotes };
 }
 
 function occurrenceBefore(text: string, literal: string, start: number): number {
@@ -763,7 +783,10 @@ async function clearOldIndex(): Promise<void> {
 
 /** Step 2: an XE mark before every certain mention, in chunks; a failing chunk is retried one by one. */
 async function insertMarks(segments: readonly Segment[], rows: readonly InventoryRow[], progress: Progress): Promise<number> {
-  return Word.run(async (context) => {
+  // The count is kept outside Word.run: after a refused mark (caught below) real Word
+  // may give Word.run back with nothing (see readSelectionInWord).
+  const count = { marks: 0 };
+  await Word.run(async (context) => {
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items");
     await context.sync();
@@ -837,10 +860,11 @@ async function insertMarks(segments: readonly Segment[], rows: readonly Inventor
       cache.clear(); // ranges of this chunk are done with
       done += chunk.length;
       progress(done, ordered.length);
+      count.marks = marks;
       await breathe();
     }
-    return marks;
   });
+  return count.marks;
 }
 
 /**
@@ -1618,9 +1642,7 @@ export async function readDocument(progress: Progress = () => {}): Promise<{ seg
       return { paragraph, foot, end };
     });
     await context.sync();
-    const pieces = await kunyeLinesIn(context, Boolean(cache?.footnotes));
     return {
-      pieces,
       items: items.map(({ paragraph, foot, end }) => ({
         text: paragraph.text,
         style: paragraph.styleBuiltIn as string,
@@ -1638,7 +1660,7 @@ export async function readDocument(progress: Progress = () => {}): Promise<{ seg
     f.end.forEach((text, i) => kept.push({ part: "note", anchor, order: ENDNOTE_BASE + i + 1, text }));
   });
   // A citation added or removed elsewhere changes other segments' spans too: all are placed again.
-  const placed = withCitations(kept.map(({ citations: _, ...segment }) => segment), fresh.pieces);
+  const placed = withCitations(kept.map(({ citations: _, ...segment }) => segment), await kunyeLinesInDocument(Boolean(cache.footnotes)));
   placed.sort((a, b) => a.anchor - b.anchor || a.order - b.order);
   cache = { ...cache, segments: placed };
   readVersion++;
