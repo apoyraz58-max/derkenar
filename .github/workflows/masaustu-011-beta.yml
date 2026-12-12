@@ -1,0 +1,46 @@
+name: Masaüstü 0.1.1 beta paketi
+on:
+  push:
+    branches: [claude/masaustu-011-paket]
+    paths: [.github/workflows/masaustu-011-beta.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: e0979177f4800feb0d0b306588af85773241330f
+      FILE: Kunye-Masaustu-0.1.1-Windows-x64-kurulum.exe
+      TAG: masaustu-v0.1.1-beta
+    steps:
+      - name: Sınanmış paketin kaynağını ve bütünlüğünü doğrula
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/48902113015" |
+            jq -e --arg sha "$SHA" '.conclusion=="success" and .head_sha==$sha and .head_branch=="main" and .path==".github/workflows/masaustu-uygulama.yml"'
+          gh api "repos/$GH_REPO/actions/artifacts/16582654020/zip" > paket.zip
+          echo 'baa83c3d819270fbd12d06c9a6a93d3583045aead832f30360b07b95ca4dc05d  paket.zip' | sha256sum -c -
+          unzip -p paket.zip kurulum-sonucu.json | jq -e '.platform=="win32-x64" and (.results|length)==9 and all(.results[]; .ok==true)'
+          unzip -p paket.zip "$FILE" > "$FILE"
+          test -s "$FILE"
+          sha256sum "$FILE" > dosya.sha256
+          {
+            echo 'Windows x64 için **imzasız beta**. Windows yayıncıyı doğrulayamayabilir. Güvenlik uyarılarını devre dışı bırakmayın.'
+            echo
+            echo 'Şahıs kartına fiş ve kaynaklı nispet aktarımı, otorite deposu ve eski eserleri yedekleyerek taşıma. Güncellemeden önce kütüphanenizi yedekleyin. Mevcut uygulamayı kaldırmanız gerekmez.'
+            echo
+            echo "Boyut (bayt) $(stat -c %s "$FILE")"
+            echo
+            echo "SHA-512 (base64) $(openssl dgst -sha512 -binary "$FILE" | openssl base64 -A)"
+          } > notlar.md
+      - name: Beta olarak yayımla ve herkese açık dosyayı doğrula
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$FILE" --target "$SHA" --prerelease --latest=false --title 'Künye Masaüstü 0.1.1 beta · Windows x64 · İmzasız' --notes-file notlar.md
+          mkdir kontrol
+          curl --fail --location --proto '=https' "https://github.com/$GH_REPO/releases/download/$TAG/$FILE" -o "kontrol/$FILE"
+          (cd kontrol && sha256sum -c ../dosya.sha256)
