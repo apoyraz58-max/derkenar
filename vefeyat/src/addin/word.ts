@@ -19,7 +19,40 @@ export interface SelectionText {
   readonly preceding: string;
 }
 
+/** The last time Word's own reading of the selection failed and the plain text reading stood in (for the Sorun bildir report). */
+let selectionFallback: unknown = null;
+
+export function takeSelectionFallback(): unknown {
+  const error = selectionFallback;
+  selectionFallback = null;
+  return error;
+}
+
+/** The selected text through the older, simpler document interface: no ranges, no surroundings. */
+function plainSelectedText(): Promise<string> {
+  return new Promise((resolve, reject) => {
+    Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, (result) => {
+      if (result.status === Office.AsyncResultStatus.Succeeded) resolve(typeof result.value === "string" ? result.value : "");
+      else reject(new Error(result.error?.message ?? "Seçim okunamadı"));
+    });
+  });
+}
+
 export async function readSelection(): Promise<SelectionText> {
+  try {
+    return await readSelectionInWord();
+  } catch (error) {
+    // Word refused the reading altogether: the name alone is still enough to look it up.
+    console.warn("Seçim Word üzerinden okunamadı, düz metin okunuyor:", error);
+    const text = await plainSelectedText().catch(() => {
+      throw error;
+    });
+    selectionFallback = error;
+    return { text, following: "", preceding: "" };
+  }
+}
+
+async function readSelectionInWord(): Promise<SelectionText> {
   return Word.run(async (context) => {
     const selection = context.document.getSelection();
     selection.load("text");

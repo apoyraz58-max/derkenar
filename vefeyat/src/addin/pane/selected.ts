@@ -9,9 +9,9 @@ import { sourceLabel, addConfirmation, confirmedPerson, exclusionKey, mentionKey
 import { type InventoryRow, isFirstUse, placeOf } from "../inventory.js";
 import { rowKey } from "../bulk.js";
 import { preferenceOf, preferredSpelling, withPreferred } from "../prefs.js";
-import { readMentionContext, readLocalPersons, readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
+import { readMentionContext, readLocalPersons, readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, takeSelectionFallback, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
 
-import { $, documentRows, loadSettings, logHistory, setMessage, state, versions, showView } from "./core.js";
+import { $, documentRows, loadSettings, errorTrace, logHistory, noteEvent, setMessage, state, versions, showView } from "./core.js";
 
 // ---- Selected name ----
 
@@ -666,6 +666,8 @@ export async function refresh(force = false): Promise<void> {
   try {
     await loadSettings();
     const selection = await readSelection();
+    const fallback = takeSelectionFallback();
+    if (fallback) noteEvent("hata", `seçim düz metinden okundu: ${errorTrace(fallback)}`);
     const alias = selectionAlias(selection.text);
     if (alias === state.alias && state.found) {
       renderDetails(); // settings such as Ad biçimi may have changed
@@ -703,8 +705,9 @@ export async function refresh(force = false): Promise<void> {
     showExtraDate();
   } catch (error) {
     console.error(error);
-    // Without this the pane would keep asking for a name that is already selected.
-    setMessage(`Seçim okunamadı: ${error instanceof Error ? error.message : String(error)}. Adı yeniden seçin.`, "warning");
+    // Without this the pane would keep asking for a name that is already selected. The place
+    // in the code goes with it: a screenshot of the message is then enough to find the cause.
+    setMessage(`Seçim okunamadı: ${errorTrace(error)}. Adı yeniden seçin; sürerse bu iletinin görüntüsünü gönderin.`, "warning");
   }
 }
 

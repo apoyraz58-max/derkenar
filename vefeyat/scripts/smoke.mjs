@@ -167,7 +167,11 @@ const FAKE_OFFICE = String.raw`
       doc.handlers = doc.handlers || { changed: [], added: [], deleted: [] };
       const events = (kind) => ({ add: (h) => { doc.handlers[kind].push(h); } });
       return fn({ document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
-        getParagraphByUniqueLocalId: (id) => items[Number(id.slice(1))], getSelection: () => new R(doc.sel[0], doc.sel[1], doc.selStory || doc), body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async () => {} });
+        getParagraphByUniqueLocalId: (id) => items[Number(id.slice(1))], getSelection: () => {
+          // A Word that cannot read the selection (seen in a long thesis): the batch fails with a TypeError.
+          if (doc.selectionFails) throw new TypeError("Cannot read properties of undefined (reading 'text')");
+          return new R(doc.sel[0], doc.sel[1], doc.selStory || doc);
+        }, body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async () => {} });
     },
   };
   window.Office = {
@@ -180,6 +184,7 @@ const FAKE_OFFICE = String.raw`
       replaceShortcuts: async (m) => { window.__keys = { ...(window.__keys || {}), ...m }; },
     } : undefined,
     EventType: { DocumentSelectionChanged: "selection" },
+    CoercionType: { Text: "text" },
     AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     onReady: (cb) => setTimeout(() => cb({ host: "Word" }), 0),
     context: {
@@ -201,6 +206,8 @@ const FAKE_OFFICE = String.raw`
           window.__fireSelection = () => list.forEach((h) => h());
           cb?.({ status: ok ? "succeeded" : "failed", error: ok ? undefined : { message: "duplicate handler" } });
         },
+        // The older interface: the selected text only.
+        getSelectedDataAsync: (_type, cb) => cb({ status: "succeeded", value: doc.text.slice(doc.sel[0], doc.sel[1]) }),
         // The document as a .docx (File API): doc.docx holds its bytes (Künye's import of old Vefeyât data).
         getFileAsync: (_type, options, cb) => {
           const data = doc.docx || [];
@@ -265,6 +272,7 @@ try {
       docx: options.docx ?? null,
       initControls: options.controls ?? [],
       expandFails: options.expandFails ?? false,
+      selectionFails: options.selectionFails ?? false,
     });
     // In Künye a Vefeyât ribbon button opens taskpane.html?vefeyat=1&<query>: the pane shows the Vefeyât tab itself.
     const embedQuery = EMBED && query ? `?vefeyat=1&${query.slice(1)}` : query;
@@ -358,6 +366,11 @@ try {
   const refusedTab = await open("?action=insert", "Gazzâlî bu görüşü savunur.", "Gazzâlî", { expandFails: true });
   check("name is read when Word refuses the text around the selection (ribbon quick insert)", (await docText(refusedTab)).includes("Gazzâlî (ö. 505/1111)"), `${await docText(refusedTab)} | ${await refusedTab.textContent("#message")}`);
   await refusedTab.close();
+  // Word cannot read the selection at all: the plain selected text still finds the person.
+  const plainTab = await open("?action=insert", "Gazzâlî bu görüşü savunur.", "Gazzâlî", { selectionFails: true });
+  const plain = (await plainTab.textContent("#view-secili")).replace(/\s+/g, " ");
+  check("person found from the plain selected text when Word refuses the selection", plain.includes("505/1111") && !plain.includes("Metinde bir şahıs adı seçin"), `${plain.slice(0, 200)} | ${await plainTab.textContent("#message")}`);
+  await plainTab.close();
   // İsim yazımı with a double-click selection (the name and the space after it).
   const spellTab = await open("", "Bu konuda Gazali'nin eseri önemlidir.", "Gazali'nin ");
   await spellTab.check("#candidate-0");
