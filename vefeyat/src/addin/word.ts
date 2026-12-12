@@ -317,9 +317,7 @@ export function writeSetting(name: SettingName, value: string): Promise<void> {
   });
 }
 
-export function onSelectionChanged(handler: () => void): void {
-  Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
-}
+export { onSelectionChanged } from "./selection-hub.js";
 
 // ---- Whole-document reading for Şahıs dökümü and Belgeyi denetle ----
 

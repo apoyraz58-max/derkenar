@@ -7,6 +7,7 @@ import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, d
 import { LIBRARY_NS } from "../core/librarycopy.js";
 import type { DocState, Segment } from "../core/types.js";
 import { record } from "./perf.js";
+import { onSelectionChanged as hubOnSelectionChanged } from "../../vefeyat/src/addin/selection-hub.js";
 
 const SETTING = "derkenar";
 /** Vefeyât's per-document data (vefeyat/src/addin/word.ts): listed by the cleanup, removed only when chosen. */
@@ -607,9 +608,10 @@ export async function selectCitation(id: string): Promise<boolean> {
   });
 }
 
+/** Ortak kayıt (vefeyat/src/addin/selection-hub.ts): gömülü Vefeyât da aynı olayı dinler. */
 export function onSelectionChanged(handler: () => void): void {
   try {
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
+    hubOnSelectionChanged(handler);
   } catch {
     /* older hosts: the pane still works with the Düzenle button */
   }

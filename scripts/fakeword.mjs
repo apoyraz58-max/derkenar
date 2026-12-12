@@ -165,16 +165,23 @@ export const FAKE = String.raw`
   // doc.syncDelay (ms) models Word's round trip for the performance laboratory; the smoke test leaves it 0.
   const context = { document: { body, getSelection: () => selection }, sync: async () => { doc.syncs = (doc.syncs ?? 0) + 1; if (doc.syncDelay) await new Promise((r) => setTimeout(r, doc.syncDelay)); } };
   window.Word = { run: async (fn) => fn(context), Style: { heading1: "Heading1", normal: "Normal" } };
-  let selHandler = null;
+  // Real Office: several handlers may be added only if their function names differ; a second
+  // handler with the same name (two anonymous arrows included) is refused with a failed status.
+  const selHandlers = [];
+  const selHandler = () => selHandlers.forEach((h) => h());
   window.Office = {
     onReady: (cb) => Promise.resolve().then(() => cb({ host: "Word" })),
-    AsyncResultStatus: { Succeeded: "succeeded" },
+    AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     EventType: { DocumentSelectionChanged: "sel" },
     context: {
       requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
       document: {
         settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }) },
-        addHandlerAsync: (_t, h) => (selHandler = h),
+        addHandlerAsync: (_t, h, cb) => {
+          const ok = !selHandlers.some((x) => x.name === h.name);
+          if (ok) selHandlers.push(h);
+          cb?.({ status: ok ? "succeeded" : "failed", error: ok ? undefined : { message: "duplicate handler" } });
+        },
       },
     },
   };
@@ -207,7 +214,7 @@ export const FAKE = String.raw`
       cb({ status: "succeeded", value: found });
     },
   };
-  window.__select = (cc) => { doc.selected = cc; selHandler && selHandler(); };
+  window.__select = (cc) => { doc.selected = cc; selHandler(); };
   window.__text = () => doc.flow.map((x) => x.cc ? (x.cc.kind === "block" ? "\n[KAYNAKÇA]\n" + x.cc.paras.map(runText).join("\n") + "\n" : "{" + x.cc.text + "}") : x.fn ? "[^" + x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => "<" + f.text + ">").join("") + "]" : x.field ? "<" + x.field.text + ">" : x.text).join("");
   window.__notes = () => doc.flow.filter((x) => x.fn).map((x) => x.fn.controls.map((c) => c.text).join(" | ") + x.fn.text);
 })();
