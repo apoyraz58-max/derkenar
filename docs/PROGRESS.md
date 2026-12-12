@@ -69,6 +69,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Vefeyât seçim takibi (KI-131)
+
+- `6d6dcd7`, AC-VF-4 ve AC-VF-5. Tarih yazılırken gelen seçim bildirimi
+  işlem sonuna ertelenir. Bildirim gelmezse açık Seçili ad paneli yeni
+  adı takip eder. Şerit komutu yeniden çalıştırılmaz.
+- Tip denetimi, iki derleme, 1222 birim testi, taklit Word'de bağımsız 154/154
+  ve gömülü 200/200 geçti. Gerçek ortam doğrulaması bekliyor.
+
 ### 2026-12-12 — Beta 3.2 yayın ayarı
 
 - Kullanıcı onayıyla kök kanal için `v0.5.0-beta.3.2` (`e9a595e`) seçildi.
