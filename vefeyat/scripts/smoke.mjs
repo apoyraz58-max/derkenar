@@ -169,16 +169,19 @@ const FAKE_OFFICE = String.raw`
       // Real Word (seen in a long thesis): a request Word refuses fails at sync, and once a
       // sync of the batch has failed, Word.run comes back with nothing even if the batch caught it.
       let failed = false;
-      const value = await fn({ document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
+      const context = { document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
         getParagraphByUniqueLocalId: (id) => items[Number(id.slice(1))], getSelection: () => {
           // A Word that cannot read the selection (seen in a long thesis): the batch fails with a TypeError.
           if (doc.emptyRange) return new R(doc.sel[0], doc.sel[0]);
           if (doc.selectionFails) throw new TypeError("Cannot read properties of undefined (reading 'text')");
           return new R(doc.sel[0], doc.sel[1], doc.selStory || doc);
-        }, body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { if (doc.citationsFail) doc.pendingFailure = true; return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async () => {
+        }, body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { if (doc.citationsFail) doc.pendingFailure = true; return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async (value) => {
         if (doc.pendingFailure) { doc.pendingFailure = false; failed = true; throw new Error("InvalidArgument"); }
-      } });
-      return failed ? undefined : value;
+        return value;
+      } };
+      // Like Office.js, pass the batch result through the instrumented sync.
+      const result = await fn(context);
+      return failed ? undefined : context.sync(result);
     },
   };
   window.Office = {
@@ -389,6 +392,16 @@ try {
   const plain = (await plainTab.textContent("#view-secili")).replace(/\s+/g, " ");
   check("person found from the plain selected text when Word refuses the selection", plain.includes("505/1111") && !plain.includes("Metinde bir şahıs adı seçin"), `${plain.slice(0, 200)} | ${await plainTab.textContent("#message")}`);
   await plainTab.close();
+  {
+    const tab = await open("", "Zerkeşî burada.", "Zerkeşî", { zerkesi: true });
+    await tab.check("#candidate-0");
+    await tab.click("#insert");
+    await tab.waitForFunction(() => window.__doc.text.includes("(ö."));
+    const text = await docText(tab);
+    check("validated selection survives final sync and Ekle writes once at the selected name",
+      text === "Zerkeşî (ö. 794/1392) burada.", text);
+    await tab.close();
+  }
   // Word can return an empty Range without throwing even when a name is highlighted.
   {
     const sample = "Zerkeşî, bazı usûlcülerin görüşünü aktarır. Gazzâlî";

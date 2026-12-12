@@ -13,6 +13,7 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 
 - AC-VF-4. Tarih eklendikten sonra Word yeni bir ad seçildiğini bildirmese bile açık Seçili ad paneli yeni şahsa geçer. Belgeye kendiliğinden ikinci tarih eklenmez.
 - AC-VF-5. Sekme gizliyken, denetim veya yazma sırasında yedek okuma yapılmaz. Ad değişmemişse aday seçimi korunur.
+- AC-VF-6. Ölçüm açıkken Word son eşitlemeden seçim nesnesini ve denetim kimliğini kayıpsız döndürür. Hatalar aynen iletilir. Ek Word çağrısı olmadan doğrulanmış ada bir tarih yazılır.
 
 ## Tek kayıttan sözlük atıfları
 
