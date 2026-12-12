@@ -1,3 +1,4 @@
+import { atlasModule } from "./atlas.js";
 import { relationsButton } from "./iliskiler.js";
 import { tabakatButton } from "./tabakat.js";
 import { personIdentity, editionIdentity } from "./kimlik.js";
@@ -41,8 +42,8 @@ interface Overview {
   path: string;
 }
 
-type TabId = "kutuphane" | "okuyucu" | "metin" | "fisler" | "katalog" | "vefeyat" | "esitleme" | "yedek";
-const TAB_LABEL: Record<TabId, string> = { kutuphane: "Kütüphane", okuyucu: "PDF okuyucu", metin: "Tam metin", fisler: "Fişler", katalog: "Yerleşik katalog", vefeyat: "Vefeyât", esitleme: "Word eşitlemesi", yedek: "Yedekler" };
+type TabId = "kutuphane" | "okuyucu" | "metin" | "fisler" | "katalog" | "vefeyat" | "atlas" | "esitleme" | "yedek";
+const TAB_LABEL: Record<TabId, string> = { kutuphane: "Kütüphane", okuyucu: "PDF okuyucu", metin: "Tam metin", fisler: "Fişler", katalog: "Yerleşik katalog", vefeyat: "Vefeyât", atlas: "Vefeyât Atlası", esitleme: "Word eşitlemesi", yedek: "Yedekler" };
 
 const state = {
   view: { kind: "all" } as View,
@@ -174,7 +175,7 @@ function drawSidebar() {
     h("div", { class: "side-group tags" }, h("h2", {}, "Etiketler"), o.tags.length > 8 ? tagFilter : null,
       h("div", { class: "tag-cloud" }, ...tagList.slice(0, 300).map((t) => h("button", { class: `tag${state.view.kind === "tag" && state.view.tag === t.tag ? " active" : ""}${t.automatic ? " auto" : ""}`, title: `${t.count} kaynak`, onclick: () => void setView({ kind: "tag", tag: t.tag }), oncontextmenu: (e: MouseEvent) => { e.preventDefault(); tagMenu(t.tag); } }, t.tag)))),
     h("div", { class: "side-group" }, h("h2", {}, "Modüller"),
-      ...(["okuyucu", "metin", "fisler", "katalog", "vefeyat", "esitleme", "yedek"] as TabId[]).map((t) => h("button", { class: `nav${state.tab === t ? " active" : ""}`, onclick: () => openTab(t) }, h("span", { class: "nav-label" }, TAB_LABEL[t]), t === "esitleme" && o.conflicts ? h("span", { class: "count warn" }, String(o.conflicts)) : null))),
+      ...(["okuyucu", "metin", "fisler", "katalog", "vefeyat", "atlas", "esitleme", "yedek"] as TabId[]).map((t) => h("button", { class: `nav${state.tab === t ? " active" : ""}`, onclick: () => openTab(t) }, h("span", { class: "nav-label" }, TAB_LABEL[t]), t === "esitleme" && o.conflicts ? h("span", { class: "count warn" }, String(o.conflicts)) : null))),
   );
 }
 
@@ -296,7 +297,7 @@ function drawTabs() {
   clear(tabs, ...[...state.open].map((t) => h("div", { class: `tab${t === state.tab ? " active" : ""}`, role: "tab", "aria-selected": String(t === state.tab) },
     h("button", { class: "tab-btn", title: t === "kutuphane" ? viewTitle(state.view) : TAB_LABEL[t], onclick: () => openTab(t) }, t === "kutuphane" ? viewTitle(state.view) : TAB_LABEL[t]),
     t !== "kutuphane" ? h("button", { class: "tab-x", title: "Yeni pencerede aç", onclick: () => void call("newWindow", `sekme=${t}`) }, "⧉") : null,
-    t !== "kutuphane" ? h("button", { class: "tab-x", title: "Kapat", onclick: () => { state.open.delete(t); if (state.tab === t) state.tab = "kutuphane"; drawTabs(); drawCenter(); drawSidebar(); if (state.tab === "kutuphane") void list.reset(true); } }, "×") : null)));
+    t !== "kutuphane" ? h("button", { class: "tab-x", title: "Kapat", onclick: () => { state.open.delete(t); if (t === "atlas") delete modulePanes.atlas; if (state.tab === t) state.tab = "kutuphane"; drawTabs(); drawCenter(); drawSidebar(); if (state.tab === "kutuphane") void list.reset(true); } }, "×") : null)));
 }
 
 const libraryPane = h("div", { class: "library" },
@@ -310,7 +311,7 @@ const modulePanes: Partial<Record<TabId, HTMLElement>> = {};
 
 function drawCenter() {
   drawTabs();
-  center.parentElement?.classList.toggle("reading", state.tab === "okuyucu");
+  center.parentElement?.classList.toggle("reading", state.tab === "okuyucu" || state.tab === "atlas");
   if (state.tab === "kutuphane") {
     clear(center, tabs, libraryPane);
     return;
@@ -326,6 +327,7 @@ function buildModule(t: TabId): HTMLElement {
     case "fisler": return fisModule(openPdf);
     case "katalog": return catalogModule();
     case "vefeyat": return vefeyatModule();
+    case "atlas": return atlasModule();
     case "esitleme": return syncModule();
     case "yedek": return backupModule();
     default: return h("div");

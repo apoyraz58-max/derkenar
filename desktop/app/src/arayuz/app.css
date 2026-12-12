@@ -269,3 +269,23 @@ code { font-size: 12px; background: var(--side); padding: 1px 4px; border-radius
 .tabakat-columns section { min-width: 0; }
 .tabakat-columns section > strong { display: block; margin-bottom: 6px; }
 .tabakat-columns label { font-size: 12px; }
+
+/* Vefeyât Atlası */
+.atlas { overflow-wrap: anywhere; }
+.atlas h2 { margin: 0 auto 0 0; font-size: 19px; }
+.atlas-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
+.atlas select, .atlas textarea { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px; max-width: 100%; }
+.atlas textarea, .atlas meter { width: 100%; }
+.atlas summary { color: var(--accent); cursor: pointer; padding: 6px 0; }
+.atlas-card { padding: 8px 12px; margin: 7px 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.atlas-card .atlas-row { margin-top: 0; }
+.atlas-step { padding: 6px 0 6px 12px; border-inline-start: 3px solid var(--accent-soft); }
+.atlas-step strong { color: var(--accent); }
+.atlas-stats { background: var(--accent-soft); padding: 9px 12px; border-radius: var(--radius); font-weight: 600; }
+.atlas-hit { display: block; width: 100%; border: none; text-align: left; color: var(--text); background: var(--bg); padding: 7px; cursor: pointer; }
+.atlas-hit:hover { background: var(--accent-soft); }
+.atlas [role=alert] { color: var(--danger); }
+.atlas-network { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items: center; text-align: center; gap: 8px; }
+.atlas-network b { color: var(--accent); font-size: 22px; }
+.atlas-link { margin: 5px 0; padding: 8px 4px; border-radius: var(--radius); background: var(--bg); }
+.atlas-network button { white-space: normal; max-width: 100%; }

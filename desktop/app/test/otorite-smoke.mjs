@@ -179,11 +179,50 @@ try {
   await page.getByPlaceholder("H. 505 veya M. 1111").fill("M. 1920");
   await saveRelation.click();
   await page.getByText(/ölümünden sonra/).waitFor();
-  await page.getByPlaceholder("H. 505 veya M. 1111").fill("M. 1890");
+  await page.getByLabel("Kurum", { exact: true }).fill("Yapay medrese");
+  await page.getByLabel("Yer", { exact: true }).fill("Yapay şehir");
+  await page.getByLabel("Eser (eser okumada zorunlu)").selectOption(local.id);
+  await page.getByPlaceholder("H. 505 veya M. 1111").fill("M. 1890?");
   await saveRelation.click();
   await page.getByText("İlişki kaydedildi.").waitFor();
   await relations("Yapay Talebe").click();
   await page.getByText("Yapay kaynak, s. 25").waitFor();
+  const openAtlas = () => page.locator(".nav").getByText("Vefeyât Atlası", { exact: true }).click();
+  await openAtlas();
+  const atlasPane = page.locator(".atlas");
+  const view = (name) => atlasPane.getByRole("button", { name, exact: true }).click();
+  await atlasPane.getByText(/2 şahıs · 1 kaynaklı ilişki/).waitFor();
+  await view("İlişki ağı");
+  await atlasPane.locator(".atlas-link").getByText("Yapay Talebe").click();
+  await atlasPane.locator(".atlas-link").getByText("Yapay Fakih").waitFor();
+  await view("Silsile");
+  await atlasPane.getByText("1. basamak").waitFor();
+  await atlasPane.getByText("Yapay kaynak, 25").waitFor();
+  await view("Kronoloji");
+  await atlasPane.getByText(/≈ 1890/).waitFor();
+  await view("Yer ve kurum");
+  await view("Yapay medrese");
+  await atlasPane.getByLabel("Kurum", { exact: true }).evaluate((el) => { if (el.value !== "Yapay medrese") throw Error("Kurum"); });
+  await view("Eserler");
+  await atlasPane.getByText(/Diğer başlık/).waitFor();
+  await view("Belge");
+  const tsv = [
+    "Sıra|Yer|Bölüm|Metindeki yazım|Şahıs (katalog)|Katalogdaki tarih|Metindeki tarih|Durum|Kimlik kaynağı|Bağlantı",
+    "1||||Yapay Fakih|||Uyumlu · Künye atıfında: tarih eklenmez||https://islamansiklopedisi.org.tr/yapay-fakih",
+    "2||||Yapay Talebe|||Uyumlu||https://islamansiklopedisi.org.tr/yapay-talebe",
+    "3||||İki aday|||Belirsiz||",
+  ].join("\n").replaceAll("|", "\t");
+  await atlasPane.getByLabel("Şahıs dökümü").fill(tsv);
+  await view("Dökümü göster");
+  await atlasPane.getByText("Atıf alanında · 1").waitFor();
+  await atlasPane.getByText("Yalnız anılan · 1").waitFor();
+  await atlasPane.getByText(/kimliği eşleşmeyen 1/).waitFor();
+  await page.locator(".tab.active [title=Kapat]").click();
+  await openAtlas();
+  await atlasPane.getByText(/2 şahıs · 1 kaynaklı ilişki/).waitFor();
+  assert.equal(await atlasPane.getByText("Dökümü kaldır").count(), 0);
+  await page.locator(".nav").getByText("Vefeyât", { exact: true }).click();
+  console.log("Geçti: Atlas silsilesi, yaklaşık tarih, kurum, eser, atıf ve geçici döküm.");
   const count = () => db.prepare("SELECT count(*) AS n FROM meta WHERE k GLOB 'relation:v1:*'").get().n;
   assert.equal(count(), 1);
   page.once("dialog", (d) => d.dismiss());
