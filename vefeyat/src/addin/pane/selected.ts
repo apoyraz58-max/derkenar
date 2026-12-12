@@ -9,7 +9,7 @@ import { sourceLabel, addConfirmation, confirmedPerson, exclusionKey, mentionKey
 import { type InventoryRow, isFirstUse, placeOf } from "../inventory.js";
 import { rowKey } from "../bulk.js";
 import { preferenceOf, preferredSpelling, withPreferred } from "../prefs.js";
-import { readLocalPersons, readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
+import { readMentionContext, readLocalPersons, readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
 
 import { $, documentRows, loadSettings, logHistory, setMessage, state, versions, showView } from "./core.js";
 
@@ -61,6 +61,35 @@ export function renderCandidates(): void {
     list.append(add);
     list.append(wikidataSearch(true));
     return;
+  }
+  const { alias } = state;
+  const explain = host.explain;
+  if (explain && alias && found.candidates.length > 1) {
+    const output = document.createElement("div");
+    output.setAttribute("role", "status");
+    const inspect = document.createElement("button");
+    inspect.type = "button";
+    inspect.className = "link";
+    inspect.textContent = "Paragraf ve dipnotlarla karşılaştır";
+    inspect.onclick = async () => {
+      inspect.disabled = true;
+      output.textContent = "Bağlam okunuyor…";
+      try {
+        const ctx = await readMentionContext();
+        if (selectionAlias(ctx.selection) !== alias) throw new Error();
+        const confirmed = state.mention ? confirmedPerson(readConfirmations(), state.mention, found.candidates) : null;
+        const lines = await explain(alias, found.candidates, readLocalPersons(), ctx.text, confirmed);
+        output.textContent = (ctx.supported ? "Paragraf ve " + ctx.count + " dipnot/sonnot" : "Yalnız paragraf (Word bu sürümde not okumayı desteklemiyor)") + " · Seçimi siz yapın.";
+        for (const line of lines) {
+          const p = document.createElement("p");
+          p.textContent = line;
+          output.append(p);
+        }
+      } catch {
+        output.textContent = "Bağlam okunamadı. Adı yeniden seçip deneyin.";
+      } finally { inspect.disabled = false; }
+    };
+    list.append(inspect, output);
   }
   // A long list is shortened: with a chosen person only that one, otherwise the first five;
   // the rest opens on request. Ölüm tarihi ekle then stays close below.

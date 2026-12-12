@@ -1729,3 +1729,19 @@ export function hasPendingChanges(): boolean {
 export function documentRead(): boolean {
   return watching && cache !== null;
 }
+
+/** Only the selected paragraph, including its own note references. Never called by polling. */
+export function readMentionContext() {
+  return Word.run(async (context) => {
+    const selected = context.document.getSelection();
+    const paragraph = selected.paragraphs.getFirst().getRange("Content");
+    selected.load("text");
+    paragraph.load("text");
+    const supported = Office.context.requirements.isSetSupported("WordApi", "1.5");
+    const sets = supported ? [paragraph.footnotes, paragraph.endnotes] : [];
+    for (const notes of sets) notes.load("items/body/text");
+    await context.sync();
+    const notes = sets.flatMap((set) => set.items.map((n) => n.body.text));
+    return { selection: selected.text, text: [paragraph.text, ...notes].join("\n"), count: notes.length, supported };
+  });
+}

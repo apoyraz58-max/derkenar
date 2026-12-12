@@ -36,6 +36,7 @@ export interface Host {
   /** Künye draws one list of the Şahıslar table and the document's own records in this container; null on its own. */
   ownPersons: ((container: HTMLElement, context: OwnPersonsContext) => void) | null;
   /** Künye draws the selected person's card (identity, sourced information, works) in this container; null on its own. */
+  explain?: (alias: string, candidates: readonly Person[], locals: readonly LocalPerson[], text: string, confirmed: Person | null) => Promise<string[]>;
   personCard: ((container: HTMLElement, context: PersonCardContext) => void) | null;
 }
 

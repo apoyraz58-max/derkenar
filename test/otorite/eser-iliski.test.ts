@@ -4,7 +4,7 @@ import { type PersonRelation, checkChronology, checkRelation, checkWork, contemp
 import { deriveId, mintId } from "../../src/core/otorite/kimlik.js";
 import { type PersonRecord, emptyPerson } from "../../src/core/otorite/sahis.js";
 import { parseDate } from "../../src/core/otorite/tarih.js";
-import { resolveMention, candidatesFor, WEIGHTS } from "../../src/core/otorite/teshis.js";
+import { noteContext, resolveMention, candidatesFor, WEIGHTS } from "../../src/core/otorite/teshis.js";
 
 const t = "2026-12-11T00:00:00.000Z";
 const src = { kind: "kitap" as const, title: "Yapay kaynak", volume: "1", page: "10" };
@@ -244,4 +244,14 @@ describe("bağlamsal şahıs teşhisi", () => {
   it("otoritede olmayan ad", () => {
     expect(resolveMention("Bilinmeyen", [], { text: "" }).decision).toBe("yok");
   });
+});
+
+it("dipnotta baskı yılını, başka şahsın tarihini ve ihtilaflı nispeti ayırır", () => {
+  const c = { person: "A", title: "Yapay eser", certainty: "kesin", sources: ["Kaynak"] };
+  const ctx = noteContext("Kemal", "Kemal (ö. 505/1111), Yapay eser, 2025. Ali (ö. 1990)", [
+    c, c, { ...c, person: "B", certainty: "ihtilafli" }, { ...c, person: "C", sources: [] },
+  ]);
+  expect(ctx.datesNearby).toEqual([parseDate("505/1111").range]);
+  expect(ctx.worksNearby).toEqual([{ title: c.title, authors: ["A"] }]);
+  expect(noteContext("Kemal", "Yapay eserler 2025", [c]).worksNearby).toEqual([]);
 });

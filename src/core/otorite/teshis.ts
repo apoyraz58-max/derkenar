@@ -11,7 +11,7 @@ import { normalize } from "../../../vefeyat/src/core/normalize.js";
 import { nameKey } from "./ad.js";
 import { preferred } from "./kaynak.js";
 import { type PersonRecord, deathOf, birthOf, nameKeys } from "./sahis.js";
-import { type YearRange, overlaps } from "./tarih.js";
+import { type YearRange, parseDate, overlaps } from "./tarih.js";
 
 export interface MentionContext {
   /** Adın geçtiği cümle/paragraf ve yakın dipnotların metni. */
@@ -162,4 +162,28 @@ export function resolveMention(mention: string, candidates: readonly PersonRecor
     return { decision: "otomatik", ranked, why: `Güçlü kanıt: ${top.evidence.filter((e) => e.points >= WEIGHTS.ownWork).map((e) => e.reason).join("; ")}.` };
   }
   return { decision: "onay", ranked, why: `${ranked.length} aday var; bağlam kesin karar için yeterli değil.` };
+}
+
+/** Yayın yıllarını ömür tarihi sayma. Yalnız seçili adın hemen yanındaki vefat kaydını al. */
+export function noteContext(alias: string, text: string, claims: readonly {
+  title: string; person: string; sources: string[]; certainty: string;
+}[]): MentionContext {
+  const context = " " + normalize(text) + " ";
+  const titles = new Map<string, { title: string; authors: string[] }>();
+  for (const c of claims) {
+    if (!["kesin", "kuvvetli"].includes(c.certainty) || !c.sources.some((s) => s.trim())) continue;
+    const key = normalize(c.title);
+    if (key.length < 5 || !context.includes(" " + key + " ")) continue;
+    const work = titles.get(key) ?? { title: c.title, authors: [] as string[] };
+    if (!work.authors.includes(c.person)) work.authors.push(c.person);
+    titles.set(key, work);
+  }
+  const dates = new Map<string, YearRange>();
+  for (const match of text.matchAll(/\(ö\.\s*(\d{1,4}(?:\/\d{1,4})?)\s*\)/gi)) {
+    const before = text.slice(Math.max(0, match.index! - alias.length - 12), match.index).split("\n").pop()!;
+    if (!(" " + normalize(before)).endsWith(" " + normalize(alias))) continue;
+    const range = parseDate(match[1]!).range;
+    if (range) dates.set(range.min + ":" + range.max, range);
+  }
+  return { text, worksNearby: [...titles.values()], datesNearby: [...dates.values()] };
 }

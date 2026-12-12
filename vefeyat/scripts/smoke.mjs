@@ -37,7 +37,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.url.startsWith("/catalogs/deneme.csv")) {
       res.writeHead(200, { "content-type": "text/csv; charset=utf-8" });
-      return res.end(["Kısa Ad;Tam Ad;Orijinal Ad;Vefat Tarihi;Tanıtım;Kaynak Link", "Émile Durkheim;---;---;(1858-1917);Fransız sosyolog;https://www.wikidata.org/wiki/Q15948", "Gazzâlî;---;---;(ö. 505/1111);Wikidata kopyası;https://www.wikidata.org/wiki/Q9546", "Ahmed Kemal;---;---;(1840-1900);Türk şair;https://www.wikidata.org/wiki/Q900", "Ahmed Kemal;---;---;(1847-1905);Türk tarihçi;https://www.wikidata.org/wiki/Q901", "Ahmed Kemal;---;---;(1854-1910);Türk iktisatçı;https://www.wikidata.org/wiki/Q902", "Ahmed Kemal;---;---;(1861-1915);Türk hukukçu;https://www.wikidata.org/wiki/Q903", "Ahmed Kemal;---;---;(1868-1920);Türk ressam;https://www.wikidata.org/wiki/Q904", "Ahmed Kemal;---;---;(1875-1925);Türk besteci;https://www.wikidata.org/wiki/Q905", "Ahmed Kemal;---;---;(1882-1930);Türk gazeteci;https://www.wikidata.org/wiki/Q906", "Ahmed Kemal;---;---;(1889-1935);Türk subay;https://www.wikidata.org/wiki/Q907", "Ahmed Kemal;---;---;(1896-1940);Türk hekim;https://www.wikidata.org/wiki/Q908"].join("\r\n"));
+      return res.end(["Kısa Ad;Tam Ad;Orijinal Ad;Vefat Tarihi;Tanıtım;Kaynak Link", "Émile Durkheim;---;---;(1858-1917);Fransız sosyolog;https://www.wikidata.org/wiki/Q15948", "Gazzâlî;---;---;(ö. 505/1111);Wikidata kopyası;https://www.wikidata.org/wiki/Q9546", "Ahmed Kemal;Yapay Ahmed Kemal;---;(1840-1900);Türk şair;https://www.wikidata.org/wiki/Q900", "Ahmed Kemal;---;---;(1847-1905);Türk tarihçi;https://www.wikidata.org/wiki/Q901", "Ahmed Kemal;---;---;(1854-1910);Türk iktisatçı;https://www.wikidata.org/wiki/Q902", "Ahmed Kemal;---;---;(1861-1915);Türk hukukçu;https://www.wikidata.org/wiki/Q903", "Ahmed Kemal;---;---;(1868-1920);Türk ressam;https://www.wikidata.org/wiki/Q904", "Ahmed Kemal;---;---;(1875-1925);Türk besteci;https://www.wikidata.org/wiki/Q905", "Ahmed Kemal;---;---;(1882-1930);Türk gazeteci;https://www.wikidata.org/wiki/Q906", "Ahmed Kemal;---;---;(1889-1935);Türk subay;https://www.wikidata.org/wiki/Q907", "Ahmed Kemal;---;---;(1896-1940);Türk hekim;https://www.wikidata.org/wiki/Q908"].join("\r\n"));
     }
     if (req.url.startsWith("/catalog.csv")) {
       if (!serveCatalog) return res.writeHead(404).end();
@@ -286,7 +286,15 @@ try {
   check("joined lakap + nisba is found and the right bearer chosen", lakap.includes("Ebü’l-Usr") && lakap.includes("482/1089") && !(await lakapTab.isDisabled("#insert")), lakap.slice(0, 300));
   await lakapTab.close();
   // Many bearers of one name: five shown, the rest behind a link, with a search box.
-  const manyTab = await open("", "Ahmed Kemal bu yazıyı yazdı.", "Ahmed Kemal");
+  const manyTab = await open("", "Ahmed Kemal bu yazıyı yazdı.", "Ahmed Kemal", { api: ["WordApi 1.5"],
+    notes: [{ kind: "foot", para: 0, text: "Yapay Ahmed Kemal" }, { kind: "end", para: 0, text: "Baskı 2020" }] });
+  if (EMBED) {
+    const before = await docText(manyTab);
+    await manyTab.click("#candidates button:has-text('Paragraf ve dipnotlarla')");
+    await manyTab.waitForSelector("#candidates [role=status] p");
+    const evidence = await manyTab.textContent("#candidates [role=status]");
+    check("on demand only: selected paragraph and attached notes", evidence.includes("2 dipnot/sonnot") && evidence.includes("tam adı metinde") && before === await docText(manyTab), evidence);
+  }
   const firstFive = (await manyTab.$$("#candidates .candidate")).length;
   check("long candidate list shortened to five", firstFive === 5 && (await manyTab.textContent("#candidates .more-candidates")).includes("Daha fazla göster (4)"), String(firstFive));
   await manyTab.click("#candidates .more-candidates");

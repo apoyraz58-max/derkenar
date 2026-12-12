@@ -270,3 +270,27 @@ function desktopPanel(desktop: ReturnType<NonNullable<typeof session>> | undefin
   panel.append(claims, list);
   return panel;
 }
+
+/** Sadece açık kart dosyasındaki güçlü ve kaynaklı nispetler kanıt sayılır. */
+export const explainCandidates: NonNullable<import("../../../vefeyat/src/addin/host.js").Host["explain"]> =
+  async (alias, catalog, local, text, confirmed) => {
+    const { resolveMention, noteContext } = await import("../../core/otorite/teshis.js");
+    const [decisions, additions] = await Promise.all([currentDecisions(), currentAdditions()]);
+    const input = { catalog, local, table: personTable()?.persons ?? [], decisions, additions };
+    const entries = new Map<string, OwnEntry>();
+    const labels = new Map<string, string>();
+    for (const person of catalog) {
+      const e = personEntry(input, person);
+      if (!e) continue;
+      entries.set(e.id, e);
+      labels.set(e.id, [person.shortName, person.deathDate, person.description || e.id].filter(Boolean).join(" · "));
+    }
+    const claims = [...entries.values()].flatMap((e) =>
+      (session?.([e.id, ...e.merged], []).own ?? []).map((claim) => ({ ...claim, person: e.id })));
+    const ctx = noteContext(alias, text, claims);
+    if (confirmed) ctx.confirmedInDocument = personEntry(input, confirmed)?.id;
+    const { ranked } = resolveMention(alias, [...entries.values()].map((e) => e.record), ctx);
+    return [ranked.length + " ayrı kimlik karşılaştırıldı. " + (session ? "" : "Eser nispetleri için kart dosyası açabilirsiniz."),
+      ...ranked.map((r) => labels.get(r.person.id) + " · " + r.score + " puan — " +
+        (r.evidence.map((ev) => ev.reason + " (" + ev.points + ")").join(", ") || "ayırt edici ipucu yok"))];
+  };
