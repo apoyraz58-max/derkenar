@@ -89,7 +89,7 @@ export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTML
   let link = itemOpenLink(item);
   if (!link?.pdf) link = foundLinks.get(item.key) ?? link;
   const opener = link ? openerFor(link) : null;
-  const more = h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
+  const more = h("div", { class: "r-more" }, [item.itemType === "dictionaryEntry" && !item.fields.title?.trim() ? "" : containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
   // Eski kayıtlar: PDF'i yoksa yerleşik makale kataloğundaki karşılığının bağlantıları getirilir.
   const li = h(
     "li",
@@ -363,8 +363,13 @@ function moveCursor(by: number): void {
   rows[cursor]?.scrollIntoView({ block: "nearest" });
 }
 
+function newRef(item: Item): CiteRef {
+  const name = item.itemType === "dictionaryEntry" && citeMode(item) === "sozluk" ? item.fields.title?.trim() : "";
+  return { id: item.key, ...(name && { madde: name }) };
+}
+
 export function addToBasket(item: Item): void {
-  if (!S.basket.some((b) => b.id === item.key)) S.basket.push({ id: item.key });
+  if (!S.basket.some((b) => b.id === item.key)) S.basket.push(newRef(item));
   S.basketDirty = true;
   renderBasket();
   renderResults();
@@ -378,9 +383,9 @@ function addSearchResult(item: Item): void {
   const ref = S.basket.find((b) => b.id === item.key);
   if (ref && existing.some((b) => b.id === item.key)) {
     if (S.basket.some((b) => b.id === item.key && b.locator === locator && b.volume === volume && b.label === label)) return;
-    S.basket.push({ id: item.key, locator, ...(volume && { volume }), ...(label && { label }) });
+    S.basket.push({ ...newRef(item), locator, ...(volume && { volume }), ...(label && { label }) });
   } else {
-    const next = ref ?? { id: item.key };
+    const next = ref ?? newRef(item);
     next.locator = locator;
     if (volume) next.volume = volume;
     if (label) next.label = label;
@@ -406,11 +411,12 @@ export function renderBasket(): void {
   S.basket.forEach((ref, i) => {
     const w = work(ref.id);
     // Journals and encyclopedias: the record's Cilt is the container's, printed by the style ("13/490").
+    const mode = citeMode(w);
     const recordVolume = w?.fields.volume?.trim();
     const showVolume = !(recordVolume && OWN_VOLUME.has(w!.itemType));
     const set = (field: keyof CiteRef, value: string | boolean) => {
       const r = ref as unknown as Record<string, unknown>;
-      if (value) r[field] = value;
+      if (value || field === "madde") r[field] = value;
       else delete r[field];
       S.basketDirty = true;
       schedulePreview();
@@ -422,7 +428,7 @@ export function renderBasket(): void {
       }
     };
     const label = picker(LOCATOR_LABELS.map(([value, label]) => ({ value, label })), ref.label ?? "page", (v) => set("label", v === "page" ? "" : v), { label: "Yer türü", filter: false });
-    const vol = h("input", { placeholder: recordVolume ?? "Cilt", value: ref.volume ?? "", class: "vol", "aria-label": "Cilt", oninput: () => set("volume", vol.value.trim()), onkeydown: enter });
+    const vol = h("input", { placeholder: mode === "sozluk" ? "Cilt" : recordVolume ?? "Cilt", value: ref.volume ?? "", class: "vol", "aria-label": "Cilt", oninput: () => set("volume", vol.value.trim()), onkeydown: enter });
     const loc = h("input", { placeholder: "Sayfa, ör. 45 veya 45-47", value: ref.locator ?? "", "aria-label": "Sayfa", "data-f": "locator", oninput: () => set("locator", loc.value.trim()), onkeydown: enter });
     const prefix = h("input", { placeholder: "Ön ek (ör. bk.)", value: ref.prefix ?? "", oninput: () => set("prefix", prefix.value) });
     const suffix = h("input", { placeholder: "Arka ek", value: ref.suffix ?? "", oninput: () => set("suffix", suffix.value) });
@@ -434,7 +440,7 @@ export function renderBasket(): void {
         h(
           "div",
           { class: "b-head" },
-          h("span", { class: "b-title" }, w ? `${creatorLine(w) || "—"}, ${titleOf(w)} (${yearOf(w) || "ts."})` : `${ref.id} (kütüphanede yok)`),
+          h("span", { class: "b-title" }, w ? `${creatorLine(w) || "—"}, ${w.fields.dictionaryTitle || titleOf(w)} (${yearOf(w) || "ts."})` : `${ref.id} (kütüphanede yok)`),
           h(
             "span",
             {},
@@ -442,9 +448,15 @@ export function renderBasket(): void {
             h("button", { type: "button", class: "icon-btn", title: "Çıkar", onclick: () => (S.basket.splice(i, 1), (S.basketDirty = true), renderBasket(), renderResults()) }, "✕"),
           ),
         ),
-        locatorRow(ref, citeMode(w), { label, vol, loc, showVolume, set, enter }),
+        locatorRow(ref, mode, { label, vol, loc, showVolume, set, enter }),
+        mode === "sozluk" ? h("button", { type: "button", class: "link", onclick: () => {
+          S.basket.push({ id: ref.id, madde: "" });
+          S.basketDirty = true;
+          renderBasket();
+          $("basket").querySelector<HTMLInputElement>('li:last-child [data-f="madde"]')?.focus();
+        } }, "+ Aynı sözlükten madde ekle") : null,
         recordIssues(w),
-        recordVolume && showVolume && citeMode(w) === "normal" ? h("p", { class: "muted small" }, ref.volume ? `Atıftaki cilt (${ref.volume}) kullanılır; kayıttaki cilt (${recordVolume}) bu eserin atıflarında yazılmaz.` : `Kayıtta Cilt: ${recordVolume}. Cilt kutusu boş kalırsa atıfta "${recordVolume}/sayfa" yazılır.`) : null,
+        recordVolume && showVolume && mode === "normal" ? h("p", { class: "muted small" }, ref.volume ? `Atıftaki cilt (${ref.volume}) kullanılır; kayıttaki cilt (${recordVolume}) bu eserin atıflarında yazılmaz.` : `Kayıtta Cilt: ${recordVolume}. Cilt kutusu boş kalırsa atıfta "${recordVolume}/sayfa" yazılır.`) : null,
         h(
           "div",
           { class: "chips prefix-chips" },
@@ -525,8 +537,15 @@ function locatorRow(
       );
       return h("div", {}, h("div", { class: "b-loc three-even" }, sel, box("bab", "Bab"), box("cumle", "Cümle (ör. 10-12)")), hint("İSNAD: Kitap kısaltması Bab:Cümle (Yar.1:12). Sonraki atıflarda yalnız bu yazılır."));
     }
-    case "sozluk":
-      return h("div", {}, h("div", { class: "b-loc three-even" }, box("madde", "Madde (ör. delîl)"), p.vol, p.loc), hint("İSNAD: “Madde”, cilt/sayfa. Sonraki atıflarda sözlüğün adı yazılmaz; kaynakçada madde adı yer almaz."));
+    case "sozluk": {
+      const name = box("madde", "Ör. delîl");
+      name.setAttribute("aria-label", "Madde adı");
+      name.dir = "auto";
+      name.value = ref.madde ?? defaultHeadword(ref);
+      return h("div", {}, h("label", { class: "field" }, "Madde adı", name),
+        h("div", { class: "b-loc" }, p.vol, p.loc),
+        hint("İlk atıfta tam künye, sonrakilerde yazar, “madde”, cilt/sayfa yazılır."));
+    }
     default:
       return h("div", { class: p.showVolume ? "b-loc three" : "b-loc" }, p.label, p.showVolume ? p.vol : null, p.loc);
   }
@@ -581,12 +600,27 @@ export async function deleteEditing(): Promise<void> {
   });
 }
 
+function defaultHeadword(ref: CiteRef): string {
+  const item = work(ref.id);
+  return item?.itemType === "dictionaryEntry" ? item.fields.title?.trim() ?? "" : "";
+}
+
 export async function insert(): Promise<void> {
   if (S.editing && !S.basket.length) return deleteEditing();
   if (!S.basket.length) {
     const top = results[cursor];
     if (!top) return;
     addSearchResult(top);
+  }
+  const missing = S.basket.findIndex((ref) => {
+    const item = work(ref.id);
+    if (item?.itemType !== "dictionaryEntry" && item?.citeMode !== "sozluk") return false;
+    return citeMode(item) === "sozluk" && !(ref.madde ?? defaultHeadword(ref)).trim();
+  });
+  if (missing >= 0) {
+    setMessage("Sözlük atfı için madde adını girin.", "warning");
+    $("basket").children[missing]?.querySelector<HTMLInputElement>('[data-f="madde"]')?.focus();
+    return;
   }
   await run(S.editing ? "Atıf güncelleniyor" : "Atıf ekleniyor", async () => {
     const r = await getRenderer();
@@ -737,7 +771,7 @@ function renderTemplates(): void {
           title: names.join("; "),
           onclick: () => {
             const missing = t.refs.filter((r) => !work(r.id)).length;
-            for (const r of t.refs) if (work(r.id) && !S.basket.some((b) => b.id === r.id && (b.locator ?? "") === (r.locator ?? ""))) S.basket.push({ ...r });
+            for (const r of t.refs) if (work(r.id) && !S.basket.some((b) => b.id === r.id && b.madde === r.madde && b.volume === r.volume && (b.locator ?? "") === (r.locator ?? ""))) S.basket.push({ ...r });
             S.basketDirty = true;
             renderBasket();
             renderResults();
