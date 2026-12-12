@@ -69,9 +69,20 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
-### 2026-12-12 — Vefeyât seçim takibi (KI-131)
+### 2026-12-12 — Ekle komutunda seçim sonucunun kaybolması (AC-VF-6)
 
-- `6d6dcd7`, AC-VF-4 ve AC-VF-5. Tarih yazılırken gelen seçim bildirimi
+`e03ec66` seçim takibi dalının devamında. Beta 3.2 yerel derlemesinde
+`aa` işlevinde 2:3890 konumu seçim sonucunun text alanına denk geliyor.
+Taklit Word son sync üzerinden değer ilettiğinde eski paket aynı hatayı
+verdi ve yazmadı. Ölçüm katmanı artık girdiyi ve sonucu koruyor.
+Aynı denemede Bedreddin seçilince “Zerkeşî (ö. 794/1392) burada.” yazıldı.
+Seçim ve konum doğrulaması korunuyor. Tip kontrolü, 1223 birim testi,
+derleme, Künye ve gömülü Vefeyât (201/201) geçti. Gerçek Word’de doğrulama
+bekliyor (KI-134). Canlı kanal değişmedi.
+
+### 2026-12-12 — Vefeyât seçim takibi (KI-135)
+
+- `5b7bce9`, AC-VF-4 ve AC-VF-5. Tarih yazılırken gelen seçim bildirimi
   işlem sonuna ertelenir. Bildirim gelmezse açık Seçili ad paneli yeni
   adı takip eder. Şerit komutu yeniden çalıştırılmaz.
 - Tip denetimi, iki derleme, 1222 birim testi, taklit Word'de bağımsız 154/154

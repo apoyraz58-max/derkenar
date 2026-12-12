@@ -1,8 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-12 — Word eşitleme sonucunun korunması
+
+`e03ec66`, `test/word-perf.test.ts` ile iki kez etkinleştirilen ölçümde
+üç çağrı için taklit Word’de üç sync çağrısı ve sayaçta üç artış ölçüldü.
+Seçim nesnesi, denetim numarası ve hata aynen iletildi. Düzeltme ek Word
+çağrısı yapmıyor. Windows Word gecikmesi ölçülmedi.
+
 ### 2026-12-12 — Vefeyât seçim takibi
 
-`6d6dcd7`. Bildirim olmadan Gazzâlî'den Zerkeşî'ye geçiş tek denemede
+`5b7bce9`. Bildirim olmadan Gazzâlî'den Zerkeşî'ye geçiş tek denemede
 gömülü panelde 92 ms, bağımsız panelde 724 ms sürdü. Taklit Word'deki bu
 süreler bir saniyelik denetim aralığının hangi anında seçim yapıldığına
 bağlıdır. Son bildirimden sonraki ilk saniyede yedek okuma yapılmaz.
