@@ -429,11 +429,11 @@ export async function fieldCodes(): Promise<{ code: string; inNote: boolean }[]>
  * first, so positions do not move. A field Word refuses to replace is left.
  */
 export async function convertFields(turn: (code: string, inNote: boolean) => FieldTurn): Promise<{ converted: number; failed: number; bibliography: boolean }> {
-  return Word.run(async (context) => {
+  // The tally is kept outside Word.run: once a sync of the batch has failed (a field Word
+  // refuses, caught below), real Word may give Word.run back with nothing.
+  const tally = { converted: 0, failed: 0, bibliography: false };
+  await Word.run(async (context) => {
     const fields = await allFields(context);
-    let converted = 0;
-    let failed = 0;
-    let bibliography = false;
     for (const { field, inNote } of fields.reverse()) {
       const t = turn(field.code, inNote);
       if (!t) continue;
@@ -454,16 +454,16 @@ export async function convertFields(turn: (code: string, inNote: boolean) => Fie
           cc.tag = TAG_BIBLIOGRAPHY;
           cc.title = "Kaynakça";
           cc.appearance = "BoundingBox";
-          bibliography = true;
+          tally.bibliography = true;
         }
         await context.sync();
-        converted++;
+        tally.converted++;
       } catch {
-        failed++;
+        tally.failed++;
       }
     }
-    return { converted, failed, bibliography };
   });
+  return tally;
 }
 
 /** The Kısaltmalar listesi under a heading after the cursor's paragraph (unless one exists). */
