@@ -69,6 +69,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Beta 3.2 yayın ayarı
+
+- Kullanıcı onayıyla kök kanal için `v0.5.0-beta.3.2` (`e9a595e`) seçildi.
+  Önceki sürüm `v0.5.0-beta.3.1`. Şerit kimliği ve kataloglar değişmedi.
+- Tip denetimi, derleme, 1076 birim testi, Künye taklit Word ve gömülü
+  Vefeyât 158/158 geçti. Boş seçimde iki Zerkeşî adayı listelendi.
+  Windows Word doğrulaması bekliyor (KI-130).
+
 ### 2026-12-12 — Vefeyât boş seçim (KI-130)
 
 - AC-VF-1–3, `192433f`, gerçek ortam doğrulaması bekliyor. Word aralığı
