@@ -82,6 +82,22 @@ try {
     await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
     await d.goto(base + "taskpane.html?action=insert");
     await d.waitForSelector("#summary:has-text('kaynak')");
+    for (const title of ["Lisânü’l-ʿArab", "Fıkıh ve Hukuk Terimleri Sözlüğü"]) {
+      await d.click("#tab-kutuphane");
+      await d.selectOption("#lib-new", "book");
+      await d.fill('[data-field="title"]', title);
+      await d.click("#ed-back");
+      await d.click("#tab-atif");
+      await d.fill("#q", title);
+      const result = d.locator('#results [role="option"]').filter({ hasText: title }).first();
+      await result.locator(".r-type:has-text('Sözlük')").waitFor();
+      await result.click();
+      const headword = d.locator('#basket [data-f="madde"]');
+      if (await headword.inputValue()) fail("book title used as headword");
+      await d.click("#insert");
+      await d.waitForSelector('#basket [data-f="madde"]:focus');
+      await d.click("#clear-basket");
+    }
     await d.click("#tab-kutuphane");
     await d.selectOption("#lib-new", "dictionaryEntry");
     await d.fill('[data-field="dictionaryTitle"]', "Deneme Sözlüğü");

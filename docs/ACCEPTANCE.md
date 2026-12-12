@@ -16,6 +16,7 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 - AC-SOZ-1. Sözlük adı yeterlidir. Madde adı, cilt ve sayfa her atıfta değiştirilebilir. Kayıtlı madde adı varsa kutuya önerilir.
 - AC-SOZ-2. İSNAD dipnotunda ilk kullanım tam, farklı maddeye geçilse bile sonraki kullanım yazar, “madde”, cilt/sayfa biçimindedir. Kaynakçada sözlük bir kez yer alır.
 - AC-SOZ-3. Önceki atıflar ve kütüphane kaydı değişmez. Kitap olarak kaydedilen sözlükte de sözlük biçimi seçilebilir.
+- AC-SOZ-4. Kitap kayıtlarında Lisânü’l-Arab (Arap harfleri dâhil) ve Fıkıh ve Hukuk Terimleri Sözlüğü otomatik tanınır. Boş maddeyle ekleme engellenir. Elle seçilen biçim, inceleme kitapları ve maddesiz eski atıflar korunur.
 
 ## Bitişik atıflar
 

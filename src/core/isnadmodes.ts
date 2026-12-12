@@ -37,11 +37,27 @@ function isMeal(type: string, t: string, online = false): boolean {
   return (type === "webpage" || online) && /^(kur ?an|kuran)\b/.test(t);
 }
 
+/** Match the work itself, not a study mentioning it. Ignore edition and subtitle. */
+function dictionaryTitle(title: string): boolean {
+  const main = title.split(/[:：(（]/, 1)[0]!;
+  const t = fold(main.replace(/[ـ\u064b-\u065f\u0670]/g, "")).replace(/[.\s-]+$/, "");
+  if (/(?:^|[ -])(?:sozluk|sozlugu|lugati?|kamusu?)$/.test(t)) return true;
+  const key = t.replace(/[ .-]/g, "");
+  return /^(?:lisanu?(?:a|e)?larab|ta[cj]u?(?:a|e)?larus|(?:el|al)?kamus[uae]?lmuhit|(?:el|al)?mu(?:cem|jam)[uae]?l[wv]asit|لسانالعرب|تاجالعروس|القاموسالمحيط|المعجمالوسيط)$/.test(key);
+}
+
+export function isDictionary(item: Item | undefined): boolean {
+  if (!item) return false;
+  if (item.citeMode) return item.citeMode === "sozluk";
+  return item.itemType === "dictionaryEntry" || (item.itemType === "book" &&
+    (dictionaryTitle(item.fields.title ?? "") || (!!item.fields.shortTitle && dictionaryTitle(item.fields.shortTitle))));
+}
+
 /** The item's citation system: as set in the editor, else recognised from the author and type. */
 export function citeMode(item: Item | undefined): CiteMode {
   if (!item) return "normal";
   if (item.citeMode) return item.citeMode as CiteMode;
-  if (item.itemType === "dictionaryEntry") return "sozluk";
+  if (isDictionary(item)) return "sozluk";
   const t = fold(`${item.fields.title ?? ""} ${item.fields.shortTitle ?? ""}`);
   if (isMeal(item.itemType, t, Boolean(item.fields.url?.trim()) && !item.creators.some((c) => c.creatorType === "author"))) return "kuran";
   if (/mukaddes|kutsal kitap|\bbible\b|\bincil\b|\btevrat\b/.test(t)) return "incil";
