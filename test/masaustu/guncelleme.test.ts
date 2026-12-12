@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { compareVersions, verifyDownload, verifyManifest } from "../../desktop/app/src/ana/guncelleme.js";
@@ -38,4 +39,16 @@ describe("masaüstü güncelleme denetimi", () => {
     expect(() => verifyDownload(bozuk, pkg)).toThrow(/doğrulanamadı/);
     expect(() => verifyDownload(bytes, { ...pkg, size: pkg.size + 1 })).toThrow(/doğrulanamadı/);
   });
+});
+
+it("masaüstü beta bildirimi kurulu 0.1.0 için doğrulanabilir bir Windows paketi sunar", () => {
+  const raw = JSON.parse(readFileSync(new URL("../../desktop/app/surum.json", import.meta.url), "utf8"));
+  const manifest = verifyManifest(raw);
+  expect(manifest).toEqual(raw);
+  expect(compareVersions(manifest.version, "0.1.0")).toBe(1);
+  expect(manifest.notes).toContain("imzasız beta");
+  const file = manifest.files["win32-x64"]!;
+  expect(file.url).toBe(`https://github.com/apoyraz58-max/derkenar/releases/download/masaustu-v${manifest.version}-beta/Kunye-Masaustu-${manifest.version}-Windows-x64-kurulum.exe`);
+  expect(Buffer.from(file.sha512, "base64")).toHaveLength(64);
+  expect(Number.isSafeInteger(file.size)).toBe(true);
 });

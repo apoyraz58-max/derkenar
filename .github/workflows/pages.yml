@@ -28,6 +28,8 @@ env:
   SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
 jobs:
   build:
+    outputs:
+      manifest_sha: ${{ steps.masaustu.outputs.manifest_sha }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +77,11 @@ jobs:
           test ! -e dist/addin/data
           mkdir -p dist/site/deneme
           cp -R dist/addin/. dist/site/deneme/
+      - name: Masaüstü güncelleme bildirimi
+        run: |
+          install -Dm644 desktop/app/surum.json dist/site/masaustu/surum.json
+          echo "manifest_sha=$(sha256sum desktop/app/surum.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+        id: masaustu
       - name: Site boyutu
         run: |
           size=$(du -sm dist/site | cut -f1)
@@ -92,3 +99,14 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Yayımlanan bildirimi doğrula
+        env:
+          EXPECTED: ${{ needs.build.outputs.manifest_sha }}
+        run: |
+          for i in {1..12}; do
+            code=$(curl -sS -o surum.json -w '%{http_code}' "${SITE}masaustu/surum.json") || exit 1
+            if [ "$code" = 403 ]; then exit 1; fi
+            if [ "$code" = 200 ] && echo "$EXPECTED  surum.json" | sha256sum -c -; then exit 0; fi
+            sleep 5
+          done
+          exit 1

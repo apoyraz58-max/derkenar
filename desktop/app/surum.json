@@ -1,0 +1,11 @@
+{
+  "version": "0.1.1",
+  "notes": "Windows x64 için imzasız beta. Windows yayıncıyı doğrulayamayabilir. Güvenlik uyarılarını devre dışı bırakmayın.\n\nŞahıs kartına fiş ve kaynaklı eser nispeti aktarımı eklendi. Önce kütüphanenizi yedekleyin. Mevcut uygulamayı kaldırmanız gerekmez.",
+  "files": {
+    "win32-x64": {
+      "url": "https://github.com/apoyraz58-max/derkenar/releases/download/masaustu-v0.1.1-beta/Kunye-Masaustu-0.1.1-Windows-x64-kurulum.exe",
+      "sha512": "D++GfCP/Ai5lCeUslXo9kP0LRi+VoU5qpIvWIouXBQsxxwp9UcIeHZ8QItYPKaCiqDmHgQEEoTsWQjTndYgrKQ==",
+      "size": 127311528
+    }
+  }
+}
