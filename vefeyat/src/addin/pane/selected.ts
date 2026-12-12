@@ -1,5 +1,5 @@
 /** Vefeyât pane — the selected-name window: candidates, dates, spellings, earlier mentions, Şahıs değil. */
-import { paneRoot } from "../host.js";
+import { host, paneRoot } from "../host.js";
 import { TABLE_LABEL, isLocal, isTable } from "../persons.js";
 import { applyLocalPersons, fillLocalForm, renderLocals } from "./catalog.js";
 import { type WikidataHit, searchWikidata } from "../wikidata-live.js";
@@ -9,7 +9,7 @@ import { sourceLabel, addConfirmation, confirmedPerson, exclusionKey, mentionKey
 import { type InventoryRow, isFirstUse, placeOf } from "../inventory.js";
 import { rowKey } from "../bulk.js";
 import { preferenceOf, preferredSpelling, withPreferred } from "../prefs.js";
-import { readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
+import { readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, plainSelectedText, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
 
 import { $, documentRows, loadSettings, errorTrace, logHistory, noteEvent, setMessage, state, versions, showView } from "./core.js";
 
@@ -625,12 +625,32 @@ export async function updateDate(): Promise<boolean> {
 }
 
 let selectionRequest = 0;
+let readingSelection = false;
+let probing = false;
+
+/** Some Word hosts drop DocumentSelectionChanged. Only probe the selected text
+ * while the name panel is idle. Never replay the ribbon's insertion command. */
+export async function followSelection(): Promise<void> {
+  const active = () => !document.hidden && host.visible() && !$("view-secili").hidden &&
+    !state.busy && !state.audit && !readingSelection;
+  if (probing || !active()) return;
+  const request = selectionRequest;
+  probing = true;
+  try {
+    const alias = selectionAlias(await plainSelectedText());
+    if (!alias || request !== selectionRequest || !active() || alias === state.alias) return;
+    await refresh();
+  } finally {
+    probing = false;
+  }
+}
 
 export async function refresh(force = false): Promise<void> {
   if (state.busy && !force) return;
   const request = ++selectionRequest;
-  hideEarlier();
+  readingSelection = true;
   try {
+    hideEarlier();
     await loadSettings();
     if (request !== selectionRequest) return;
     const selection = await readSelection(true);
@@ -683,6 +703,8 @@ export async function refresh(force = false): Promise<void> {
     // Without this the pane would keep asking for a name that is already selected. The place
     // in the code goes with it: a screenshot of the message is then enough to find the cause.
     setMessage(`Seçim okunamadı: ${errorTrace(error)}. Adı yeniden seçin; sürerse bu iletinin görüntüsünü gönderin.`, "warning");
+  } finally {
+    if (request === selectionRequest) readingSelection = false;
   }
 }
 

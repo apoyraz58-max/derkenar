@@ -65,15 +65,16 @@ export function instrumentWord(): void {
     const i = args.length - 1;
     const batch = args[i];
     if (typeof batch === "function") {
-      args[i] = (context: { sync: (() => Promise<void>) & { __timed?: true } }) => {
+      args[i] = (context: { sync: ((...args: unknown[]) => Promise<unknown>) & { __timed?: true } }) => {
         // Office.js gives every run a new context; a reused one (the test harness's fake) is
         // timed once only, else the wrappers would stack and count each round trip many times.
         if (context.sync.__timed) return (batch as (c: unknown) => unknown)(context);
         const sync = context.sync.bind(context);
-        context.sync = Object.assign(async () => {
+        // Word.run can pass its batch result through a final sync(value).
+        context.sync = Object.assign(async (...values: unknown[]) => {
           const t = performance.now();
           try {
-            await sync();
+            return await sync(...values);
           } finally {
             clock.wordMs += performance.now() - t;
             clock.syncs++;
