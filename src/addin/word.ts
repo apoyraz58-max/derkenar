@@ -803,10 +803,14 @@ export async function selectionToBibliography(): Promise<boolean> {
   });
 }
 
+const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
+
 /** Where the texts stand in the document's body, outside Künye's own citations (how many times each). */
 async function findInBody(context: Word.RequestContext, texts: readonly string[]): Promise<Map<string, Word.Range[]>> {
-  const found = texts.map((t) => {
-    const r = context.document.body.search(t, { matchCase: true });
+  // Word searches at most 255 characters and fails the whole batch otherwise; "^" starts a special
+  // character. A longer text is not looked for (counted as not found) instead of failing every search.
+  const found = texts.filter((t) => t.length > 0 && wordSearchText(t).length <= 255).map((t) => {
+    const r = context.document.body.search(wordSearchText(t), { matchCase: true });
     r.load("items");
     return { t, r };
   });
@@ -852,7 +856,8 @@ export async function replaceInSelection(pairs: readonly { from: string; to: str
     const sel = context.document.getSelection();
     let n = 0;
     for (const p of [...pairs].sort((a, b) => b.from.length - a.from.length)) {
-      const r = sel.search(p.from, { matchCase: true });
+      if (!p.from || wordSearchText(p.from).length > 255) continue;
+      const r = sel.search(wordSearchText(p.from), { matchCase: true });
       r.load("items");
       await context.sync();
       for (const range of r.items) {

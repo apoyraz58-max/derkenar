@@ -146,6 +146,9 @@ export const FAKE = String.raw`
     get endnotes() { return collection([]); },
     // Word's search over the plain text of the body (not inside controls); a range re-finds its occurrence when replaced.
     search(t) {
+      // Real Word: at most 255 characters, else the sync fails; "^^" is a literal "^".
+      if (t.length > 255) throw new Error("SearchStringInvalidOrTooLong");
+      t = t.replace(/\^\^/g, "^");
       const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; let i = 0; while ((i = x.text.indexOf(t, i)) >= 0) { out.push({ x, off: i }); i += t.length; } return out; });
       return collection(occurrences().map((_, n) => ({
         parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } },
