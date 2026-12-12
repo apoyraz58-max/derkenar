@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayımlanmamış — Bitişik atıflar
+
+- İmleç Künye atfının veya tek atıflı bir dipnot ya da sonnot numarasının
+  hemen arkasındayken **Atıf ekle** yeni kaynağı aynı gruba ekler.
+  İSNAD ayıracı kendisi koyar. Araya açıklama yazarsanız atıflar ayrı kalır.
+
 ## Künye Masaüstü 0.1.2 beta — 2026-12-12
 
 Windows x64 için imzasız beta. Windows yayıncıyı doğrulayamayabilir.

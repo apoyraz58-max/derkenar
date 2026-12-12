@@ -69,6 +69,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — E2.03 Bitişik atıflar
+
+- `claude/atif-birlestir` dalı `06a787f` üzerinden açıldı. `d5e4987` kabul ölçütleri,
+  `d2b96d0` imlece bitişik atıf veya tek atıflı not numarasından ekleme,
+  `5882816` konum, elle değiştirilmiş metin ve ayıraç testleri.
+- Atfın kimliği korunuyor. İSNAD grup ayıracını kendisi üretiyor.
+  Açıklamalı notta doğrudan ilgili atfın sonundan ekleme yapılabilir.
+- 75 dosyada 1217 birim testi, tip denetimi, derleme, taklit Word ve
+  gömülü Vefeyât 191/191 geçti. Gerçek ortam doğrulaması bekliyor (KI-127).
+
 ### 2026-12-12 — Adım 11H, uluslararası şahıs desteği (E4.08)
 
 - `claude/adim-11-denetim` üzerinden `claude/adim-11-uluslararasi`. AC-11H-2…9 önce yazıldı.

@@ -857,3 +857,15 @@ Arapça adları). 10 sorgu × 11 tur.
 | Arap harfli metinde ad bulma, ≈30.000 karakter | 12,82 ms |
 
 Ekran çizimi dahil değil. Gerçek Word'de ölçülmedi.
+
+## 12 Aralık 2026 — Bitişik atfı bulma
+
+`test/atif-birlestir.test.ts` içinde taklit Word çağrıları sayıldı.
+Atıf ekleme komutunda, boş paragrafta konumu okumak için iki,
+bitişik atıf ya da not numarasını doğrulamak için üç `context.sync()`
+çağrısı ölçüldü. Önceki ana metin denetimi yalnız imlecin içindeki
+alanı okuyordu. Yeni denetim paragrafın imlece kadarki kısmına da bakıyor.
+Elle yazılmış ayıraçta güncellemeden sonra konum yeniden doğrulanıyor
+ve silme için bir ek çağrı yapılıyor. Biçimleme ve belgeyi güncelleme bu
+sayıların dışında. Yazım ve imleç izleme yoluna çağrı eklenmedi.
+Gerçek Word'de gecikme ölçülmedi.
