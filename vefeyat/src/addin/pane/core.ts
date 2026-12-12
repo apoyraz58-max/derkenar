@@ -170,7 +170,9 @@ export async function run(task: () => Promise<void>, label = ""): Promise<void> 
     const office = ((error as { cause?: unknown }).cause ?? error) as { code?: string; debugInfo?: { errorLocation?: string; statement?: string } };
     const detail = [office.code, office.debugInfo?.errorLocation].filter(Boolean).join(" · ");
     console.error(error);
-    setMessage(`Word işlemi tamamlanamadı: ${String(error)}${detail ? ` (${detail})` : ""} [Vefeyât ${__VERSION__}]`, "error");
+    // A fault of the code itself (not a refusal by Word) carries its place, for the report.
+    const where = !office.code && error instanceof TypeError ? `: ${errorTrace(error)}` : "";
+    setMessage(`Word işlemi tamamlanamadı: ${String(error)}${detail ? ` (${detail})` : ""}${where} [Vefeyât ${__VERSION__}]`, "error");
   } finally {
     state.busy = false;
     busyLabel = "";
@@ -265,4 +267,11 @@ export function clearHistory(): void {
 
 export function requestCancel(): void {
   cancelRequested = true;
+}
+
+/** The message and the first places of the stack, short enough for the Sorun bildir report. */
+export function errorTrace(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const frames = (error.stack ?? "").split("\n").slice(1, 4).map((l) => l.trim().replace(/^at /, "").replace(/https?:\/\/[^ )]*\//g, ""));
+  return [error.message, ...frames].join(" ← ");
 }
