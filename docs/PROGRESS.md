@@ -61,6 +61,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Beta 3 sözlük yaması
+
+- `v0.5.0-beta.3.1` hazırlığı. `b6bff40` Beta 3 Vefeyât düzeltmesiyle
+  Beta 2.1 atıf birleştirmesini bir araya getirir. Ortak KI-127 numarası
+  Vefeyât için korundu, atıf birleştirmesi bu dalda KI-129 oldu.
+- `60ef3e9` tek kayıttan sözlük maddeleri (AC-SOZ-1–3). Tip denetimi,
+  derleme, 1076 birim testi, 9 İSNAD rapor testi, taklit Word ve gömülü
+  Vefeyât 154/154 geçti. Gerçek Word doğrulaması bekliyor (KI-128).
+  Canlı kanal seçimi değişmedi.
+
 ### 2026-12-11 — Adım 9 kapanışı
 
 - Dal `claude/adim-9-tamamlama` (origin/main 90b28cf üzerinde; main'e birleştirilmedi). Rapor:
