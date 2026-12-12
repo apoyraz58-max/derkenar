@@ -10,6 +10,7 @@
  *   dış kimlikle (DİA, Wikidata, VIAF, ISNI, ORCID) yapılır; çelişen dış kimlik ya da kesişmeyen
  *   ölüm tarihi birleştirmeyi engeller. Birleştirmede kimlik silinmez, hedefe yönlendirilir.
  */
+import { localIdentity } from "../../../vefeyat/src/core/local-identity.js";
 import { normalize } from "../../../vefeyat/src/core/normalize.js";
 import { nameKey } from "./ad.js";
 import { type Claim, type SourceRef, mergeClaims, preferred, sameSource } from "./kaynak.js";
@@ -96,6 +97,7 @@ export interface CatalogRow {
 
 /** Künye'nin Şahıslar tablosunun bir satırı (src/core/persons.ts `Person`). */
 export interface TableRow {
+  recordId?: string;
   dia: string;
   diaFull?: string;
   death?: string;
@@ -109,6 +111,7 @@ export interface TableRow {
 
 /** Vefeyât'ın belgedeki "Kendi şahıslarım" kaydı. */
 export interface LocalRow {
+  identity?: string;
   shortName: string;
   fullName: string;
   deathDate: string;
@@ -154,8 +157,13 @@ export function fromCatalog(row: CatalogRow): PersonRecord | null {
   return p;
 }
 
-export const tableKey = (r: TableRow): string => `sahislar:${normalize(r.dia)}|${clean(r.death)}`;
-export const localKey = (r: LocalRow): string => `vefeyat-yerel:${normalize(r.shortName)}|${clean(r.deathDate)}`;
+export const tableKey = (r: TableRow): string => r.recordId ? `sahislar:id:${r.recordId}` : `sahislar:${normalize(r.dia)}|${clean(r.death)}`;
+export function localExternal(row: LocalRow): ExternalId | null {
+  return row.identity && /^wd:Q[1-9]\d{0,11}$/.test(row.identity)
+    ? { scheme: "wikidata", value: row.identity.slice(3) } : null;
+}
+
+export const localKey = (r: LocalRow): string => `vefeyat-yerel:${localIdentity(r)}`;
 
 /** Eski tekil izleri koru. Adaşlarda satır sırası kimlik belirlemez. */
 export function tableKeys(rows: readonly TableRow[]): Map<TableRow, string> {
@@ -222,7 +230,7 @@ export const ownIdOf = (provenance: string): string => deriveId("sahis", "kunye-
  *   katalog kaydına uyuyorsa yalnız "aday" olarak bildirilir, birleştirilmez.
  * İşlem belirlenimcidir: aynı girdi iki kez verilirse ikinci sefer kayıt eklemez.
  */
-export function unify(input: { existing?: readonly PersonRecord[]; catalog?: readonly CatalogRow[]; table?: readonly TableRow[]; local?: readonly LocalRow[]; mint?: () => string; idOf?: (provenance: string) => string }): UnifyResult {
+export function unify(input: { deferCandidates?: boolean; existing?: readonly PersonRecord[]; catalog?: readonly CatalogRow[]; table?: readonly TableRow[]; local?: readonly LocalRow[]; mint?: () => string; idOf?: (provenance: string) => string }): UnifyResult {
   const mint = input.mint ?? (() => mintId("sahis"));
   /** Dış kimliği olmayan tablo ve yerel satırın kimliği: verilmişse kaynak izinden türetilir (ADR-0006 §2). */
   const own = (key: string): string => input.idOf?.(key) ?? mint();
@@ -239,14 +247,22 @@ export function unify(input: { existing?: readonly PersonRecord[]; catalog?: rea
     }
     for (const e of p.external) byExt.set(extKey(e), p);
   };
-  for (const p of input.existing ?? []) index(structuredClone(p));
+  for (const p of input.existing ?? []) {
+    if (byId.has(p.id)) throw new Error("Şahıs kimliği birden fazla kayıtta var.");
+    if (!p.mergedInto && p.external.some((e) => byExt.has(extKey(e)))) {
+      throw new Error("Dış kimlik birden fazla şahsa bağlı.");
+    }
+    index(structuredClone(p));
+  }
   let added = 0, updated = 0;
 
   for (const row of input.catalog ?? []) {
     const p = fromCatalog(row);
     if (!p) continue;
     const have = byExt.get(extKey(p.external[0]!)) ?? resolvePerson(p.id, (id) => byId.get(id));
-    if (!have && byId.has(p.id)) throw new Error("Geçersiz şahıs yönlendirmesi.");
+    if (byId.has(p.id) && (!have || !have.external.some((e) => extKey(e) === extKey(p.external[0]!)))) {
+      throw new Error("Katalog kimliği mevcut şahısla uyuşmuyor.");
+    }
     if (!have) { index(p); added++; continue; }
     if (absorb(have, p)) updated++;
     index(have);
@@ -271,20 +287,31 @@ export function unify(input: { existing?: readonly PersonRecord[]; catalog?: rea
   for (const row of input.local ?? []) {
     if (!clean(row.shortName)) continue;
     if (byProv.get(localKey(row))) continue;
-    const p = emptyPerson(own(localKey(row)), "vefeyat-yerel", clean(row.shortName));
+    const ext = localExternal(row);
+    const have = ext && byExt.get(extKey(ext));
+    const id = have?.id ?? (ext ? idFromExternal([ext])! : own(localKey(row)));
+    const p = emptyPerson(id, "vefeyat-yerel", clean(row.shortName));
+    if (ext) p.external.push(ext);
     const src: SourceRef = { kind: "kullanici", title: "Vefeyât, kendi şahıslarım" };
+    p.names[0]!.sources = [src];
     if (clean(row.fullName)) p.names.push({ type: "tam", value: clean(row.fullName), sources: [src] });
     const d = parseLifespan(clean(row.deathDate));
     if (d.death) p.death.push({ value: d.death, sources: [src], certainty: "muhtemel", origin: "vefeyat" });
     if (d.birth) p.birth.push({ value: d.birth, sources: [src], certainty: "muhtemel", origin: "vefeyat" });
     if (clean(row.description)) p.description = clean(row.description);
     p.provenance.push(localKey(row));
+    if (have) {
+      if (absorb(have, p)) updated++;
+      index(have);
+      continue;
+    }
+    if (byId.has(id)) throw new Error("Yerel şahıs kimliği başka bir kayda ait.");
     index(p);
     added++;
   }
 
   const records = [...byId.values()];
-  return { records, candidates: possibleDuplicates(records), added, updated };
+  return { records, candidates: input.deferCandidates ? [] : possibleDuplicates(records), added, updated };
 }
 
 const dateKey = (d: DateValue): string => (d.range ? `${d.range.min}-${d.range.max}` : d.text);

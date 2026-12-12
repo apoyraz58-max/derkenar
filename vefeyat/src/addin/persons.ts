@@ -1,3 +1,4 @@
+import { localIdentity, newLocalIdentity } from "../core/local-identity.js";
 /**
  * Kendi şahıslarım: people the DİA catalog lacks (modern authors, scholars
  * without an article), kept in the document and used like catalog entries.
@@ -8,6 +9,7 @@ export const LOCAL_SOURCE = "vefeyat:yerel:";
 export const LOCAL_LIMIT = 500;
 
 export interface LocalPerson {
+  readonly identity?: string;
   readonly shortName: string;
   readonly fullName: string;
   readonly deathDate: string;
@@ -110,7 +112,7 @@ export function validateLocal(input: LocalPerson): { ok: true; person: LocalPers
   if (deathDate === null) return { ok: false, reason: "Ölüm tarihinde yıl okunamadı. Örnek: 1950, ö. 505/1111 ya da 1890-1950." };
   return {
     ok: true,
-    person: { shortName, fullName: input.fullName.trim().replace(/\s+/g, " "), deathDate, description: input.description.trim().slice(0, 300) },
+    person: { ...(input.identity ? { identity: input.identity } : {}), shortName, fullName: input.fullName.trim().replace(/\s+/g, " "), deathDate, description: input.description.trim().slice(0, 300) },
   };
 }
 
@@ -124,6 +126,7 @@ export function parseLocalPersons(stored: unknown): LocalPerson[] {
       if (!item || typeof item !== "object") continue;
       const r = item as Record<string, unknown>;
       const checked = validateLocal({
+        ...(typeof r.identity === "string" && /^(?:id:[a-f0-9]{32}|wd:Q[1-9]\d{0,11}|[^\r\n|]+\|[^\r\n|]*)$/.test(r.identity) ? { identity: r.identity } : {}),
         shortName: String(r.shortName ?? ""),
         fullName: String(r.fullName ?? ""),
         deathDate: String(r.deathDate ?? ""),
@@ -137,10 +140,22 @@ export function parseLocalPersons(stored: unknown): LocalPerson[] {
   }
 }
 
-/** Adds or replaces (same short name) a record. */
-export function upsertLocal(list: readonly LocalPerson[], person: LocalPerson): LocalPerson[] {
+/** New records get a persistent seed. Only an explicit edit may rename a record. */
+export function upsertLocal(list: readonly LocalPerson[], person: LocalPerson, editing?: LocalPerson): LocalPerson[] {
   const key = localSource(person.shortName);
-  return [...list.filter((p) => localSource(p.shortName) !== key), person].slice(-LOCAL_LIMIT);
+  const previous = editing
+    ? list.find((p) => localIdentity(p) === localIdentity(editing))
+    : list.find((p) => localSource(p.shortName) === key);
+  if (editing && (!previous || JSON.stringify(previous) !== JSON.stringify(editing))) {
+    throw new Error("Şahıs kaydı değişti. Yeniden açın.");
+  }
+  if (!previous && list.length >= LOCAL_LIMIT) throw new Error("Kendi şahıslarım kayıt sınırına ulaşıldı.");
+  const identity = previous ? localIdentity(previous) : person.identity ?? newLocalIdentity();
+  if ((previous && person.identity && identity !== person.identity) ||
+      list.some((p) => p !== previous && (localSource(p.shortName) === key || localIdentity(p) === identity))) {
+    throw new Error("Aynı kısa ad veya kimlik başka bir kayıtta var. Kayıtlar değiştirilmedi.");
+  }
+  return [...list.filter((p) => p !== previous), { ...person, identity }];
 }
 
 /** The catalog with the document's own people added. */

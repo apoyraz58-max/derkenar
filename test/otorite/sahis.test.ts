@@ -199,3 +199,15 @@ it("aynı ad ve tarihte iki DİA maddesi ile bağlantısız satır birbirini kir
     expect(unify({ existing: records, table, mint }).added).toBe(0);
   }
 });
+
+it("aynı dış kimliği taşıyan iki etkin kayıtta seçim yapmaz, yönlendirileni izler", () => {
+  const source = row("Deneme", "1950", "https://islamansiklopedisi.org.tr/deneme");
+  const first = fromCatalog(source)!;
+  const second = { ...first, id: deriveId("sahis", "test", "ikinci") };
+  expect(() => unify({ existing: [first, second], catalog: [source] })).toThrow(/Dış kimlik/);
+  const alias = { ...first, mergedInto: second.id };
+  const result = unify({ existing: [second, alias], catalog: [{ ...source, fullName: "Yeni Tam Ad" }] });
+  expect(result.records.find((p) => p.id === second.id)?.names.some((n) => n.value === "Yeni Tam Ad")).toBe(true);
+  expect(result.records.find((p) => p.id === first.id)).toEqual(alias);
+  expect(resolvePerson(first.id, (id) => id === first.id ? alias : { ...second, mergedInto: first.id })).toBeUndefined();
+});

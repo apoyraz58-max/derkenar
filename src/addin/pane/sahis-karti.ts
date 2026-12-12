@@ -59,7 +59,7 @@ export function libraryWork(it: Item): LibraryWork {
 }
 
 export function renderPersonCard(container: HTMLElement, ctx: PersonCardContext, hooks: CardHooks): void {
-  const key = `${ctx.person.source}\u0001${ctx.person.shortName}`;
+  const key = JSON.stringify([ctx.person.source, ctx.person.shortName, ctx.person.fullName, ctx.person.deathDate]);
   if (drawn?.key === key && container.contains(drawn.box) && !keepOpen) return;
   const box = el("details", { className: "person-card", open: keepOpen });
   box.style.cssText = "margin-top:8px;border:1px solid var(--border);border-radius:4px;padding:4px 6px";
@@ -74,7 +74,7 @@ export function renderPersonCard(container: HTMLElement, ctx: PersonCardContext,
     if (run !== generation || !box.open || !box.isConnected) return;
     const entry = personEntry({ catalog: ctx.catalog, table: personTable()?.persons ?? [], local: ctx.locals, decisions, additions }, ctx.person);
     if (!entry) {
-      body.replaceChildren(el("p", { className: "muted", textContent: "Bu şahıs için kalıcı kimlik kurulamadı (katalog satırının kalıcı adresi yok)." }));
+      body.replaceChildren(el("p", { className: "muted", textContent: "Şahıs tek bir kayıtla eşleştirilemedi. Şahıslarım bölümünde tam adı, tarihi ve bağlantıyı kontrol edin." }));
       return;
     }
     const bib = cardBibliography(entry.record, S.items.filter((i) => !i.deleted).map(libraryWork));

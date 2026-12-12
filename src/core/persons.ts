@@ -16,6 +16,7 @@ import { unzipSync } from "fflate";
 import type { Creator } from "./zotero.js";
 
 export interface Person {
+  recordId?: string;
   /** DİA short name: "Gazzâlî", "Abbâdî, Ebû Âsım", "Abaza Mehmed Paşa". */
   dia: string;
   diaFull?: string;
@@ -115,6 +116,7 @@ export function personsFromRows(rows: string[][]): Person[] {
   const head = (rows[0] ?? []).map((h) => h.replace(/[İI]/g, "i").replace(/ı/g, "i").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
   const col = (...want: RegExp[]) => head.findIndex((h) => want.every((w) => w.test(h)));
   const c = {
+    recordId: col(/^kayit id$/),
     dia: col(/kisa ad/, /dia/),
     diaFull: col(/tam ad/, /dia/),
     death: col(/vefat/),
@@ -128,12 +130,19 @@ export function personsFromRows(rows: string[][]): Person[] {
   };
   if (c.dia < 0 || c.ei3 < 0) throw new Error('Tabloda "Kısa Ad (DİA)" ve "EI3 Transliterasyonu (Kısa Ad)" sütunları bulunamadı.');
   const out: Person[] = [];
+  const ids = new Set<string>();
   for (const r of rows.slice(1)) {
     const get = (i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
     const dia = get(c.dia);
     const ei3 = get(c.ei3);
     if (empty(dia) || empty(ei3)) continue;
     const p: Person = { dia, ei3, group: get(c.group) };
+    const id = get(c.recordId);
+    if (id) {
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || ids.has(id)) throw new Error("Kayıt ID geçersiz veya tekrarlanıyor.");
+      p.recordId = id;
+      ids.add(id);
+    }
     if (!empty(get(c.diaFull))) p.diaFull = get(c.diaFull);
     if (!empty(get(c.ei3Full))) p.ei3Full = get(c.ei3Full);
     if (!empty(get(c.otto))) p.otto = get(c.otto);

@@ -99,3 +99,12 @@ it("bağlantısız adaşlarda kart ilk satırı seçmez, tam adı ve tarihi izle
   expect(choose(table).otherNames).toEqual(["İkinci"]);
   expect(choose([...table].reverse()).id).toBe(choose(table).id);
 });
+
+it("yerel Wikidata seçimi ve aynı Q kaydı ortak kimliği kullanır", () => {
+  const local = [{ shortName: "Yapay", fullName: "", deathDate: "(ö. 1980)", description: "", identity: "wd:Q123" }];
+  const person = { ...local[0]!, source: "vefeyat:yerel:yapay", originalName: "" };
+  const external = { ...person, source: "https://www.wikidata.org/wiki/Q123" };
+  const records = { table: [], catalog: [external], local };
+  expect(personEntry(records, person)?.id).toBe(deriveId("sahis", "wikidata", "Q123"));
+  expect(personEntry(records, external)?.localName).toBe("Yapay");
+});

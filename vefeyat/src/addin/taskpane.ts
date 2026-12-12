@@ -7,7 +7,7 @@ import { type Launch, earlierSpellings, parseLaunch, quickInsertBlocker, sourceL
 import { GO_FUNCTIONS, goQuery, register, registerSettingCommands } from "./actions.js";
 import { onParagraphsEdited, watchDocument, canReadPages, selectionPage, writeAuditBookmark, findEarlier, onSelectionChanged, selectMention, writeConfirmations } from "./word.js";
 
-import { chooseCatalog, resetCatalog, restoreCatalog, runSearch, addLocal, renderLocals, loadExtras, showExtras } from "./pane/catalog.js";
+import { fillLocalForm, chooseCatalog, resetCatalog, restoreCatalog, runSearch, addLocal, renderLocals, loadExtras, showExtras } from "./pane/catalog.js";
 import { $, PAGE_SIZE, ensureIndex, clearHistory, history, requestCancel, run, setMessage, showView, state } from "./pane/core.js";
 import { tidyEmptyDates, offerPrefix, convertPrefix, declinePrefix, checkHealth, convertLegacy, fixSpacing, repairHealth, repairSource, showSource } from "./pane/health.js";
 import { advanceAudit, dropFromAudit, stepAudit, setInventoryFilter, visibleRows, actOnRow, gotoAudit, prepareInventory, renderAudit, renderInventory, resumeAudit, startAudit, copyInventory, exportInventory } from "./pane/inventory.js";
@@ -137,6 +137,7 @@ export function initialise(search = window.location.search): void {
     await applyPrefs();
     await offerPrefix();
   }));
+  $("local-cancel").addEventListener("click", () => fillLocalForm({}));
   $("local-add").addEventListener("click", () => void run(addLocal));
   $("frames-toggle").addEventListener("click", () => void run(toggleFrames));
   $("noproof-run").addEventListener("click", () => void run(noProofing, "Şahıs adları işaretleniyor"));

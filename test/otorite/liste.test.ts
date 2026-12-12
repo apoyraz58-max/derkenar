@@ -108,3 +108,8 @@ describe("Şahıslarım: tek liste", () => {
     expect(parseDecisions("bozuk")).toEqual([]);
   });
 });
+
+it("sabit tablo kimliğiyle ad ve ölüm tarihi değişikliği kararı taşıyan KP'yi değiştirmez", () => {
+  const key = (dia: string, death: string) => ownIdOf(tableKey({ dia, death, group: "", ei3: "", recordId: "deneme_1" }));
+  expect(key("Örnek", "1950")).toBe(key("Örnekî", "1951"));
+});

@@ -22,6 +22,7 @@ import {
   externalFromUrl,
   idFromExternal,
   localKey,
+  localExternal,
   mergeBlocker,
   mergePersons,
   ownIdOf,
@@ -157,6 +158,8 @@ export function relevantCatalog(catalog: readonly CatalogRow[], table: readonly 
     if (e) links.add(`${e.scheme}:${e.value}`);
   }
   for (const r of local) {
+    const ext = localExternal(r);
+    if (ext) links.add(ext.scheme + ":" + ext.value);
     add(r.shortName);
     add(r.fullName);
   }
@@ -214,7 +217,7 @@ export function personEntry(input: ListInput, person: CatalogRow): OwnEntry | nu
     const link = ext && r.link ? externalFromUrl(r.link) : null;
     return link && link.scheme === ext?.scheme && link.value === ext.value;
   });
-  const local = input.local.filter((r) => near(r.shortName) || near(r.fullName));
+  const local = input.local.filter((r) => near(r.shortName) || near(r.fullName) || (ext?.scheme === "wikidata" && localExternal(r)?.value === ext.value));
   const catalog = input.catalog.filter((c) => near(c.shortName) || near(c.fullName) || c.source === person.source);
   if (externalFromUrl(person.source) && !catalog.some((c) => c.source === person.source)) catalog.push(person);
   const { byId, entryOf } = build({ ...input, table, local }, catalog);
@@ -226,7 +229,10 @@ export function personEntry(input: ListInput, person: CatalogRow): OwnEntry | nu
       (!person.fullName || normalize(full ?? "") === normalize(person.fullName)) &&
       (!person.deathDate || date(death ?? "") === date(person.deathDate));
     const ids = person.source.startsWith("vefeyat:yerel:")
-      ? local.filter((r) => matches(r.shortName, r.fullName, r.deathDate)).map((r) => ownIdOf(localKey(r)))
+      ? local.filter((r) => matches(r.shortName, r.fullName, r.deathDate)).map((r) => {
+          const link = localExternal(r);
+          return link ? idFromExternal([link])! : ownIdOf(localKey(r));
+        })
       : [...tableKeys(table)].filter(([r]) => !externalFromUrl(r.link ?? "") && matches(r.dia, r.diaFull, r.death))
         .map(([, key]) => ownIdOf(key));
     if (new Set(ids).size !== 1) return null;
@@ -238,7 +244,8 @@ export function personEntry(input: ListInput, person: CatalogRow): OwnEntry | nu
 
 function build(input: ListInput, catalogRows: readonly CatalogRow[]) {
   const decisions = latestDecisions(input.decisions ?? []);
-  const { records } = unify({ catalog: catalogRows, table: input.table, local: input.local, idOf: ownIdOf });
+  // Aday çiftlerini yalnız kararlar ve ekler uygulandıktan sonra hesapla.
+  const { records } = unify({ deferCandidates: true, catalog: catalogRows, table: input.table, local: input.local, idOf: ownIdOf });
   const byId = new Map(records.map((p) => [p.id, p]));
   const stale: OwnList["stale"] = [];
 

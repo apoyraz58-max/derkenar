@@ -70,3 +70,17 @@ it("offers both namesakes with distinct article links", () => {
   const rows = ["bir", "iki"].map((slug) => ({ dia: "Adaş", death: "1950", link: "https://islamansiklopedisi.org.tr/" + slug }));
   expect(tablePeople(rows, new Catalog([])).map((p) => p.source)).toEqual(rows.map((r) => r.link));
 });
+
+it("preserves local identities across edits, including the first edit of a legacy record", () => {
+  const old = { shortName: "Deneme", fullName: "", deathDate: "(ö. 1950)", description: "" };
+  const changed = { ...old, shortName: "Yapay", deathDate: "(ö. 1952)" };
+  const first = upsertLocal([old], changed, old);
+  expect(first[0]?.identity).toBe("deneme|(ö. 1950)");
+  const stored = parseLocalPersons(JSON.stringify(first));
+  expect(upsertLocal(stored, old, stored[0])[0]?.identity).toBe(first[0]?.identity);
+  expect(() => upsertLocal([old, changed], changed, old)).toThrow();
+  expect(() => upsertLocal([changed], old, old)).toThrow();
+  const fresh = upsertLocal([], old);
+  expect(fresh[0]?.identity).toMatch(/^id:[0-9a-f]{32}$/);
+  expect(upsertLocal(fresh, changed, fresh[0])[0]?.identity).toBe(fresh[0]?.identity);
+});

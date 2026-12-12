@@ -24,6 +24,7 @@ export function localFromHit(written: string, hit: WikidataHit): LocalPerson | s
   const plain = nameQuery(written);
   const spellings = [hit.label, hit.english, plain].filter((v, i, all) => v && v !== label && all.indexOf(v) === i);
   const checked = validateLocal({
+    identity: "wd:" + hit.id,
     shortName: label,
     fullName: spellings.join(" | "),
     deathDate: hit.deathDate,
@@ -32,7 +33,7 @@ export function localFromHit(written: string, hit: WikidataHit): LocalPerson | s
   return checked.ok ? checked.person : checked.reason;
 }
 
-/** Adds the records to Kendi şahıslarım (a record with the same short name is replaced). */
+/** Adds the records to Kendi şahıslarım (a different identity with the same name is refused). */
 export async function addLocals(records: readonly LocalPerson[]): Promise<void> {
   let list = readLocalPersons();
   for (const record of records) list = upsertLocal(list, record);

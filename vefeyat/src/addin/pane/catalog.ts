@@ -1,5 +1,5 @@
 /** Vefeyât pane — the catalog (embedded or the user's CSV) and Şahıs ara. */
-import { type LocalPerson, tablePeople, upsertLocal, validateLocal, withLocal } from "../persons.js";
+import { type LocalPerson, localSource, tablePeople, upsertLocal, validateLocal, withLocal } from "../persons.js";
 import { host } from "../host.js";
 import { readLocalPersons, writeLocalPersons } from "../word.js";
 import { Catalog, CatalogError } from "../../core/index.js";
@@ -173,7 +173,7 @@ export function renderLocals(): void {
       locals: list,
       edit: (shortName) => {
         const person = readLocalPersons().find((p) => p.shortName === shortName);
-        if (person) fillLocalForm(person);
+        if (person) fillLocalForm(person, person);
       },
       remove: (shortName) => removeLocal(shortName),
     });
@@ -195,7 +195,7 @@ export function renderLocals(): void {
     edit.type = "button";
     edit.className = "link";
     edit.textContent = "Düzenle";
-    edit.addEventListener("click", () => fillLocalForm(person));
+    edit.addEventListener("click", () => fillLocalForm(person, person));
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "link";
@@ -213,7 +213,12 @@ async function removeLocal(shortName: string): Promise<void> {
   setMessage(`${shortName} kendi kayıtlarınızdan kaldırıldı.`, "success");
 }
 
-export function fillLocalForm(person: Partial<LocalPerson>): void {
+let editingLocal: LocalPerson | undefined;
+
+export function fillLocalForm(person: Partial<LocalPerson>, editing?: LocalPerson): void {
+  editingLocal = editing;
+  $("local-cancel").hidden = !editing;
+  $("local-add").textContent = editing ? "Değişiklikleri kaydet" : "Ekle / güncelle";
   $<HTMLInputElement>("local-short").value = person.shortName ?? "";
   $<HTMLInputElement>("local-full").value = person.fullName ?? "";
   $<HTMLInputElement>("local-date").value = (person.deathDate ?? "").replace(/^\(|\)$/g, "");
@@ -233,7 +238,12 @@ export async function addLocal(): Promise<void> {
     return;
   }
   const inCatalog = state.baseCatalog?.find(checked.person.shortName, false).length ?? 0;
-  await writeLocalPersons(upsertLocal(readLocalPersons(), checked.person));
+  const list = readLocalPersons();
+  if (!editingLocal && list.some((p) => localSource(p.shortName) === localSource(checked.person.shortName))) {
+    setMessage("Bu kısa ad kayıtlı. Değiştirmek için listeden Düzenle seçin.", "warning");
+    return;
+  }
+  await writeLocalPersons(upsertLocal(list, checked.person, editingLocal));
   applyLocalPersons();
   renderLocals();
   fillLocalForm({});
