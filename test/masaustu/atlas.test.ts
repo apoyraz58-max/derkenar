@@ -54,3 +54,26 @@ it("Word dökümünü ada göre birleştirmez, atıf alanı ile anılmayı ayır
   expect(doc.rows.map((r) => [r.cited, r.mentioned])).toEqual([[1, 1], [0, 1]]);
   expect(() => inventory("bozuk")).toThrow();
 });
+
+it("döküm tarihini doğrulanmış katalog bilgisi saymaz, bağımsız kaynakları ayrı tutar", () => {
+  const doc = { total: 1, unknown: 0, rows: [{ row: row(1), cited: 1, mentioned: 0, uncertain: 0 }] };
+  const copied = atlas(data([]), [], doc).nodes.get(kp(1))!;
+  expect(copied.dates[0]?.source).toContain("doğrulanmadı");
+  expect(atlas(data([]), [row(1)], doc).nodes.get(kp(1))!.dates[0]?.source).toContain("DİA");
+});
+
+it("kurum ve disiplin kaynağını, ihtilaflı nispeti ve yönlendirilmiş kimliği korur", () => {
+  const d = data([[1, 2]]);
+  const p = fromCatalog(row(3))!, old = fromCatalog(row(1))!;
+  old.mergedInto = p.id;
+  const claim = { origin: "kullanici" as const, sources: [source], certainty: "kuvvetli" as const };
+  p.disciplines.push({ ...claim, value: "Yapay alan" });
+  p.institutions.push({ ...claim, value: { name: "Yapay medrese" } });
+  d.people.push(old, p);
+  d.works.push({ person: old.id, work: "KE", title: "Yapay", certainty: "ihtilafli", sources: ["Yapay"] });
+  const { nodes, edges } = atlas(d);
+  expect(nodes.has(old.id)).toBe(false);
+  expect(edges[0]!.relation.from).toBe(p.id);
+  expect(nodes.get(p.id)!.works[0]!.certainty).toBe("ihtilafli");
+  expect(nodes.get(p.id)!.facts.slice(0, 2).map((f) => f.source)).toEqual([source.title, source.title]);
+});

@@ -1,5 +1,5 @@
 /** Atlas salt okunur. Belge dökümü yalnız arayüz oturumunda işlenir. */
-import { type CatalogRow, type PersonRecord, displayName, fromCatalog, resolvePerson } from "../../src/core/otorite/sahis.js";
+import { type CatalogRow, type PersonRecord, displayName, externalFromUrl, idFromExternal, fromCatalog, resolvePerson } from "../../src/core/otorite/sahis.js";
 import { type PersonRelation, displayRange } from "../../src/core/otorite/iliski.js";
 import type { Claim, Certainty } from "../../src/core/otorite/kaynak.js";
 import { sourceText, PLACE_ROLES } from "../../src/core/otorite/ek.js";
@@ -17,12 +17,18 @@ export function inventory(text: string): Inventory {
   if (lines.shift() !== "Sıra\tYer\tBölüm\tMetindeki yazım\tŞahıs (katalog)\tKatalogdaki tarih\tMetindeki tarih\tDurum\tKimlik kaynağı\tBağlantı" || !lines.length)
     throw new Error("Word’de Şahıs dökümü → Panoya kopyala ile başlık ve satırları birlikte alın.");
   const counts = new Map<string, Occurrence>();
+  const known = new Map<string, string>();
   let unknown = 0;
   for (const line of lines) {
     const cells = line.split("\t");
     if (cells.length !== 10 || !/^\d+$/.test(cells[0]!)) throw new Error("Döküm satırı eksik veya bozuk.");
     const row = { shortName: cells[4]!, fullName: "", originalName: "", deathDate: cells[5]!, description: "", source: cells[9]! };
-    const id = /^https?:\/\/(?:www\.)?(?:islamansiklopedisi\.org\.tr|wikidata\.org)\//i.test(row.source) && fromCatalog(row)?.id;
+    let id = known.get(row.source);
+    if (!id) {
+      const ext = externalFromUrl(row.source);
+      if (ext) id = idFromExternal([ext]) ?? undefined;
+      if (id) known.set(row.source, id);
+    }
     if (!id) { unknown++; continue; }
     const item = counts.get(id) ?? { row, cited: 0, mentioned: 0, uncertain: 0 };
     if (cells[7]!.includes("· Künye atıfında:")) item.cited++;
@@ -98,7 +104,14 @@ export function atlas(data: Snapshot, extra: CatalogRow[] = [], doc?: Inventory)
     }
   }
   for (const item of doc?.rows ?? []) {
-    const p = fromCatalog(item.row), n = p && ensure(p.id, p);
+    const p = fromCatalog(item.row);
+    if (!p) continue;
+    // Kullanıcının yapıştırdığı tarih, canlı katalogdan doğrulanmış sayılmaz.
+    if (!nodes.has(p.id)) for (const c of [...p.birth, ...p.death]) {
+      c.sources = [{ kind: "diger", title: "Word dökümü · doğrulanmadı" }];
+      c.certainty = "muhtemel";
+    }
+    const n = ensure(p.id, p);
     if (n) { n.cited += item.cited; n.mentioned += item.mentioned; n.uncertain += item.uncertain; }
   }
   for (const w of data.works) if (w.sources.some((s) => s.trim())) ensure(w.person)?.works.push(w);
