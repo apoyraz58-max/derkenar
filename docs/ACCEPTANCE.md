@@ -184,6 +184,7 @@ yazılır (Linux kabı, Windows GitHub sanal makinesi); kullanıcının bilgisay
 | AC-E3.06-12 | Z | Taranmış sayfalar tespit edilir; OCR isteğe bağlıdır, çevrimdışı çalışır (Türkçe, Arapça, İngilizce), sonucu "OCR" diye işaretlenir, sayfanın kendi metnini ezmez, PDF'yi değiştirmez; iş durdurulabilir |
 | AC-E3.06-13 | Z | Arayüzden ağa istek yok; OCR penceresi kütüphane çağrısı yapamaz; ek adresi yol dışına çıkamaz (test) |
 | AC-E3.06-14 | Z | Performans ölçülür ve yazılır: dizinleme hızı, bellek, açılışta okunan bayt, arama gecikmesi (en kötü durum dahil), OCR süresi; ölçülmeyen ortam ölçülmedi diye yazılır |
+| AC-E3.06-15 | Z | Masaüstü katalog sonucundan kayıt eklemeden PDF açılır. Kaynak ayrıntılarında yerel PDF okuyucuda, çevrimiçi PDF tarayıcıda açılır. Eski makalede katalog yalnız istekle aranır. DOI ve web sayfası PDF diye gösterilmez. |
 
 ### E3.07 — Künye Connector (Adım 9B'de yazıldı)
 
