@@ -9,7 +9,7 @@ import { sourceLabel, addConfirmation, confirmedPerson, exclusionKey, mentionKey
 import { type InventoryRow, isFirstUse, placeOf } from "../inventory.js";
 import { rowKey } from "../bulk.js";
 import { preferenceOf, preferredSpelling, withPreferred } from "../prefs.js";
-import { readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, takeSelectionFallback, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
+import { readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
 
 import { $, documentRows, loadSettings, errorTrace, logHistory, noteEvent, setMessage, state, versions, showView } from "./core.js";
 
@@ -624,13 +624,18 @@ export async function updateDate(): Promise<boolean> {
   return true;
 }
 
+let selectionRequest = 0;
+
 export async function refresh(force = false): Promise<void> {
   if (state.busy && !force) return;
+  const request = ++selectionRequest;
   hideEarlier();
   try {
     await loadSettings();
-    const selection = await readSelection();
-    const fallback = takeSelectionFallback();
+    if (request !== selectionRequest) return;
+    const selection = await readSelection(true);
+    if (request !== selectionRequest) return;
+    const fallback = selection.fallback;
     if (fallback) noteEvent("hata", `seçim düz metinden okundu: ${errorTrace(fallback)}`);
     const alias = selectionAlias(selection.text);
     if (alias === state.alias && state.found) {
@@ -668,6 +673,12 @@ export async function refresh(force = false): Promise<void> {
     renderExclusionToggle();
     showExtraDate();
   } catch (error) {
+    if (request !== selectionRequest) return;
+    state.alias = state.chosen = state.found = state.mention = null;
+    state.confirmed = false;
+    $("selected-name").textContent = "Seçim okunamadı.";
+    renderCandidates();
+    renderDetails();
     console.error(error);
     // Without this the pane would keep asking for a name that is already selected. The place
     // in the code goes with it: a screenshot of the message is then enough to find the cause.

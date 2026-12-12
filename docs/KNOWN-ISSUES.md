@@ -9,6 +9,7 @@ akademik doğruluk, güvenilirlik ya da performans sorunu · **P2** orta · **P3
 
 | Kimlik | Önem | Etiket | Sorun | Kanıt | Denetim | İş paketi | Statü |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| KI-130 | P1 | işlev | Beta 3.1'de Zerkeşî seçili görünürken ad alanı boş. Word aralığının boş dönmesi ve gecikmiş yanıt taklit Word'de sınandı. Windows Word’de iki aday ve yazma konumu doğrulanmalı. | `vefeyat/scripts/smoke.mjs` | 192433f | Vefeyât | Açık |
 | KI-128 | P3 | uyumluluk | Tek sözlük kaydında farklı maddelerin düzenlenmesi taklit Word'de sınandı. Gerçek Word'de kaydetme, yeniden açma ve yenileme denemesi bekliyor. | `scripts/smoke.mjs` | e3c2647 | E2.03 | Açık |
 | KI-129 | P3 | uyumluluk | Not numarasından otomatik birleştirme WordApi 1.5 gerektirir. Açıklamalı veya çok alanlı notta imleci notun içinde ilgili atfın sonuna koyun. Gerçek Word’de imleç sınırı ve ayıraç temizliği sınanmadı | `src/addin/word.ts`, `test/atif-birlestir.test.ts` | d2b96d0 | E2.03 | Açık |
 | KI-001 | P1 | güvenlik | `@xmldom/xmldom` 0.8.10'da yüksek önemli uyarılar (serileştirmede XML enjeksiyonu, özyineleme DoS); RDF içe/dışa aktarmada kullanılıyor | `npm audit --omit=dev` | F-07 | E1.02 | Giderildi (main b3a8e98) (b3f394b: xmldom 0.8.15; XXE/milyar kahkaha testi) |

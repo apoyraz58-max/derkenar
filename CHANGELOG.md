@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.2 — Vefeyât seçim düzeltmesi
+
+- Word seçili adı boş döndürürse Vefeyât ikinci bir yöntemle arama yapar.
+  Geciken bir yanıt yeni seçimin üstüne yazılmaz.
+- **Seçimi yeniden oku** ve **Şahıs ara** düğmeleri eklendi.
+  Belgeye yazmak için Word'ün seçimi doğrulaması gerekir.
+- Gerçek Word doğrulaması bekliyor (KI-130).
+
 ## 0.5.0-beta.3.1 — Sözlük maddeleri
 
 - Sözlüğü bir kez kaydedin. Atıfta madde adını, cildi ve sayfayı girin.

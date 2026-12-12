@@ -169,6 +169,7 @@ const FAKE_OFFICE = String.raw`
       return fn({ document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
         getParagraphByUniqueLocalId: (id) => items[Number(id.slice(1))], getSelection: () => {
           // A Word that cannot read the selection (seen in a long thesis): the batch fails with a TypeError.
+          if (doc.emptyRange) return new R(doc.sel[0], doc.sel[0]);
           if (doc.selectionFails) throw new TypeError("Cannot read properties of undefined (reading 'text')");
           return new R(doc.sel[0], doc.sel[1], doc.selStory || doc);
         }, body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async () => {} });
@@ -207,7 +208,12 @@ const FAKE_OFFICE = String.raw`
           cb?.({ status: ok ? "succeeded" : "failed", error: ok ? undefined : { message: "duplicate handler" } });
         },
         // The older interface: the selected text only.
-        getSelectedDataAsync: (_type, cb) => cb({ status: "succeeded", value: doc.text.slice(doc.sel[0], doc.sel[1]) }),
+        getSelectedDataAsync: (_type, cb) => {
+          doc.plainReads = (doc.plainReads || 0) + 1;
+          const value = doc.text.slice(doc.sel[0], doc.sel[1]);
+          if (doc.deferPlain) doc.reply = () => cb({ status: "succeeded", value });
+          else cb({ status: "succeeded", value });
+        },
         // The document as a .docx (File API): doc.docx holds its bytes (Künye's import of old Vefeyât data).
         getFileAsync: (_type, options, cb) => {
           const data = doc.docx || [];
@@ -273,8 +279,13 @@ try {
       initControls: options.controls ?? [],
       expandFails: options.expandFails ?? false,
       selectionFails: options.selectionFails ?? false,
+      emptyRange: options.emptyRange ?? false,
     });
     // In Künye a Vefeyât ribbon button opens taskpane.html?vefeyat=1&<query>: the pane shows the Vefeyât tab itself.
+    if (options.zerkesi) {
+      const rows = (await readFile(new URL("../data/catalog.csv", import.meta.url), "utf8")).split(/\r?\n/).filter(row => row.startsWith("Zerkeşî,"));
+      await tab.route("**/catalog.csv*", r => r.fulfill({ contentType: "text/csv; charset=utf-8", body: [CSV, ...rows].join("\r\n") }));
+    }
     const embedQuery = EMBED && query ? `?vefeyat=1&${query.slice(1)}` : query;
     await tab.goto(`${base}${options.page ?? "taskpane.html"}${embedQuery}`);
     await tab.waitForTimeout(600);
@@ -356,6 +367,34 @@ try {
   const plain = (await plainTab.textContent("#view-secili")).replace(/\s+/g, " ");
   check("person found from the plain selected text when Word refuses the selection", plain.includes("505/1111") && !plain.includes("Metinde bir şahıs adı seçin"), `${plain.slice(0, 200)} | ${await plainTab.textContent("#message")}`);
   await plainTab.close();
+  // Word can return an empty Range without throwing even when a name is highlighted.
+  {
+    const sample = "Zerkeşî, bazı usûlcülerin görüşünü aktarır. Gazzâlî";
+    const empty = await open("?action=insert", sample, "Zerkeşî", { emptyRange: true, zerkesi: true });
+    const candidates = await empty.textContent("#candidates");
+    check("empty Range still lists both Zerkeşî candidates without writing", (await empty.textContent("#selected-name")) === "Zerkeşî" && candidates.includes("Bedreddin") && candidates.includes("Şemseddin") && (await docText(empty)) === sample, candidates);
+    await empty.evaluate(() => window.__select(0, 0));
+    await empty.waitForTimeout(400);
+    await empty.click("#search-by-name");
+    await empty.fill("#search-query", "Zerkeşî");
+    await empty.press("#search-query", "Enter");
+    check("manual search works with no selection", (await empty.textContent("#search-results")).includes("Bedreddin"));
+    await empty.click("#back");
+    await empty.waitForTimeout(300);
+    await empty.evaluate(() => { window.__doc.sel = [0, 7]; });
+    await empty.click("#read-again");
+    await empty.waitForSelector("#candidate-0");
+    check("retry reads a selection even without a change event", (await empty.textContent("#selected-name")) === "Zerkeşî");
+    await empty.evaluate(() => { window.__doc.deferPlain = true; window.__doc.sel = [0, 0]; });
+    await empty.click("#read-again");
+    await empty.waitForFunction(() => !!window.__doc.reply);
+    const calls = await empty.evaluate(() => { window.__doc.emptyRange = false; return window.__doc.plainReads; });
+    await select(empty, "Gazzâlî");
+    await empty.evaluate(() => window.__doc.reply());
+    await empty.waitForTimeout(100);
+    check("late empty reply cannot erase a newer selection and normal reads skip fallback", (await empty.textContent("#selected-name")) === "Gazzâlî" && (await empty.evaluate(() => window.__doc.plainReads)) === calls);
+    await empty.close();
+  }
   // İsim yazımı with a double-click selection (the name and the space after it).
   const spellTab = await open("", "Bu konuda Gazali'nin eseri önemlidir.", "Gazali'nin ");
   await spellTab.check("#candidate-0");

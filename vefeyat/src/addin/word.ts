@@ -13,19 +13,11 @@ import { type SettingName, type Settings, parseConfirmations, parseExclusions, s
 export interface SelectionText {
   /** Selected text as Word returns it. */
   readonly text: string;
+  readonly fallback?: unknown;
   /** Rest of the paragraph after the selection. */
   readonly following: string;
   /** Paragraph text before the selection. */
   readonly preceding: string;
-}
-
-/** The last time Word's own reading of the selection failed and the plain text reading stood in (for the Sorun bildir report). */
-let selectionFallback: unknown = null;
-
-export function takeSelectionFallback(): unknown {
-  const error = selectionFallback;
-  selectionFallback = null;
-  return error;
 }
 
 /** The selected text through the older, simpler document interface: no ranges, no surroundings. */
@@ -38,17 +30,24 @@ function plainSelectedText(): Promise<string> {
   });
 }
 
-export async function readSelection(): Promise<SelectionText> {
+/** Only a lookup can rely on plain text. Mutations need a readable Word range. */
+export async function readSelection(forLookup = false): Promise<SelectionText> {
+  let failure: unknown;
   try {
-    return await readSelectionInWord();
+    const result = await readSelectionInWord();
+    if (!forLookup || result.text.trim()) return result;
   } catch (error) {
-    // Word refused the reading altogether: the name alone is still enough to look it up.
-    console.warn("Seçim Word üzerinden okunamadı, düz metin okunuyor:", error);
-    const text = await plainSelectedText().catch(() => {
-      throw error;
-    });
-    selectionFallback = error;
-    return { text, following: "", preceding: "" };
+    if (!forLookup) throw error;
+    failure = error;
+  }
+  try {
+    const text = await plainSelectedText();
+    if (!text.trim() && failure) throw failure;
+    return { text, following: "", preceding: "", fallback: failure };
+  } catch (error) {
+    if (failure) throw failure;
+    // A collapsed caret is normal, even on hosts without the common API.
+    return { text: "", preceding: "", following: "" };
   }
 }
 
@@ -57,6 +56,9 @@ async function readSelectionInWord(): Promise<SelectionText> {
     const selection = context.document.getSelection();
     selection.load("text");
     await context.sync();
+    const text = selection.text ?? "";
+    // Empty selections need no paragraph ranges or second Word sync.
+    if (!text.trim()) return { text, following: "", preceding: "" };
     // The text around the name only helps choose between bearers. Word refuses these
     // ranges in some places (a footnote mark, a field result, a table cell edge): the
     // selected name is still read then, without its surroundings.
@@ -67,10 +69,10 @@ async function readSelectionInWord(): Promise<SelectionText> {
       const preceding = selection.paragraphs.getFirst().getRange("Start").expandTo(selection.getRange("Start"));
       preceding.load("text");
       await context.sync();
-      return { text: selection.text, following: following.text, preceding: preceding.text };
+      return { text, following: following.text ?? "", preceding: preceding.text ?? "" };
     } catch (error) {
       console.warn("Seçimin çevresi okunamadı:", error);
-      return { text: selection.text, following: "", preceding: "" };
+      return { text, following: "", preceding: "" };
     }
   });
 }
@@ -83,6 +85,7 @@ async function selectedName(context: Word.RequestContext): Promise<Word.Range> {
   const selection = context.document.getSelection();
   selection.load("text");
   await context.sync();
+  if (!selection.text?.trim()) throw new Error("Seçim boş. Adı yeniden seçin.");
   const trimmed = selection.text.replace(/[\s\u00a0]+$/, "");
   if (trimmed === selection.text || trimmed.length === 0 || trimmed.length > 250) return selection;
   const hits = selection.search(searchText(trimmed), { matchCase: true, matchWholeWord: false });

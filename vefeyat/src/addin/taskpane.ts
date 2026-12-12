@@ -63,6 +63,8 @@ export async function launch(request: Launch): Promise<void> {
   if (request.tool === "dizinkaldir") await run(deleteIndexMarks, "Dizin işaretleri kaldırılıyor");
   if (request.tool === "dizinsil") await run(deleteIndex, "Dizin kaldırılıyor");
   if (request.action === "audit") await run(startAudit, "Belge taranıyor");
+  // Keep the read error visible instead of replacing it with a generic prompt.
+  if (!state.alias && $("message").classList.contains("warning") && !$("message").hidden) return;
   if (request.action === "dia") {
     const person = state.chosen;
     if (person && sourceLabel(person.source)) {
@@ -205,6 +207,20 @@ export function initialise(search = window.location.search): void {
     const chosen = file.files?.[0];
     if (chosen) void chooseCatalog(chosen);
     file.value = "";
+  });
+  $("read-again").addEventListener("click", async () => {
+    setMessage("");
+    await refresh();
+    if (!state.alias && $("message").hidden) setMessage("Word seçili bir ad iletmedi. Adı yeniden seçin veya Şahıs ara ile katalogda arayın.");
+  });
+  $("search-by-name").addEventListener("click", () => {
+    setMessage("");
+    showView("ara");
+    const query = $<HTMLInputElement>("search-query");
+    query.value = state.alias ?? "";
+    runSearch();
+    query.select();
+    query.focus();
   });
   $("back").addEventListener("click", () => {
     showView("secili");
