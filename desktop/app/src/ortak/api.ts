@@ -77,6 +77,7 @@ export const MAIN_METHODS = [
   "pdfOpen",
   "textSearch",
   "tabakatSearch",
+  "tabakatCheck",
   "textIndex",
   "textIndexAll",
   "textState",

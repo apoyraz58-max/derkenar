@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TextIndex } from "../../desktop/kutuphane/metin-dizini.js";
-import { findBiographies, proposedPage, verifiedSlip, type EditionResults } from "../../desktop/kutuphane/tabakat.js";
+import { checkSlip, findBiographies, proposedPage, verifiedSlip, type EditionResults } from "../../desktop/kutuphane/tabakat.js";
 import { deriveId } from "../../src/core/otorite/kimlik.js";
 import { IDENTITY, setPrintedFrom } from "../../src/core/pagemap.js";
 
@@ -64,4 +64,21 @@ describe("11F · yerel tabakat", () => {
       expect(r.truncated).toBe(true);
     } finally { index.close(); }
   });
+});
+
+it("tahkik yalnız pasaj ve konumu sınar, OCR ve konum çelişkilerini gizlemez", () => {
+  const index = fixture();
+  try {
+    const slip = { itemKey: doc.itemKey, attachmentKey: doc.attachmentKey, key: "FIS00001", quote: "نص تجريبي",
+      tags: ["Tabakat", kp], volume: "1", physicalPage: 2, page: "30", dateModified: "", dateAdded: "" };
+    const mapped = { ...doc, volume: "2", pageMap: setPrintedFrom(IDENTITY, 2, 32) };
+    expect(checkSlip(index, "abc", mapped, slip)).toEqual([
+      "Pasaj bu PDF sayfasında bulundu.", "Basılı sayfa farklı. Eşlemedeki değer 32", "Cilt farklı. Belgedeki değer 2",
+      "OCR metnini sayfa görüntüsüyle karşılaştırın.",
+    ]);
+    const notes = checkSlip(index, "abc", doc, { ...slip, quote: "Başka pasaj" });
+    expect(notes[0]).toMatch(/bulunamadı/);
+    expect(notes[1]).toMatch(/eşlemesi yok/);
+    expect(() => checkSlip(index, "başka", doc, slip)).toThrow();
+  } finally { index.close(); }
 });

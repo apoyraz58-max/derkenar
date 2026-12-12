@@ -172,6 +172,11 @@ const handlers: Record<string, Handler> = {
     writeFileSync(str(path, "yol"), r.text);
     return { items: r.items, collections: r.collections };
   },
+  tabakatSlip: (key) => {
+    const slip = lib.store.byKey("fis", str(key, "fiş"))?.data;
+    if (!slip || !Array.isArray(slip.tags) || !slip.tags.includes("Tabakat")) throw new Error("Tabakat fişi bulunamadı.");
+    return { slip, doc: lib.docs.document(str(slip.itemKey, "kaynak"), str(slip.attachmentKey, "ek")) };
+  },
   pdfAttachments: () => lib.pdfAttachments(),
   exportAnnotations: (k, a) => lib.docs.exportAnnotations(str(k, "anahtar"), str(a, "ek")),
   importAnnotations: (k, a, data, force) => lib.docs.importAnnotations(str(k, "anahtar"), str(a, "ek"), data, force === true),

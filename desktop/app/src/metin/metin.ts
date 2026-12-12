@@ -1,4 +1,4 @@
-import { findBiographies } from "../../../kutuphane/tabakat.js";
+import { checkSlip, findBiographies } from "../../../kutuphane/tabakat.js";
 /**
  * Metin işçisi (Electron utilityProcess): PDF'den metin çıkarma, tam metin dizini ve OCR
  * sonuçlarının dizine yazılması burada yapılır. Atıf motoru ve kütüphane (veri işçisi) ayrı
@@ -126,6 +126,8 @@ const handlers: Record<string, Handler> = {
     if (current?.job.attachmentKey === a) current.abort.abort();
     return true;
   },
+  tabakatCheck: async (path, doc, slip) => checkSlip(index, await sha256File(str(path, "dosya")),
+    doc as import("../../../kutuphane/belge.js").DocumentInfo, slip as import("../../../kutuphane/belge.js").Fis),
   tabakat: async (item, att, path, names) => {
     if (!Array.isArray(names)) throw new Error("Adlar eksik.");
     const sha = await sha256File(str(path, "dosya"));

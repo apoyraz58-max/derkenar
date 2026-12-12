@@ -385,6 +385,12 @@ const mainHandlers: Record<string, MainHandler> = {
     void indexPdf(item, a).catch(() => undefined);
     return { url: `${ORIGIN}/ek/${a}`, document, annotations, text };
   },
+  async tabakatCheck(_win, key) {
+    const { slip, doc } = await worker.call<{ slip: unknown; doc: { attachmentKey: string } }>("tabakatSlip", keyArg(key, "fiş"));
+    const path = attachmentFile(FILE_DIR, keyArg(doc.attachmentKey, "ek"));
+    if (!path || !/\.pdf$/i.test(path)) throw new Error("Yerel PDF bulunamadı.");
+    return textWorker.call("tabakatCheck", path, doc, slip);
+  },
   async tabakatSearch(_win, itemKey, att, names) {
     const item = keyArg(itemKey, "kaynak"), a = keyArg(att, "ek");
     const path = attachmentFile(FILE_DIR, a);

@@ -53,6 +53,7 @@ function comparison(person: CatalogRow, id: string, open: OpenPdf, close: () => 
   filter.onkeydown = (ev) => { if (ev.key === "Enter") void load(); };
   names.oninput = () => clear(results);
   search.onclick = () => {
+    if (!selected.size) return;
     const aliases = names.value.split("|").map((n) => n.trim()).filter(Boolean);
     if (!aliases.length || aliases.length > 4 || aliases.some((n) => n.length > 160)) {
       clear(results, "En çok dört yazım girin. Her biri en çok 160 karakter olabilir.");
@@ -98,7 +99,7 @@ function editionColumn(edition: LocalEdition, id: string, aliases: string[], ope
           await call("saveFis", slip);
           clear(status, "Doğrulandı ve Fişler’e kaydedildi.");
         } catch (e) {
-          clear(status, message(e));
+          clear(status, "Doğrulanmadı. ", message(e));
           confirm.disabled = page.disabled = volume.disabled = false;
           change();
         }

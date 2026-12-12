@@ -264,3 +264,8 @@ code { font-size: 12px; background: var(--side); padding: 1px 4px; border-radius
 .tabakat-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: 12px; overflow-wrap: anywhere; }
 .tabakat-columns article { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
 .tabakat-quote { white-space: pre-wrap; line-height: 1.6; }
+.tabakat .row-actions > .btn.small { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+.tabakat-sources span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tabakat-columns section { min-width: 0; }
+.tabakat-columns section > strong { display: block; margin-bottom: 6px; }
+.tabakat-columns label { font-size: 12px; }

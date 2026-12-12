@@ -67,14 +67,25 @@ export function fisModule(open: OpenPdf): HTMLElement {
       const it = items[f.itemKey];
       const cite = h("div", { class: "fis-cite muted" }, "…");
       void call<string>("fisCitation", f.key).then((html) => { cite.textContent = new DOMParser().parseFromString(`<body>${html}`, "text/html").body.textContent ?? ""; }).catch(() => { cite.textContent = [it?.creator, it?.title].filter(Boolean).join(", "); });
+      const report = h("p", { role: "status", class: "muted" });
+      const verify = h("button", { class: "btn small", onclick: async () => {
+        verify.disabled = true;
+        try {
+          const notes = await call<string[]>("tabakatCheck", f.key);
+          report.textContent = notes.join(" ") + " Bu kontrol şahıs teşhisini doğrulamaz.";
+        } catch (e) { report.textContent = (e as Error).message; }
+        finally { verify.disabled = false; }
+      } }, "Tahkik · pasajı denetle");
+      const tabakat = f.tags.includes("Tabakat") && f.attachmentKey && f.physicalPage;
       return h("li", { class: "fis" },
         h("blockquote", { dir: "auto" }, f.quote),
         f.comment ? h("div", { class: "fis-comment", dir: "auto" }, f.comment) : null,
-        cite,
+        cite, tabakat ? report : null,
         h("div", { class: "row-actions" },
           h("span", { class: "muted" }, f.page ? `s. ${f.page}` : f.physicalPage ? `fiz. ${f.physicalPage} (basılı sayfa bilinmiyor)` : ""),
           ...f.tags.map((t) => h("span", { class: "badge" }, t)),
           h("span", { class: "grow" }),
+          tabakat ? verify : null,
           f.attachmentKey ? h("button", { class: "btn small", onclick: () => open(f.itemKey, f.attachmentKey!, f.physicalPage) }, "PDF'de göster") : null,
           h("button", { class: "btn small", onclick: () => void navigator.clipboard.writeText(`“${f.quote}” ${cite.textContent ?? ""}`).then(() => notify("Kopyalandı.", "success")) }, "Kopyala"),
           h("button", { class: "btn small danger", onclick: async () => { if (!window.confirm("Fiş silinsin mi?")) return; await call("deleteFis", f.key); await load(); } }, "Sil")));
