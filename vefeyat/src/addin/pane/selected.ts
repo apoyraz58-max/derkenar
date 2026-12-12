@@ -667,6 +667,8 @@ export async function refresh(force = false): Promise<void> {
     showExtraDate();
   } catch (error) {
     console.error(error);
+    // Without this the pane would keep asking for a name that is already selected.
+    setMessage(`Seçim okunamadı: ${error instanceof Error ? error.message : String(error)}. Adı yeniden seçin.`, "warning");
   }
 }
 
