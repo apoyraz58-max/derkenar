@@ -23,13 +23,22 @@ export async function readSelection(): Promise<SelectionText> {
   return Word.run(async (context) => {
     const selection = context.document.getSelection();
     selection.load("text");
-    const paragraphEnd = selection.paragraphs.getLast().getRange("End");
-    const following = selection.getRange("End").expandTo(paragraphEnd);
-    following.load("text");
-    const preceding = selection.paragraphs.getFirst().getRange("Start").expandTo(selection.getRange("Start"));
-    preceding.load("text");
     await context.sync();
-    return { text: selection.text, following: following.text, preceding: preceding.text };
+    // The text around the name only helps choose between bearers. Word refuses these
+    // ranges in some places (a footnote mark, a field result, a table cell edge): the
+    // selected name is still read then, without its surroundings.
+    try {
+      const paragraphEnd = selection.paragraphs.getLast().getRange("End");
+      const following = selection.getRange("End").expandTo(paragraphEnd);
+      following.load("text");
+      const preceding = selection.paragraphs.getFirst().getRange("Start").expandTo(selection.getRange("Start"));
+      preceding.load("text");
+      await context.sync();
+      return { text: selection.text, following: following.text, preceding: preceding.text };
+    } catch (error) {
+      console.warn("Seçimin çevresi okunamadı:", error);
+      return { text: selection.text, following: "", preceding: "" };
+    }
   });
 }
 

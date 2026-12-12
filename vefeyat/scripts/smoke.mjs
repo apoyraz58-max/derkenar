@@ -100,7 +100,7 @@ const FAKE_OFFICE = String.raw`
       if (loc === "Start" || loc === "Before") return new R(this.s, this.s, this.st);
       return new R(this.s, this.e, this.st);
     }
-    expandTo(r) { return new R(Math.min(this.s, r.s), Math.max(this.e, r.e), this.st); }
+    expandTo(r) { if (doc.expandFails) throw new Error("InvalidArgument"); return new R(Math.min(this.s, r.s), Math.max(this.e, r.e), this.st); }
     insertText(t, loc) {
       const st = this.st;
       if (loc === "After") { st.text = st.text.slice(0, this.e) + t + st.text.slice(this.e); shift(st, this.e, t.length); return new R(this.e, this.e + t.length, st); }
@@ -128,6 +128,8 @@ const FAKE_OFFICE = String.raw`
     delete() { const st = this.st; st.text = st.text.slice(0, this.s) + st.text.slice(this.e); shift(st, this.e, -(this.e - this.s)); st.controls.forEach((c) => { if (c.range.s >= this.s && c.range.e <= this.e) { c.range.s = c.range.e = -1; } }); }
     select(mode) { doc.sel = mode === "Start" ? [this.s, this.s] : [this.s, this.e]; doc.selStory = this.st; }
     search(needle) {
+      // Real Word: at most 255 characters, else the sync fails.
+      if (needle.length > 255) throw new Error("SearchStringInvalidOrTooLong");
       const items = [];
       const n = needle.replace(/\^\^/g, "^");
       const hay = this.st.text.slice(this.s, this.e);
@@ -262,6 +264,7 @@ try {
       api: options.api ?? [],
       docx: options.docx ?? null,
       initControls: options.controls ?? [],
+      expandFails: options.expandFails ?? false,
     });
     // In Künye a Vefeyât ribbon button opens taskpane.html?vefeyat=1&<query>: the pane shows the Vefeyât tab itself.
     const embedQuery = EMBED && query ? `?vefeyat=1&${query.slice(1)}` : query;
@@ -351,6 +354,10 @@ try {
   await keyTab.waitForTimeout(200);
   check("Enter on a candidate adds the date", (await docText(keyTab)).includes("Ahmed Kemal (ö. 1854-1910)") || (await docText(keyTab)).includes("Ahmed Kemal (1854-1910)"), await docText(keyTab));
   await keyTab.close();
+  // Real Word refuses the ranges around some selections: the name is still read, and the ribbon's quick insert still works.
+  const refusedTab = await open("?action=insert", "Gazzâlî bu görüşü savunur.", "Gazzâlî", { expandFails: true });
+  check("name is read when Word refuses the text around the selection (ribbon quick insert)", (await docText(refusedTab)).includes("Gazzâlî (ö. 505/1111)"), `${await docText(refusedTab)} | ${await refusedTab.textContent("#message")}`);
+  await refusedTab.close();
   // İsim yazımı with a double-click selection (the name and the space after it).
   const spellTab = await open("", "Bu konuda Gazali'nin eseri önemlidir.", "Gazali'nin ");
   await spellTab.check("#candidate-0");
