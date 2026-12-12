@@ -261,6 +261,14 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11G-3 | Z | Kaynaklı kurum, yer, mezhep ve disiplin süzülür. Eserle ilişki ve müellif nispeti ayrı gösterilir. |
 | AC-11G-4 | Z | Mevcut Word dökümünde atıf alanı, diğer anılmalar ve kimliği çözülemeyen satırlar ayrılır. Döküm geçicidir, metin diske yazılmaz. |
 | AC-11H-1 | Z | DİA, EI3, IJMES yazımları ve Arapça arasında eşleştirme; çağdaş şahısta ORCID |
+| AC-11H-2 | Z | Ad modeli meşhur, tam, ism, künye, lakap, nisbe, nesep, Arapça, Türkçe, İngilizce ve Osmanlıca yazımları; her yazımın standardı (DİA, EI3, IJMES, İSNAD) ve kaynağı ayrı. Kaynaksız yazım "kaynaksız" görünür, kaynaksız ya da türetilmiş ad doğrulanmış gösterilmez |
+| AC-11H-3 | Z | Alfabeler arası arama: Gazzâlî / Gazali / Ghazali / al-Ghazali / al-Ghazālī / Abū Ḥāmid al-Ghazālī / أبو حامد الغزالي / الغزالي birbirini bulur. Hareke, hemze ve elif, ye/elif maksûre, Farsça harf, şedde, tatvil, yön işareti, uzun ünlü, ʿayn/hemze, harf-i tarif ve güneş harfleri, ibn/bin/b., Ebû/Abū farkı tolere edilir. Özgün yazım değişmez |
+| AC-11H-4 | Z | Eşleşme düzeyi (aynı yazım, yazım farkı, alfabeler arası iskelet) gösterilir. İskelet yalnız alfabeler arasında ve "aday" diye kullanılır. Hiçbir eşleşme kayıt birleştirmez, kimlik, anahtar ya da teşhis adayı üretmez |
+| AC-11H-5 | Z | Zor olumsuz örnekler ayrı kalır: kardeşler (Ebû Hâmid / Ahmed el-Gazzâlî), aynı nisbeli farklı şahıslar (Ebû Bekir / Fahreddin er-Râzî), Latin harfte aynı iskeletli farklı adlar (Ahmed / Hamîd, Mehmed / Muhammed), çok kısa sorgular |
+| AC-11H-6 | Z | Arap harfli metin pilotu: harekeli, tatvilli, yön işaretli, noktalamalı ve Türkçe içinde geçen Arapça adın özgün metindeki aralığı bulunur. Sözcük içi eşleşme sayılmaz. Belge metni değiştirilmez, Word'e bir şey yazılmaz |
+| AC-11H-7 | Z | Şahıslarım araması ve şahıs kartı alfabeler arası çalışır. Kartta yazımlar standardı, dili ve kaynağıyla listelenir, kopyalanabilir. Görünüm tercihi mevcut atıfları değiştirmez |
+| AC-11H-8 | Z | Dış kaynaklar (ORCID, Wikidata, VIAF, ISNI, OpenAlex, Crossref) lisans, kullanım şartı ve veri kalitesi yönünden değerlendirilir. Belge metni, not, kütüphane ya da kişisel bilgi dışarı gönderilmez. Çevrimdışı çalışma bozulmaz |
+| AC-11H-9 | Z | Eşleştirme modülü başlangıç parçasına girmez, tembel yüklenir. Arama maliyeti ölçülür (5.000 şahıs) |
 | AC-11P-1 | Z | Word yazım hızını düşürmez; açılışta bütün kayıtlar yüklenmez; tembel, dizinli erişim; ölçüm `docs/BENCHMARKS.md`'de |
 | AC-11U-1 | Z | Şahıslarım: Künye'nin Vefeyât sekmesinde (Katalog penceresi) Şahıslar tablosu ve Kendi şahıslarım tek listede; her girdide Künye ID, köken, ölüm tarihi (ihtilaf işaretli), DİA bağlantısı |
 | AC-11U-2 | Z | Aynı adlı katalog kaydı yalnız önerilir; "Aynı kişi" ve "Farklı kişiler" kullanıcı kararıdır, geri alınabilir, bu bilgisayarda kalıcıdır ve tam yedeğe girer |
