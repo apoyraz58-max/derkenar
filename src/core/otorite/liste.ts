@@ -203,41 +203,40 @@ export function ownPersons(input: ListInput): OwnList {
   return { entries, distinctTableNames: [...distinct], stale };
 }
 
-// Yalnız kart açılınca kurulur. Katalog ve tablo değişiminde yeni salt okunur
-// dizi gelir. Eski diziyi bellekte tutma, şahıs kayıtlarını topluca üretme.
-function rowLookup<T>(fields: (row: T) => [string, string | undefined, string | undefined]) {
-  const indexes = new WeakMap<readonly T[], Map<string, number | number[]>>();
-  return (rows: readonly T[], keys: ReadonlySet<string>): T[] => {
+// İlk kartta bütün kataloğun ikinci bir dizinini kurma. Yalnız istenen ad ve
+// bağlantıların satırlarını sakla. Yeni salt okunur dizi yeni dizinle başlar.
+function rowLookup<T>(match: (row: T, near: (name?: string) => boolean, linked: (url?: string) => boolean) => boolean) {
+  const indexes = new WeakMap<readonly T[], Map<string, T[]>>();
+  return (rows: readonly T[], names: ReadonlySet<string>, links: ReadonlySet<string>): T[] => {
+    if (!rows.length) return [];
     let index = indexes.get(rows);
     if (!index) {
       index = new Map();
-      for (let i = 0; i < rows.length; i++) {
-        const [short, full, url] = fields(rows[i]!);
-        const link = url && externalFromUrl(url);
-        const names = [nameKey(short), full ? nameKey(full) : ""];
-        if (link) names.push("@" + link.scheme + ":" + link.value);
-        for (const name of names) {
-          if (name.length < 2) continue;
-          const old = index.get(name);
-          if (old === undefined) index.set(name, i);
-          else if (typeof old === "number") index.set(name, [old, i]);
-          else old.push(i);
-        }
-      }
       indexes.set(rows, index);
     }
-    const ids = new Set<number>();
-    for (const k of keys) {
-      const hits = index.get(k);
-      if (typeof hits === "number") ids.add(hits);
-      else if (hits) for (const id of hits) ids.add(id);
-    }
-    return [...ids].sort((a, b) => a - b).map((i) => rows[i]!);
+    const key = JSON.stringify([[...names], [...links]]);
+    const hits = index.get(key);
+    if (hits) return hits.slice();
+    const near = (name?: string) => !!name && names.has(nameKey(name));
+    // URL çözümlemesini yalnız ilgili madde adını veya Q numarasını içeren
+    // bağlantılar için yap. Benzer son ekler yine tam kimlikle denetlenir.
+    const fragments = [...links].map((link) => link.slice(link.startsWith("wikidata:") ? "wikidata:Q".length : "dia:".length));
+    const first = fragments[0];
+    const linked = (url?: string) => {
+      if (!url || !first) return false;
+      if (!url.includes(first) && fragments.length === 1) return false;
+      const ext = externalFromUrl(url);
+      return !!ext && links.has(ext.scheme + ":" + ext.value);
+    };
+    const found = rows.filter((row) => match(row, near, linked));
+    if (index.size >= 32) index.delete(index.keys().next().value!);
+    index.set(key, found);
+    return found.slice();
   };
 }
 
-const tableRowsFor = rowLookup<TableRow>((r) => [r.dia, r.diaFull, r.link]);
-const catalogRowsFor = rowLookup<CatalogRow>((r) => [r.shortName, r.fullName, r.source]);
+const tableRowsFor = rowLookup<TableRow>((r, near, linked) => near(r.dia) || near(r.diaFull) || linked(r.link));
+const catalogRowsFor = rowLookup<CatalogRow>((r, near, linked) => near(r.shortName) || near(r.fullName) || linked(r.source));
 
 /**
  * Tek bir şahsın girdisi (Word'deki şahıs kartı için): Vefeyât'ın seçtiği katalog satırı
@@ -249,13 +248,14 @@ export function personEntry(input: ListInput, person: CatalogRow): OwnEntry | nu
   const near = (s: string | undefined) => keys.has(nameKey(s ?? ""));
   const ext = externalFromUrl(person.source);
   const local = input.local.filter((r) => near(r.shortName) || near(r.fullName) || (ext?.scheme === "wikidata" && localExternal(r)?.value === ext.value));
-  if (ext) keys.add("@" + ext.scheme + ":" + ext.value);
+  const links = new Set<string>();
+  if (ext) links.add(ext.scheme + ":" + ext.value);
   for (const row of local) {
     const link = localExternal(row);
-    if (link) keys.add("@" + link.scheme + ":" + link.value);
+    if (link) links.add(link.scheme + ":" + link.value);
   }
-  const table = tableRowsFor(input.table, keys);
-  const catalog = catalogRowsFor(input.catalog, keys);
+  const table = tableRowsFor(input.table, keys, links);
+  const catalog = catalogRowsFor(input.catalog, keys, links);
   if (ext && !catalog.some((c) => c.source === person.source)) catalog.push(person);
   const { byId, entryOf } = build({ ...input, table, local }, catalog);
   let id: string | undefined = ext ? idFromExternal([ext]) ?? undefined : undefined;

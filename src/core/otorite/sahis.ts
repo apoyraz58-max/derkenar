@@ -136,11 +136,22 @@ export function idFromExternal(ext: readonly ExternalId[]): string | null {
   return wd ? deriveId("sahis", "wikidata", wd.value) : null;
 }
 
+// Aynı satırla tekrar liste açıldığında SHA-256 hesabını yineleme.
+// Kaynak izi değişirse eski kimlik kullanılamaz. Satır bırakılınca giriş de bırakılır.
+const derived = new WeakMap<object, { key: string; id: string }>();
+function rowId(row: object, key: string, derive: () => string): string {
+  const previous = derived.get(row);
+  if (previous?.key === key) return previous.id;
+  const id = derive();
+  derived.set(row, { key, id });
+  return id;
+}
+
 /** Katalog satırı → şahıs kaydı. Kalıcı adresi olmayan satır null (kimliksiz kayıt üretilmez). */
 export function fromCatalog(row: CatalogRow): PersonRecord | null {
   const ext = externalFromUrl(row.source);
   if (!ext) return null;
-  const id = idFromExternal([ext])!;
+  const id = rowId(row, ext.scheme + ":" + ext.value, () => idFromExternal([ext])!);
   const src: SourceRef = ext.scheme === "dia" ? { kind: "dia", title: `DİA, "${clean(row.shortName)}" maddesi`, url: row.source.replace(/#.*$/, "") } : { kind: "wikidata", title: `Wikidata ${ext.value}`, url: `https://www.wikidata.org/wiki/${ext.value}` };
   const p = emptyPerson(id, ext.scheme === "dia" ? "dia" : "wikidata", clean(row.shortName));
   p.names[0]!.standard = ext.scheme === "dia" ? "DİA" : undefined;
@@ -167,18 +178,21 @@ export const localKey = (r: LocalRow): string => `vefeyat-yerel:${localIdentity(
 
 /** Eski tekil izleri koru. Adaşlarda satır sırası kimlik belirlemez. */
 export function tableKeys(rows: readonly TableRow[]): Map<TableRow, string> {
-  const groups = new Map<string, Set<string>>();
+  const first = new Map<string, string>();
+  const ambiguous = new Set<string>();
   const keys = new Map<TableRow, string>();
   for (const row of rows) {
     const key = tableKey(row);
     keys.set(row, key);
     if (row.link && externalFromUrl(row.link)) continue;
-    const values = groups.get(key) ?? new Set<string>();
-    values.add(clean(row.diaFull));
-    groups.set(key, values);
+    const full = clean(row.diaFull);
+    const known = first.get(key);
+    if (known === undefined) first.set(key, full);
+    else if (known !== full) ambiguous.add(key);
   }
+  if (!ambiguous.size) return keys;
   for (const [row, key] of keys) {
-    if ((groups.get(key)?.size ?? 0) > 1 && !(row.link && externalFromUrl(row.link))) {
+    if (ambiguous.has(key) && !(row.link && externalFromUrl(row.link))) {
       keys.set(row, key + "|tam:" + clean(row.diaFull));
     }
   }
@@ -272,7 +286,8 @@ export function unify(input: { deferCandidates?: boolean; existing?: readonly Pe
     if (!clean(row.dia)) continue;
     const ext = row.link ? externalFromUrl(row.link) : null;
     const have = ext ? byExt.get(extKey(ext)) : byProv.get(key);
-    const id = have?.id ?? (ext ? idFromExternal([ext])! : own(key));
+    const id = have?.id ?? (ext ? idFromExternal([ext])! :
+      input.idOf === ownIdOf ? rowId(row, key, () => ownIdOf(key)) : own(key));
     const p = tablePerson(row, id, key);
     if (!have) {
       if (byId.has(id)) throw new Error("Şahıs kimliği başka bir kayda ait.");

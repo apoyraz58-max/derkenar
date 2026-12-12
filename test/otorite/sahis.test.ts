@@ -211,3 +211,10 @@ it("aynı dış kimliği taşıyan iki etkin kayıtta seçim yapmaz, yönlendiri
   expect(result.records.find((p) => p.id === first.id)).toEqual(alias);
   expect(resolvePerson(first.id, (id) => id === first.id ? alias : { ...second, mergedInto: first.id })).toBeUndefined();
 });
+
+it("aynı nesnenin kaynak adresi değişirse eski kimliği kullanmaz", () => {
+  const source = row("Deneme", "1950", "https://islamansiklopedisi.org.tr/deneme");
+  const first = fromCatalog(source)!;
+  source.source += "-iki";
+  expect(fromCatalog(source)?.id).not.toBe(first.id);
+});
