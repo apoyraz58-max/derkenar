@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.1 — Sözlük maddeleri
+
+- Sözlüğü bir kez kaydedin. Atıfta madde adını, cildi ve sayfayı girin.
+  Aynı dipnota birden çok madde ekleyebilirsiniz. İSNAD dipnotunda ilk
+  künye uzun, sonraki atıflar kısa yazılır. Kaynakçada sözlük bir kez görünür.
+- Kitap kaydındaki **İSNAD atıf biçimi** alanından **Sözlük** seçilebilir.
+  Ayrı kaydedilmiş eski maddeler otomatik birleştirilmez.
+
 ## 0.5.0-beta.2.1 — Bitişik atıflar
 
 - İmleç Künye atfının içindeyken, sonunda veya tek atıflı bir not numarasının

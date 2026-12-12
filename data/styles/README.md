@@ -35,3 +35,6 @@ olarak okunur.
 - İki İSNAD stilinin İngilizce bölümüne tarih biçimi "16 April 2019" ve "Access" terimi eklendi
   (İngilizce kılavuz: "Kur’ân Yolu (Access 16 April 2019), al-Baqara 2/12.").
 - İki İSNAD stilinin İngilizce bölümünde kanun maddesi kısaltması "art." (İngilizce kılavuz: md. → art.).
+
+- `isnad-dipnotlu.csl` sözlük atıflarında `sub-verbo` ile iletilen maddeyi
+  kayıtlı madde yerine yazar. Kaynakça sözlüğün künyesini korur (s. 98-100).

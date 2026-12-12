@@ -158,7 +158,7 @@ export function checkItem(item: Item): Issue[] {
   const add = (i: Omit<Issue, "key">) => out.push({ key: item.key, ...i });
   const f = item.fields;
 
-  if (!f.title?.trim()) add({ code: "title-missing", level: "error", message: "Başlık yok.", field: "title" });
+  if (!f.title?.trim() && item.itemType !== "dictionaryEntry") add({ code: "title-missing", level: "error", message: "Başlık yok.", field: "title" });
   if (!primaryCreators(item).length) add({ code: "creator-missing", level: "info", message: "Yazar, editör veya muhakkik yok; atıf başlıkla başlar." });
 
   for (const need of NEEDS[item.itemType] ?? []) {

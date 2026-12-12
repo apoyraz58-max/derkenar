@@ -1,5 +1,12 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-12 — Bir sözlükten aynı dipnota iki madde
+
+`e3c2647`, Chromium ve taklit Word, 380 × 900. `npm run smoke` içinde tek
+ölçümde ekleme düğmesine tıklamadan sepetin kapanmasına kadar 76 ms geçti.
+Süre Playwright beklemesini de içerir. Gerçek Word süresi ve önceki sürümle hız
+karşılaştırması ölçülmedi.
+
 Ölçülmemiş hız iddia edilmez. Sonuçlar üç ayrı kategoride yazılır ve birbirine karıştırılmaz:
 
 | Kategori | Ne ölçer | Ne ölçmez | Araç |

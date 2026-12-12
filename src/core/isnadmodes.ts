@@ -41,7 +41,7 @@ function isMeal(type: string, t: string, online = false): boolean {
 export function citeMode(item: Item | undefined): CiteMode {
   if (!item) return "normal";
   if (item.citeMode) return item.citeMode as CiteMode;
-  if (item.itemType === "dictionaryEntry" && !item.fields.title?.trim()) return "sozluk";
+  if (item.itemType === "dictionaryEntry") return "sozluk";
   const t = fold(`${item.fields.title ?? ""} ${item.fields.shortTitle ?? ""}`);
   if (isMeal(item.itemType, t, Boolean(item.fields.url?.trim()) && !item.creators.some((c) => c.creatorType === "author"))) return "kuran";
   if (/mukaddes|kutsal kitap|\bbible\b|\bincil\b|\btevrat\b/.test(t)) return "incil";
@@ -91,7 +91,8 @@ export function composeLocator(r: CiteRef, lang = "tr-TR"): { locator?: string; 
   }
   if (r.madde?.trim()) {
     const where = vp(r.volume?.trim(), r.locator?.trim());
-    return { locator: `“${r.madde.trim()}”${where ? `, ${where}` : ""}`, label: "page" };
+    const name = r.madde.trim().replace(/^(?:“(.+)”|"(.+)")$/u, "$1$2").trim();
+    return { locator: `“${name}”${where ? `, ${where}` : ""}`, label: "page" };
   }
   if (r.hadisNo?.trim()) {
     const where = vp(r.volume?.trim(), r.locator?.trim());
