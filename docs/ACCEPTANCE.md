@@ -5,6 +5,13 @@ hepsi karşılanıp kanıtı `docs/PROGRESS.md`'ye yazılmadan "Tamamlandı" ola
 adı ve sonucu, ölçüm satırı (`docs/BENCHMARKS.md`) ya da commit kimliği. Kriterler iş paketi
 başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse gerekçesiyle yazılır.
 
+## Bitişik atıflar
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-ATIF-1 | Z | İmleç bir Künye atfının veya tek atıflı dipnot ya da sonnot numarasının hemen arkasındaysa yeni kaynak aynı gruba girer. İSNAD ayıracı tek noktalı virgüldür. Önceki cilt ve sayfa korunur. |
+| AC-ATIF-2 | Z | Açıklama, paragraf sınırı, seçili metin ve belirsiz notta otomatik birleştirme yapılmaz. Denetim yalnız eklemede çalışır. |
+
 ## Her iş paketi için ortak kriterler
 
 | Kimlik | Z | Kriter |
