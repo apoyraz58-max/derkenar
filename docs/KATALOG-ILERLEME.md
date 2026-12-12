@@ -677,3 +677,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - builtin-export: 219.118 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
 - Açık kararlar: (1) 181.2 İslam felsefesini ilahiyat kanıtı sayma; (2) 377.8 rafının incelenmesi.
 - Sıradaki: 1xx tasavvuf bitince ISAM'da yeni sorgu yok; kullanıcı kararıyla 181.2 kuralı + kurulum.
+
+## 12 Aralık 2026 22:55 (TR) — zamanlanmış çalıştırma
+- ISAM: 1xx `tasavvuf` tamam (103). Planlı bütün sorgular bitti; onaylı 3xx kapsamı içinde çekim aramaları başladı (`islami`, `fıkhı`, en çok 11'er sayfa). Kurulum yok (son kurulumdan beri <5.000 kart).
+- İnceleme (kalite işi, kod değişmedi): ISAM'ın 377.8 rafı (alt numaralar 377.8956 Türkiye, 377.8943 Almanya …) din eğitimi/İslam eğitimi rafı: din dersleri, imam-hatip liseleri, medreseler, darülkurralar, "et-Terbiyetü'l-İslâmiyye", Diyanet din rehberliği, Avrupa'da din eğitimi. Toplananlar içinde 1.290 benzersiz kart (377.8: 1.170, 377.8956: 70). Din eğitimi ilahiyat fakültelerinin anabilim dalı olduğundan ilahiyat kanıtı sayılması önerildi; kullanıcı onayı bekliyor. Uygulanırsa `ISAM_ISLAMIC_CLASS`'a `377\.8` eklenir.
+- Açık kararlar: 181.2 (İslam felsefesi, 2.917 kart) ve 377.8 (din eğitimi, 1.290 kart) ilahiyat kanıtı sayılsın mı.
