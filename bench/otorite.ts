@@ -89,6 +89,7 @@ for (const n of [1000, 5000]) {
       const e = personEntry({ catalog: rows, table, local }, person);
       if (e) cardEditions(e.id, cardBibliography(e.record, library).authored);
     }));
+    out["Şahıs kartı ilk açılış (dizin kurma dahil), ms"] = cardMs[0]!.toFixed(1);
     out[`Şahıs kartı: ${n} tablo satırı + 5.000 kütüphane kaydı, ortanca ms`] = median(cardMs).toFixed(1);
   }
 }

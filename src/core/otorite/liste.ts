@@ -203,6 +203,42 @@ export function ownPersons(input: ListInput): OwnList {
   return { entries, distinctTableNames: [...distinct], stale };
 }
 
+// Yalnız kart açılınca kurulur. Katalog ve tablo değişiminde yeni salt okunur
+// dizi gelir. Eski diziyi bellekte tutma, şahıs kayıtlarını topluca üretme.
+function rowLookup<T>(fields: (row: T) => [string, string | undefined, string | undefined]) {
+  const indexes = new WeakMap<readonly T[], Map<string, number | number[]>>();
+  return (rows: readonly T[], keys: ReadonlySet<string>): T[] => {
+    let index = indexes.get(rows);
+    if (!index) {
+      index = new Map();
+      for (let i = 0; i < rows.length; i++) {
+        const [short, full, url] = fields(rows[i]!);
+        const link = url && externalFromUrl(url);
+        const names = [nameKey(short), full ? nameKey(full) : ""];
+        if (link) names.push("@" + link.scheme + ":" + link.value);
+        for (const name of names) {
+          if (name.length < 2) continue;
+          const old = index.get(name);
+          if (old === undefined) index.set(name, i);
+          else if (typeof old === "number") index.set(name, [old, i]);
+          else old.push(i);
+        }
+      }
+      indexes.set(rows, index);
+    }
+    const ids = new Set<number>();
+    for (const k of keys) {
+      const hits = index.get(k);
+      if (typeof hits === "number") ids.add(hits);
+      else if (hits) for (const id of hits) ids.add(id);
+    }
+    return [...ids].sort((a, b) => a - b).map((i) => rows[i]!);
+  };
+}
+
+const tableRowsFor = rowLookup<TableRow>((r) => [r.dia, r.diaFull, r.link]);
+const catalogRowsFor = rowLookup<CatalogRow>((r) => [r.shortName, r.fullName, r.source]);
+
 /**
  * Tek bir şahsın girdisi (Word'deki şahıs kartı için): Vefeyât'ın seçtiği katalog satırı
  * (DİA, ek katalog, Şahıslar tablosu ya da kendi kaydı) ve onunla aynı adı taşıyan kayıtlar.
@@ -212,14 +248,15 @@ export function personEntry(input: ListInput, person: CatalogRow): OwnEntry | nu
   const keys = new Set([person.shortName, person.fullName].map((x) => nameKey(x ?? "")).filter((k) => k.length > 1));
   const near = (s: string | undefined) => keys.has(nameKey(s ?? ""));
   const ext = externalFromUrl(person.source);
-  const table = input.table.filter((r) => {
-    if (near(r.dia) || near(r.diaFull)) return true;
-    const link = ext && r.link ? externalFromUrl(r.link) : null;
-    return link && link.scheme === ext?.scheme && link.value === ext.value;
-  });
   const local = input.local.filter((r) => near(r.shortName) || near(r.fullName) || (ext?.scheme === "wikidata" && localExternal(r)?.value === ext.value));
-  const catalog = input.catalog.filter((c) => near(c.shortName) || near(c.fullName) || c.source === person.source);
-  if (externalFromUrl(person.source) && !catalog.some((c) => c.source === person.source)) catalog.push(person);
+  if (ext) keys.add("@" + ext.scheme + ":" + ext.value);
+  for (const row of local) {
+    const link = localExternal(row);
+    if (link) keys.add("@" + link.scheme + ":" + link.value);
+  }
+  const table = tableRowsFor(input.table, keys);
+  const catalog = catalogRowsFor(input.catalog, keys);
+  if (ext && !catalog.some((c) => c.source === person.source)) catalog.push(person);
   const { byId, entryOf } = build({ ...input, table, local }, catalog);
   let id: string | undefined = ext ? idFromExternal([ext]) ?? undefined : undefined;
   if (!id) {

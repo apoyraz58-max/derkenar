@@ -108,3 +108,15 @@ it("yerel Wikidata seçimi ve aynı Q kaydı ortak kimliği kullanır", () => {
   expect(personEntry(records, person)?.id).toBe(deriveId("sahis", "wikidata", "Q123"));
   expect(personEntry(records, external)?.localName).toBe("Yapay");
 });
+
+it("aynı kart yeniden açıldığında dizini kullanır, tablo yenilenince eski satırı göstermez", () => {
+  let reads = 0;
+  const table = [{ get dia() { reads++; return "Başka"; }, ei3: "", group: "" },
+    { dia: "Örnekî", ei3: "Variant", group: "", link: catalog[0]!.source }];
+  const card = () => personEntry({ ...input, table }, catalog[0]!)!;
+  expect(card().otherNames).toContain("Variant");
+  const first = reads;
+  expect(card().otherNames).toContain("Variant");
+  expect(reads).toBe(first);
+  expect(personEntry({ ...input, table: table.slice(0, 1) }, catalog[0]!)!.otherNames).not.toContain("Variant");
+});
