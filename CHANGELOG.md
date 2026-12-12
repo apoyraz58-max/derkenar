@@ -2,7 +2,7 @@
 
 ## Yayımlanmamış — Bitişik atıflar
 
-- İmleç Künye atfının veya tek atıflı bir dipnot ya da sonnot numarasının
+- İmleç Künye atfının içindeyken, sonunda veya tek atıflı bir not numarasının
   hemen arkasındayken **Atıf ekle** yeni kaynağı aynı gruba ekler.
   İSNAD ayıracı kendisi koyar. Araya açıklama yazarsanız atıflar ayrı kalır.
 

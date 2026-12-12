@@ -69,6 +69,15 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — E2.03 Atfın içinden kaynak ekleme
+
+- AC-ATIF-3, `claude/atif-birlestir`. `a71139a` önce seçilen kaynağı sepetten
+  düşürmez. İmleç atfın içindeyken yeni arama sonucu Ctrl+Enter ile gruba eklenir.
+  Aynı eserin farklı sayfası eski sayfanın üzerine yazılmaz.
+- `498d3c0` iki seçim sırası, aynı eserin ikinci sayfası ve atıf içi konum denetimi.
+  75 dosyada 1219 birim testi, tip denetimi ve taklit Word geçti.
+  Gerçek ortam doğrulaması bekliyor (KI-127).
+
 ### 2026-12-12 — E2.03 Bitişik atıflar
 
 - `claude/atif-birlestir` dalı `06a787f` üzerinden açıldı. `d5e4987` kabul ölçütleri,

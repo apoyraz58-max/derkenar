@@ -13,10 +13,10 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-2 | Z | Açıklama, paragraf sınırı, seçili metin ve belirsiz notta otomatik birleştirme yapılmaz. Denetim yalnız eklemede çalışır. |
 | AC-ATIF-3 | Z | İmleç mevcut Künye atfının içindeyken önce veya sonra seçilen yeni kaynak aynı grubun sonuna eklenir. Eski sayfalar korunur, ikinci not açılmaz. |
 
-AC-ATIF-1 ve AC-ATIF-2 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
+AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta
 önceki kaynakların korunmasını ve elle yazılan ayıracın kaldırılmasını sınar.
-Gerçek Word doğrulaması KI-127 kapsamında bekliyor.
+Ayrı test belgesinde önce imleç veya önce kaynak seçildiğinde aynı atıfta dört kayıt kalır. Gerçek Word doğrulaması KI-127 kapsamında bekliyor.
 
 ## Her iş paketi için ortak kriterler
 

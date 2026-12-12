@@ -869,3 +869,8 @@ Elle yazılmış ayıraçta güncellemeden sonra konum yeniden doğrulanıyor
 ve silme için bir ek çağrı yapılıyor. Biçimleme ve belgeyi güncelleme bu
 sayıların dışında. Yazım ve imleç izleme yoluna çağrı eklenmedi.
 Gerçek Word'de gecikme ölçülmedi.
+
+İmleç atfın içindeyken `test/atif-birlestir.test.ts` hem metin hem dipnot
+içinde konumu bir `context.sync()` çağrısıyla doğruladı. Düzenleme ekranından
+kaynak eklenirken bu kontrol kaydetme anında yapılır. Önceki paragrafı veya
+belgenin kalanını aramaz. Gerçek Word'de süre ölçülmedi.
