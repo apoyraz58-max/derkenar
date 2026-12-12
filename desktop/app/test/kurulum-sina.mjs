@@ -2,7 +2,7 @@
 /**
  * Windows kurulum, güncelleme, kaldırma ve yeniden kurma denemesi (CI: windows-latest).
  *
- *   node desktop/app/test/kurulum-sina.mjs <eski-kurulum.exe> <yeni-kurulum.exe> <yeni sürüm>
+ *   node desktop/app/test/kurulum-sina.mjs <eski-kurulum.exe> <yeni-kurulum.exe> <yeni sürüm> [eski sürüm]
  *
  * 1. Eski sürüm sessiz kurulur (/S), kısayol ve program dosyası denetlenir.
  * 2. Kurulu uygulama açılır; varsayılan kullanıcı klasöründe (%APPDATA%\Künye) yapay bir Künye
@@ -20,8 +20,8 @@ import { join, resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
 const { _electron } = require("playwright");
-const [oldInstaller, newInstaller, newVersion] = process.argv.slice(2);
-if (!oldInstaller || !newInstaller || !newVersion) throw new Error("kullanım: kurulum-sina.mjs <eski.exe> <yeni.exe> <yeni sürüm>");
+const [oldInstaller, newInstaller, newVersion, oldVersion] = process.argv.slice(2);
+if (!oldInstaller || !newInstaller || !newVersion) throw new Error("kullanım: kurulum-sina.mjs <eski.exe> <yeni.exe> <yeni sürüm> [eski sürüm]");
 if (process.platform !== "win32") throw new Error("Bu deneme yalnız Windows'ta çalışır.");
 
 const results = [];
@@ -98,6 +98,7 @@ check("kaldırıcı kuruldu", !!uninstaller(), uninstaller() ?? `klasörde: ${ex
 
 // 2. İlk açılış ve taşıma
 const s1 = await session(true);
+if (oldVersion) check("önceki sürüm doğrulandı", s1.version === oldVersion, s1.version);
 check("kurulu uygulama açıldı ve kütüphane taşındı", s1.items === 3 && existsSync(db), `sürüm ${s1.version}, ${s1.items} kaynak, açılış ${s1.ready} ms`);
 
 // 3. Güncelleme

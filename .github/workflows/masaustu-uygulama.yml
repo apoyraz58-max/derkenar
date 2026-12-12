@@ -74,24 +74,25 @@ jobs:
           node derle.mjs
           node test/uctan-uca.mjs
           node test/pdf-uctan-uca.mjs
-      - name: Kurulum paketleri (0.1.0 ve güncelleme denemesi için 0.1.1)
+      - name: Kurulum paketi ve doğrulanmış önceki sürüm (0.1.1)
         working-directory: desktop/app
         shell: bash
         run: |
           npx electron-builder --win nsis --x64 --publish never
-          npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=0.1.1
+          curl --fail --location --proto '=https' https://github.com/apoyraz58-max/derkenar/releases/download/masaustu-v0.1.1-beta/Kunye-Masaustu-0.1.1-Windows-x64-kurulum.exe -o onceki.exe
+          test "$(openssl dgst -sha512 -binary onceki.exe | openssl base64 -A)" = 'D++GfCP/Ai5lCeUslXo9kP0LRi+VoU5qpIvWIouXBQsxxwp9UcIeHZ8QItYPKaCiqDmHgQEEoTsWQjTndYgrKQ=='
           ls -la paket
       - name: Kurulum, paketli uçtan uca, güncelleme, kaldırma, yeniden kurma
         working-directory: desktop/app
         shell: bash
         run: |
-          node test/kurulum-sina.mjs "paket/Kunye-Masaustu-0.1.0-Windows-x64-kurulum.exe" "paket/Kunye-Masaustu-0.1.1-Windows-x64-kurulum.exe" 0.1.1
+          node test/kurulum-sina.mjs onceki.exe "paket/Kunye-Masaustu-0.1.2-Windows-x64-kurulum.exe" 0.1.2 0.1.1
       - name: Paketli uygulamada uçtan uca
         working-directory: desktop/app
         shell: pwsh
         run: |
           $hedef = Join-Path $env:RUNNER_TEMP "kunye-e2e"
-          Start-Process -Wait -FilePath "paket\Kunye-Masaustu-0.1.0-Windows-x64-kurulum.exe" -ArgumentList "/S", "/D=$hedef"
+          Start-Process -Wait -FilePath "paket\Kunye-Masaustu-0.1.2-Windows-x64-kurulum.exe" -ArgumentList "/S", "/D=$hedef"
           node test/uctan-uca.mjs --paket (Join-Path $hedef "Kunye.exe") --ekran paket/ekran-windows.png
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node test/pdf-uctan-uca.mjs --paket (Join-Path $hedef "Kunye.exe") --ekran paket/ekran-windows-pdf.png
@@ -159,5 +160,5 @@ jobs:
           (cd connector/chrome && zip -qr "../../Kunye-Connector-${TAG}-Chrome-Edge.zip" .)
           (cd connector/firefox && zip -qr "../../Kunye-Connector-${TAG}-Firefox.zip" .)
           gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" \
-            masaustu/Kunye-Masaustu-0.1.0-Windows-x64-kurulum.exe \
+            masaustu/Kunye-Masaustu-0.1.2-Windows-x64-kurulum.exe \
             "Kunye-Connector-${TAG}-Chrome-Edge.zip" "Kunye-Connector-${TAG}-Firefox.zip"
