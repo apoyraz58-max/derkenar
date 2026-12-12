@@ -553,6 +553,34 @@ try {
   tab = await open("?action=insert", "İlk kez Gazzâlî burada.", "Gazzâlî");
   check("ribbon insert writes at once when unambiguous", (await docText(tab)) === "İlk kez Gazzâlî (ö. 505/1111) burada.", await docText(tab));
   await tab.close();
+  // The first click dates Gazzâlî. Word then omits the change event entirely.
+  {
+    const follow = await open("?action=insert", "Gazzâlî burada. Zerkeşî ve Pezdevî.", "Gazzâlî", { zerkesi: true });
+    const dated = await docText(follow);
+    const silentSelect = async (name) => follow.evaluate((name) => {
+      const at = window.__doc.text.indexOf(name);
+      window.__doc.sel = [at, at + name.length];
+    }, name);
+    const started = Date.now();
+    await silentSelect("Zerkeşî");
+    await follow.waitForFunction(() => document.getElementById("selected-name")?.textContent === "Zerkeşî", null, { timeout: 4500 });
+    console.log("    Bildirimsiz seçim (ms)", Date.now() - started);
+    const names = await follow.textContent("#candidates");
+    check("after a date, the open pane follows a silent selection without another ribbon command",
+      dated.includes("505/1111") && names.includes("Bedreddin") && names.includes("Şemseddin") && (await docText(follow)) === dated);
+    await follow.check("#candidate-1");
+    await follow.waitForTimeout(1200);
+    check("unchanged selection keeps the chosen person", await follow.isChecked("#candidate-1"));
+    await select(follow, "Pezdevî");
+    check("next normal selection still updates the pane without writing", (await follow.textContent("#selected-name")) === "Pezdevî" && (await docText(follow)) === dated);
+    if (EMBED) await follow.raw.click("#tab-atif");
+    else await follow.click("#search-by-name");
+    await silentSelect("Zerkeşî");
+    const reads = await follow.evaluate(() => window.__doc.plainReads);
+    await follow.waitForTimeout(1500);
+    check("no background selection reads outside the selected-name view", (await follow.evaluate(() => window.__doc.plainReads)) === reads);
+    await follow.close();
+  }
   // Keyboard-shortcut manifest: buttons and the shortcut are functions in the open pane.
   tab = await open("", "Giriş. İlk kez Gazzâlî burada.");
   await select(tab, "Gazzâlî");
