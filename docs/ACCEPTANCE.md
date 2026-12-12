@@ -239,6 +239,7 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11A-9 | Z | Yerel şahıs düzenlemesinde eski kimlik korunur. İsteğe bağlı Kayıt ID sütunu ile ad veya tarih düzeltmesi aynı tablo kimliğine gider. Çakışma sessizce kayıt silmez |
 | AC-11B-1 | Z | Teşhis belirlenimci; her puanın gerekçesi var; tek çelişkisiz aday ya da güçlü kanıt + fark varsa kendiliğinden, aksi hâlde kullanıcıya sorulur |
 | AC-11B-2 | Z | Bağlam: eser adı, dönem, mezhep, disiplin, yakındaki şahıslar, önceki onaylar ve redler |
+| AC-11B-3 | Z | Yalnız istekle seçili paragraf ve desteklenen dipnot/sonnotlar okunur. Gerekçeler gösterilir, seçim ve metin korunur. |
 | AC-11C-1 | Z | Şahıs, soyut eser, versiyon/tercüme, baskı/tahkik, yazma nüsha ve pasaj ayrı varlık ve ayrı kalıcı kimlik (IFLA LRM / BIBFRAME eşlemesi ADR'de) |
 | AC-11C-2 | Z | Eser ilişkileri: şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme, iktibas, nazm, zeyl, tekmile; ihtilaflı nispet ayrı ve işaretli |
 | AC-11C-3 | Z | Cilt/sayfa baskıya özgü; eser birleştirmesi kütüphane kayıt anahtarlarını, dolayısıyla dipnot ve kaynakçayı değiştirmez |
@@ -250,6 +251,7 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11D-4 | Z | Kaynaklı eser nispeti KP üzerinden okunur. Ret ve yönlendirme gözetilir, ihtilaf ve kaynak korunur. Yazar adı tek başına kesin nispet oluşturmaz. |
 | AC-11E-1 | Z | Şahıslar arası ilişki yalnız kaynakla (eser, cilt/sayfa, tarih, yer, kesinlik) kaydedilir |
 | AC-11E-2 | Z | Anakronizm, kronolojik imkânsızlık ve müellif-eser uyuşmazlığı bildirilir; çağdaşlık görüşme kanıtı sayılmaz, ilişki üretmez |
+| AC-11E-3 | Z | Masaüstünde iki katalog şahsı arasında kaynaklı kayıt iki taraftan okunur. Kaynaksız ve imkânsız giriş saklanmaz, silme onaylıdır. |
 | AC-11F-1 | Z | Tabakat indeksi yalnız izinli neşirlerden; cilt/sayfa yalnız doğrulanmış; pilot Hanefî fukahâsı; karşılaştırma ve Fiş/Tahkik'e aktarma |
 | AC-11F-2 | Z | Yalnız seçilen yerel nüshada Latin ve Arap harfli başlık adayları aranır. Eksik veya değişmiş dizin reddedilir, OCR ve kesilmiş sonuçlar belirtilir |
 | AC-11F-3 | Z | En çok üç PDF karşılaştırılır. Onaydan önce KP, cilt ve sayfa doğrulanmış sayılmaz. Kimlik eşlemesi fiziksel sayfayı basılı sayfa yapmaz. Değişmiş pasaj fişe aktarılmaz |
