@@ -25,38 +25,33 @@ const KIND_OF: Record<string, EntityKind> = Object.fromEntries(Object.entries(ID
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const CHECK = ALPHABET + "*~$=U";
 
-function encode(value: bigint): string {
-  let s = "";
-  for (let i = 0; i < 12; i++) {
-    s = ALPHABET[Number(value & 31n)]! + s;
-    value >>= 5n;
-  }
-  return s;
-}
-
-function decode(body: string): bigint | null {
-  let v = 0n;
+// Kalanı her basamakta alarak 60 biti Number'a sığdırmadan denetle.
+function checkChar(body: string): string | null {
+  let rest = 0;
   for (const ch of body) {
-    const i = ALPHABET.indexOf(ch);
-    if (i < 0) return null;
-    v = (v << 5n) | BigInt(i);
+    const digit = ALPHABET.indexOf(ch);
+    if (digit < 0) return null;
+    rest = (rest * 32 + digit) % 37;
   }
-  return v;
+  return CHECK[rest]!;
 }
 
-const checkChar = (value: bigint): string => CHECK[Number(value % 37n)]!;
-
-function fromBits(kind: EntityKind, value: bigint): string {
-  const v = value & ((1n << 60n) - 1n);
-  return `${ID_PREFIX[kind]}-${encode(v)}${checkChar(v)}`;
+/** Eski biçimle aynı 60 bit: özette ilk, rastgele baytlarda son 60 bit. */
+function fromBytes(kind: EntityKind, bytes: Uint8Array, offset: 0 | 4): string {
+  let body = "";
+  for (let bit: number = offset; bit < offset + 60; bit += 5) {
+    const i = bit >>> 3;
+    const pair = (bytes[i]! << 8) | (bytes[i + 1] ?? 0);
+    body += ALPHABET[(pair >>> (11 - (bit & 7))) & 31];
+  }
+  return ID_PREFIX[kind] + "-" + body + checkChar(body);
 }
 
 /** Yeni, rastgele bir Künye ID (kullanıcının oluşturduğu kayıt). */
 export function mintId(kind: EntityKind, random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
-  const b = random(8);
-  let v = 0n;
-  for (const x of b) v = (v << 8n) | BigInt(x);
-  return fromBits(kind, v);
+  const bytes = random(8);
+  if (bytes.length !== 8) throw new Error("Kimlik için sekiz bayt gerekli.");
+  return fromBytes(kind, bytes, 4);
 }
 
 /**
@@ -65,9 +60,7 @@ export function mintId(kind: EntityKind, random: (n: number) => Uint8Array = (n)
  */
 export function deriveId(kind: EntityKind, source: string, value: string): string {
   const h = sha256(new TextEncoder().encode(`kunye-id/1|${kind}|${source}|${value}`));
-  let v = 0n;
-  for (let i = 0; i < 8; i++) v = (v << 8n) | BigInt(h[i]!);
-  return fromBits(kind, v >> 4n);
+  return fromBytes(kind, h, 0);
 }
 
 /**
@@ -81,8 +74,7 @@ export function parseId(text: string): { id: string; kind: EntityKind } | null {
   const kind = KIND_OF[m[1]!];
   if (!kind) return null;
   const body = m[2]!.replace(/[IL]/g, "1").replace(/O/g, "0");
-  const v = decode(body);
-  if (v === null || !m[3] || checkChar(v) !== m[3]) return null;
+  if (!m[3] || checkChar(body) !== m[3]) return null;
   return { id: `${m[1]}-${body}${m[3]}`, kind };
 }
 

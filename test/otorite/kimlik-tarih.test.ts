@@ -102,3 +102,20 @@ describe("tarihler", () => {
     expect(parseLifespan("")).toEqual({});
   });
 });
+
+it("önceki 60 bit kodlamasıyla türetilen ve rastgele kimlikleri aynen korur", () => {
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ*~$=U";
+  const legacy = (v: bigint) => {
+    let body = "";
+    for (let i = 0; i < 12; i++) body = alphabet[Number((v >> BigInt(5 * i)) & 31n)] + body;
+    return body + alphabet[Number(v % 37n)];
+  };
+  for (let i = 0; i < 512; i++) {
+    const bytes = sha256(new TextEncoder().encode("kunye-id/1|sahis|dia|deneme-" + i)).slice(0, 8);
+    const n = BigInt("0x" + hex(bytes));
+    expect(deriveId("sahis", "dia", "deneme-" + i)).toBe("KP-" + legacy(n >> 4n));
+    const id = mintId("eser", () => bytes);
+    expect(id).toBe("KE-" + legacy(n & ((1n << 60n) - 1n)));
+    expect(isId(id)).toBe(true);
+  }
+});
