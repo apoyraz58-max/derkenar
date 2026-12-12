@@ -178,7 +178,7 @@ const FAKE_OFFICE = String.raw`
       replaceShortcuts: async (m) => { window.__keys = { ...(window.__keys || {}), ...m }; },
     } : undefined,
     EventType: { DocumentSelectionChanged: "selection" },
-    AsyncResultStatus: { Succeeded: "succeeded" },
+    AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     onReady: (cb) => setTimeout(() => cb({ host: "Word" }), 0),
     context: {
       requirements: { isSetSupported: (name, version) => doc.api.includes(name + " " + version) },
@@ -190,7 +190,15 @@ const FAKE_OFFICE = String.raw`
           saveAsync: (cb) => { try { sessionStorage.setItem("__fakeSettings", JSON.stringify(doc.settings)); } catch {} cb({ status: "succeeded" }); },
           refreshAsync: (cb) => cb({ status: "succeeded" }),
         },
-        addHandlerAsync: (_type, handler) => { window.__select = (s, e) => { doc.sel = [s, e]; handler(); }; window.__fireSelection = () => handler(); },
+        // Real Office: several handlers only with different function names; a duplicate name is refused.
+        addHandlerAsync: (_type, handler, cb) => {
+          const list = (window.__selHandlers = window.__selHandlers || []);
+          const ok = !list.some((h) => h.name === handler.name);
+          if (ok) list.push(handler);
+          window.__select = (s, e) => { doc.sel = [s, e]; list.forEach((h) => h()); };
+          window.__fireSelection = () => list.forEach((h) => h());
+          cb?.({ status: ok ? "succeeded" : "failed", error: ok ? undefined : { message: "duplicate handler" } });
+        },
         // The document as a .docx (File API): doc.docx holds its bytes (Künye's import of old Vefeyât data).
         getFileAsync: (_type, options, cb) => {
           const data = doc.docx || [];
