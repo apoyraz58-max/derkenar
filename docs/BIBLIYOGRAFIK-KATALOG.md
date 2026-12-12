@@ -213,6 +213,10 @@ npm run catalog -- ingest --db work/katalog.sqlite --source dnb --file work/dnb-
 
 K10plus kayıtlarının 035 alanındaki WorldCat (OCLC) numaraları `OCLC` kanıtı olarak saklanır. Bu numara tek başına kimlik sayılmaz ve ISBN gibi eşleştirme yapmaz. Başlık, yazar, yıl, baskı ve yayınevi zaten uyuşan adaylar arasında yalnız biri aynı OCLC numarasını taşıyorsa ISBN’siz kayıt o baskıya bağlanır. Karar `oclc-match` bilgi kaydıyla izlenir. OCLC numaraları farklı olan adaylar olası mükerrer olarak incelemede kalır. 26 Kasım 2026 kurulumunda 942 kayıt bu yolla bağlandı.
 
+### Tek tuş hatalı ISBN ile eşleştirme
+
+Denetim hanesi tutmayan ISBN geçersizdir ve kimlik sayılmaz. Başlık, yazar, yıl, baskı ve yayınevi uyuşan olası mükerrerler arasında yalnız birinin ISBN’i, kayıttaki geçersiz ISBN’den tek bir yazım kaymasıyla (bir rakam değişikliği, iki komşu rakamın yer değiştirmesi, bir eksik ya da fazla rakam) elde ediliyorsa kayıt o baskıya bağlanır (`isbn-typo-match`). Hata iki yanda da olabilir. ISBN değeri düzeltilmez, `invalid-isbn` uyarısı kalır. Birden çok aday ya da künye farkı varsa kayıt incelemede kalır. 11 Aralık 2026 kurulumunda 71 kayıt (ISAM 61) bu yolla bağlandı.
+
 Katalogcuların “bilinmiyor” işaretleri yayınevi veya yer kanıtı sayılmaz. Örnekler: “Verlag nicht ermittelbar”, “Erscheinungsort nicht ermittelbar”, “[s.n.]”, “publisher not identified”, “y.y.”. Bu işaretler seçili değerden çıkarılır (“Adana [s.n.]” → “Adana”), özgün yazım ham kayıtta kalır. Yıl karşılaştırmasında tek yıl içeren yazımlar aynı yıl sayılır: “(1976)”, “1976?”, “2024-”, “Aralık 2023”. Bu kural seçili değeri değiştirmez. İki yıl içeren hicrî/milâdî veya aralık yazımları olduğu gibi karşılaştırılır. Bu değişiklikle daha önce yalnız yazım farkı yüzünden ayrı baskı sayılan 144 kayıt ya mevcut baskıya bağlandı ya da olası mükerrer olarak incelemeye alındı.
 
 ### Kapsam ölçümü (26 Kasım 2026)

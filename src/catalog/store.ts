@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import type { DatabaseSync as SqliteDatabase, StatementSync, SupportedValueType } from "node:sqlite";
 import type { Authority } from "./authority.js";
 import type { BookRec } from "../core/builtin.js";
-import { authorKey, cleanClaim, digest, equivalent, isTheologyCode, otherVolume, sameHouse, sameMainTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
+import { authorKey, cleanClaim, digest, equivalent, isbnTypo, isTheologyCode, otherVolume, sameHouse, sameMainTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
 import { checkItem } from "../core/isnad.js";
 import { emptyItem, type Creator, type Item } from "../core/zotero.js";
 
@@ -85,6 +85,11 @@ const localFields = new Set(["country", "format"]);
 // Values with two years ("1413/1993", ranges) are compared as written.
 const rank = (a: string) => {
   const years = a.match(/(?<!\d)\d{4}(?!\d)/g);
+  if (years?.length === 2) {
+    // A Gregorian year with its hijri year ("2021/1442", "1442/2021", "1928/1347") is one publication year.
+    const [g, h] = Number(years[0]) > Number(years[1]) ? [years[0]!, years[1]!] : [years[1]!, years[0]!];
+    if (Math.abs(Number(g) - (Number(h) * 0.970229 + 621.5643)) <= 1) return g;
+  }
   return years?.length === 1 ? years[0]! : a;
 };
 const editionNumber = (value?: string) => parseEditionNumber(value ?? "");
@@ -394,6 +399,27 @@ export class Catalog {
         if (shared.length === 1) {
           this.attach(raw, shared[0]!.id, claims, identities, "matched");
           this.issue(raw, shared[0]!.id, "oclc-match", "Başlık, yazar, yıl, baskı ve yayınevi uyuşan baskıyla ortak OCLC numarası.", null, "info");
+          return;
+        }
+      }
+      // An ISBN that fails its check digit and is one keying slip from the ISBN of exactly one candidate whose
+      // title, authors, date, edition and publisher already agree confirms that candidate (ISAM "97654730849" for
+      // 978-975-4730-84-5). Either side may carry the slip.
+      if (possible.length && candidates.length <= 50) {
+        const slips = (rows: readonly { value: string }[]) => rows.flatMap(c => isbnTokens(c.value)).map(t => t.trim()).filter(t => t && !validIsbn(t));
+        const mine = slips(claims.filter(c => c.field === "ISBN"));
+        const valid = [...identities].filter(([, i]) => i.scheme === "ISBN").map(([value]) => value);
+        const near = possible.filter(candidate => {
+          const theirs = this.rows<{ value: string }>("SELECT value FROM identifiers WHERE edition_id=? AND scheme='ISBN'", candidate.id);
+          if (mine.some(w => theirs.some(t => isbnTypo(w, t.value)))) return true;
+          if (!valid.length || theirs.length) return false;
+          const written = slips(this.rows<{ value: string }>(`SELECT c.value FROM claims c JOIN raw_records r ON r.id=c.raw_id
+            WHERE r.edition_id=? AND c.field='ISBN'`, candidate.id));
+          return written.some(w => valid.some(v => isbnTypo(w, v)));
+        });
+        if (near.length === 1) {
+          this.attach(raw, near[0]!.id, claims, identities, "matched");
+          this.issue(raw, near[0]!.id, "isbn-typo-match", "Başlık, yazar, yıl, baskı ve yayınevi uyuşan baskının ISBN'iyle tek tuş farkı.", null, "info");
           return;
         }
       }

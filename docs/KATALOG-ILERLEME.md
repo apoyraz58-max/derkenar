@@ -633,3 +633,53 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Denetim: ISBN grubu kuralıyla giren, yeri/ülkesi olmayan 7.126 baskının yayınevleri tarandı; KKTC yayınevi (Kıbrıs, Lefkoşa, Girne, Yakın Doğu, Doğu Akdeniz…) yok. İlk sıralarda Bidge, Pegem, Vizetek, Holistence, Efe Akademik, Fecr, İstanbul Üniversitesi Yayınevi.
 - Kalite: bazı Crossref üyeleri künyeyi yayınevi alanına yazıyor ("Ankara:Pegem Akademi Yayıncılık", ≈260 baskı). Baştaki Türkiye yeri iki noktadan önceyse yer, kalanı yayınevi sayılıyor (kanıt yolu "publisher"; `publisher-location` varsa o önce gelir). Web adresi olan yayınevi değerleri ("https://www.pegem.net/…") yayınevi sayılmıyor. Etkisi bir sonraki kurulumda. 774 test.
 - Sıradaki: kalan diller dilimlerini sürdür; Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme birikince kurulum + builtin-export. 216.832 kitaplık yerleşik veritabanı dalda, main'e alınması kullanıcı onayı bekliyor.
+
+## 10 Aralık 2026 23:10 (TR) — zamanlanmış çalıştırma
+- Kullanıcı onayıyla ("maine al") 216.832 kitaplık yerleşik veritabanı main'e alındı (4c908f6; main'deki performans laboratuvarı çalışması önce dala birleştirildi, 855 test). test ve pages iş akışları başarılı.
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.782) 853. sayfa tamam; din.jsonl 91.856 satır. Bir konteyner yeniden başlatması daha oldu; toplayıcı kaldığı yerden sürdü.
+- Kurulum (Crossref "Ankara: Pegem" düzeltmesi için): 220.152 baskı, 201.366 eser, ilahiyat 37.287 (doğrudan 35.897, eserden 1.390). ISAM: 32.734 ham, 25.301 baskı, 4.345 eşleşme, 5.138 inceleme. Crossref: 12.215 baskı, 395 inceleme. Geçersiz ISBN 924. Doğrulama: yayınevi alanında "Ankara: Pegem…" kalmadı; iki noktasız "Ankara Pegem Akademi Yayıncılık" (573) kanıtsız olduğundan ayrılmadı.
+- builtin-export: 217.305 kitap (dalda; main'e alınması kullanıcı onayı bekliyor).
+- Sıradaki: kalan diller dilimlerini sürdür (≈243 sayfa kaldı); ardından genel sorguya dönme kararı. Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 11 Aralık 2026 11:20 (TR) — zamanlanmış çalıştırma
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.782) 922. sayfa tamam, sonraki dilim sürüyor; din.jsonl 95.056 satır. Türkçe v2 artışı yok.
+- Kalite: ISAM'da 851 kayıt yılı miladî/hicrî çift olarak veriyor ("2021/1442", "1928/1347"). Eşleştirme iki yıllı değeri tek yıl saymadığından aynı ISBN'li "2021" kaydıyla yıl farkı (yeniden basım ya da kimlik çatışması) görünüyordu. Hicrî yıl miladî yıla ±1 içinde uyuyorsa çift tek yayın yılı sayılıyor (yalnız karşılaştırmada; künye değeri olduğu gibi kalır). İki hicrî yıl ("1340/1342") etkilenmez. 856 test. Commit yazarı CLAUDE.md'ye göre "Derkenar" yapıldı.
+- Kurulum: 220.191 baskı, 201.470 eser, ilahiyat 37.411 (doğrudan 36.027, eserden 1.384). K10plus 93 mükerrer baskı birleşti (eşleşme 3.195→3.232). ISAM: 32.918 ham, 25.436 baskı, 4.358 eşleşme, 5.177 inceleme (çift tarihli kayıtlarda kalan çatışmalar başka alan farkından). Geçersiz ISBN 931.
+- builtin-export: 217.325 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+- Sıradaki: kalan diller dilimlerini sürdür (≈174 sayfa); Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 11 Aralık 2026 23:15 (TR) — zamanlanmış çalıştırma
+- ISAM: kalan diller (`--lang=-tur,-ota`, toplam 54.784) 1.060. sayfa tamam, sonraki dilim (≈1.070. sayfada) sürüyor; din.jsonl 102.256 satır. Türkçe v2 artışı yok; kurulum bekleyen düzeltme için yapıldı.
+- Kalite: ISAM'da 696 kaydın ISBN'i denetim hanesini tutmuyor; 102'si "olası mükerrer" olarak incelemedeydi (başlık, yazar, yıl, baskı, yayınevi uyuşuyor, ortak kimlik yok). Ölçüm: çoğunun ISBN'i adayınkinden tek tuş farklı ("97654730849" ↔ 978-975-4730-84-5; "9759754735246" ↔ 978-975-4735-24-6). Kural: künyesi uyuşan adaylardan yalnız birinin ISBN'i tek yazım kaymasıyla (değişiklik, yer değiştirme, eksik/fazla rakam) elde ediliyorsa kayıt bağlanır (`isbn-typo-match`); ISBN düzeltilmez. Künyesi farklı yakın ISBN'ler (ör. aynı yayınevinin başka cildi) bağlanmaz. BIBLIYOGRAFIK-KATALOG.md'ye yazıldı. 857 test.
+- Kurulum: 220.854 baskı, 202.020 eser, ilahiyat 38.092 (doğrudan 36.707, eserden 1.385). isbn-typo-match 71 kayıt (ISAM 61, yayınevi 6, K10plus 3, DergiPark 1). ISAM: 33.746 ham, 26.156 baskı, 4.467 eşleşme, 5.232 inceleme (yeni dilimlerle; geçersiz ISBN'li ISAM incelemesi 102→40). Geçersiz ISBN 942.
+- builtin-export: 217.975 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+- Sıradaki: kalan diller dilimlerini sürdür (≈26 sayfa); bitince genel sorguya dönme kararı. Türkçe v2 artışı ≥5.000 ya da bekleyen düzeltme olunca kurulum + builtin-export.
+
+## 12 Aralık 2026 (TR, gece) — ISAM 2xx taraması tamam
+- Kalan diller sorgusu (`--lang=-tur,-ota`) 1.096. sayfada bitti: 54.784 kart. din.jsonl 103.540 satır.
+- Sorgu dökümü (din.jsonl): Türkçe 538 sayfa, Osmanlıca 51 sayfa, kalan diller 1.096 sayfa, 3xx `islam` kelime araması 201 sayfa (10.010 kart) — hepsi son sayfasına kadar tamam. Eski dil sınırsız 2xx sorgusundan yalnız 152 sayfa (v1 dönemi) var.
+- Rutin "dil sınırsız genel sorguya dön" diyor; ancak 2xx toplamı (≈84.180 = Türkçe + Osmanlıca + kalan diller) zaten alınmış durumda. Genel sorgu aynı kartları ≈1.700 sayfa (≈140 saat) boyunca yeniden çekeceğinden başlatılmadı. Sıradaki ISAM sorgusu (ör. 3xx'te "fıkıh", "Kur'an", "hadis", "tasavvuf" gibi başka kelimeler ya da 1xx'te İslam felsefesi) kullanıcı kararı bekliyor.
+- Kurulum yapılmadı: son kurulumdan beri yalnız ≈1.300 yabancı dilli kart eklendi, Türkçe v2 artışı yok.
+
+## 12 Aralık 2026 (TR, gece) — ISAM 3xx kelime aramaları (kullanıcı kararı: önce 3xx kelimeleri, sonra 1xx)
+- Ölçüm (`--shelf 3 --words <kelime> --limit 1`, ilk sayfalar alındı): fıkıh 38 (bitti), kuran 337 (7 sayfa), hadis 249 (5), tasavvuf 80 (2), şeriat 378 (8), vakıf 631 (13), fetva 31 (bitti). Toplam ≈1.700 kart; "islam" aramasıyla örtüşenler toplanır, aktarımda aynı kayıt kimliği tek sayılır. din.jsonl 103.859 satır.
+- Not: arama tam kelime gibi davranıyor ("fıkıh" 38 kart); "fıkhı/fıkhî" gibi çekimler ayrıca ölçülebilir.
+- Sıra: kuran → hadis → tasavvuf → şeriat → vakıf; ardından 1xx ölçümü (`--shelf 1 --words islam --limit 1`).
+- 3xx kelime aramaları tamam: kuran 337, hadis 249, tasavvuf 80, şeriat 378, vakıf 631 (fıkıh 38, fetva 31 ölçümde bitmişti). din.jsonl 105.284 satır.
+- 1xx ölçümü: `--shelf 1 --words islam` 3.294 kart (66 sayfa), `kelam` 148 (3 sayfa); `tasavvuf` ölçümü konteyner yeniden başlatılınca yarım kaldı. İlk 100 kartın 84'ü ISAM'ın 181.2 numarasında (İslam felsefesi: Fârâbî, İbn Rüşd, İbn Sînâ, Kirmânî…); kalanlar 100/160/170 gibi genel felsefe.
+- Açık karar: 1xx kartları bugün hiçbir kuralla ilahiyat sayılmıyor. 181.2'yi (İslam felsefesi) `isam-islam-sinif` gibi ilahiyat kanıtı saymak kullanıcı onayı bekliyor; o zamana dek kartlar katalogda yer alır, ilahiyat sayısına girmez.
+- Sıra: 1xx islam (66 sayfa) → kelam → tasavvuf.
+
+## 12 Aralık 2026 11:10 (TR) — zamanlanmış çalıştırma
+- ISAM 1xx: `islam` 66 sayfa tamam (3.294 kart), `kelam` 3 sayfa tamam (148), `tasavvuf` sürüyor. 1xx kartlarının 2.917'si 181.2 (İslam felsefesi). din.jsonl 108.700+ satır.
+- 3xx kelime kartlarının bugünkü kurallarla ilahiyat payı (yer numarası .297/347.22 ya da İslam hukuku başlığı): şeriat 368/378, fıkıh 37/38, fetva 28/31, kuran 142/337, hadis 136/249, tasavvuf 9/80, vakıf 27/631. Kalanlar çoğunlukla 361.7 (vakıf/hayır kurumları; ilahiyat değil) ve 377.8 (84 kart; din eğitimi olabilir, incelenmedi).
+- Kurulum (son kurulumdan beri ≈6.600 kart): 222.069 baskı, 203.057 eser, ilahiyat 38.283 (doğrudan 36.852, eserden 1.431). ISAM: 35.720 ham, 27.576 baskı, 4.887 eşleşme, 5.571 inceleme. Geçersiz ISBN 999. typecheck, 857 test, build geçti.
+- builtin-export: 219.118 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+- Açık kararlar: (1) 181.2 İslam felsefesini ilahiyat kanıtı sayma; (2) 377.8 rafının incelenmesi.
+- Sıradaki: 1xx tasavvuf bitince ISAM'da yeni sorgu yok; kullanıcı kararıyla 181.2 kuralı + kurulum.
+
+## 12 Aralık 2026 22:55 (TR) — zamanlanmış çalıştırma
+- ISAM: 1xx `tasavvuf` tamam (103). Planlı bütün sorgular bitti; onaylı 3xx kapsamı içinde çekim aramaları başladı (`islami`, `fıkhı`, en çok 11'er sayfa). Kurulum yok (son kurulumdan beri <5.000 kart).
+- İnceleme (kalite işi, kod değişmedi): ISAM'ın 377.8 rafı (alt numaralar 377.8956 Türkiye, 377.8943 Almanya …) din eğitimi/İslam eğitimi rafı: din dersleri, imam-hatip liseleri, medreseler, darülkurralar, "et-Terbiyetü'l-İslâmiyye", Diyanet din rehberliği, Avrupa'da din eğitimi. Toplananlar içinde 1.290 benzersiz kart (377.8: 1.170, 377.8956: 70). Din eğitimi ilahiyat fakültelerinin anabilim dalı olduğundan ilahiyat kanıtı sayılması önerildi; kullanıcı onayı bekliyor. Uygulanırsa `ISAM_ISLAMIC_CLASS`'a `377\.8` eklenir.
+- Açık kararlar: 181.2 (İslam felsefesi, 2.917 kart) ve 377.8 (din eğitimi, 1.290 kart) ilahiyat kanıtı sayılsın mı.
+- 12 Aralık 2026 ≈23:20 (TR): ISAM istekleri üç kez art arda "fetch failed" ile düştü (`islami`, `fıkhı`, 300 sn sonra tek sayfa denemesi); genel ağ (npm) çalışıyor. Kalıcı engel olup olmadığı belli değil; toplayıcı durduruldu, tekrar tekrar denenmedi. Sonraki çalıştırma bir kez `--shelf 3 --words islami --limit 1` ile denesin; yine düşerse not düşüp beklesin.

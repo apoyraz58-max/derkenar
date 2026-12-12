@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, equivalent, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -116,6 +116,29 @@ describe("bibliyografik katalog", () => {
     const review = db.review(0, 10);
     expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "possible-duplicate" }));
     expect(review.filter(r => (r as { external_id: string }).external_id === "b")).toEqual([]);
+  });
+
+  it("tek tuş hatalı ISBN'yi yalnız künyesi uyuşan tek adayın ISBN'iyle birleştirir", () => {
+    expect(isbnTypo("97654730849", "9789754730845")).toBe(true);
+    expect(isbnTypo("9759754735246", "9789754735246")).toBe(true);
+    expect(isbnTypo("97860859316881", "9786085931688")).toBe(false);
+    expect(isbnTypo("9789754730845", "9789754730845")).toBe(false);
+    expect(isbnTypo("9751604436", "9789751604439")).toBe(true);
+    expect(isbnTypo("9751604436", "9789751604415")).toBe(false);
+    const db = catalog();
+    const make = (id: string, isbn: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: Object.entries({ title: "Asr-ı Saadet", place: "İstanbul", publisher: "Yayınevi", date: "1994", ISBN: isbn, ...extra })
+        .map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("a", "9789754730845")], true);
+    db.job("isam", "i", "i");
+    db.batch("isam", "i", 0, [make("b", "97654730849"), make("c", "97654730849", { date: "1996" }), make("d", "9789754730000")], true);
+    expect(db.stats().counts.editions).toBe(2);
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "isbn-typo-match" }));
+    const review = db.review(0, 10) as { external_id: string; code: string }[];
+    expect(review.filter(r => r.external_id === "b")).toEqual([]);
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "d", code: "possible-duplicate" }));
   });
 
   it("aynı takımın farklı ciltlerini olası kopya saymaz", () => {
@@ -688,6 +711,23 @@ describe("bibliyografik katalog", () => {
     const codes = db.review(0, 25).map(x => (x as { external_id: string; code: string })).map(x => `${x.external_id}:${x.code}`);
     expect(codes).toContain("1990:identifier-conflict");
     expect(codes).not.toContain("1995:identifier-conflict");
+  });
+
+  it("miladî yılla birlikte verilen hicrî yılı ('2021/1442') aynı yayın yılı sayar", () => {
+    const db = catalog();
+    const make = (id: string, fields: Record<string, string>): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", firstName: "Ahmet", lastName: "Yazar" }, path: "100", kind: "person" as const }],
+      fields: Object.entries({ title: "Din Üzerine", publisher: "Sol Yayınları", ISBN: "9789751604439", place: "Ankara", ...fields })
+        .map(([field, value]) => ({ field, value, path: field })),
+    });
+    db.job("k10plus", "a", "a");
+    db.batch("k10plus", "a", 0, [make("miladi", { date: "2021" })], true);
+    db.job("isam", "b", "b");
+    db.batch("isam", "b", 0, [make("cift", { date: "2021/1442" }), make("ters", { date: "1442/2021" }), make("iki-hicri", { date: "1340/1342" })], true);
+    const codes = db.review(0, 25).map(x => (x as { external_id: string; code: string })).map(x => `${x.external_id}:${x.code}`);
+    expect(codes.filter(c => c.startsWith("cift:") || c.startsWith("ters:"))).toEqual([]);
+    expect(db.stats().counts.editions).toBe(2);
   });
 
   it("bağlı harfleri, baştaki sıfırları ve 'Hz.' kısaltmasını aynı yazım sayar", () => {
