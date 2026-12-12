@@ -274,6 +274,14 @@ try {
   await cite("kemalpasazade", undefined, "3a");
   await waitNotes(() => window.__notes()[0].includes("; Kemalpaşazâde"), "join with ;");
   if ((await notes()).length !== before) fail("a new footnote was opened inside a footnote");
+  // Main text directly after a footnote marker. No second note or stray separator.
+  const firstGroup = (await notes())[0];
+  await page.evaluate(() => { window.__doc.noteCursor = null; window.__doc.referenceCursor = 0; window.__doc.noteGap = "; "; });
+  await cite("mustasfa", "2", "83");
+  await waitNotes(() => window.__notes()[0].includes("2/83") && !window.__doc.noteGap, "extend from note reference");
+  const extendedNote = (await notes())[0];
+  if ((await notes()).length !== before || !extendedNote.startsWith(firstGroup.slice(0, -1) + "; ") || extendedNote.includes(";;")) fail("lost previous citation: " + extendedNote);
+  await page.evaluate(() => { window.__doc.referenceCursor = null; window.__doc.noteCursor = 0; });
   // After own text in the note ("Ayrıca bk. "): a second citation in the same note.
   await page.evaluate(() => { window.__doc.noteGap = " Ayrıca bk. "; });
   await cite("mustasfa", undefined, "9");
