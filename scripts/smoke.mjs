@@ -76,12 +76,51 @@ try {
   await page.waitForSelector("#summary:has-text('kaynak')");
   if (!(await page.isVisible("#empty-library"))) fail("empty library notice missing");
 
+  // The edition from the built-in catalog must also work after reopening the library.
+  {
+    const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html?action=insert");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.waitForFunction(() => document.querySelector("#catalog-status")?.textContent.includes("eser"));
+    await d.fill("#q", "Lisânü’l-ʿArab");
+    await d.locator("#outside-offer button").filter({ hasText: "1414/1993" }).filter({ hasText: "Lisânü’l-ʿArab" }).first().click();
+    const field = d.locator('#basket [aria-label="Madde adı"]');
+    await field.waitFor();
+    await d.click("#clear-basket");
+    await d.reload();
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.waitForFunction(() => document.querySelector("#catalog-status")?.textContent.includes("eser"));
+    await d.fill("#q", "Lisânü’l-ʿArab");
+    await d.click("#results .r-title:has-text('Lisânü’l-ʿArab')");
+    await field.waitFor();
+    if (await field.inputValue() || !(await d.textContent("#basket")).includes("1414/1993")) fail("catalog dictionary field");
+    console.log("Lisânü’l-ʿArab 1414/1993: Madde adı, katalog ve kayıtlı kitap");
+    await d.close();
+  }
+
   // One dictionary record, two headwords in one note. Separate library and document.
   {
     const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
     await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
     await d.goto(base + "taskpane.html?action=insert");
     await d.waitForSelector("#summary:has-text('kaynak')");
+    for (const title of ["Lisânü’l-ʿArab", "Fıkıh ve Hukuk Terimleri Sözlüğü"]) {
+      await d.click("#tab-kutuphane");
+      await d.selectOption("#lib-new", "book");
+      await d.fill('[data-field="title"]', title);
+      await d.click("#ed-back");
+      await d.click("#tab-atif");
+      await d.fill("#q", title);
+      const result = d.locator('#results [role="option"]').filter({ hasText: title }).first();
+      await result.locator(".r-type:has-text('Sözlük')").waitFor();
+      await result.click();
+      const headword = d.locator('#basket [data-f="madde"]');
+      if (await headword.inputValue()) fail("book title used as headword");
+      await d.click("#insert");
+      await d.waitForSelector('#basket [data-f="madde"]:focus');
+      await d.click("#clear-basket");
+    }
     await d.click("#tab-kutuphane");
     await d.selectOption("#lib-new", "dictionaryEntry");
     await d.fill('[data-field="dictionaryTitle"]', "Deneme Sözlüğü");

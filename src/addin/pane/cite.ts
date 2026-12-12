@@ -14,7 +14,7 @@ import { type Item, containerOf, creatorLine, isNoteItem, itemTypeLabel, titleOf
 import * as word from "../word.js";
 import { choosing, citedKeys, deferRefresh, isWarming, markPending, refresh } from "./document.js";
 import { picker } from "./picker.js";
-import { citeMode } from "../../core/isnadmodes.js";
+import { citeMode, isDictionary } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
 import { $, S, doc, getRenderer, h, putItems, run, serial, setMessage, showView, touched, work } from "./core.js";
@@ -94,7 +94,7 @@ export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTML
   const li = h(
     "li",
     extra,
-    h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, itemTypeLabel(item.itemType))),
+    h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, isDictionary(item) ? "Sözlük" : itemTypeLabel(item.itemType))),
     h("div", { class: "r-title" }, titleOf(item) || "(başlıksız)"),
     more,
   );
@@ -567,8 +567,8 @@ async function preview(): Promise<void> {
       const w = work(b.id);
       if (w) items[b.id] = w;
     }
-    const { cslMap, volumesCited } = await import("../../core/docstate.js");
-    r.setItems(cslMap(items, volumesCited([...S.basket, ...Object.values(doc().citations).flatMap((c) => c.items)]), r.meta.isnad, r.language, doc().plainTitles === true));
+    const { citationMap } = await import("../../core/docstate.js");
+    r.setItems(citationMap(items, [...S.basket, ...Object.values(doc().citations).flatMap((c) => c.items)], r.meta.isnad, r.language, doc().plainTitles === true));
     const p = $("preview");
     const t1 = performance.now();
     const html = r.preview(S.basket);
@@ -614,8 +614,7 @@ export async function insert(): Promise<void> {
   }
   const missing = S.basket.findIndex((ref) => {
     const item = work(ref.id);
-    if (item?.itemType !== "dictionaryEntry" && item?.citeMode !== "sozluk") return false;
-    return citeMode(item) === "sozluk" && !(ref.madde ?? defaultHeadword(ref)).trim();
+    return isDictionary(item) && !(ref.madde ?? defaultHeadword(ref)).trim();
   });
   if (missing >= 0) {
     setMessage("Sözlük atfı için madde adını girin.", "warning");
@@ -678,10 +677,10 @@ export async function insert(): Promise<void> {
       }
       const id = newCitationId();
       putCitation(d, id, refs, works);
-      const { cslMap, volumesCited } = await import("../../core/docstate.js");
+      const { citationMap } = await import("../../core/docstate.js");
       // The new works for the preview only; the document's works are handed over by the refresh.
       const cited = Object.fromEntries(refs.flatMap((x) => (d.items[x.id] ? [[x.id, d.items[x.id]!]] : [])));
-      r.previewItems(cslMap(cited, volumesCited(refs), r.meta.isnad, r.language, d.plainTitles === true));
+      r.previewItems(citationMap(cited, refs, r.meta.isnad, r.language, d.plainTitles === true));
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";
       // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
