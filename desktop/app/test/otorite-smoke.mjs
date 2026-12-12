@@ -1,5 +1,6 @@
 // Derlenmiş arayüz + veri işçisi, Chromium ve Node. Electron'un IPC kanalı taklit edilir.
 // Önce desktop/app altında npm run derle, ardından node test/otorite-smoke.mjs.
+import { yapayPdf } from "../../../test/masaustu/yapay-pdf.ts";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -25,9 +26,43 @@ process.parentPort = {
 };
 process.argv = [process.execPath, "isci.cjs", dir, join(dist, "veri"), join(dir, "cache")];
 require(join(dist, "isci.cjs"));
+let textSend;
+process.parentPort = {
+  on(_name, handler) { textSend = handler; },
+  postMessage({ id, ok, value, error }) {
+    if (id < 1) return;
+    const req = pending.get(id);
+    pending.delete(id);
+    if (ok) req.resolve(value);
+    else req.reject(new Error(error));
+  },
+};
+process.argv = [process.execPath, "metin.cjs", join(dir, "metin"), join(dist, "pdfjs-node")];
+require(join(dist, "metin.cjs"));
+function textCall(method, ...args) {
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, { resolve, reject });
+    textSend({ data: { id, method, args } });
+  });
+}
+async function tabakatSearch(item, att, names) {
+  const doc = await call("pdfDocument", item, att);
+  const path = await call("attachmentPath", item, att);
+  return { doc, ...await textCall("tabakat", item, att, path, names) };
+}
+async function tabakatCheck(key) {
+  const { doc, slip } = await call("tabakatSlip", key);
+  return textCall("tabakatCheck", await call("attachmentPath", doc.itemKey, doc.attachmentKey), doc, slip);
+}
 const opened = [];
 let searches = 0;
 function call(method, ...args) {
+  if (method === "tabakatSearch") return tabakatSearch(...args);
+  if (method === "tabakatCheck") return tabakatCheck(...args);
+  if (method === "vefeyatSearch" && args[0] === "Yapay") return [
+    { shortName: "Yapay Fakih", fullName: "", originalName: "", source: "https://islamansiklopedisi.org.tr/yapay-fakih" },
+  ];
   if (method === "openLink") { opened.push(args[0]); return; }
   if (method === "articlePdf") searches++;
   if (method === "appInfo") return { version: "deneme", platform: process.platform };
@@ -118,10 +153,45 @@ try {
   await page.getByLabel("Vefeyât'ta ara").fill("Gazzâlî");
   await page.locator(".card code").filter({ hasText: /^KP-.{13}$/ }).first().waitFor();
   assert.equal(db.prepare("SELECT count(*) AS n FROM records WHERE kind='person'").get().n, 0);
+  for (const n of [1, 2]) {
+    const path = join(dir, "Nusha-" + n + ".pdf");
+    writeFileSync(path, yapayPdf({ pages: [{ lines: ["Onsoz"] }, { lines: ["12. Yapay Fakih", "Pasaj " + n] }] }));
+    const att = await call("addFile", book.key, path);
+    await textCall("index", att.key, book.key, await call("attachmentPath", book.key, att.key));
+    await call("pdfSaveDocument", book.key, att.key, { volume: String(n), pageMap: { source: "user", segments: [{ from: 2, style: "arabic", start: n + 10 }] } });
+  }
+  await page.getByLabel("Vefeyât'ta ara").fill("Yapay");
+  await page.locator(".card").filter({ hasText: "Yapay Fakih" }).getByText("Tabakat").click();
+  const choices = page.locator(".tabakat-sources button");
+  await choices.nth(0).click();
+  await choices.nth(1).click();
+  await page.getByText("Başlıkları karşılaştır").click();
+  const candidates = page.locator(".tabakat-columns article");
+  await candidates.nth(1).waitFor();
+  assert.equal(await candidates.count(), 2);
+  const candidate = candidates.filter({ hasText: "Pasaj 1" });
+  assert.equal(await candidate.getByLabel("Basılı sayfa").inputValue(), "11");
+  assert.equal(await candidate.getByLabel("Cilt").inputValue(), "1");
+  const confirm = candidate.getByText("Doğrula ve fişe aktar");
+  assert.equal(await confirm.isDisabled(), true);
+  assert.equal((await call("fisler")).length, 0);
+  await candidate.getByRole("checkbox").check();
+  await confirm.click();
+  await candidate.getByText(/Doğrulandı ve/).waitFor();
+  const slips = await call("fisler");
+  assert.equal(slips.length, 1);
+  assert.equal(slips[0].page, "11");
+  assert.equal(slips[0].physicalPage, 2);
+  assert.match(slips[0].tags[0], /^KP-/);
+  await page.goto(url + "?7#sekme=fisler");
+  await page.getByText("Tahkik · pasajı denetle").click();
+  await page.getByText(/Pasaj bu PDF sayfasında bulundu.*Basılı sayfa eşlemeyle uyumlu/).waitFor();
+  console.log("Geçti: iki yapay PDF, basılı sayfa ve cilt, onay öncesi sıfır fiş, KP ile aktarım ve pasaj tahkiki.");
   assert.deepEqual(errors, []);
   console.log("Geçti: iptal, onaylı taşıma, çakışmada diğer sürümü seçme ve şahıs kartı aktarımı. Katalogdan ve eski makaleden PDF erişimi.");
 } finally {
   await browser.close();
   db.close();
+  await textCall("close");
   await call("close");
 }
