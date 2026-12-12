@@ -271,3 +271,16 @@ it("kart dosyasında geçersiz kimlik, boş kaynak ve bilinmeyen sürüm reddedi
     expect(() => parseCardData(JSON.stringify({ ...data, ...bad }))).toThrow(/geçersiz/);
   }
 });
+
+it("ikinci kopyadaki değişmemiş DİA kaydıyla KP çakışması ilk kopyaya yazmadan saptanır", () => {
+  const a = library(), b = library();
+  const p = emptyPerson(deriveId("sahis", "dia", "yapay-deneme"), "dia", "Yapay Deneme");
+  b.authority.save("person", p);
+  b.store.setCursor(a.store.replicaId, { sent: b.store.seq(), received: 0 });
+  b.authority.save("work", work());
+  a.authority.save("person", { ...p, description: "Yerel not" });
+  const before = [a.store.seq(), b.store.seq()];
+  expect(() => syncPair(a.store, b.store)).toThrow(p.id);
+  expect([a.store.seq(), b.store.seq()]).toEqual(before);
+  expect(a.authority.find("person", p.id)?.data.description).toBe("Yerel not");
+});

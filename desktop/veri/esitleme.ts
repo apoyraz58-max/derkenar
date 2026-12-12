@@ -255,6 +255,7 @@ export function mergeEnvelope(base: Envelope | undefined, local: Envelope | unde
 
 /** Bir depo (IndexedDB ya da SQLite) eşitleme için bu kadarını sağlar. */
 export interface SyncStore {
+  authorityOwners?(records: readonly Envelope[]): ReadonlyMap<string, string>;
   readonly replicaId: string;
   /** Yerel değişiklik sırası: her yazımda artar. */
   seq(): number;
@@ -350,6 +351,22 @@ export function syncPair(a: SyncStore, b: SyncStore, opts: { freshKey: () => str
     const { result, conflicts } = mergeEnvelope(base, a.get(uid), b.get(uid));
     report.conflicts.push(...conflicts);
     if (result) merged.set(uid, { ...result });
+  }
+  // İki bağımsız zarf aynı KP/KE'yi taşıyabilir. İlk kopyaya veya anahtar
+  // takma adlarına bile yazmadan, değişmeyen SQLite kayıtlarını da denetle.
+  const incoming = [...merged.values()].filter((e) => (e.kind === "person" || e.kind === "work") && e.data?.id);
+  if (incoming.length) {
+    const left = a.authorityOwners?.(incoming);
+    const right = b.authorityOwners?.(incoming);
+    const seen = new Map<string, string>();
+    for (const e of incoming) {
+      const id = e.data!.id;
+      if (typeof id !== "string") throw new Error("Geçersiz Künye ID.");
+      if ([left?.get(id), right?.get(id), seen.get(id)].some((uid) => uid && uid !== e.uid)) {
+        throw new Error(`Künye ID ${id} başka bir zarfta kayıtlı. İki kopyadaki kayıtları karşılaştırın. Eşitleme durduruldu.`);
+      }
+      seen.set(id, e.uid);
+    }
   }
   resolveKeyCollisions(merged, a, b, opts.freshKey, report);
   const toA = [...merged.values()].map((e) => forTarget(e, a.get(e.uid))).filter((e) => !same(e, a.get(e.uid)));

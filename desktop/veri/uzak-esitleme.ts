@@ -110,6 +110,7 @@ export class Hub {
     };
     // Merkezin taban/imleç yazımı onaya kadar bekletilir (sarmalayıcı; depo nesnesi değişmez).
     const deferred: SyncStore = {
+      authorityOwners: (rs) => store.authorityOwners?.(rs) ?? new Map(),
       replicaId: store.replicaId,
       seq: () => store.seq(),
       changedSince: (n) => store.changedSince(n).filter(ok),

@@ -262,13 +262,18 @@ export class SqliteStore implements SyncStore {
   }
 
   /** Toplu aktarımda her satır için bütün JSON kayıtlarını yeniden tarama. */
-  private writeBatch(records: Envelope[]) {
+  authorityOwners(records: readonly Envelope[]) {
     const ids = new Map<string, string>();
     for (const kind of ["person", "work"] as const) {
       if (!records.some((e) => e.kind === kind && e.data?.id)) continue;
       const rows = this.st("SELECT uid, json_extract(data, '$.id') AS id FROM records WHERE kind=? AND data IS NOT NULL").all(kind) as { uid: string; id: string | null }[];
       for (const r of rows) if (r.id) ids.set(r.id, r.uid);
     }
+    return ids;
+  }
+
+  private writeBatch(records: Envelope[]) {
+    const ids = this.authorityOwners(records);
     for (const e of records) this.write(e, ids);
   }
 
