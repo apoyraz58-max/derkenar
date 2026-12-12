@@ -2,7 +2,7 @@
 // Önce desktop/app altında npm run derle, ardından node test/otorite-smoke.mjs.
 import { yapayPdf } from "../../../test/masaustu/yapay-pdf.ts";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +24,15 @@ process.parentPort = {
     else req.reject(new Error(error));
   },
 };
-process.argv = [process.execPath, "isci.cjs", dir, join(dist, "veri"), join(dir, "cache")];
+const bundled = join(dir, "veri");
+mkdirSync(join(bundled, "vefeyat"), { recursive: true });
+for (const name of ["styles", "dia.json"]) cpSync(join(dist, "veri", name), join(bundled, name), { recursive: true });
+writeFileSync(join(bundled, "vefeyat/catalog.csv"), [
+  readFileSync(join(dist, "veri", "vefeyat", "catalog.csv"), "utf8").trimEnd(),
+  "Yapay Fakih;---;---;(1840-1900);---;https://islamansiklopedisi.org.tr/yapay-fakih",
+  "Yapay Talebe;---;---;(1870-1930);---;https://islamansiklopedisi.org.tr/yapay-talebe",
+].join("\r\n"));
+process.argv = [process.execPath, "isci.cjs", dir, bundled, join(dir, "cache")];
 require(join(dist, "isci.cjs"));
 let textSend;
 process.parentPort = {
@@ -60,9 +68,6 @@ let searches = 0;
 function call(method, ...args) {
   if (method === "tabakatSearch") return tabakatSearch(...args);
   if (method === "tabakatCheck") return tabakatCheck(...args);
-  if (method === "vefeyatSearch" && args[0] === "Yapay") return [
-    { shortName: "Yapay Fakih", fullName: "", originalName: "", source: "https://islamansiklopedisi.org.tr/yapay-fakih" },
-  ];
   if (method === "openLink") { opened.push(args[0]); return; }
   if (method === "articlePdf") searches++;
   if (method === "appInfo") return { version: "deneme", platform: process.platform };
@@ -161,6 +166,34 @@ try {
     await call("pdfSaveDocument", book.key, att.key, { volume: String(n), pageMap: { source: "user", segments: [{ from: 2, style: "arabic", start: n + 10 }] } });
   }
   await page.getByLabel("Vefeyât'ta ara").fill("Yapay");
+  const relations = (name) => page.locator(".card").filter({ hasText: name }).getByText("İlmî ilişkiler", { exact: true });
+  await relations("Yapay Fakih").click();
+  await page.getByLabel("İkinci şahsı ara").fill("Talebe");
+  await page.getByText("Şahıs ara", { exact: true }).click();
+  await page.getByLabel("İkinci şahıs", { exact: true }).selectOption({ index: 1 });
+  const saveRelation = page.getByText("İlişkiyi kaydet");
+  await saveRelation.click();
+  await page.getByText(/kaynaksız kaydedilemez/).waitFor();
+  await page.getByLabel("Kaynak adı").fill("Yapay kaynak");
+  await page.getByLabel("Sayfa", { exact: true }).fill("25");
+  await page.getByPlaceholder("H. 505 veya M. 1111").fill("M. 1920");
+  await saveRelation.click();
+  await page.getByText(/ölümünden sonra/).waitFor();
+  await page.getByPlaceholder("H. 505 veya M. 1111").fill("M. 1890");
+  await saveRelation.click();
+  await page.getByText("İlişki kaydedildi.").waitFor();
+  await relations("Yapay Talebe").click();
+  await page.getByText("Yapay kaynak, s. 25").waitFor();
+  const count = () => db.prepare("SELECT count(*) AS n FROM meta WHERE k GLOB 'relation:v1:*'").get().n;
+  assert.equal(count(), 1);
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByText("İlişkiyi sil").click();
+  assert.equal(count(), 1);
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("İlişkiyi sil").click();
+  await page.getByText("Kayıtlar (0)", { exact: true }).waitFor();
+  assert.equal(count(), 0);
+  console.log("Geçti: kaynak ve tarih denetimi, iki yönden okuma, silmeyi iptal ve onay.");
   await page.locator(".card").filter({ hasText: "Yapay Fakih" }).getByText("Tabakat").click();
   const choices = page.locator(".tabakat-sources button");
   await choices.nth(0).click();
