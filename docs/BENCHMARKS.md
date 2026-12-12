@@ -766,3 +766,9 @@ Linux, Node 24.22.3. Tek yapay makale, iki yerel dizin parçası, DOI eşleşmes
 sonraki 100 çağrının ortancası 0,021 ms, en yavaşı 2,68 ms. İndirilen parça
 sayısı sıfır. Büyük katalog, yayıncı sitesi ve gerçek Windows süreleri ölçülmedi.
 Kayıt açıldığında arama yapılmadığı arayüz testinde ayrıca denetlendi.
+
+## Masaüstü 0.1.2 beta (2026-12-12)
+
+Güncelleme bildirimi 714 bayt, imzasız Windows x64 paketi 127.313.876 bayt.
+Açılışta yalnız bildirim sorgulanır. Kullanıcı bilgisayarında açılış ve
+indirme süreleri ölçülmedi.

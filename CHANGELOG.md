@@ -1,6 +1,9 @@
 # Değişiklikler
 
-## Yayımlanmamış — Masaüstünde PDF erişimi
+## Künye Masaüstü 0.1.2 beta — 2026-12-12
+
+Windows x64 için imzasız beta. Windows yayıncıyı doğrulayamayabilir.
+Güncellemeden önce kütüphanenizi yedekleyin.
 
 - Yerleşik katalogda **PDF aç** ile kaynağı eklemeden çevrimiçi PDF'ye
   ulaşabilirsiniz. Kütüphane kaydında PDF düğmesi ayrıntıların üstündedir.

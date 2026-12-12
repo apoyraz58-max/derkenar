@@ -69,6 +69,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Künye Masaüstü 0.1.2 beta (E3.04, E3.06)
+
+- Windows x64 için imzasız 0.1.2 beta, katalog ve kütüphaneden PDF erişimini
+  içeriyor. 48906951741 numaralı çalıştırmada yayımlanmış 0.1.1 üzerine
+  güncelleme ve paketli PDF denemesi geçti. Kullanıcı bilgisayarı bekliyor.
+- 48907488111 numaralı işlem sınanmış paketi yayımladı ve yeniden indirerek
+  doğruladı. Bildirim 0.1.0 ve 0.1.1 için sınandı. İmza sınırlaması KI-073.
+
 ### 2026-12-12 — Masaüstünde PDF açma (E3.06)
 
 - AC-E3.06-15 kapsamında katalog sonucundan ve ayrıntıların üst kısmından

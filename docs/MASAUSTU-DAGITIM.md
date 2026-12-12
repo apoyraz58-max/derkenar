@@ -1,7 +1,7 @@
 # Künye Masaüstü: dağıtım, imza ve güvenli kurulum
 
 Adım 8 (E3.04). Bu belge kurulum paketinin bugünkü durumunu, kararlı sürümden önce gereken imza
-ve dağıtım şartlarını yazar. [Windows x64 için 0.1.1](https://github.com/apoyraz58-max/derkenar/releases/tag/masaustu-v0.1.1-beta)
+ve dağıtım şartlarını yazar. [Windows x64 için 0.1.2](https://github.com/apoyraz58-max/derkenar/releases/tag/masaustu-v0.1.2-beta)
 **imzasız beta** olarak yayımlandı. Windows yayıncıyı doğrulayamayabilir.
 Güvenlik uyarılarını devre dışı bırakmayın. Güncellemeden önce yedek alın.
 
@@ -33,14 +33,17 @@ Denenmemiş bir işletim sistemi desteklenen olarak gösterilmez (KI-074).
 - Uygulama paketliyken açılıştan 10 sn sonra, ayrıca "Yedekler" sekmesinden elle,
   `https://apoyraz58-max.github.io/derkenar/masaustu/surum.json` okunur. Pages, `desktop/app/surum.json`
   dosyasını bu adrese kopyalar ve canlı dosyanın özetini karşılaştırır.
-  0.1.0 açılışında yeni sürüm bildirimi 15 saniye görünür. Bildirimi kaçıranlar
+  0.1.0 ve 0.1.1 açılışında yeni sürüm bildirimi 15 saniye görünür. Bildirimi kaçıranlar
   **Yedekler → Güncellemeleri denetle** ile aynı pakete ulaşabilir.
+- 0.1.2, yayımlanan 0.1.1 dosyasının SHA-512 özeti doğrulandıktan sonra o sürümün
+  üzerine kuruldu. Windows sanal makinesinde 10 kontrol geçti (48906951741).
+  Üç yapay kaynak korundu. Paketli uygulamada PDF seçimi sınandı.
 - 0.1.1 paketi, 48902113015 numaralı Windows denemesinde aynı kaynak koddan
   üretilen 0.1.0 üzerine kuruldu. Dokuz kontrol geçti. 48903273378 numaralı
   yayın işlemi arşiv özetini ve test raporunu denetledi, yayımlanan dosyayı
   indirerek özgün paketle karşılaştırdı. İleride yeni sürüm için bildirimin
   sürümünü, açık adresini, bayt sayısını ve SHA-512 özetini birlikte güncelleyin.
-- Biçim: `{ "version": "0.1.1", "notes": "…", "files": { "win32-x64": { "url": "https://…",
+- Biçim: `{ "version": "0.1.2", "notes": "…", "files": { "win32-x64": { "url": "https://…",
   "sha512": "<base64>", "size": <bayt> } } }`. Yalnız https adresli, özetli ve boyutlu paketler
   kabul edilir (`desktop/app/src/ana/guncelleme.ts`, `test/masaustu/guncelleme.test.ts`).
 - Hiçbir şey kendiliğinden indirilmez ya da kurulmaz: indirme bir onayla, kurulum ikinci bir
