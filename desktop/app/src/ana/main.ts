@@ -380,7 +380,7 @@ const mainHandlers: Record<string, MainHandler> = {
   async pdfOpen(_win, itemKey, att) {
     const item = keyArg(itemKey, "kaynak"), a = keyArg(att, "ek");
     const document = await worker.call("pdfDocument", item, a);
-    if (!attachmentFile(FILE_DIR, a)) throw new Error("PDF dosyası bulunamadı.");
+    if (!attachmentFile(FILE_DIR, a)) throw new Error("PDF dosyası bu bilgisayarda bulunamadı. Word yedeği dosyanın kendisini taşımaz. Ekler bölümünden PDF’yi ekleyin veya varsa web bağlantısını açın.");
     const [annotations, text] = await Promise.all([worker.call("annotations", a), textWorker.call("state", a)]);
     void indexPdf(item, a).catch(() => undefined);
     return { url: `${ORIGIN}/ek/${a}`, document, annotations, text };

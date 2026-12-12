@@ -4,6 +4,7 @@
  */
 import { cleanNoteHtml } from "../../../../src/addin/pane/notehtml.js";
 import { type Collection, type Creator, type Item, changeItemType, creatorTypeLabel, creatorTypesOf, fieldLabel, fieldsOf, itemTypeLabel, itemTypes, newKey, noteText, textToNoteHtml } from "../../../../src/core/zotero.js";
+import { accessButtons, openLocal } from "./pdf-erisim.js";
 import { call, notify } from "./api.js";
 import { clear, h } from "./dom.js";
 
@@ -55,6 +56,10 @@ export class Editor {
         const saved = await call<Item>("save", next);
         if (this.item?.key === saved.key) this.item = saved;
         this.ctx.onSaved(saved);
+        if (!rerender && this.item === saved) {
+          const access = this.el.querySelector<HTMLElement>(".ed-access");
+          if (access) clear(access, accessButtons(saved));
+        }
         if (rerender) this.render();
       } catch (err) {
         notify((err as Error).message, "error");
@@ -70,12 +75,14 @@ export class Editor {
       ...types.map((t) => h("option", { value: t, selected: t === it.itemType }, itemTypeLabel(t))));
     const sections: HTMLElement[] = [];
 
+    const access = h("div", { class: "ed-access" }, accessButtons(it));
     // Alanlar
     const fields = fieldsOf(it.itemType);
     const extraFields = Object.keys(it.fields).filter((f) => !fields.includes(f) && it.fields[f]);
     sections.push(
       h("section", { class: "ed-sec" },
         h("div", { class: "ed-type" }, typeSel, it.deleted ? h("span", { class: "badge warn" }, "Çöpte") : null),
+        access,
         h("div", { class: "fields" },
           ...[...fields, ...extraFields].map((f) => {
             const long = f === "title" || f === "abstractNote" || f === "extra";
@@ -172,7 +179,7 @@ export class Editor {
         a.kind === "link"
           ? h("button", { class: "btn small", onclick: () => call("openLink", a.url).catch((e: Error) => notify(e.message, "error")) }, "Aç")
           : h("span", { class: "att-actions" },
-            /pdf/.test(a.contentType ?? "") || /\.pdf$/i.test(a.fileName ?? "") ? h("button", { class: "btn small", onclick: () => document.dispatchEvent(new CustomEvent("kunye:pdf", { detail: { itemKey: it.key, att: a.key } })) }, "Künye'de aç") : null,
+            /pdf/.test(a.contentType ?? "") || /\.pdf$/i.test(a.fileName ?? "") ? h("button", { class: "btn small", onclick: () => openLocal(it.key, a.key) }, "Künye'de aç") : null,
             h("button", { class: "btn small", onclick: () => call("openAttachment", it.key, a.key, "sistem").catch((e: Error) => notify(e.message, "error")) }, "Sistemde aç")),
         h("button", { class: "icon-btn", title: "Eki kaldır", onclick: async () => {
           if (!window.confirm(`"${a.title}" eki kaldırılsın mı?${a.kind === "file" ? " Dosyanın Künye'deki kopyası silinir." : ""}`)) return;

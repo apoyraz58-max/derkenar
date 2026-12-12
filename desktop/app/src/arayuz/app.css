@@ -117,6 +117,8 @@ code { font-size: 12px; background: var(--side); padding: 1px 4px; border-radius
 .bulk { display: flex; flex-direction: column; gap: 10px; text-align: left; margin-top: 16px; }
 .ed-sec { border-bottom: 1px solid var(--line); padding: 10px 0; }
 .ed-sec h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 8px 0 6px; }
+.pdf-access { margin-bottom: 8px; }
+.pdf-access select { min-width: 0; max-width: 100%; flex: 1 1 120px; }
 .ed-type { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .ed-type select { font-weight: 600; border: 1px solid var(--line); border-radius: var(--radius); padding: 3px 6px; background: var(--panel); }
 .fields { display: grid; gap: 4px; }

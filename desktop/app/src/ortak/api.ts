@@ -28,6 +28,7 @@ export const WORKER_METHODS = [
   "addLink",
   "removeAttachment",
   "catalogSearch",
+  "articlePdf",
   "catalogAdd",
   "vefeyatSearch",
   "conflicts",

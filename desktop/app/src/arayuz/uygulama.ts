@@ -11,6 +11,7 @@ import { type Collection, type Item, itemTypeLabel } from "../../../../src/core/
 import type { AppSettings } from "../ortak/api.js";
 import { bridge, call, notify } from "./api.js";
 import { clear, h } from "./dom.js";
+import { webButton } from "./pdf-erisim.js";
 import { Editor } from "./duzenleyici.js";
 import { type ListRow, type Page, VirtualList } from "./liste.js";
 import { fisModule, textSearchModule } from "./arastirma.js";
@@ -352,6 +353,7 @@ function catalogModule(): HTMLElement {
   };
   const card = (it: Item, kind: string) => h("div", { class: "card" },
     h("div", { class: "card-main" }, h("span", { class: "badge" }, kind), h("strong", {}, it.fields.title ?? ""), h("div", { class: "muted small" }, [it.creators.map((c) => [c.lastName, c.firstName].filter(Boolean).join(", ") || c.name).filter(Boolean).join("; "), it.fields.publicationTitle ?? it.fields.encyclopediaTitle ?? it.fields.publisher ?? "", it.fields.date ?? ""].filter(Boolean).join(" · "))),
+    webButton(it),
     h("button", { class: "btn small", onclick: () => void add(it).catch((e: Error) => notify(e.message, "error")) }, "Kütüphaneye ekle"));
   const run = async () => {
     const my = ++seq;

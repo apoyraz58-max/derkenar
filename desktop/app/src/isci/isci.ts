@@ -75,6 +75,10 @@ const handlers: Record<string, Handler> = {
   preview: (keys) => lib.preview(strs(keys, "anahtarlar"), settings.style, settings.locale),
   addLink: (k, url, title) => lib.addLink(str(k, "anahtar"), str(url, "bağlantı"), title === undefined ? undefined : str(title, "başlık")),
   removeAttachment: (k, a) => lib.removeAttachment(str(k, "anahtar"), str(a, "ek")),
+  articlePdf: (key) => {
+    const item = lib.get(str(key, "anahtar"));
+    return item ? cat.articlePdf(item) : null;
+  },
   catalogSearch: (q) => cat.search(str(q, "sorgu")),
   catalogAdd: (it, coll) => {
     const item = obj<Item>(it, "kayıt");

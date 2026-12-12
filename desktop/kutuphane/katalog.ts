@@ -12,7 +12,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
-import { type ArticleRec, type BookRec, type DiaData, type DiaEntry, articleItem, bookItem, diaItem, initialMatch, rankArticles, rankBooks, searchDia } from "../../src/core/builtin.js";
+import { type ArticleRec, type BookRec, type DiaData, type DiaEntry, articleItem, articleLinks, matchArticle, queryWords, bookItem, diaItem, initialMatch, rankArticles, rankBooks, searchDia } from "../../src/core/builtin.js";
 import { ShardedCatalog, shardedSearch } from "../../src/core/sharded.js";
 import type { Item } from "../../src/core/zotero.js";
 import { Catalog, type Person } from "../../vefeyat/src/core/catalog.js";
@@ -114,6 +114,18 @@ export class CatalogService {
       this.dia = existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as DiaData) : null;
     }
     return this.dia;
+  }
+
+  /** Eski makalede PDF bulma yalnız açık istekle çalışır, kaydı değiştirmez. */
+  async articlePdf(item: Item) {
+    if (item.itemType !== "journalArticle" || item.deleted) return null;
+    const words = [...new Set(queryWords(item.fields.title ?? "").filter((w) => w.length >= 4))]
+      .sort((a, b) => b.length - a.length).slice(0, 4);
+    if (words.length < 2) return null;
+    const { recs } = await shardedSearch(this.articles, rankArticles, words.join(" "), 40);
+    const match = matchArticle(item, recs);
+    if (!match) return null;
+    return articleLinks(match).find((l) => l.pdf) ?? null;
   }
 
   async search(q: string, limit = 20): Promise<CatalogHits> {
