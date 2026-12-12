@@ -257,6 +257,9 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11F-3 | Z | En çok üç PDF karşılaştırılır. Onaydan önce KP, cilt ve sayfa doğrulanmış sayılmaz. Kimlik eşlemesi fiziksel sayfayı basılı sayfa yapmaz. Değişmiş pasaj fişe aktarılmaz |
 | AC-11F-4 | Z | Kaydedilen fişin pasajı seçili nüshanın güncel metninde ve aynı fiziksel sayfada tekrar aranır. Sayfa ve cilt uyuşmazlığı, eksik eşleme ve OCR açıkça belirtilir. Denetim biyografik kanıt sayılmaz |
 | AC-11G-1 | Z | Vefeyât Atlası (masaüstü): ağ, silsile, kronoloji, coğrafya; belirsizlik gizlenmez (sahte kesinlik yok) |
+| AC-11G-2 | Z | Kaynaklı ve yönlü hoca-talebe ağında seçili şahıstan silsile izlenir. Çevrimde durur. Çağdaşlık, yer ve kurum ortaklığı yeni bağ üretmez. |
+| AC-11G-3 | Z | Kaynaklı kurum, yer, mezhep ve disiplin süzülür. Eserle ilişki ve müellif nispeti ayrı gösterilir. |
+| AC-11G-4 | Z | Mevcut Word dökümünde atıf alanı, diğer anılmalar ve kimliği çözülemeyen satırlar ayrılır. Döküm geçicidir, metin diske yazılmaz. |
 | AC-11H-1 | Z | DİA, EI3, IJMES yazımları ve Arapça arasında eşleştirme; çağdaş şahısta ORCID |
 | AC-11P-1 | Z | Word yazım hızını düşürmez; açılışta bütün kayıtlar yüklenmez; tembel, dizinli erişim; ölçüm `docs/BENCHMARKS.md`'de |
 | AC-11U-1 | Z | Şahıslarım: Künye'nin Vefeyât sekmesinde (Katalog penceresi) Şahıslar tablosu ve Kendi şahıslarım tek listede; her girdide Künye ID, köken, ölüm tarihi (ihtilaf işaretli), DİA bağlantısı |
