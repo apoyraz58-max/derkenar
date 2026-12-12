@@ -752,3 +752,9 @@ sayılmaz. Fiş listesi kapalıydı. İlk dosya okuma, dosyanın dizinlenmesi,
 tarayıcının ekranı boyaması ve Word'ün yanıt süresi ölçüme dahil değildir.
 Gömülü arayüz sınaması dosya okuyucu modülünün yalnız seçimde yüklendiğini
 ve ilk 30 fişin ardından kalan fişin istekle gösterildiğini de denetler.
+
+## Masaüstü beta bildirimi (2026-12-12)
+
+0.1.1 bildirimi 632 bayt, Windows x64 paketi 127.311.528 bayt. Kurulu
+0.1.0 bildirimi açılıştan 10 saniye sonra ister. Paket yalnız indirme
+onayından sonra alınır. Kullanıcı bilgisayarında açılış süresi ölçülmedi.

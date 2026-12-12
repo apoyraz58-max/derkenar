@@ -1,8 +1,9 @@
 # Künye Masaüstü: dağıtım, imza ve güvenli kurulum
 
 Adım 8 (E3.04). Bu belge kurulum paketinin bugünkü durumunu, kararlı sürümden önce gereken imza
-ve dağıtım şartlarını yazar. **Kararlı sürüm yoktur; hiçbir paket yayımlanmadı.** Kurulum
-paketleri yalnız CI yapıtı olarak (imzasız, deneme için) üretilir.
+ve dağıtım şartlarını yazar. [Windows x64 için 0.1.1](https://github.com/apoyraz58-max/derkenar/releases/tag/masaustu-v0.1.1-beta)
+**imzasız beta** olarak yayımlandı. Windows yayıncıyı doğrulayamayabilir.
+Güvenlik uyarılarını devre dışı bırakmayın. Güncellemeden önce yedek alın.
 
 ## 1. Platform durumu
 
@@ -30,8 +31,15 @@ Denenmemiş bir işletim sistemi desteklenen olarak gösterilmez (KI-074).
 ## 3. Güncelleme mekanizması
 
 - Uygulama paketliyken açılıştan 10 sn sonra, ayrıca "Yedekler" sekmesinden elle,
-  `https://apoyraz58-max.github.io/derkenar/masaustu/surum.json` okunur. **Bu dosya henüz
-  yayımlanmadı**; 404 "yayın yok" olarak gösterilir.
+  `https://apoyraz58-max.github.io/derkenar/masaustu/surum.json` okunur. Pages, `desktop/app/surum.json`
+  dosyasını bu adrese kopyalar ve canlı dosyanın özetini karşılaştırır.
+  0.1.0 açılışında yeni sürüm bildirimi 15 saniye görünür. Bildirimi kaçıranlar
+  **Yedekler → Güncellemeleri denetle** ile aynı pakete ulaşabilir.
+- 0.1.1 paketi, 48902113015 numaralı Windows denemesinde aynı kaynak koddan
+  üretilen 0.1.0 üzerine kuruldu. Dokuz kontrol geçti. 48903273378 numaralı
+  yayın işlemi arşiv özetini ve test raporunu denetledi, yayımlanan dosyayı
+  indirerek özgün paketle karşılaştırdı. İleride yeni sürüm için bildirimin
+  sürümünü, açık adresini, bayt sayısını ve SHA-512 özetini birlikte güncelleyin.
 - Biçim: `{ "version": "0.1.1", "notes": "…", "files": { "win32-x64": { "url": "https://…",
   "sha512": "<base64>", "size": <bayt> } } }`. Yalnız https adresli, özetli ve boyutlu paketler
   kabul edilir (`desktop/app/src/ana/guncelleme.ts`, `test/masaustu/guncelleme.test.ts`).

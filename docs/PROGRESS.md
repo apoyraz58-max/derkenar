@@ -69,6 +69,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Künye Masaüstü 0.1.1 beta (E3.04)
+
+- Windows x64 için imzasız beta yayımlandı. Kimlik doğrulama sınırı KI-073.
+  Kurulu 0.1.0'ın denetlediği adrese bildirim eklendi. Word kanalları değişmedi.
+- AC-E3.04-12 için dört güncelleme testi geçti. Kurulum ve veri koruma
+  denemesi 48902113015, yayın doğrulaması 48903273378. Kullanıcının
+  bilgisayarında bildirim ve kurulum için gerçek ortam doğrulaması bekliyor.
+
 ### 2026-12-11 — Adım 11D, baskı grupları ve ilgili fişler (E4.07)
 
 - Kullanıcı baskıları kartta gruplayıp ayırabilir. Kayıt ve atıf anahtarları
