@@ -69,6 +69,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Beta 3.4 yayın ayarı
+
+Kararlı etiket `v0.5.0-beta.3.4` (`33c5a26`), Beta 3.3 üzerine Word
+eşitleme sonucu ve Vefeyât seçim takibi. Tip denetimi ve derleme geçti.
+Kararlı pakette 1077 birim testi, Künye ve gömülü Vefeyât (164/164)
+geçti. Taklit Word’de Bedreddin ez-Zerkeşî seçildiğinde tarih bir kez
+yazıldı. Windows Word’de doğrulama bekliyor. Önceki etiket `v0.5.0-beta.3.3`.
+
 ### 2026-12-12 — Ekle komutunda seçim sonucunun kaybolması (AC-VF-6)
 
 `e03ec66` seçim takibi dalının devamında. Beta 3.2 yerel derlemesinde
