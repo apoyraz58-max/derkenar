@@ -240,6 +240,9 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11C-2 | Z | Eser ilişkileri: şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme, iktibas, nazm, zeyl, tekmile; ihtilaflı nispet ayrı ve işaretli |
 | AC-11C-3 | Z | Cilt/sayfa baskıya özgü; eser birleştirmesi kütüphane kayıt anahtarlarını, dolayısıyla dipnot ve kaynakçayı değiştirmez |
 | AC-11C-4 | Z | Katalogla güvenli bütünleşme: katalog kaydı baskı olur (kimlik katalog numarasından); eser kendiliğinden kurulmaz, yalnız önerilir; eski masaüstü eser kaydı kimliğini korur |
+| AC-11A-7 | Z | Aynı ad ve tarihte farklı dış kimlikler ayrı kalır, kart belirsiz kişiyi seçmez. Aynı kimlikte ad ve tarih kaynakları korunur |
+| AC-11A-8 | Z | Büyük tamsayı desteği olmadan eski kimlikler bit düzeyinde korunur. İki ayrı zarfın aynı KP'yi taşıması iki kopyaya da yazılmadan bildirilir |
+| AC-11C-5 | Z | Çelişkili katalog kökeninden baskı kurulmaz. Baskı bağları sessizce el değiştirmez. Yönlendirmeler döngüde durur, ihtilaflı nispet ve ilişki kaynakları korunur |
 | AC-11D-1 | Z | Word'de şahıs kartı: biyografi, kendi eserleri ve baskıları, hakkındaki araştırmalar ayrı, biyografik kaynaklar, ilgili fişler; katalog güncellenince yenilenir |
 | AC-11D-2 | Z | Aynı eser olabilecek kitap baskıları ayrı kalır. Kullanıcı onayı ile kartta gruplanır, geri alınır. Baskı anahtarları, atıflar ve kaynakça değişmez. |
 | AC-11D-3 | Z | Şahıs kartında ilgili notlar ve fişler kaynaklarıyla gösterilir. Açık şahıs bağı ile eser üzerinden ilişki ayırt edilir. Başlıkta geçen adaş ve silinmiş kayıt yanlış bağ kurmaz. |
