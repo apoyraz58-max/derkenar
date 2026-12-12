@@ -55,7 +55,7 @@ export function tablePeople(rows: readonly TableRow[], base: Catalog, distinct: 
   }
   const apart = new Set(distinct.map(normalize));
   const out: Person[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, Set<string>>();
   for (const row of rows) {
     const shortName = (row.dia ?? "").trim().replace(/\s+/g, " ");
     if (!isValidAlias(shortName) || shortName.length < 2) continue;
@@ -63,8 +63,14 @@ export function tablePeople(rows: readonly TableRow[], base: Catalog, distinct: 
     if (!deathDate) continue;
     const key = normalize(shortName);
     const full = (row.diaFull ?? "").trim().replace(/\s+/g, " ");
-    if (seen.has(key) || (!apart.has(key) && (known.has(key) || (full && known.has(normalize(full)))))) continue;
-    seen.add(key);
+    if (!apart.has(key) && (known.has(key) || (full && known.has(normalize(full))))) continue;
+    // A shared short name alone cannot suppress a second identity.
+    const identity = row.link?.match(/^https:\/\/(?:www\.)?(?:islamansiklopedisi\.org\.tr|wikidata\.org)\/[^?#]+/)?.[0];
+    const bucket = identity ?? key + "|" + deathDate;
+    const previous = seen.get(bucket) ?? new Set<string>();
+    if (previous.size && (identity || !full || previous.has(full))) continue;
+    previous.add(full);
+    seen.set(bucket, previous);
     // A row with its DİA (or other) link keeps it, for "DİA maddesini aç".
     const link = row.link && /^https:\/\//.test(row.link) ? row.link : TABLE_SOURCE + key.replace(/ /g, "-");
     out.push({ shortName, fullName: full, originalName: "", deathDate, description: [TABLE_LABEL, row.group].filter(Boolean).join(" · "), source: link });

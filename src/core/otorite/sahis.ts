@@ -12,7 +12,7 @@
  */
 import { normalize } from "../../../vefeyat/src/core/normalize.js";
 import { nameKey } from "./ad.js";
-import { type Claim, type SourceRef, mergeClaims, preferred } from "./kaynak.js";
+import { type Claim, type SourceRef, mergeClaims, preferred, sameSource } from "./kaynak.js";
 import { type ExternalId, type ExternalScheme, deriveId, mintId, normalizeExternal } from "./kimlik.js";
 import { type DateValue, overlaps, parseLifespan } from "./tarih.js";
 
@@ -157,17 +157,39 @@ export function fromCatalog(row: CatalogRow): PersonRecord | null {
 export const tableKey = (r: TableRow): string => `sahislar:${normalize(r.dia)}|${clean(r.death)}`;
 export const localKey = (r: LocalRow): string => `vefeyat-yerel:${normalize(r.shortName)}|${clean(r.deathDate)}`;
 
-function tablePerson(r: TableRow, id: string): PersonRecord {
+/** Eski tekil izleri koru. Adaşlarda satır sırası kimlik belirlemez. */
+export function tableKeys(rows: readonly TableRow[]): Map<TableRow, string> {
+  const groups = new Map<string, Set<string>>();
+  const keys = new Map<TableRow, string>();
+  for (const row of rows) {
+    const key = tableKey(row);
+    keys.set(row, key);
+    if (row.link && externalFromUrl(row.link)) continue;
+    const values = groups.get(key) ?? new Set<string>();
+    values.add(clean(row.diaFull));
+    groups.set(key, values);
+  }
+  for (const [row, key] of keys) {
+    if ((groups.get(key)?.size ?? 0) > 1 && !(row.link && externalFromUrl(row.link))) {
+      keys.set(row, key + "|tam:" + clean(row.diaFull));
+    }
+  }
+  return keys;
+}
+
+function tablePerson(r: TableRow, id: string, key: string): PersonRecord {
   const src: SourceRef = { kind: "kullanici", title: "Şahıslar tablosu" };
   const p = emptyPerson(id, "sahislar", clean(r.dia));
   p.names[0]!.standard = "DİA";
+  p.names[0]!.sources = [src];
   tableNames(r, p, src);
   const d = parseLifespan(clean(r.death));
   if (d.death) p.death.push({ value: d.death, sources: [src], certainty: "muhtemel", origin: "sahislar" });
+  if (d.birth) p.birth.push({ value: d.birth, sources: [src], certainty: "muhtemel", origin: "sahislar" });
   if (r.group) p.description = r.group;
   const ext = r.link ? externalFromUrl(r.link) : null;
   if (ext) p.external.push(ext);
-  p.provenance.push(tableKey(r));
+  p.provenance.push(key);
   return p;
 }
 
@@ -210,7 +232,11 @@ export function unify(input: { existing?: readonly PersonRecord[]; catalog?: rea
   const extKey = (e: ExternalId) => `${e.scheme}:${e.value}`;
   const index = (p: PersonRecord) => {
     byId.set(p.id, p);
-    for (const k of p.provenance) byProv.set(k, p);
+    if (p.mergedInto) return;
+    for (const k of p.provenance) {
+      if (p.external.length && k.startsWith("sahislar:")) continue;
+      byProv.set(k, p);
+    }
     for (const e of p.external) byExt.set(extKey(e), p);
   };
   for (const p of input.existing ?? []) index(structuredClone(p));
@@ -219,29 +245,27 @@ export function unify(input: { existing?: readonly PersonRecord[]; catalog?: rea
   for (const row of input.catalog ?? []) {
     const p = fromCatalog(row);
     if (!p) continue;
-    const have = byId.get(p.id) ?? byExt.get(extKey(p.external[0]!));
+    const have = byExt.get(extKey(p.external[0]!)) ?? resolvePerson(p.id, (id) => byId.get(id));
+    if (!have && byId.has(p.id)) throw new Error("Geçersiz şahıs yönlendirmesi.");
     if (!have) { index(p); added++; continue; }
     if (absorb(have, p)) updated++;
     index(have);
   }
 
-  for (const row of input.table ?? []) {
+  for (const [row, key] of tableKeys(input.table ?? [])) {
     if (!clean(row.dia)) continue;
     const ext = row.link ? externalFromUrl(row.link) : null;
-    const have = byProv.get(tableKey(row)) ?? (ext ? byExt.get(extKey(ext)) : undefined);
-    if (have) {
-      const before = JSON.stringify(have);
-      tableNames(row, have, { kind: "kullanici", title: "Şahıslar tablosu" });
-      if (!have.provenance.includes(tableKey(row))) have.provenance.push(tableKey(row));
-      const d = parseLifespan(clean(row.death)).death;
-      if (d) have.death = mergeClaims(have.death, [{ value: d, sources: [{ kind: "kullanici", title: "Şahıslar tablosu" }], certainty: "muhtemel", origin: "sahislar" }], dateKey, true);
-      if (JSON.stringify(have) !== before) { have.modified = now(); updated++; }
+    const have = ext ? byExt.get(extKey(ext)) : byProv.get(key);
+    const id = have?.id ?? (ext ? idFromExternal([ext])! : own(key));
+    const p = tablePerson(row, id, key);
+    if (!have) {
+      if (byId.has(id)) throw new Error("Şahıs kimliği başka bir kayda ait.");
+      index(p);
+      added++;
+    } else {
+      if (absorb(have, p)) updated++;
       index(have);
-      continue;
     }
-    const id = ext ? idFromExternal([ext])! : own(tableKey(row));
-    index(tablePerson(row, id));
-    added++;
   }
 
   for (const row of input.local ?? []) {
@@ -268,7 +292,14 @@ const dateKey = (d: DateValue): string => (d.range ? `${d.range.min}-${d.range.m
 /** `from`'daki bilgiyi `into`'ya ekler (adlar, iddialar, kaynaklar). Değişiklik olduysa true. */
 function absorb(into: PersonRecord, from: PersonRecord): boolean {
   const before = JSON.stringify(into);
-  for (const n of from.names) if (!into.names.some((x) => x.type === n.type && x.value === n.value)) into.names.push(n);
+  for (const n of from.names) {
+    const known = into.names.find((x) => x.type === n.type && x.value === n.value);
+    if (!known) into.names.push(n);
+    else for (const src of n.sources ?? []) {
+      const sources = known.sources ??= [];
+      if (!sources.some((x) => sameSource(x, src))) sources.push(src);
+    }
+  }
   into.birth = mergeClaims(into.birth, from.birth, dateKey, true);
   into.death = mergeClaims(into.death, from.death, dateKey, true);
   into.disciplines = mergeClaims(into.disciplines, from.disciplines, normalize);
@@ -346,7 +377,8 @@ export function mergePersons(into: PersonRecord, other: PersonRecord, opts: { co
 export function resolvePerson(id: string, get: (id: string) => PersonRecord | undefined): PersonRecord | undefined {
   let p = get(id);
   const seen = new Set<string>();
-  while (p?.mergedInto && !seen.has(p.id)) {
+  while (p?.mergedInto) {
+    if (seen.has(p.id)) return undefined;
     seen.add(p.id);
     p = get(p.mergedInto);
   }

@@ -188,3 +188,14 @@ describe("tembel dizin", () => {
     expect(idx.find(displayName(p)).some((x) => x.id === p.id)).toBe(false);
   });
 });
+
+it("aynı ad ve tarihte iki DİA maddesi ile bağlantısız satır birbirini kirletmez", () => {
+  const base = { dia: "Adaş", death: "1950", group: "", ei3: "" };
+  const table = [base, ...["bir", "iki"].map((ei3) => ({ ...base, ei3, link: "https://islamansiklopedisi.org.tr/" + ei3 }))];
+  for (const rows of [table, [...table].reverse()]) {
+    const { records } = unify({ table: rows, mint });
+    expect(records).toHaveLength(3);
+    for (const p of records) expect(p.names.filter((n) => n.type === "en").map((n) => n.value)).toEqual(p.external.map((e) => e.value));
+    expect(unify({ existing: records, table, mint }).added).toBe(0);
+  }
+});

@@ -65,3 +65,8 @@ describe("Künye's Şahıslar table as a catalog", () => {
     expect(tablePeople([{ dia: "Gazzâlî", death: "1950", group: "Batılı" }], base)).toEqual([]);
   });
 });
+
+it("offers both namesakes with distinct article links", () => {
+  const rows = ["bir", "iki"].map((slug) => ({ dia: "Adaş", death: "1950", link: "https://islamansiklopedisi.org.tr/" + slug }));
+  expect(tablePeople(rows, new Catalog([])).map((p) => p.source)).toEqual(rows.map((r) => r.link));
+});

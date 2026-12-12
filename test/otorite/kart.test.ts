@@ -81,3 +81,21 @@ describe("kartta baskı önerisi", () => {
     expect(parseEditionChoices([id, id, "KE-bozuk", p.id, null])).toEqual([id]);
   });
 });
+
+it("adı değişmiş tablo satırından yalnız aynı DİA maddesine kaynaklı bilgi taşır", () => {
+  const selected = catalog[0]!;
+  const table = [{ dia: "Başka Yazım", death: "1900-1950", ei3: "Variant", link: selected.source + "#1", group: "" }];
+  const card = personEntry({ ...input, table }, selected)!;
+  expect(card.otherNames).toContain("Variant");
+  expect(card.births).toHaveLength(1);
+  expect(card.disputed).toBe(true);
+});
+
+it("bağlantısız adaşlarda kart ilk satırı seçmez, tam adı ve tarihi izler", () => {
+  const table = ["Birinci", "İkinci"].map((diaFull) => ({ dia: "Adaş", death: "1950", diaFull, ei3: "", group: "" }));
+  const selected = { shortName: "Adaş", fullName: "", deathDate: "(ö. 1950)", source: "kunye:sahislar:adas", originalName: "", description: "" };
+  expect(personEntry({ ...input, table }, selected)).toBeNull();
+  const choose = (rows: TableRow[]) => personEntry({ ...input, table: rows }, { ...selected, fullName: "İkinci" })!;
+  expect(choose(table).otherNames).toEqual(["İkinci"]);
+  expect(choose([...table].reverse()).id).toBe(choose(table).id);
+});

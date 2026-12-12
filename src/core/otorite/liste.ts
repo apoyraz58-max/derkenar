@@ -26,7 +26,8 @@ import {
   mergePersons,
   ownIdOf,
   possibleDuplicates,
-  tableKey,
+  tableKeys,
+  resolvePerson,
   unify,
 } from "./sahis.js";
 
@@ -188,7 +189,7 @@ export function ownPersons(input: ListInput): OwnList {
   const apart = decisions.filter((d) => d.verdict === "farkli");
   if (apart.length) {
     // Tablo satırı → kimlik bir kez hesaplanır (karar sayısı × satır sayısı kadar SHA-256 yapılmaz).
-    const rowOf = new Map(input.table.map((row) => [ownIdOf(tableKey(row)), row]));
+    const rowOf = new Map([...tableKeys(input.table)].map(([row, key]) => [ownIdOf(key), row]));
     for (const d of apart) {
       for (const [mine, other] of [[d.a, d.b], [d.b, d.a]] as const) {
         const row = rowOf.get(mine), o = byId.get(other);
@@ -207,17 +208,29 @@ export function ownPersons(input: ListInput): OwnList {
 export function personEntry(input: ListInput, person: CatalogRow): OwnEntry | null {
   const keys = new Set([person.shortName, person.fullName].map((x) => nameKey(x ?? "")).filter((k) => k.length > 1));
   const near = (s: string | undefined) => keys.has(nameKey(s ?? ""));
-  const table = input.table.filter((r) => near(r.dia) || near(r.diaFull));
+  const ext = externalFromUrl(person.source);
+  const table = input.table.filter((r) => {
+    if (near(r.dia) || near(r.diaFull)) return true;
+    const link = ext && r.link ? externalFromUrl(r.link) : null;
+    return link && link.scheme === ext?.scheme && link.value === ext.value;
+  });
   const local = input.local.filter((r) => near(r.shortName) || near(r.fullName));
   const catalog = input.catalog.filter((c) => near(c.shortName) || near(c.fullName) || c.source === person.source);
   if (externalFromUrl(person.source) && !catalog.some((c) => c.source === person.source)) catalog.push(person);
   const { byId, entryOf } = build({ ...input, table, local }, catalog);
-  const ext = externalFromUrl(person.source);
   let id: string | undefined = ext ? idFromExternal([ext]) ?? undefined : undefined;
   if (!id) {
-    const row = local.find((r) => normalize(r.shortName) === normalize(person.shortName));
-    const trow = table.find((r) => normalize(r.dia) === normalize(person.shortName));
-    id = person.source.startsWith("vefeyat:yerel:") && row ? ownIdOf(localKey(row)) : trow ? ownIdOf(tableKey(trow)) : row ? ownIdOf(localKey(row)) : undefined;
+    const date = (s: string) => s.replace(/[()\s]/g, "").replace(/^ö\./, "");
+    const matches = (name: string, full?: string, death?: string) =>
+      normalize(name) === normalize(person.shortName) &&
+      (!person.fullName || normalize(full ?? "") === normalize(person.fullName)) &&
+      (!person.deathDate || date(death ?? "") === date(person.deathDate));
+    const ids = person.source.startsWith("vefeyat:yerel:")
+      ? local.filter((r) => matches(r.shortName, r.fullName, r.deathDate)).map((r) => ownIdOf(localKey(r)))
+      : [...tableKeys(table)].filter(([r]) => !externalFromUrl(r.link ?? "") && matches(r.dia, r.diaFull, r.death))
+        .map(([, key]) => ownIdOf(key));
+    if (new Set(ids).size !== 1) return null;
+    id = ids[0];
   }
   const p = id ? follow(byId, id) : undefined;
   return p ? entryOf(p) : null;
@@ -314,13 +327,7 @@ function localNameOf(p: PersonRecord, local: readonly LocalRow[]): string | unde
 }
 
 function follow(byId: ReadonlyMap<string, PersonRecord>, id: string): PersonRecord | undefined {
-  let p = byId.get(id);
-  const seen = new Set<string>();
-  while (p?.mergedInto && !seen.has(p.id)) {
-    seen.add(p.id);
-    p = byId.get(p.mergedInto);
-  }
-  return p;
+  return resolvePerson(id, (key) => byId.get(key));
 }
 
 const pairKey = (a: string, b: string): string => [a, b].sort().join("|");
