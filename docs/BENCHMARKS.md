@@ -1,5 +1,14 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-12 — Vefeyât seçim takibi
+
+`6d6dcd7`. Bildirim olmadan Gazzâlî'den Zerkeşî'ye geçiş tek denemede
+gömülü panelde 92 ms, bağımsız panelde 724 ms sürdü. Taklit Word'deki bu
+süreler bir saniyelik denetim aralığının hangi anında seçim yapıldığına
+bağlıdır. Son bildirimden sonraki ilk saniyede yedek okuma yapılmaz.
+Künye'de Atıf sekmesi açıkken 1,5 saniyede ek düz metin okuması 0.
+Gerçek Word gecikmesi ölçülmedi.
+
 ### 2026-12-12 — Vefeyât seçim okuma
 
 `192433f` taklit Word denemesinde geçerli bir ad seçildiğinde ek düz metin
