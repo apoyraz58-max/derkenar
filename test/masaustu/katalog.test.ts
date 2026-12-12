@@ -82,3 +82,20 @@ describe("masaüstü yerleşik katalog", () => {
     expect(c.vefeyatSize()).toBe(1);
   });
 });
+
+it("PDF bul yalnız eşleşen makalenin bağlantısını döndürür, kaydı değiştirmez", async () => {
+  const bundled = tmp();
+  articles(bundled);
+  const record = rec(3, "Ak|Ece", "Gazzâlî ve kelâm");
+  record[15] = "p:12345";
+  w(bundled, "makale/r/1.json", [rec(2, "Demir|Can", "Kelâm ve felsefe"), record]);
+  const c = new CatalogService({ bundledDir: bundled, cacheDir: tmp(), remote: null });
+  const [item] = (await c.search("gazzali kelam")).articles;
+  const old = { ...item!, fields: { title: record[2], date: "2020" }, attachments: [] };
+  expect(await c.articlePdf(old)).toMatchObject({ pdf: true, url: "https://dergipark.org.tr/tr/download/article-file/12345" });
+  expect(old.attachments).toEqual([]);
+  expect(await c.articlePdf({ ...old, fields: { ...old.fields, date: "1990" } })).toBeNull();
+  expect(await c.articlePdf({ ...old, itemType: "book" })).toBeNull();
+  expect(await c.articlePdf({ ...old, deleted: true })).toBeNull();
+  expect(c.downloaded).toBe(0);
+});

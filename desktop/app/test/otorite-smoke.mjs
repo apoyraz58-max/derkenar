@@ -1,7 +1,7 @@
 // Derlenmiş arayüz + veri işçisi, Chromium ve Node. Electron'un IPC kanalı taklit edilir.
 // Önce desktop/app altında npm run derle, ardından node test/otorite-smoke.mjs.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +25,11 @@ process.parentPort = {
 };
 process.argv = [process.execPath, "isci.cjs", dir, join(dist, "veri"), join(dir, "cache")];
 require(join(dist, "isci.cjs"));
+const opened = [];
+let searches = 0;
 function call(method, ...args) {
+  if (method === "openLink") { opened.push(args[0]); return; }
+  if (method === "articlePdf") searches++;
   if (method === "appInfo") return { version: "deneme", platform: process.platform };
   if (method === "connectorStatus") return { enabled: false, clients: [] };
   if (method === "cardExport") args = [join(dir, "kart.json")];
@@ -79,8 +83,35 @@ try {
   await page.getByRole("button", { name: "Şahıs kartı dosyasını kaydet…" }).click();
   await page.getByText(/0 fiş ve 0 nispet kaydedildi/).waitFor();
   assert.deepEqual(JSON.parse(readFileSync(join(dir, "kart.json"), "utf8")), { format: "kunye-sahis-karti", version: 1, claims: [], slips: [] });
+  // Yalnız yapay ve çevrimdışı katalog. Sistemde tarayıcı açmak yerine hedefi kaydet.
+  await call("setSettings", { onlineCatalog: false });
+  const cache = join(dir, "cache", "makale");
+  for (const d of ["r", "t"]) mkdirSync(join(cache, d), { recursive: true });
+  const fixture = (path, data) => writeFileSync(join(cache, path + ".json"), JSON.stringify(data));
+  fixture("meta", { name: "yapay", source: "test", count: 1, per: 2, shards: ["yap", "mak"] });
+  fixture("t/yap", { yapay: "0" });
+  fixture("t/mak", { makale: "0" });
+  fixture("r/0", [["M0", "Örnek|Ali", "Yapay makale", "Deneme", 2020, null, "", "", "", "", "", "10.1234/test", "", "tr", "y", "p:12345"]]);
+  await page.goto(url + "?3#sekme=katalog");
+  await page.getByLabel("Katalogda ara").fill("Yapay makale");
+  await page.locator(".card").filter({ hasText: "Yapay makale" }).getByText("PDF aç").click();
+  const pdf = "https://dergipark.org.tr/tr/download/article-file/12345";
+  assert.deepEqual(opened, [pdf]);
+  assert.equal((await call("overview")).items, 0);
+  const old = await call("create", "journalArticle");
+  await call("save", { ...old, fields: { title: "Yapay makale", date: "2020", DOI: "10.1234/test" } });
+  await page.goto(url + "?4#kayit=" + old.key);
+  const access = page.locator(".pdf-access");
+  await access.getByText("Kaynağı aç").click();
+  assert.equal(opened[1], "https://doi.org/10.1234/test");
+  assert.equal(searches, 0);
+  await access.getByText("PDF bul").click();
+  await access.getByText("PDF aç").click();
+  assert.equal(searches, 1);
+  assert.equal(opened[2], pdf);
+  assert.equal((await call("get", old.key)).attachments?.length ?? 0, 0);
   assert.deepEqual(errors, []);
-  console.log("Geçti: iptal, onaylı taşıma, çakışmada diğer sürümü seçme ve şahıs kartı aktarımı.");
+  console.log("Geçti: iptal, onaylı taşıma, çakışmada diğer sürümü seçme ve şahıs kartı aktarımı. Katalogdan ve eski makaleden PDF erişimi.");
 } finally {
   await browser.close();
   db.close();

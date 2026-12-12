@@ -92,7 +92,11 @@ try {
 
   // ---------------------------------------------------------------- okuyucuyu sağ bölmeden aç
   await win.locator(".vl-row").first().click();
-  await win.locator("button", { hasText: "Künye'de aç" }).first().click();
+  const picker = win.getByLabel("PDF dosyası", { exact: true });
+  await picker.waitFor();
+  check("sağ bölmede üç yerel PDF seçilebilir", await picker.locator("option").count() === 3);
+  await picker.selectOption(setup.atts[0]);
+  await win.locator(".pdf-access").getByText("PDF aç", { exact: true }).click();
   await win.waitForSelector(".pdf-page canvas", { timeout: 20000 });
   const open = await win.evaluate(() => globalThis.__kunyePdf);
   check("PDF okuyucuda açıldı", open?.pages === PAGES, `${open?.ms} ms`);
