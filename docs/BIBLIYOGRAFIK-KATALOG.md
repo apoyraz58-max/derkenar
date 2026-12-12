@@ -243,3 +243,7 @@ K10plus’ta Türkiye ISBN grubundaki (978-975, 978-605, 978-625, 975) kitap kay
 Açık yabancı kataloglar eski ve akademik yayınlarda güçlüdür. Güncel Türk yayıncılığında zayıftırlar. Bir milyon hedefinin asıl boşluğu güncel ticari kitaplardır. Bu boşluk ancak Millî Kütüphane, ISBN Türkiye veya yayınevi beslemeleriyle kapanabilir. Bu kaynaklar kurum izni ya da kullanıcının alan adı onayını gerektirir.
 
 Bir milyon benzersiz baskı için kapsama ve çakışma oranları kaynak bazında ölçülmeli. Pilotun temsil alanı dar olduğundan, toplu içe alımda ISBN’siz eserler, aynı ISBN’li yeniden basımlar, farklı taşıyıcılar ve çok ciltli takımlardan bağımsız doğrulama örneği çıkarılmalı. Büyük aktarım için tek yazma süreci ve anahtar tabanlı sayfalama kullanılır. Bir milyon baskı için süre ve depolama kapasitesi ölçümü ayrı bir yük testi gerektirir.
+
+### ISAM raf numarasıyla ilahiyat kanıtı
+
+ISAM'ın 2xx (Din) rafı ilahiyat kanıtıdır. Din bilimleri ilahiyatın altında sayılır (kullanıcı kararları 6 ve 12 Aralık 2026), bu yüzden 2xx dışındaki şu numaralar da kanıttır (`isam-islam-sinif`): 3xx'te `.297` ekli numaralar (320.297 İslam siyaseti, 332.8297 İslami bankacılık…), 347.22 (fıkıh), 181.2 (İslam felsefesi) ve 377.8 ile alt numaraları (din eğitimi; 377.8956 Türkiye). 3xx kartı ayrıca başlığı İslam hukukunu adlandırıyorsa sayılır (`isam-islam-hukuku`). Genel felsefe (160, 170, 182…), genel eğitim (377.6) ve 347.21 gibi numaralar sayılmaz.

@@ -113,6 +113,13 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(theology("Siyaset ve devlet / Ali Can", "320.297 CAN.S 2001")).toBe(true);
     expect(theology("Medeni usul / Ali Can", "347.21 CAN.M 2001")).toBe(false);
     expect(theology("Kamu maliyesi / Ali Can", "336.2971 CAN.K")).toBe(false);
+    // Religious sciences outside 2xx (user decision, 12 December 2026): İslam felsefesi and din eğitimi.
+    expect(theology("Aklın hazzı / Ali Can", "181.2 CAN.A 2004")).toBe(true);
+    expect(theology("Din eğitimi / Ali Can", "377.8 CAN.D 2014")).toBe(true);
+    expect(theology("İmam-Hatip liseleri / Ali Can", "377.8956 CAN.İ 1995")).toBe(true);
+    expect(theology("Mantık / Ali Can", "160 CAN.M 2001")).toBe(false);
+    expect(theology("Yunan felsefesi / Ali Can", "182 CAN.Y 2001")).toBe(false);
+    expect(theology("Meslek eğitimi / Ali Can", "377.6 CAN.M 2001")).toBe(false);
     expect(ISLAMIC_LAW_TITLE.test("Fıkıh usulü")).toBe(true);
     expect(ISLAMIC_LAW_TITLE.test("Fıkra kitabı")).toBe(false);
     expect(isamFilters(undefined, "3")).toEqual(['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"3"']);
