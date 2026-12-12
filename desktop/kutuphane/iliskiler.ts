@@ -1,6 +1,6 @@
 import type { PersonRecord } from "../../src/core/otorite/sahis.js";
 import type { WorkRecord } from "../../src/core/otorite/eser.js";
-import { sourceText } from "../../src/core/otorite/ek.js";
+import { parseAdditions, sourceText } from "../../src/core/otorite/ek.js";
 /** Bu cihazdaki ilişki fişleri. Her fiş ayrı bir SQLite meta satırıdır. */
 import { randomUUID } from "node:crypto";
 import { fromCatalog, type CatalogRow } from "../../src/core/otorite/sahis.js";
@@ -8,6 +8,7 @@ import { parseDate } from "../../src/core/otorite/tarih.js";
 import { CERTAINTIES, type Certainty } from "../../src/core/otorite/kaynak.js";
 import { type Finding, type PersonRelation, PERSON_RELATION_LABEL, checkChronology, checkRelation } from "../../src/core/otorite/iliski.js";
 import type { LibraryService } from "./servis.js";
+import { WORD_ADDITIONS } from "./word-esitleme.js";
 import type { CatalogService } from "./katalog.js";
 
 export interface RelationDraft {
@@ -76,5 +77,8 @@ export function atlasSnapshot(lib: LibraryService): import("./atlas.js").Snapsho
       if (sources.length) works.push({ person: c.value, work: w.id, title, certainty: c.certainty, sources });
     }
   }
-  return { people, works, slips: rows.map((row) => JSON.parse(row.v) as RelationSlip) };
+  const stored = lib.store.meta(WORD_ADDITIONS);
+  let additions = {};
+  try { additions = stored ? parseAdditions(JSON.parse(stored)) : {}; } catch { additions = {}; }
+  return { people, works, additions, slips: rows.map((row) => JSON.parse(row.v) as RelationSlip) };
 }

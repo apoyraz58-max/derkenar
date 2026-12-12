@@ -177,3 +177,35 @@ describe("Word ile dosya paketi eşitlemesi", () => {
     expect(w.collections.some((c) => c.key === k.key)).toBe(true);
   });
 });
+
+describe("Word'deki Şahıslarım ekleri Atlas'a ulaşır", () => {
+  it("kaynaklı mezhep ve disiplin Atlas süzgecinde görünür, kaynaksız ek görünmez, kayıt yazılmaz", async () => {
+    const { atlasSnapshot } = await import("../../desktop/kutuphane/iliskiler.js");
+    const { atlas } = await import("../../desktop/kutuphane/atlas.js");
+    const { fromCatalog } = await import("../../src/core/otorite/sahis.js");
+    const row = { shortName: "Yapay", fullName: "", originalName: "", deathDate: "(1800-1880)", description: "", source: "https://islamansiklopedisi.org.tr/yapay-1" };
+    const id = fromCatalog(row)!.id;
+    const at = "2026-01-01T00:00:00Z";
+    const personAdditions = { [id]: [
+      { key: "a", at, field: "madhhab", value: "Yapay mezhep", certainty: "kesin", source: { kind: "kitap", title: "Yapay tabakat" } },
+      { key: "b", at, field: "disciplines", value: "Yapay ilim", certainty: "kesin", source: { kind: "kitap", title: "Yapay tabakat" } },
+      { key: "c", at, field: "disciplines", value: "Kaynaksız ilim", certainty: "kesin" },
+    ] };
+    const d = desk();
+    const w = new FakeWord();
+    w.items.set("WORD0001", item("WORD0001", "Yapay"));
+    const full = JSON.parse(w.exportFull());
+    full.extra = { ...full.extra, personAdditions };
+    receiveFromWord(d, JSON.stringify(full));
+    const snap = atlasSnapshot(d);
+    expect(snap.people).toEqual([]); // ekler şahıs kaydı olarak yazılmaz
+    const facts = atlas(snap, [row]).nodes.get(id)!.facts.map((f) => [f.kind, f.value]);
+    expect(facts).toEqual([["discipline", "Yapay ilim"], ["school", "Yapay mezhep"]]);
+    // Eksiz yeni Word yedeği (eski eklenti) son hâli silmez; ek alanı olan yedek onu yeniler.
+    receiveFromWord(d, w.exportFull());
+    expect(Object.keys(atlasSnapshot(d).additions ?? {})).toEqual([id]);
+    full.extra.personAdditions = {};
+    receiveFromWord(d, JSON.stringify(full));
+    expect(atlasSnapshot(d).additions).toEqual({});
+  });
+});

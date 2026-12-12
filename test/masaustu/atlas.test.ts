@@ -77,3 +77,13 @@ it("kurum ve disiplin kaynağını, ihtilaflı nispeti ve yönlendirilmiş kimli
   expect(nodes.get(p.id)!.works[0]!.certainty).toBe("ihtilafli");
   expect(nodes.get(p.id)!.facts.slice(0, 2).map((f) => f.source)).toEqual([source.title, source.title]);
 });
+it("birleştirilmiş eski kimliğe yazılmış ek hedef düğüme uygulanır", () => {
+  const d = data([]);
+  const old = fromCatalog(row(1))!, target = fromCatalog(row(2))!;
+  old.mergedInto = target.id;
+  d.people.push(old, target);
+  d.additions = { [old.id]: [{ key: "a", at: "2026-01-01T00:00:00Z", field: "madhhab", value: "Yapay", certainty: "kesin", source }] };
+  const map = atlas(d);
+  expect(map.nodes.has(old.id)).toBe(false);
+  expect(map.nodes.get(target.id)!.facts.map((f) => f.value)).toEqual(["Yapay"]);
+});

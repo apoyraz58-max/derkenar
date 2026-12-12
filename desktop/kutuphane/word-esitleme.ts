@@ -23,9 +23,12 @@ import { type BackupExtra, backup, isBackup, parseBackup } from "../../src/core/
 import type { SavedSearch } from "../../src/core/searchquery.js";
 import { type Collection, type Item, now } from "../../src/core/zotero.js";
 import { type Conflict, type Envelope, mergeData, newUid, SCHEMA, shared, stable } from "../veri/esitleme.js";
+import { parseAdditions } from "../../src/core/otorite/ek.js";
 import type { LibraryService } from "./servis.js";
 
 export const WORD_PEER = "word";
+/** Word'den alınan şahıs eklerinin (otorite:ekler) salt okunur kopyası. */
+export const WORD_ADDITIONS = "word_person_additions";
 
 export interface WordReceiveReport {
   received: number;
@@ -143,6 +146,9 @@ export function receiveFromWord(lib: LibraryService, text: string): WordReceiveR
   store.putMany(newSearches.map((s) => ({ kind: "search" as const, key: s.key, data: s as unknown as Record<string, unknown> })));
   report.searches = newSearches.length;
 
+  // Şahıslarım'daki kaynaklı ekler (mezhep, disiplin, kurum, yer …) Word'ün malıdır: masaüstünde
+  // birleştirilmez, yalnız Atlas'ta okunmak üzere Word'deki son hâliyle saklanır.
+  if (b.extra && "personAdditions" in b.extra) store.setMeta(WORD_ADDITIONS, JSON.stringify(parseAdditions(b.extra.personAdditions)));
   store.setMeta("word_exported", b.exported);
   store.setMeta("word_received_at", at);
   return report;

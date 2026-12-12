@@ -2,12 +2,16 @@
 import { type CatalogRow, type PersonRecord, displayName, externalFromUrl, idFromExternal, fromCatalog, resolvePerson } from "../../src/core/otorite/sahis.js";
 import { type PersonRelation, displayRange } from "../../src/core/otorite/iliski.js";
 import type { Claim, Certainty } from "../../src/core/otorite/kaynak.js";
-import { sourceText, PLACE_ROLES } from "../../src/core/otorite/ek.js";
+import { type PersonAddition, type PersonAdditions, applyAdditions, sourceText, PLACE_ROLES } from "../../src/core/otorite/ek.js";
 import type { DateValue } from "../../src/core/otorite/tarih.js";
 import type { RelationSlip } from "./iliskiler.js";
 
 export interface Attribution { person: string; title: string; work: string; certainty: Certainty; sources: string[] }
-export interface Snapshot { people: PersonRecord[]; slips: RelationSlip[]; works: Attribution[] }
+export interface Snapshot {
+  people: PersonRecord[]; slips: RelationSlip[]; works: Attribution[];
+  /** Word'deki Şahıslarım'dan gelen kaynaklı ekler (Word'den al ile). Yalnız okunur; kayda yazılmaz. */
+  additions?: PersonAdditions;
+}
 export interface Occurrence { row: CatalogRow; cited: number; mentioned: number; uncertain: number }
 export interface Inventory { rows: Occurrence[]; unknown: number; total: number }
 
@@ -63,12 +67,20 @@ export function atlas(data: Snapshot, extra: CatalogRow[] = [], doc?: Inventory)
   const records = new Map(data.people.map((p) => [p.id, p]));
   const nodes = new Map<string, NodeData>(), edges: Edge[] = [];
   const active = (id: string) => records.has(id) ? resolvePerson(id, (k) => records.get(k))?.id : id;
+  // Ek, sonradan başka kayda yönlendirilmiş eski kimliğe yazılmış olabilir: hedefe uygulanır.
+  const additions = new Map<string, PersonAddition[]>();
+  for (const [id, list] of Object.entries(data.additions ?? {})) {
+    const key = active(id);
+    if (key) additions.set(key, [...(additions.get(key) ?? []), ...list]);
+  }
   function ensure(id: string, fallback?: PersonRecord) {
     const key = active(id);
     if (!key) return;
     const found = nodes.get(key);
     if (found) return found;
-    const p = records.get(key) ?? fallback;
+    const base = records.get(key) ?? fallback;
+    const adds = additions.get(key) ?? [];
+    const p = base && adds.length ? applyAdditions(base, adds) : base;
     const n: NodeData = { id: key, name: p ? displayName(p) : key, facts: [], dates: [], works: [], cited: 0, mentioned: 0, uncertain: 0 };
     nodes.set(key, n);
     if (!p) return n;
