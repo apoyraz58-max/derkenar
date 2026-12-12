@@ -157,6 +157,7 @@ describe("ilmî ilişkiler ve kronoloji", () => {
 
   it("kaynaksız ilişki kaydedilemez", () => {
     expect(checkRelation({ ...rel("hoca-talebe", hoca, talebe), sources: [] })).toEqual(["İlişki kaynaksız kaydedilemez."]);
+    expect(checkRelation({ ...rel("hoca-talebe", hoca, talebe), sources: [{ ...src, title: "  " }] })).toHaveLength(1);
     expect(checkRelation(rel("eser-okuma", hoca, talebe))).toEqual(["Eser okumada okunan eser belirtilmeli."]);
     expect(checkRelation(rel("hoca-talebe", hoca, talebe))).toEqual([]);
   });
@@ -172,6 +173,7 @@ describe("ilmî ilişkiler ve kronoloji", () => {
   it("ilişki tarihi ömür dışında ise imkânsız; ölmüş birine reddiye yazılabilir", () => {
     expect(checkChronology(rel("karsilasma", hoca, talebe, { date: parseDate("520/1126") }), get).some((f) => f.verdict === "imkansiz")).toBe(true);
     expect(checkChronology(rel("reddiye", sonraki, hoca, { date: parseDate("680/1281") }), get)[0]!.verdict).toBe("tutarli");
+    expect(checkChronology(rel("serh-telifi", sonraki, hoca, { date: parseDate("680/1281") }), get)[0]!.verdict).toBe("tutarli");
     expect(checkChronology(rel("reddiye", hoca, sonraki), get).some((f) => f.verdict === "imkansiz")).toBe(true);
   });
 

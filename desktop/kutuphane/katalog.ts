@@ -188,6 +188,10 @@ export class CatalogService {
     return this.loadVefeyat().find(q).slice(0, limit);
   }
 
+  personBySource(source: string): Person | undefined {
+    return this.loadVefeyat().people.find((p) => p.source === source);
+  }
+
   vefeyatSize(): number {
     return this.loadVefeyat().people.length;
   }

@@ -36,7 +36,7 @@ export interface PersonRelation {
 /** Kaydetmeden önce: kaynaksız ilişki reddedilir. */
 export function checkRelation(r: PersonRelation): string[] {
   const issues: string[] = [];
-  if (!r.sources.length) issues.push("İlişki kaynaksız kaydedilemez.");
+  if (!r.sources.length || r.sources.some((s) => !s.title.trim())) issues.push("İlişki kaynaksız kaydedilemez.");
   if (r.from === r.to) issues.push("Şahıs kendisiyle ilişkilendirilemez.");
   if (r.type === "eser-okuma" && !r.work) issues.push("Eser okumada okunan eser belirtilmeli.");
   return issues;
@@ -78,6 +78,7 @@ export function checkChronology(r: PersonRelation, get: (id: string) => PersonRe
   const out: Finding[] = [];
   if (NEEDS_MEETING.has(r.type)) {
     const c = contemporaneity(a, b);
+    if (c.verdict === "denetlenemedi") out.push(c);
     if (c.verdict === "imkansiz") out.push({ verdict: "imkansiz", message: `${PERSON_RELATION_LABEL[r.type]}: ${c.message}` });
     if (r.type === "hoca-talebe" || r.type === "icazet") {
       const teacherDeath = deathOf(a)?.range, studentBirth = birthOf(b)?.range;
@@ -88,9 +89,9 @@ export function checkChronology(r: PersonRelation, get: (id: string) => PersonRe
   }
   if (r.date?.range) {
     for (const p of [a, b]) {
-      if (r.type === "reddiye" && p === b) continue; // ölmüş birine reddiye yazılabilir
+      const indirect = (r.type === "reddiye" || r.type === "serh-telifi") && p === b;
       const d = deathOf(p)?.range, bi = birthOf(p)?.range;
-      if (d && r.date.range.min > d.max) out.push({ verdict: "imkansiz", message: `İlişkinin tarihi ${displayName(p)}'nin ölümünden sonra.` });
+      if (!indirect && d && r.date.range.min > d.max) out.push({ verdict: "imkansiz", message: `İlişkinin tarihi ${displayName(p)}'nin ölümünden sonra.` });
       if (bi && r.date.range.max < bi.min) out.push({ verdict: "imkansiz", message: `İlişkinin tarihi ${displayName(p)}'nin doğumundan önce.` });
     }
   }

@@ -31,6 +31,7 @@ export const WORKER_METHODS = [
   "articlePdf",
   "catalogAdd",
   "vefeyatSearch",
+  "relationList", "relationSave", "relationDelete",
   "conflicts",
   "resolveConflict",
   "backups",
