@@ -69,6 +69,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — E2.03 Tek sözlük kaydından madde atıfları
+
+- AC-SOZ-1–3, `claude/sozluk-madde`, gerçek ortam doğrulaması bekliyor (KI-128).
+  `a6e56aa` ve `e3c2647` ile madde ve konum atıfta tutulur. Kütüphane kayıtları
+  taşınmaz. Aynı anahtarla sonraki madde kısa yazılır.
+- Tip denetimi, derleme, 1222 birim testi, 9 rapor testi, Künye taklit Word ve
+  gömülü Vefeyât 191/191 geçti. İSNAD raporunda 36 sözlük karşılaştırmasının
+  25'i birebir, kalan 11'i kayıt, eşleştirme veya kılavuz farkı olarak belgeli.
+  Beklentiler ve fark listesi değiştirilmedi. Canlı kanala gönderilmedi.
+
 ### 2026-12-12 — Beta 2 atıf yaması
 
 - Kullanıcı onayıyla kök sürüm için `v0.5.0-beta.2.1` seçildi. `2c7d1ef` yalnız atıf değişikliklerini Beta 2 üzerine taşır. Deneme kanalında `23a19d7` kullanılır.
