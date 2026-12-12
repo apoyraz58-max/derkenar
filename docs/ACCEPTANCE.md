@@ -251,6 +251,8 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11E-1 | Z | Şahıslar arası ilişki yalnız kaynakla (eser, cilt/sayfa, tarih, yer, kesinlik) kaydedilir |
 | AC-11E-2 | Z | Anakronizm, kronolojik imkânsızlık ve müellif-eser uyuşmazlığı bildirilir; çağdaşlık görüşme kanıtı sayılmaz, ilişki üretmez |
 | AC-11F-1 | Z | Tabakat indeksi yalnız izinli neşirlerden; cilt/sayfa yalnız doğrulanmış; pilot Hanefî fukahâsı; karşılaştırma ve Fiş/Tahkik'e aktarma |
+| AC-11F-2 | Z | Yalnız seçilen yerel nüshada Latin ve Arap harfli başlık adayları aranır. Eksik veya değişmiş dizin reddedilir, OCR ve kesilmiş sonuçlar belirtilir |
+| AC-11F-3 | Z | En çok üç PDF karşılaştırılır. Onaydan önce KP, cilt ve sayfa doğrulanmış sayılmaz. Kimlik eşlemesi fiziksel sayfayı basılı sayfa yapmaz. Değişmiş pasaj fişe aktarılmaz |
 | AC-11G-1 | Z | Vefeyât Atlası (masaüstü): ağ, silsile, kronoloji, coğrafya; belirsizlik gizlenmez (sahte kesinlik yok) |
 | AC-11H-1 | Z | DİA, EI3, IJMES yazımları ve Arapça arasında eşleştirme; çağdaş şahısta ORCID |
 | AC-11P-1 | Z | Word yazım hızını düşürmez; açılışta bütün kayıtlar yüklenmez; tembel, dizinli erişim; ölçüm `docs/BENCHMARKS.md`'de |
