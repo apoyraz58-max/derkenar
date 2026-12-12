@@ -110,6 +110,14 @@ try {
   assert.equal(searches, 1);
   assert.equal(opened[2], pdf);
   assert.equal((await call("get", old.key)).attachments?.length ?? 0, 0);
+  const book = await call("create", "book");
+  await call("save", { ...book, fields: { title: "Yapay kitap", extra: "Kaynak: Künye kitap kataloğu, kayıt no. KTPDENEME0001" } });
+  await page.goto(url + "?5#kayit=" + book.key);
+  await page.locator(".ed-access code").filter({ hasText: /^KB-.{13}$/ }).waitFor();
+  await page.goto(url + "?6#sekme=vefeyat");
+  await page.getByLabel("Vefeyât'ta ara").fill("Gazzâlî");
+  await page.locator(".card code").filter({ hasText: /^KP-.{13}$/ }).first().waitFor();
+  assert.equal(db.prepare("SELECT count(*) AS n FROM records WHERE kind='person'").get().n, 0);
   assert.deepEqual(errors, []);
   console.log("Geçti: iptal, onaylı taşıma, çakışmada diğer sürümü seçme ve şahıs kartı aktarımı. Katalogdan ve eski makaleden PDF erişimi.");
 } finally {

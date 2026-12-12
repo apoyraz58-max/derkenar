@@ -717,7 +717,7 @@ export class PdfView {
     const segs = h("ul", { class: "seg-list" }, ...d.pageMap.segments.map((s) => h("li", {}, segText(s))));
     const vol = h("input", { type: "text", value: d.volume ?? "", "aria-label": "Cilt", placeholder: "ör. 2" });
     const work = h("select", { "aria-label": "Eser" }, h("option", { value: "" }, "— eser bağlı değil —"));
-    void call<{ key: string; title: string; creator?: string }[]>("works").then((ws) => { for (const w of ws) work.append(h("option", { value: w.key, selected: w.key === d.workKey }, [w.creator, w.title].filter(Boolean).join(", "))); });
+    void call<{ key: string; title: string; creator?: string; id?: string }[]>("works").then((ws) => { for (const w of ws) work.append(h("option", { value: w.key, selected: w.key === d.workKey }, [w.creator, w.title, w.id].filter(Boolean).join(", "))); });
     // "A-12" gibi önekli numara yazılırsa önek ayrılır (önek alanı boşsa).
     const parseStart = (v: string): { n: number | null; prefix?: string } => {
       const t = v.trim();

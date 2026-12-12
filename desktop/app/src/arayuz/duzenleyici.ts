@@ -1,3 +1,4 @@
+import { editionIdentity } from "./kimlik.js";
 /**
  * Sağ bölme: seçili kaynağın ayrıntıları, düzenlenmesi, notları, ekleri, koleksiyon ve etiketleri
  * ve atıf/kaynakça önizlemesi. Her değişiklik alan bırakılınca kaydedilir (veri işçisinde).
@@ -58,7 +59,7 @@ export class Editor {
         this.ctx.onSaved(saved);
         if (!rerender && this.item === saved) {
           const access = this.el.querySelector<HTMLElement>(".ed-access");
-          if (access) clear(access, accessButtons(saved));
+          if (access) clear(access, editionIdentity(saved), accessButtons(saved));
         }
         if (rerender) this.render();
       } catch (err) {
@@ -75,7 +76,7 @@ export class Editor {
       ...types.map((t) => h("option", { value: t, selected: t === it.itemType }, itemTypeLabel(t))));
     const sections: HTMLElement[] = [];
 
-    const access = h("div", { class: "ed-access" }, accessButtons(it));
+    const access = h("div", { class: "ed-access" }, editionIdentity(it), accessButtons(it));
     // Alanlar
     const fields = fieldsOf(it.itemType);
     const extraFields = Object.keys(it.fields).filter((f) => !fields.includes(f) && it.fields[f]);

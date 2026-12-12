@@ -1,3 +1,4 @@
+import { personIdentity, editionIdentity } from "./kimlik.js";
 /**
  * Künye Masaüstü arayüzü: üç bölme.
  *  - Sol: kütüphane görünümleri, koleksiyon ağacı, kayıtlı aramalar, etiketler, modüller.
@@ -352,7 +353,7 @@ function catalogModule(): HTMLElement {
     await refresh(true);
   };
   const card = (it: Item, kind: string) => h("div", { class: "card" },
-    h("div", { class: "card-main" }, h("span", { class: "badge" }, kind), h("strong", {}, it.fields.title ?? ""), h("div", { class: "muted small" }, [it.creators.map((c) => [c.lastName, c.firstName].filter(Boolean).join(", ") || c.name).filter(Boolean).join("; "), it.fields.publicationTitle ?? it.fields.encyclopediaTitle ?? it.fields.publisher ?? "", it.fields.date ?? ""].filter(Boolean).join(" · "))),
+    h("div", { class: "card-main" }, h("span", { class: "badge" }, kind), h("strong", {}, it.fields.title ?? ""), editionIdentity(it), h("div", { class: "muted small" }, [it.creators.map((c) => [c.lastName, c.firstName].filter(Boolean).join(", ") || c.name).filter(Boolean).join("; "), it.fields.publicationTitle ?? it.fields.encyclopediaTitle ?? it.fields.publisher ?? "", it.fields.date ?? ""].filter(Boolean).join(" · "))),
     webButton(it),
     h("button", { class: "btn small", onclick: () => void add(it).catch((e: Error) => notify(e.message, "error")) }, "Kütüphaneye ekle"));
   const run = async () => {
@@ -396,7 +397,7 @@ function vefeyatModule(): HTMLElement {
       const people = await call<{ shortName: string; fullName: string; originalName: string; deathDate: string; description: string; source: string }[]>("vefeyatSearch", q.value);
       clear(out, ...(people.length ? people.map((p) => h("div", { class: "card" },
         h("div", { class: "card-main" }, h("strong", {}, p.shortName), p.deathDate ? h("span", { class: "badge" }, `ö. ${p.deathDate}`) : null,
-          h("div", {}, p.fullName), p.originalName ? h("div", { class: "arabic", dir: "rtl", lang: "ar" }, p.originalName) : null, p.description ? h("div", { class: "muted small" }, p.description) : null),
+          h("div", {}, p.fullName), personIdentity(p.source), p.originalName ? h("div", { class: "arabic", dir: "rtl", lang: "ar" }, p.originalName) : null, p.description ? h("div", { class: "muted small" }, p.description) : null),
         /^https:\/\//.test(p.source) ? h("button", { class: "btn small", onclick: () => void call("openLink", p.source) }, "Kaynak") : null)) : [h("p", { class: "muted" }, q.value.trim().length < 2 ? "" : "Bulunamadı.")]));
     }, 200);
   });
