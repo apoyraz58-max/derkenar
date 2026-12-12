@@ -25,7 +25,7 @@ function position(place: "inline" | "foot" | "end" | "note", gapText: string, ex
   const ctx = { sync, document: { getSelection: () => sel } };
   vi.stubGlobal("Word", { run: (fn: (context: typeof ctx) => unknown) => fn(ctx) });
   vi.stubGlobal("Office", { context: { requirements: { isSetSupported: () => true } } });
-  return { gap, fields, sync, before };
+  return { gap, fields, sync, before, sel };
 }
 
 it.each(["foot", "end", "inline", "note"] as const)("bitişik atfın kimliğini okur (%s)", async (place) => {
@@ -79,4 +79,13 @@ it("ana metindeki virgülü korur, boş paragrafta konum karşılaştırması ya
   before.contentControls.items = [];
   expect((await insertionPoint()).joinWith).toBeNull();
   expect(sync).toHaveBeenCalledTimes(2);
+});
+
+it.each(["note", "inline"] as const)("imleci içeren atfı önceki alandan önce bulur (%s)", async (place) => {
+  const { sel, sync } = position(place, "");
+  Object.assign(sel.parentContentControlOrNullObject, { isNullObject: false, tag: "DERKENAR:C:inside", text: "Eser, 4/91." });
+  const target = await insertionPoint();
+  expect(target.joinWith).toBe("inside");
+  expect(target.citationText).toBe("Eser, 4/91.");
+  expect(sync).toHaveBeenCalledTimes(1);
 });
