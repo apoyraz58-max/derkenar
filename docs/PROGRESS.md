@@ -77,8 +77,13 @@ Taklit Word son sync üzerinden değer ilettiğinde eski paket aynı hatayı
 verdi ve yazmadı. Ölçüm katmanı artık girdiyi ve sonucu koruyor.
 Aynı denemede Bedreddin seçilince “Zerkeşî (ö. 794/1392) burada.” yazıldı.
 Seçim ve konum doğrulaması korunuyor. Tip kontrolü, 1223 birim testi,
-derleme, Künye ve gömülü Vefeyât (201/201) geçti. Gerçek Word’de doğrulama
-bekliyor (KI-134). Canlı kanal değişmedi.
+derleme, Künye ve gömülü Vefeyât (202/202) geçti. Gerçek Word’de doğrulama bekliyor (KI-134).
+
+Ayrı yayıma hazırlanan Beta 3.3 (KI-131) üzerine dal güncellendi. Aynı
+taklit Word senaryosunda 3.3 etiketi seçimi korudu ancak ilk kullanım
+denetiminde segments okuması başarısız oldu. Yalnızca perf.ts düzeltmesi
+eklenen yerel 3.3 derlemesinde tarih bir kez yazıldı. Bu ek düzeltme
+geliştirme dalında, 3.3 etiketine dahil değil.
 
 ### 2026-12-12 — Vefeyât seçim takibi (KI-135)
 
