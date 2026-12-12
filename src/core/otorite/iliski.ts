@@ -7,7 +7,7 @@
  * olduğunda "imkânsız" yalnız aralıklar hiçbir biçimde kesişmiyorsa söylenir.
  */
 import type { Certainty, SourceRef } from "./kaynak.js";
-import { type PersonRecord, birthOf, deathOf, displayName } from "./sahis.js";
+import { type PersonRecord, displayName } from "./sahis.js";
 import { type DateValue, type YearRange, overlaps } from "./tarih.js";
 import type { WorkRecord } from "./eser.js";
 
@@ -48,9 +48,25 @@ export interface Finding {
   message: string;
 }
 
+/**
+ * Bir tarih türündeki bütün geçerli (reddedilmemiş) rivayetlerin kapsadığı aralık. İhtilaflı
+ * tarihlerde "imkânsız" hükmü yalnız her rivayette imkânsızsa verilir (AUDIT-ADIM-11 B-01):
+ * bu yüzden en geniş aralık kullanılır; tek rivayete dayanan çelişki "şüpheli" kalır.
+ */
+function span(claims: PersonRecord["death"]): { min: number; max: number; narrowMin: number; narrowMax: number } | undefined {
+  const ranges = claims.filter((c) => !c.rejected).flatMap((c) => c.value.range ? [c.value.range] : []);
+  if (!ranges.length) return undefined;
+  return {
+    min: Math.min(...ranges.map((r) => r.min)), max: Math.max(...ranges.map((r) => r.max)),
+    narrowMin: Math.max(...ranges.map((r) => r.min)), narrowMax: Math.min(...ranges.map((r) => r.max)),
+  };
+}
+const deathSpan = (p: PersonRecord) => span(p.death);
+const birthSpan = (p: PersonRecord) => span(p.birth);
+
 /** Ömrün yıl aralığı: doğumun en erkeninden ölümün en geçine. Bilinmeyen uç açık kalır. */
 function life(p: PersonRecord): { from?: number; to?: number; birthKnown: boolean } {
-  const b = birthOf(p)?.range, d = deathOf(p)?.range;
+  const b = birthSpan(p), d = deathSpan(p);
   return { from: b?.min, to: d?.max, birthKnown: !!b };
 }
 
@@ -65,7 +81,12 @@ export function contemporaneity(a: PersonRecord, b: PersonRecord): Finding {
   const la = life(a), lb = life(b);
   if (la.to !== undefined && lb.from !== undefined && la.to < lb.from) return { verdict: "imkansiz", message: `${displayName(a)} öldüğünde ${displayName(b)} henüz doğmamıştı.` };
   if (lb.to !== undefined && la.from !== undefined && lb.to < la.from) return { verdict: "imkansiz", message: `${displayName(b)} öldüğünde ${displayName(a)} henüz doğmamıştı.` };
-  const da = deathOf(a)?.range, db = deathOf(b)?.range;
+  const da = deathSpan(a), db = deathSpan(b);
+  // Bir rivayete göre imkânsız, ötekine göre mümkün: hüküm verilmez, ihtilaf gösterilir.
+  const ba = birthSpan(a), bb = birthSpan(b);
+  if ((da && bb && da.narrowMax < bb.narrowMin) || (db && ba && db.narrowMax < ba.narrowMin)) {
+    return { verdict: "supheli", message: "İhtilaflı tarihlerden birine göre aynı dönemde yaşamamışlar; rivayetleri karşılaştırın." };
+  }
   if (!da || !db) return { verdict: "denetlenemedi", message: "Ölüm tarihlerinden biri bilinmiyor." };
   if (!la.birthKnown && !lb.birthKnown) return { verdict: "denetlenemedi", message: "Doğum tarihleri bilinmeden aynı dönemde yaşadıkları gösterilemez; yalnız ölüm tarihleri var." };
   return { verdict: "tutarli", message: "Aynı dönemde yaşamış olabilirler (bu, görüştüklerinin kanıtı değildir)." };
@@ -78,10 +99,10 @@ export function checkChronology(r: PersonRelation, get: (id: string) => PersonRe
   const out: Finding[] = [];
   if (NEEDS_MEETING.has(r.type)) {
     const c = contemporaneity(a, b);
-    if (c.verdict === "denetlenemedi") out.push(c);
+    if (c.verdict === "denetlenemedi" || c.verdict === "supheli") out.push(c);
     if (c.verdict === "imkansiz") out.push({ verdict: "imkansiz", message: `${PERSON_RELATION_LABEL[r.type]}: ${c.message}` });
     if (r.type === "hoca-talebe" || r.type === "icazet") {
-      const teacherDeath = deathOf(a)?.range, studentBirth = birthOf(b)?.range;
+      const teacherDeath = deathSpan(a), studentBirth = birthSpan(b);
       if (c.verdict !== "imkansiz" && teacherDeath && studentBirth && teacherDeath.max < studentBirth.min + MIN_STUDENT_AGE) {
         out.push({ verdict: "supheli", message: `${displayName(a)} öldüğünde ${displayName(b)} en çok ${teacherDeath.max - studentBirth.min} yaşındaydı.` });
       }
@@ -90,13 +111,13 @@ export function checkChronology(r: PersonRelation, get: (id: string) => PersonRe
   if (r.date?.range) {
     for (const p of [a, b]) {
       const indirect = (r.type === "reddiye" || r.type === "serh-telifi") && p === b;
-      const d = deathOf(p)?.range, bi = birthOf(p)?.range;
+      const d = deathSpan(p), bi = birthSpan(p);
       if (!indirect && d && r.date.range.min > d.max) out.push({ verdict: "imkansiz", message: `İlişkinin tarihi ${displayName(p)}'nin ölümünden sonra.` });
       if (bi && r.date.range.max < bi.min) out.push({ verdict: "imkansiz", message: `İlişkinin tarihi ${displayName(p)}'nin doğumundan önce.` });
     }
   }
   if (r.type === "reddiye" || r.type === "serh-telifi") {
-    const writer = deathOf(a)?.range, targetBirth = birthOf(b)?.range;
+    const writer = deathSpan(a), targetBirth = birthSpan(b);
     if (writer && targetBirth && writer.max < targetBirth.min) out.push({ verdict: "imkansiz", message: `${displayName(a)}, ${displayName(b)} doğmadan ölmüş; ona ${PERSON_RELATION_LABEL[r.type]} yazamaz.` });
   }
   if (!out.length) out.push(r.sources.length ? { verdict: "tutarli", message: "Kronolojik çelişki bulunmadı." } : { verdict: "denetlenemedi", message: "Kaynaksız ilişki." });
@@ -112,7 +133,7 @@ export function checkWork(w: WorkRecord, persons: (id: string) => PersonRecord |
   const composed = w.composed.find((c) => !c.rejected)?.value.range;
   for (const a of w.attributions.filter((x) => !x.rejected)) {
     const p = persons(a.value);
-    const d = p ? deathOf(p)?.range : undefined;
+    const d = p ? deathSpan(p) : undefined;
     if (p && d && composed && composed.min > d.max) out.push({ verdict: "imkansiz", message: `"${w.titles[0]?.value}" telif tarihi ${displayName(p)}'nin ölümünden sonra.` });
   }
   for (const r of w.relations) {
@@ -124,7 +145,7 @@ export function checkWork(w: WorkRecord, persons: (id: string) => PersonRecord |
     for (const a of w.attributions.filter((x) => !x.rejected)) {
       for (const ba of base.attributions.filter((x) => !x.rejected)) {
         const pa = persons(a.value), pb = persons(ba.value);
-        const da = pa ? deathOf(pa)?.range : undefined, bb = pb ? birthOf(pb)?.range : undefined, db = pb ? deathOf(pb)?.range : undefined;
+        const da = pa ? deathSpan(pa) : undefined, bb = pb ? birthSpan(pb) : undefined, db = pb ? deathSpan(pb) : undefined;
         if (pa && pb && da && (bb ? da.max < bb.min : db ? da.max < db.min - 120 : false)) out.push({ verdict: "imkansiz", message: `${displayName(pa)}, ${displayName(pb)}'nin eserine ${r.type === "reddiye" ? "reddiye" : "şerh"} yazamaz: ondan önce ölmüş.` });
       }
     }

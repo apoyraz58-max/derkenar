@@ -257,3 +257,45 @@ it("dipnotta baskı yılını, başka şahsın tarihini ve ihtilaflı nispeti ay
   expect(ctx.worksNearby).toEqual([{ title: c.title, authors: ["A"] }]);
   expect(noteContext("Kemal", "Yapay eserler 2025", [c]).worksNearby).toEqual([]);
 });
+
+// Denetim (AUDIT-ADIM-11 B-01): ihtilaflı tarihlerde tek rivayetle "imkânsız" hükmü verilmez.
+describe("ihtilaflı tarihlerde kronoloji", () => {
+  const second = (p: PersonRecord, death: string) => {
+    p.death.push({ value: parseDate(death), sources: [{ ...src, title: "İkinci yapay kaynak" }], certainty: "kuvvetli", origin: "kullanici" });
+    return p;
+  };
+  const rel = (from: string, to: string, type: PersonRelation["type"] = "hoca-talebe"): PersonRelation =>
+    ({ from, to, type, certainty: "kuvvetli", sources: [src] });
+
+  it("hocanın bir rivayette talebeden önce, diğerinde sonra ölmesi imkânsızlık sayılmaz", () => {
+    const hoca = second(person("ihtilafli-hoca", "İhtilaflı Hoca", "1600"), "1630");
+    const talebe = person("ihtilafli-talebe", "İhtilaflı Talebe", "1680", "1610");
+    const get = (id: string) => [hoca, talebe].find((p) => p.id === id);
+    const findings = checkChronology(rel(hoca.id, talebe.id), get);
+    expect(findings.some((f) => f.verdict === "imkansiz")).toBe(false);
+    expect(contemporaneity(hoca, talebe).verdict).not.toBe("imkansiz");
+  });
+
+  it("bütün rivayetlerde imkânsız olan ilişki yine reddedilir", () => {
+    const hoca = second(person("erken-hoca", "Erken Hoca", "1550"), "1560");
+    const talebe = person("gec-talebe", "Geç Talebe", "1680", "1610");
+    const get = (id: string) => [hoca, talebe].find((p) => p.id === id);
+    expect(checkChronology(rel(hoca.id, talebe.id), get).some((f) => f.verdict === "imkansiz")).toBe(true);
+  });
+
+  it("reddedilmiş rivayet hesaba katılmaz", () => {
+    const hoca = second(person("reddli-hoca", "Reddli Hoca", "1550"), "1630");
+    hoca.death[1]!.rejected = true;
+    const talebe = person("reddli-talebe", "Reddli Talebe", "1680", "1610");
+    const get = (id: string) => [hoca, talebe].find((p) => p.id === id);
+    expect(checkChronology(rel(hoca.id, talebe.id), get).some((f) => f.verdict === "imkansiz")).toBe(true);
+  });
+
+  it("ilişki tarihi yalnız bir rivayete göre ölümden sonraysa imkânsız denmez", () => {
+    const a = second(person("tarih-a", "Tarih A", "1600"), "1630");
+    const b = person("tarih-b", "Tarih B", "1660", "1580");
+    const get = (id: string) => [a, b].find((p) => p.id === id);
+    const r = { ...rel(a.id, b.id, "karsilasma"), date: parseDate("1620") };
+    expect(checkChronology(r, get).some((f) => f.verdict === "imkansiz")).toBe(false);
+  });
+});
