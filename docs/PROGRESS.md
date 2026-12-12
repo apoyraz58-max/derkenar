@@ -69,6 +69,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Dipnotta tekrarlanan kaynak (KI-132)
+
+- AC-ATIF-4, `92ac0f7`. Aynı atıf grubunda eşdeğer kayıtlar ekleme sırasında
+  tekilleştirilir. Başka sayfalar, madde adları ve ön ekler korunur. Mevcut
+  belgelerdeki ayrı alanlar otomatik silinmez.
+- Tip denetimi, derleme, 1225 birim testi, 9 rapor testi, Künye taklit Word
+  ve gömülü Vefeyât 196/196 geçti. Gerçek Word doğrulaması bekliyor.
+
 ### 2026-12-12 — Beta 3.2 yayın ayarı
 
 - Kullanıcı onayıyla kök kanal için `v0.5.0-beta.3.2` (`e9a595e`) seçildi.

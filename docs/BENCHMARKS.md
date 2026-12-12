@@ -1,5 +1,11 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-12 — Tek dipnotta iki kaynak
+
+`92ac0f7` taklit Word denemesinde aynı ilk eser ve ikinci kitap sepetteyken iki
+hızlı tıklamadan sepetin kapanıp tek grubun okunmasına kadar bir ölçümde 31 ms
+geçti. Tek dipnotlu denemedir. Gerçek Word ve uzun belge süresi ölçülmedi.
+
 ### 2026-12-12 — Vefeyât seçim okuma
 
 `192433f` taklit Word denemesinde geçerli bir ad seçildiğinde ek düz metin
