@@ -40,7 +40,8 @@ await mkdir(new URL("assets/", out), { recursive: true });
 
 // ES modules with code splitting: the BibTeX/RIS parser loads only when a file is imported.
 for (const entry of ["taskpane", "commands"]) {
-  await build({
+  const { metafile } = await build({
+    metafile: true,
     entryPoints: [new URL(`src/addin/${entry}.ts`, root).pathname],
     outdir: out.pathname,
     entryNames: "[name]",
@@ -57,6 +58,24 @@ for (const entry of ["taskpane", "commands"]) {
     loader: { ".html": "text" },
     logLevel: "warning",
   });
+  // AC-11P-1. Ortak parçalar üzerinden gelen dolaylı bağımlılıkları da denetle.
+  const seen = new Set();
+  function checkStartup(file) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const chunk = metafile.outputs[file];
+    for (const [name, input] of Object.entries(chunk.inputs)) {
+      if (input.bytesInOutput && /(?:^|\/)src\/core\/otorite\//.test(name)) {
+        throw new Error(`${name} açılışta yükleniyor (${entry}). Otorite kodunu istek üzerine yükleyin.`);
+      }
+    }
+    for (const dep of chunk.imports) {
+      if (!dep.external && dep.kind !== "dynamic-import") checkStartup(dep.path);
+    }
+  }
+  const main = Object.keys(metafile.outputs).find((path) => path.endsWith("/" + entry + ".js"));
+  if (!main) throw new Error("Derleme giriş dosyası bulunamadı: " + entry);
+  checkStartup(main);
 }
 
 await cp(new URL("src/addin/taskpane.css", root), new URL("taskpane.css", out));
