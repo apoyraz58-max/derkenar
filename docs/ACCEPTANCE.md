@@ -319,6 +319,14 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11G-3 | Karşılandı (yerel) | `atlas.test.ts` kaynak denetimi ve reddiye yeri. Masaüstü sınamasında kurum seçimi ve eserin ilişkide gösterimi. KI-116 |
 | AC-11G-4 | Karşılandı (taklit IPC) | Mevcut döküm başlığı, atıf, anılma ve eşleşmeyen satır. Döküm sekme kapanınca kalkar. KI-115 |
 | AC-11H-1 | Kısmen | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme (testli); ORCID doğrulaması var; çağdaş kayıtların açık kaynaklardan çekilmesi yok |
+| AC-11H-2 | Kısmen | Ad türleri ("nesep" eklendi), dil, standart ve kaynak modelde; kartta "kaynaksız, doğrulanmamış" etiketi (`variantsOf`, `ad-ara.test.ts`). Ad ekleme/düzenleme ekranı yok (KI-121) |
+| AC-11H-3 | Karşılandı (çekirdek, taklit Word) | `ad-ara.test.ts` Gazzâlî yazımları, Farsça harf, yön işareti, hareke, ibn/b., Ebû/Abū, güneş harfleri. Taklit Word'de "Gazali" ve "الغزالي" araması (smoke 190/190) |
+| AC-11H-4 | Karşılandı | Eşleşme düzeyi listede gösterilir; `unify` ve `candidatesFor` eşleşmeden etkilenmez (testli) |
+| AC-11H-5 | Karşılandı (testli örnekler) | Kardeşler, aynı nisbeli farklı şahıslar, Latin iskelet, kısa sorgu. Üç ünsüzlük iskelet alfabeler arası rastlantısal aday getirebilir (KI-122) |
+| AC-11H-6 | Karşılandı (çekirdek) | `findArabicName` özgün aralık; Word'e bağlanmadı, gerçek Word'de denenmedi |
+| AC-11H-7 | Kısmen | Arama ve kartta yazımlar + kopyalama taklit Word'de. Tercih edilen yazım seçimi ve aday karşılaştırma ekranı yok (KI-121) |
+| AC-11H-8 | Kısmen | `docs/DIS-KAYNAKLAR-11H.md`; lisans sayfaları ağ politikası nedeniyle okunamadı, pilot yapılmadı |
+| AC-11H-9 | Karşılandı (Linux kabı) | Derleme bekçisi geçti; 5.000 şahısta arama ortancası 7,59 ms, anahtar hazırlama 169,8 ms (`bench/ad-ara.ts`) |
 | AC-11U-1 | Karşılandı (taklit Word) | `vefeyat/scripts/smoke.mjs` (EMBED) "Şahıslarım" adımları; `test/otorite/liste.test.ts` 11 test |
 | AC-11U-2 | Karşılandı (taklit Word) | Smoke: birleştir → yeniden aç → kalıcı → geri al → farklı kişiler → geri al; `test/backup.test.ts` |
 | AC-11U-3 | Karşılandı (taklit Word + birim) | Smoke "Vefeyât offers both persons once they are kept apart"; `vefeyat/test/persons.test.ts` |

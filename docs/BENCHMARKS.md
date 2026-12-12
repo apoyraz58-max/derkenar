@@ -844,3 +844,16 @@ Ayrıntı: `docs/AUDIT-ADIM-11.md` §6.
 
 Farklar ölçüm oynamasıdır; düzeltmeler bu yollara dokunmadı. Eklenti paketi önce ve sonra
 bayt bayt aynı. Gerçek Word'de ölçüm yapılmadı.
+
+## 12 Aralık 2026 — 11H alfabeler arası arama
+
+Linux kabı, Node 22, `npx tsx bench/ad-ara.ts`. DİA kataloğunun ilk 5.000 şahsı (kısa, tam ve
+Arapça adları). 10 sorgu × 11 tur.
+
+| İşlem | Ortanca |
+| --- | ---: |
+| Anahtar hazırlama, 5.000 şahıs (ilk farklı yazımlı aramada bir kez) | 169,8 ms |
+| Bir arama, 5.000 şahıs | 7,59 ms (en kötü 28,69) |
+| Arap harfli metinde ad bulma, ≈30.000 karakter | 12,82 ms |
+
+Ekran çizimi dahil değil. Gerçek Word'de ölçülmedi.

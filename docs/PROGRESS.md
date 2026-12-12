@@ -41,7 +41,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı. SQLite eser deposu, onaylı taşıma ve geri dönüş testli (AC-11M) |
 | E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4…5 çekirdekte, KB gösterimi masaüstünde. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
 | E4.07 | Word'de şahıs kartı (Adım 11D) | Otomatik testleri başarılı | AC-11D-1…4, taklit Word. Onaylı baskı grubu, ilgili notlar, masaüstünden kaynaklı nispet ve fişler. KI-106 giderildi. Başlık araması KI-102, dosya sınırları KI-109. Gerçek Word'de denenmedi |
-| E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
+| E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | `claude/adim-11-uluslararasi`: üç düzeyli alfabeler arası arama (`ad-ara.ts`), Arap harfli metinde ad bulma pilotu, Şahıslarım araması ve kartta kaynaklı yazımlar (taklit Word). AC-11H-3, -4, -5, -6, -9 karşılandı; -2, -7, -8 kısmen. Dış kaynak lisansları doğrulanamadı (`docs/DIS-KAYNAKLAR-11H.md`). Gerçek Word'de denenmedi |
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
 | E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. AC-11E-3 yerel ilişki ekranı taklit IPC ile sınandı (KI-113) |
 | E5.08 | Tabakat motoru pilotu (Adım 11F) | Gerçek ortam doğrulaması bekliyor | AC-11F-2…4 yapay PDF ve metinle sınandı. AC-11F-1 kısmen. KI-097, KI-111, KI-112 |
@@ -68,6 +68,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-12 — Adım 11H, uluslararası şahıs desteği (E4.08)
+
+- `claude/adim-11-denetim` üzerinden `claude/adim-11-uluslararasi`. AC-11H-2…9 önce yazıldı.
+- Alfabeler arası arama, zor olumsuz örnekler, Arap harfli metin pilotu, Şahıslarım ve kart.
+  Hiçbir eşleşme kayıt birleştirmez, kimlik ya da anahtar değiştirmez.
+- Dış kaynak sayfaları ağ politikasınca engellendi; lisanslar doğrulanmadı, pilot yapılmadı.
+- Gerçek Word ve Windows denenmedi.
 
 ### 2026-12-12 — Adım 11 bağımsız denetimi
 

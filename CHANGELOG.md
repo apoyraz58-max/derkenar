@@ -60,6 +60,14 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ## Yayımlanmamış — Adım 11, ortak şahıs ve eser kimliği
 
+### Uluslararası yazımlar
+
+- Şahıslarım'da "Gazali", "Ghazali", "al-Ghazālī" ya da "الغزالي" yazarak aynı şahsı
+  bulabilirsiniz. Eşleşmenin türü yanında yazar; Arap harfli sorgunun Latin harfli adla
+  eşleşmesi yalnız aday sayılır.
+- Şahıs kartında "Yazımlar" bölümü: her yazım standardı (DİA, EI3 …), dili ve kaynağıyla.
+  Kaynaksız yazım öyle işaretlenir. Kopyala yalnız panoya yazar, atıflar değişmez.
+
 ### Denetim düzeltmeleri
 
 - İhtilaflı vefat veya doğum rivayetlerinden yalnız birine göre imkânsız görünen ilişki ve
