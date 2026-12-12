@@ -60,6 +60,15 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ## Yayımlanmamış — Adım 11, ortak şahıs ve eser kimliği
 
+### İlmî ilişkiler ve ad benzerliği
+
+- Masaüstü Vefeyât aramasından **İlmî ilişkiler** ile kaynak, cilt, sayfa,
+  yer, tarih ve kesinlik girilebilir. Kayıt iki şahıstan da görülebilir.
+  Veriler bu cihazın SQLite dosyasında tutulur, eşitlemeye girmez.
+- Künye içinde aynı ada birden fazla aday varsa **Paragraf ve dipnotlarla
+  karşılaştır** düğmesi ipuçlarını açıklar. Seçim kullanıcıya aittir.
+  WordApi 1.5 bulunmuyorsa yalnız paragraf değerlendirilir.
+
 ### Yerel Tabakat pilotu (`claude/adim-11-tabakat`)
 
 - Masaüstü Vefeyât aramasında bir şahsın yanındaki **Tabakat** düğmesiyle

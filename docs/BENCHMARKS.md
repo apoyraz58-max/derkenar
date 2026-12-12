@@ -802,3 +802,12 @@ satırı ve 5.000 kütüphane kaydı kullanıldı. İlk açılış beş ölçüm
 ortanca süresi ve liste süresi düştü. Word yazım hızına ilişkin ölçüm yok.
 Derleme, görev bölmesi ve komut girişlerinde otoritenin statik yüklenmesini
 reddeder. Geçici kopyada başlangıca kimlik kodu bağlanınca bu kontrol durdu.
+
+## 12 Aralık 2026 — isteğe bağlı dipnot bağlamı
+
+Linux x64, Node 24.22.3, `npx tsx bench/otorite.ts`. Dokuz hazır aday ve dokuz
+yapay eser nispetiyle kısa bir paragraf ve notta `noteContext` ve `resolveMention`
+toplamı 500 tekrarda ortanca 0,074 ms sürdü. Mevcut aday puanlama ölçümünde
+ortanca 0,020 ms, en uzun 6,28 ms. 7.934 satırdan otorite kurma ortancası 162,9 ms.
+Bu CPU ölçümü Office çağrısını, adayların hazırlanmasını, disk ve ekran işlemlerini
+kapsamaz. Gerçek Word'de yazma gecikmesi ölçülmedi.

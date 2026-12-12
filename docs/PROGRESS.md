@@ -37,13 +37,13 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). AC-E3.06-15 Windows CI 48905943128. Kullanıcının bilgisayarında gerçek taranmış kitaplarla denenmedi |
 | E3.07 | Künye Connector (tarayıcı eklentisi) | Gerçek ortam doğrulaması bekliyor | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
 | E4.01–E4.03 | Akademik veri altyapısı | Başlanmadı | |
-| E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | İlk uygulama main üzerinde, devamı `claude/adim-11-kimlik` dalında. `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…9, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
+| E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | İlk uygulama main üzerinde, devamı `claude/adim-11-kimlik` dalında. `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…9, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. AC-11B-3 istekle paragraf ve dipnot karşılaştırması (KI-114). Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
 | E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı. SQLite eser deposu, onaylı taşıma ve geri dönüş testli (AC-11M) |
 | E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4…5 çekirdekte, KB gösterimi masaüstünde. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
 | E4.07 | Word'de şahıs kartı (Adım 11D) | Otomatik testleri başarılı | AC-11D-1…4, taklit Word. Onaylı baskı grubu, ilgili notlar, masaüstünden kaynaklı nispet ve fişler. KI-106 giderildi. Başlık araması KI-102, dosya sınırları KI-109. Gerçek Word'de denenmedi |
 | E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
-| E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. İlişki arayüzü yok |
+| E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. AC-11E-3 yerel ilişki ekranı taklit IPC ile sınandı (KI-113) |
 | E5.08 | Tabakat motoru pilotu (Adım 11F) | Gerçek ortam doğrulaması bekliyor | AC-11F-2…4 yapay PDF ve metinle sınandı. AC-11F-1 kısmen. KI-097, KI-111, KI-112 |
 | E5.09 | Vefeyât Atlası (Adım 11G) | Planlandı | AC-11G-1 |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
@@ -68,6 +68,18 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-12 — İlmî ilişkiler ve seçili ad bağlamı (E5.07, E4.04)
+
+- `claude/adim-11-iliskiler` dalı Tabakat pilotu `5b27b09` üzerinden açıldı.
+  `4b910d7` kabul ölçütleri, `e30f53a` kullanıcı isteğiyle dipnot okuma,
+  `83a1223` kaynak ve tarih denetimi, `2c36770` masaüstü ilişki ekranı.
+- Linux ve Node 24.22.3 üzerinde 72 dosyada 1175 birim testi geçti. Künye,
+  Vefeyât ve masaüstü derlendi. Tip ve bağımlılık denetimleri geçti.
+  Taklit Word'de Künye geçti, gömülü Vefeyât 188/188, bağımsız 144/144.
+  Chromium ve Node ile taklit IPC sınaması geçti. Gerçek Word ve Windows denenmedi.
+- Dokuz aday ve dokuz nispetle bağlam ve puanlama ortancası 0,074 ms.
+  KI-099 güncellendi, KI-113 ve KI-114 açıldı. Atlas ayrı paket.
 
 ### 2026-12-12 — Adım 11F, yerel Tabakat pilotu (E5.08)
 

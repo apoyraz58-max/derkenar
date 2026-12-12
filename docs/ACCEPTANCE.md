@@ -285,7 +285,8 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11A-8 | Karşılandı (yerel kopyalar) | `kimlik-tarih.test.ts` 512 özet ve 512 rastgele girdi. `masaustu/otorite.test.ts` ikinci depodaki değişmemiş KP, her iki sıra sayacı korunur. Uzlaştırma KI-107 |
 | AC-11A-9 | Karşılandı (kimlikli satırlar) | İki `persons.test.ts`, `liste.test.ts` ve taklit Word'de yerel tarih düzeltmesi. Kimliksiz tablo satırları KI-103 |
 | AC-11B-1 | Karşılandı (çekirdek) | `eser-iliski.test.ts` teşhis testleri (tek aday, eser kanıtı, belirsizlikte soru, red) |
-| AC-11B-2 | Kısmen | Eser, tarih, mezhep, disiplin, yakın şahıs, onay/red var; dipnot metninin okunması ve belgeden bağlam toplama Word tarafında yok |
+| AC-11B-2 | Kısmen | Paragraf ve notlardan eser, ad, tarih, mezhep ve disiplin ipuçları ile belge içi onay bağlandı. Yakın şahıs ilişkileri ve belgeler arası kararlar çekirdekte (KI-114) |
+| AC-11B-3 | Karşılandı (taklit Word) | Gömülü Vefeyât, dokuz adayla seçili paragraf ve ona bağlı dipnot ile sonnotu kullanır, belge metni korunur |
 | AC-11C-1 | Karşılandı (çekirdek) | `eser.ts`; ADR-0006 §1 |
 | AC-11C-2 | Karşılandı (çekirdek) | `eser-iliski.test.ts` (şerh zinciri, ihtilaflı nispet) |
 | AC-11C-3 | Karşılandı (çekirdek) | `eser-iliski.test.ts` birleştirmede `itemKeys` korunur; ilişkili eserler birleştirilmez |
@@ -297,6 +298,7 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11D-4 | Karşılandı (taklit Word) | KP ve KE yönlendirmeleri, ret, kaynaksız ve ihtilaflı nispetler, baskının katalog numarası ve kaynak bilgisi. `test/masaustu/otorite.test.ts`, gömülü şahıs kartı |
 | AC-11E-1 | Karşılandı (çekirdek) | `checkRelation` kaynaksızı reddeder |
 | AC-11E-2 | Karşılandı (çekirdek) | `checkChronology`, `checkWork`, `contemporaneity` testleri |
+| AC-11E-3 | Karşılandı (taklit IPC) | `otorite-smoke.mjs` iki yapay şahıs, kaynak zorunluluğu, tarih çelişkisi, iki yönden görüntüleme, silmeyi iptal ve onay |
 | AC-11F-1 | Kısmen | KI-097 kararı A. Yerel nüsha karşılaştırması, fiş ve konum denetimi çalışıyor. Gerçek neşir pilotu ve kapsamlı Tahkik modülü bekliyor |
 | AC-11F-2 | Karşılandı (yapay veri) | `test/masaustu/tabakat.test.ts` Türkçe ve Arapça başlık, OCR, eksik ve değişmiş nüsha, sınır bildirimi |
 | AC-11F-3 | Karşılandı (yapay veri) | `desktop/app/test/otorite-smoke.mjs` iki yapay PDF, gerçek veri ve metin işçileri, taklit IPC. Onay öncesi sıfır fiş. Fiziksel 2, basılı 11, cilt 1. Birimde eşlemesiz sayfa, değişen metin ve konum |

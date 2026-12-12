@@ -7,6 +7,30 @@
 - **Kriterler:** `docs/ACCEPTANCE.md` "Adım 11"
 - **Karar kaydı:** `docs/adr/0006-sahis-eser-otoritesi.md` (önerildi)
 
+## İlmî ilişkiler ve dipnotlar (12 Aralık 2026)
+
+`claude/adim-11-iliskiler` dalı `5b27b09` üzerinden açıldı. Yayına alınmadı.
+
+Masaüstünde **Vefeyât → İlmî ilişkiler** ile ilk şahıstan ikinciye doğru on tür
+ilişki kaydedilebilir. Eser okumada kütüphanedeki KE seçilir. Kaynak adı
+zorunludur. Kaynağın doğruluğunu araştırmacı kontrol eder. Aynı dönemden
+hareketle ilişki oluşturulmaz. Tarih aralıkları çelişirse kayıt durur.
+Ölmüş bir müellifin eserine sonradan şerh veya reddiye yazılabilir.
+Kayıt ve silme işlemleri katalogda veya şahıs zarflarında değişiklik yapmaz.
+
+Word’de seçili adın adayları **Paragraf ve dipnotlarla karşılaştır** ile
+incelenir. Tek Word çağrısında seçili paragraf ve desteklenen bağlı notlar
+okunur. Tam ad, kaynaklı bilgiler, aynı belgedeki onay ve açık kart dosyasındaki
+kesin veya kuvvetli kaynaklı eser nispetleri puanlamaya katılabilir.
+Yıl ipucu için ada bitişik vefat kaydı aranır. Notlar saklanmaz.
+İşlem metne yazmaz, aday seçmez. Gerçek Word ve Windows denemesi yapılmadı.
+
+Yerel sonuçlar 72 dosyada 1175/1175 birim testi, Künye taklit Word,
+gömülü Vefeyât 188/188, bağımsız Vefeyât 144/144 ve taklit masaüstü IPC
+sınamasında başarılı. Tip denetimleri, derlemeler ve bağımlılık taramaları geçti.
+Dokuz aday ve dokuz nispetle bağlam ve puanlama ortancası 0,074 ms
+(Linux, Node 24.22.3, Word erişimi hariç).
+
 ## Dağıtım kaydı
 
 İlk metindeki “main'e birleştirilmedi” bilgisi tarihsel dal durumuydu. GitHub Pages'in
@@ -91,10 +115,10 @@ Otomatik eser kurulmaz. Kayıtların ve PDF bağlarının anahtarları değişme
 | Paket | Kabul ve test | Durum ve sonraki doğrulama |
 | --- | --- | --- |
 | 11A | AC-11A-1…9. `sahis`, `liste`, `kimlik-tarih`, `persons` birimleri, yerel düzenleme smoke | Bağlantılı adaşlar ayrılır. Kimliksiz tabloda düzeltme riski KI-103. İki bağımsız UID için kullanıcı uzlaştırması KI-107 |
-| 11B | AC-11B-1…2. `eser-iliski.test.ts` aday puanları ve çelişki | Belirlenimci çekirdek var. Seçili adla ilişkili Word dipnotunu okuyarak teşhis henüz yok |
+| 11B | AC-11B-1…3. `eser-iliski.test.ts` aday puanları ve çelişki | Taklit Word’de seçili paragraf, dipnot ve sonnotla gerekçeli karşılaştırma. KI-114 |
 | 11C | AC-11C-1…5. `katalog`, `eser-iliski`, `masaustu/otorite` | Baskı ve nüsha sahipliği, yönlendirme, nispet ve kaynak koruması sınandı. Bütün varlıkların düzenleme ekranı yok |
 | 11D | AC-11D-1…4. `kart.test.ts`, gömülü Vefeyât kart senaryoları | Yalnızca aranan kartların sonuçları dizinlenir. İlişkili şerh ve hâşiyelerin tam dökümü bekliyor. Dışa verilen fişler açık metin (KI-109) |
-| 11E | AC-11E-1…2. `eser-iliski.test.ts` kronoloji ve kaynak | Kaynak ve tarih kontrolleri çekirdekte. Kaynaklı ilişki giriş ekranı bekliyor |
+| 11E | AC-11E-1…3. `eser-iliski.test.ts` kronoloji ve kaynak | Masaüstünde yerel kayıt ve kronoloji denetimi. KI-113 |
 | 11F | AC-11F-1…4. `tabakat.test.ts` ve iki yapay PDF ile `otorite-smoke.mjs` | Karar A uygulandı. Yerel karşılaştırma, onaylı fiş ve sınırlı tahkik testli. Gerçek neşirlerde pilot bekliyor |
 | 11G | AC-11G-1. `displayRange` sınaması. Planlanan arayüz testinde aynı dönemden iki ilişkisiz kişi | Tarih aralığı çekirdekte. Ağ, silsile, kurum ve coğrafya filtreleri, atıf ve anılma ayrımı için masaüstü Atlası bekliyor |
 | 11H | AC-11H-1. `sahis`, `kimlik-tarih`, `kart` birimleri | Arapça ve Latin harfli adaylar, ORCID denetimi ve Wikidata kimliği var. İskelet benzerliği kimlik kanıtı değildir. Kılavuzların tamamı ve meslekî kayıt taraması doğrulanmadı |
@@ -316,7 +340,7 @@ Kullanıcı verisi taşınmadı. Katalog ve kilit dosyaları değiştirilmedi.
    UID'leri uzlaştırma ekranı ve katalog onayından sonra sıkı dilim denemesi.
 2. **Şahıs kartı** için gerçek Word denemesi ve KI-109 kapsamındaki büyük dosyalar.
 3. **Tabakat pilotu (11F)** için kullanıcı nüshalarında gerçek başlık ve konum doğrulaması (KI-097).
-4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
+4. Yerel ilişkilerin aktarımı ve gerçek Word’de bağlam sınaması (KI-113, KI-114).
 5. **Vefeyât Atlası (11G)**, masaüstünde.
 6. **DİA adres değişikliği eşlemesi:** katalog oturumuyla birlikte yapılacak (KI-098).
 
