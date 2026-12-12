@@ -333,6 +333,25 @@ describe("İSNAD 2 kılavuzu: türler", () => {
     expect(r.bib).not.toMatch(/Kader|Kesb/);
     expect(item.fields.title).toBe("Kader");
   });
+  it.each(["Lisânü’l-ʿArab", "lisanül arab", "Lisān al-ʻArab", "لِسَانُ الْعَرَبِ", "Tâcü’l-ʿarûs", "el-Kāmûsü’l-muhît", "Fıkıh Terimleri Sözlüğü", "Fıkıh ve Hukuk Terimleri Sözlüğü", "Türkçe Sözlük", "Kubbealtı Lugati"])("kitap başlığından sözlük tanır: %s", (title) => {
+    const item = { ...work("Kelâm Terimleri Sözlüğü"), itemType: "book", fields: { title } };
+    expect(citeMode(item)).toBe("sozluk");
+    expect(citeMode({ ...item, citeMode: "normal" })).toBe("normal");
+    expect(citeMode({ ...item, itemType: "journalArticle" })).toBe("normal");
+  });
+  it.each(["Sözlük Bilimi", "Lisânü’l-Arab üzerine bir inceleme", "Arapça Sözlük Çalışmaları", "el-Muʿcemü’l-kebîr"])("sözlük saymaz: %s", (title) => {
+    expect(citeMode({ ...work("Kelâm Terimleri Sözlüğü"), itemType: "book", fields: { title } })).toBe("normal");
+  });
+  it("otomatik sözlükte İSNAD biçimini yalnız maddeyle etkinleştirir", () => {
+    const source = work("Kelâm Terimleri Sözlüğü");
+    const item = { ...source, itemType: "book", fields: { ...source.fields, title: source.fields.dictionaryTitle! } };
+    const r = render(item, { madde: "Kader", locator: "174" }, { madde: "Kesb", locator: "45" });
+    expect(r.first).toContain("Kelâm Terimleri Sözlüğü (İstanbul: İSAM Yayınları, 2015), “Kader”, 174.");
+    expect(r.later).toBe("Topaloğlu - Çelebi, “Kesb”, 45.");
+    expect(r.bib).not.toMatch(/Kader|Kesb/);
+    const old = { locator: "174" };
+    expect(render(item, old, old)).toEqual(render({ ...item, citeMode: "normal" }, old, old));
+  });
   it("kitap kaydında sözlük biçimi", () => {
     const source = work("Kelâm Terimleri Sözlüğü");
     const item = { ...source, itemType: "book", citeMode: "sozluk", fields: { ...source.fields, title: source.fields.dictionaryTitle! } };

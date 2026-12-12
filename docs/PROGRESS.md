@@ -69,6 +69,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Beta 3.5 sözlük yayını
+
+Kararlı etiket `v0.5.0-beta.3.5` (`9e15af4`), önceki `v0.5.0-beta.3.4`.
+AC-SOZ-5 için taklit Word’de Şâmile 1687, İbn Manzûr, Lisânü’l-ʿArab
+(Beyrut, Dâru Sâdır, 1414/1993) katalogdan ve yeniden açılan kütüphaneden
+seçildi. İki durumda da Madde adı alanı göründü. Mehmet Erdoğan’ın
+2010 Ensar baskısında aynı deneme geçti. Tip denetimi, derleme ve Künye
+testi iki kanalda geçti. Kararlı pakette 1092 birim ve 164 gömülü Vefeyât
+kontrolü, main üzerinde 1238 birim ve 202 gömülü Vefeyât kontrolü geçti.
+Windows Word’de doğrulama bekliyor. Katalog ve kayıt anahtarları değişmedi.
+
 ### 2026-12-12 — Beta 3.4 yayın ayarı
 
 Kararlı etiket `v0.5.0-beta.3.4` (`33c5a26`), Beta 3.3 üzerine Word
@@ -100,6 +111,17 @@ geliştirme dalında, 3.3 etiketine dahil değil.
   adı takip eder. Şerit komutu yeniden çalıştırılmaz.
 - Tip denetimi, iki derleme, 1222 birim testi, taklit Word'de bağımsız 154/154
   ve gömülü 200/200 geçti. Gerçek ortam doğrulaması bekliyor.
+
+### 2026-12-12 — Kitap başlığından sözlük tanıma (AC-SOZ-4)
+
+`45baea7` dalda. Şâmile 1687 Lisânü’l-ʿArab ve yerleşik Fıkıh ve Hukuk
+Terimleri Sözlüğü kayıtlarının beşi kitap türleri korunarak sözlük biçiminde
+tanındı. Elle seçim öncelikli. Katalog ve kütüphane verisi dönüştürülmedi.
+`test/isnad-guide.test.ts` ilk ve sonraki atıf, maddesiz eski belge ve yanlış
+eşleşme örneklerini kapsıyor. `scripts/smoke.mjs` iki kitapta etiket, boş
+madde ve zorunlu alan odağını denetledi. Tip denetimi, derleme, 1237 birim
+testi, 9 rapor testi, taklit Word Künye ve gömülü Vefeyât (196/196) geçti.
+Gerçek Word denemesi bekliyor (KI-133). Canlı kanal değişmedi.
 
 ### 2026-12-12 — Beta 3.2 yayın ayarı
 

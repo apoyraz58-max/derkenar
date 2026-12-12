@@ -9,6 +9,7 @@ import type { CiteRef, CslItem, DocState, StoredCitation } from "./types.js";
 import { sameAuthors } from "./names.js";
 import { htmlToText } from "./html.js";
 import { isArabicTitle } from "./isnadstyle.js";
+import { isDictionary } from "./isnadmodes.js";
 import { fold } from "./search.js";
 import { type Creator, type Item, toCsl } from "./zotero.js";
 
@@ -156,7 +157,7 @@ export function renderInput(state: DocState, found: readonly FoundCitation[], re
     ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(refs, state.items, renderer.language) : refs, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
   }
   lap("order");
-  renderer.setItems(cslMap(state.items, volumesCited(ordered.flatMap((c) => c.items)), renderer.meta.isnad, renderer.language, state.plainTitles === true));
+  renderer.setItems(citationMap(state.items, ordered.flatMap((c) => c.items), renderer.meta.isnad, renderer.language, state.plainTitles === true));
   lap("items");
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
   return { ordered, uncited, orphans, duplicates };
@@ -301,14 +302,21 @@ export function plainTitles(csl: CslItem): CslItem {
   return csl;
 }
 
-export function cslMap(items: Record<string, Item>, citedWithVolume: ReadonlySet<string> = new Set(), isnad = true, lang = "tr-TR", plain = false): Record<string, CslItem> {
+/** Old book citations without a headword keep their original rendering. */
+export function citationMap(items: Record<string, Item>, refs: readonly CiteRef[], isnad: boolean, lang: string, plain: boolean): Record<string, CslItem> {
+  const dictionaries = new Set<string>();
+  for (const ref of refs) if (ref.madde?.trim()) dictionaries.add(ref.id);
+  return cslMap(items, volumesCited(refs), isnad, lang, plain, dictionaries);
+}
+
+export function cslMap(items: Record<string, Item>, citedWithVolume: ReadonlySet<string> = new Set(), isnad = true, lang = "tr-TR", plain = false, dictionaries?: ReadonlySet<string>): Record<string, CslItem> {
   const out: Record<string, CslItem> = {};
   const english = isnad && /^en/.test(lang);
   for (const [k, v0] of Object.entries(items)) {
     const v = english && englishNames ? { ...v0, creators: v0.creators.map(englishNames) } : v0;
     const csl: CslItem = { ...toCsl(v), id: k };
-    // A book explicitly used as a dictionary keeps its library type and key.
-    if (isnad && v.itemType === "book" && v.citeMode === "sozluk") {
+    // A book used as a dictionary keeps its library type and key.
+    if (isnad && v.itemType === "book" && (v.citeMode === "sozluk" || (dictionaries?.has(k) && isDictionary(v)))) {
       csl.type = "entry-dictionary";
       csl["container-title"] = csl.title;
       delete csl.title;

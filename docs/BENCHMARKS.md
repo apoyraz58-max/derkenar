@@ -16,6 +16,14 @@ bağlıdır. Son bildirimden sonraki ilk saniyede yedek okuma yapılmaz.
 Künye'de Atıf sekmesi açıkken 1,5 saniyede ek düz metin okuması 0.
 Gerçek Word gecikmesi ölçülmedi.
 
+### 2026-12-12 — Kitaplarda sözlük tanıma
+
+`45baea7` ile Node 24 üzerinde yerleşik ilk kitap parçasının ilk 10.000
+başlığını sınıflandırma 11 turda ortanca 65,1 ms sürdü (47 eşleşme).
+Bu ölçümde dosya okuma yok. Panelde tanıma gösterilen satırlarda çalışır.
+Taklit Word’de aynı sözlüğün iki maddesini ekleme, tıklamadan sepetin
+kapanmasına kadar 248 ms sürdü. Gerçek Word süresi ölçülmedi.
+
 ### 2026-12-12 — Vefeyât seçim okuma
 
 `192433f` taklit Word denemesinde geçerli bir ad seçildiğinde ek düz metin
