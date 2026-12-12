@@ -295,7 +295,10 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11D-4 | Karşılandı (taklit Word) | KP ve KE yönlendirmeleri, ret, kaynaksız ve ihtilaflı nispetler, baskının katalog numarası ve kaynak bilgisi. `test/masaustu/otorite.test.ts`, gömülü şahıs kartı |
 | AC-11E-1 | Karşılandı (çekirdek) | `checkRelation` kaynaksızı reddeder |
 | AC-11E-2 | Karşılandı (çekirdek) | `checkChronology`, `checkWork`, `contemporaneity` testleri |
-| AC-11F-1 | Planlandı | KI-097 kararı A. Yalnız kullanıcının kendi PDF nüshalarında yerel indeks. Yapay metinle başlık ve basılı sayfa onayı sınanacak |
+| AC-11F-1 | Kısmen | KI-097 kararı A. Yerel nüsha karşılaştırması, fiş ve konum denetimi çalışıyor. Gerçek neşir pilotu ve kapsamlı Tahkik modülü bekliyor |
+| AC-11F-2 | Karşılandı (yapay veri) | `test/masaustu/tabakat.test.ts` Türkçe ve Arapça başlık, OCR, eksik ve değişmiş nüsha, sınır bildirimi |
+| AC-11F-3 | Karşılandı (yapay veri) | `desktop/app/test/otorite-smoke.mjs` iki yapay PDF, gerçek veri ve metin işçileri, taklit IPC. Onay öncesi sıfır fiş. Fiziksel 2, basılı 11, cilt 1. Birimde eşlemesiz sayfa, değişen metin ve konum |
+| AC-11F-4 | Karşılandı (pasaj denetimi) | `checkSlip` metin ve sayfa kontrolü, OCR, cilt ve sayfa çelişkileri. Arayüz testi Fişler üzerinden aynı pasajı doğrular |
 | AC-11G-1 | Planlandı | `displayRange` yaklaşık işareti çekirdekte; arayüz yok |
 | AC-11H-1 | Kısmen | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme (testli); ORCID doğrulaması var; çağdaş kayıtların açık kaynaklardan çekilmesi yok |
 | AC-11U-1 | Karşılandı (taklit Word) | `vefeyat/scripts/smoke.mjs` (EMBED) "Şahıslarım" adımları; `test/otorite/liste.test.ts` 11 test |

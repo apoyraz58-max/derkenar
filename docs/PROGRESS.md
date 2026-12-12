@@ -44,7 +44,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
 | E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. İlişki arayüzü yok |
-| E5.08 | Tabakat motoru pilotu (Adım 11F) | Engellendi | İzinli neşir ve kullanıcı kararı bekliyor (KI-097) |
+| E5.08 | Tabakat motoru pilotu (Adım 11F) | Gerçek ortam doğrulaması bekliyor | AC-11F-2…4 yapay PDF ve metinle sınandı. AC-11F-1 kısmen. KI-097, KI-111, KI-112 |
 | E5.09 | Vefeyât Atlası (Adım 11G) | Planlandı | AC-11G-1 |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
 | K.01 | Kitap kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
@@ -68,6 +68,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-12 — Adım 11F, yerel Tabakat pilotu (E5.08)
+
+- Kimlik dalının son kaydı `f84c304` ve GitHub denetimi 48961283481 başarılı.
+  Üzerinden `claude/adim-11-tabakat` açıldı. İki dal da ana daldan ayrı.
+- `79ba1aa` kabul ölçütleri, `c10e82e` seçili PDF dizini ve adaylar, `00f0679`
+  nüshaları karşılaştırma ve fiş, `8c47894` pasaj denetimi, `8911f13` yapay PDF ve ölçüm.
+- Yeniden dağıtılan biyografi veya otomatik ilişki yok. Masaüstü uygulaması
+  derlendi. Vefeyât'tan fişe ve yeniden metne kadar iki yapay PDF ile sınandı.
+  Gerçek neşir ve kurulu Windows uygulaması denenmedi. Sonuçlar `RAPOR-ADIM-11.md` içinde.
 
 ### 2026-12-12 — Adım 11, ortak kimlik ve katalog güvenliği (E4.04…06)
 

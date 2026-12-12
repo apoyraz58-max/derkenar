@@ -10,6 +10,15 @@
 
 Gerçek Word'de **henüz hiçbir ölçüm yok**.
 
+## 12 Aralık 2026 — Tabakat araması
+
+`npx tsx bench/tabakat.ts`, Linux bulut ortamında Node 24.22.3 ve bellekte
+SQLite ile çalıştırıldı. Üç yapay nüsha, her birinde 1.000 sayfa ve on doğru
+başlık vardı. Metin dizini 615,1 ms'de kuruldu. İki yazımla üç nüshayı birlikte
+arama 21 turda ilk 16,7 ms, ortanca 7,9 ms ve en yüksek 18,5 ms sürdü.
+Her turda 30 başlık döndü. Gerçek PDF okuma, SHA-256 dosya denetimi, OCR, IPC
+ve çizim bu süreye girmez. Word yazım hızını ölçmez.
+
 ## Araçlar ve yöntem
 
 ```bash

@@ -1,6 +1,7 @@
 # Adım 11 raporu: Vefeyât ve Künye ID
 
 - **Güncelleme** 12 Aralık 2026
+- **Tabakat pilotu** `claude/adim-11-tabakat`, kimlik dalındaki `f84c304` üzerinden. Yayına alınmadı.
 - **Kimlik çalışması** `claude/adim-11-kimlik`, `8d5950a` tabanında. Bu dal yayına alınmadı.
 - **İş paketleri:** E4.04, E4.05, E4.06, E4.07, E4.08, E5.07, E5.08, E5.09 (ROADMAP)
 - **Kriterler:** `docs/ACCEPTANCE.md` "Adım 11"
@@ -21,6 +22,48 @@ başarılı çalışmaları aşağıdadır. Zamanlar UTC başlangıç saatleridi
 `.github/workflows/pages.yml` deneme eklentisini `deneme/` altında sunar.
 `release.json` kararlı kökü `v0.5.0-beta.1` etiketinde tutuyor. Bu çalışma
 dağıtımı değiştirmedi. Önceki yayınları geri alma da ayrı bir yayın olur.
+
+## 11F — yerel Tabakat pilotu
+
+1. Masaüstü Vefeyât'ta ilgili şahsı bulun. Aynı ada sahip kişiler arasında
+   tam adı, tarihi, kaynak bağlantısını ve KP'yi inceleyin.
+2. **Tabakat** düğmesinden kendi kütüphanenizdeki bir, iki veya üç PDF'yi seçin.
+   Başlık, yazar ve dosya adı ile süzebilirsiniz. Dizin hazır değilse dosyayı
+   okuyucuda açın. Metinsiz sayfalarda OCR gerekebilir.
+3. Arapça ve Latin harfli yazımları kontrol edin. En çok dört biçimi `|` ile
+   ayırın. **Başlıkları karşılaştır** seçilen nüshaların başlık adaylarını
+   ve metin başlangıçlarını yan yana gösterir. Sonuç çıkmaması biyografinin
+   bulunmadığı anlamına gelmez.
+4. Fiziksel sayfa düğmesiyle PDF'yi açın. Geri dönüp kişiyi, pasajı, cildi
+   ve basılı sayfayı kontrol edin. Eşleme yoksa basılı sayfa boş kalır.
+   Bilgiler düzeltilince onay kutusu sıfırlanır. Onay verilene kadar fiş yoktur.
+5. **Doğrula ve fişe aktar** seçildiğinde dosya özeti, dizin ve pasaj yeniden
+   denetlenir. Fiş kişiyi KP ile, nüshayı kaynak ve ek anahtarıyla izler.
+   **Fişler → Tahkik · pasajı denetle** metnin ilgili sayfada bulunup
+   bulunmadığını, eşleme ve cilt tutarlılığını bildirir. Bu sınırlı tahkik
+   biyografik iddiaların doğruluğunu veya görüşme ilişkisini kanıtlamaz.
+
+### Kaynak sınırı ve testler
+
+Hanefî fakih ve usûlcü pilotunda el-Cevâhirü’l-mudıyye, Tâcü’t-terâcim
+ve el-Fevâidü’l-behiyye başlangıç kaynaklarıdır. Neşir seçiminde muhakkik,
+baskı, cilt, basılı sayfa eşlemesi ve metin katmanı kontrol edilmelidir.
+Bu denemede bu eserlerin gerçek nüshaları incelenmedi. Herhangi bir neşre
+ait şahıs, cilt veya sayfa iddiası eklenmedi. Dizin yerel kalır. Kullanıcının
+kaydettiği fiş diğer fişlerle aynı aktarım ve yedekleme kurallarına tabidir.
+
+- Tip denetimleri ve masaüstü derlemesi başarılı. Bağımsız Vefeyât taklit Word sınamasında 144/144 kontrol geçti.
+- 72 dosyada 1.174 birim testi geçti. Beş yeni birim testi Türkçe ve Arapça
+  adaylar, OCR uyarısı, değişmiş PDF, eksik eşleme, sınırlı sonuç, pasaj ve
+  konum çelişkilerini sınadı. Kök ve masaüstü üretim bağımlılığı taraması
+  sıfır açık bildirdi.
+- Derlenmiş masaüstü arayüzü Chromium'da gerçek veri ve metin işçileriyle,
+  taklit IPC kullanılarak denendi. İki yapay PDF'den iki aday çıktı. Onaydan
+  önce sıfır fiş, sonrasında tek KP etiketli fiş ve aynı sayfada pasaj denetimi
+  doğrulandı. Kurulu Windows ve gerçek Word denenmedi.
+- Üç bin yapay sayfanın hazır dizininde üç nüshayı arama ortancası 7,9 ms.
+  PDF dosyasını okuma ve özet hesabı dahil değildir. Sınırlar KI-097,
+  KI-111 ve KI-112'de. Eklenti kaynaklarına bu pakette dokunulmadı.
 
 ## Ortak kimlik kontrolü
 
@@ -52,7 +95,7 @@ Otomatik eser kurulmaz. Kayıtların ve PDF bağlarının anahtarları değişme
 | 11C | AC-11C-1…5. `katalog`, `eser-iliski`, `masaustu/otorite` | Baskı ve nüsha sahipliği, yönlendirme, nispet ve kaynak koruması sınandı. Bütün varlıkların düzenleme ekranı yok |
 | 11D | AC-11D-1…4. `kart.test.ts`, gömülü Vefeyât kart senaryoları | Yalnızca aranan kartların sonuçları dizinlenir. İlişkili şerh ve hâşiyelerin tam dökümü bekliyor. Dışa verilen fişler açık metin (KI-109) |
 | 11E | AC-11E-1…2. `eser-iliski.test.ts` kronoloji ve kaynak | Kaynak ve tarih kontrolleri çekirdekte. Kaynaklı ilişki giriş ekranı bekliyor |
-| 11F | AC-11F-1. Planlanan testte iki yapay PDF'de adaşlar ve farklı basılı sayfalar | Karar A geçerli. Kendi nüshalarında başlık adayı, tek tek sayfa onayı, karşılaştırma ve fiş aktarımı bekliyor. Bu paket için neşir veya sayfa doğrulanmadı |
+| 11F | AC-11F-1…4. `tabakat.test.ts` ve iki yapay PDF ile `otorite-smoke.mjs` | Karar A uygulandı. Yerel karşılaştırma, onaylı fiş ve sınırlı tahkik testli. Gerçek neşirlerde pilot bekliyor |
 | 11G | AC-11G-1. `displayRange` sınaması. Planlanan arayüz testinde aynı dönemden iki ilişkisiz kişi | Tarih aralığı çekirdekte. Ağ, silsile, kurum ve coğrafya filtreleri, atıf ve anılma ayrımı için masaüstü Atlası bekliyor |
 | 11H | AC-11H-1. `sahis`, `kimlik-tarih`, `kart` birimleri | Arapça ve Latin harfli adaylar, ORCID denetimi ve Wikidata kimliği var. İskelet benzerliği kimlik kanıtı değildir. Kılavuzların tamamı ve meslekî kayıt taraması doğrulanmadı |
 
@@ -272,12 +315,11 @@ Kullanıcı verisi taşınmadı. Katalog ve kilit dosyaları değiştirilmedi.
 1. **Depo devamı:** karar/ek aktarımı için onaylı önizleme, bağımsız
    UID'leri uzlaştırma ekranı ve katalog onayından sonra sıkı dilim denemesi.
 2. **Şahıs kartı** için gerçek Word denemesi ve KI-109 kapsamındaki büyük dosyalar.
-3. **Tabakat pilotu (11F)** yalnız kullanıcının kendi nüshalarında yerel indeks
-   (KI-097). Cilt ve sayfa kullanıcı onayı bekler.
+3. **Tabakat pilotu (11F)** için kullanıcı nüshalarında gerçek başlık ve konum doğrulaması (KI-097).
 4. **İlişki arayüzü (11E)** ve teşhisin belgedeki dipnot bağlamına bağlanması (AC-11B-2).
 5. **Vefeyât Atlası (11G)**, masaüstünde.
 6. **DİA adres değişikliği eşlemesi:** katalog oturumuyla birlikte yapılacak (KI-098).
 
 ## Açık sorunlar
 
-KI-096…KI-109 (`docs/KNOWN-ISSUES.md`).
+Güncel durum ve kısıtlar `docs/KNOWN-ISSUES.md` içinde, KI-096…KI-112.

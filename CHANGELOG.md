@@ -60,6 +60,15 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ## Yayımlanmamış — Adım 11, ortak şahıs ve eser kimliği
 
+### Yerel Tabakat pilotu (`claude/adim-11-tabakat`)
+
+- Masaüstü Vefeyât aramasında bir şahsın yanındaki **Tabakat** düğmesiyle
+  en çok üç yerel PDF'deki başlık adaylarını karşılaştırın. Sayfa düğmesi
+  ilgili PDF'yi açar. Yazım, OCR ve satır düzeni nedeniyle adaylar eksik olabilir.
+- Şahsı ve konumu kontrol edip onayladığınızda pasaj başlangıcı kaynaklı bir
+  fişe dönüşür. **Fişler → Tahkik · pasajı denetle** konumu ve metni yeniden
+  kontrol eder. Bu işlemler Word'de arka planda çalışmaz.
+
 ### Kimlik düzeltmeleri (`claude/adim-11-kimlik`)
 
 - Kendi şahıslarım'da kayıt düzenlemek için **Düzenle**'yi kullanın. Ad veya tarih

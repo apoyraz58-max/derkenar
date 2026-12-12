@@ -210,6 +210,19 @@ koruyabilir. Eklenti şeması ve yerel API'nin varsayılan tür kapsamı değiş
 - Şahıs → cilt/sayfa eşleşmesi önce "doğrulanmadı" görünür; kullanıcı onaylayınca kesinleşir.
   Basılı sayfa, PDF okuyucusunun sayfa eşlemesinden (`src/core/pagemap.ts`) gelir (KI-097).
 
+#### Yerel pilotun uygulanması (12 Aralık 2026)
+
+Mevcut PDF metin işçisindeki FTS5 dizini kullanılır. Yeni bir kütüphane şeması,
+dış servis veya katalog paketi gerekmez. Kullanıcı Vefeyât'tan kişiyi seçer.
+Bu işlem KP'yi belirler. Başlık adayı şahsa otomatik bağlanmaz. Arayüze yalnız
+seçilen nüshalardaki sınırlı pasajlar gelir. Dosya yolunu ana süreç belirler.
+
+Adaylar oturumda kalır. Açık onayda PDF özeti, sayfa, başlık konumu, pasaj metni
+ve sayfa eşlemesi tekrar denetlenir. Basılı sayfa eşlemesi yoksa alan boş başlar.
+Araştırmacı elle doğrulayabilir. Fiş etiketi KP ile Tabakat'ı taşır. Kütüphanedeki
+diğer fişler gibi bu kayıt da kullanıcı aktarımına, yedeklere ve eşitlemeye
+girebilir. PDF dizini aktarılmaz. Pasaj kontrolü kaynak konumuyla sınırlıdır.
+
 ### 11. Masaüstü ve eklenti arasında karar ve ek aktarımı (öneri)
 
 1. Masaüstü `records` tablosunda `person` ve `work` için zarfın UUIDv7'si ile sekiz
