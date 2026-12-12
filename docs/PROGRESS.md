@@ -69,6 +69,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Adım 11 bağımsız denetimi
+
+- `claude/adim-11-atlas` `3415697` denetlendi; rapor `docs/AUDIT-ADIM-11.md`. Düzeltmeler
+  `claude/adim-11-denetim` dalında: ihtilaflı tarihte kronoloji (KI-119), aynı KP'li zarflarda
+  karantina (KI-107 kısmen), Word eklerinin Atlas süzgeçlerine ulaşması (KI-116), masaüstü uçtan
+  uca sınamasının Atlas'tan beri çökmesi ve CI tetikleyicisi. Yönetişim bulguları KI-117, KI-118.
+- Gerçek Word ve Windows denenmedi.
+
 ### 2026-12-12 — Vefeyât Atlası (E5.09)
 
 - `claude/adim-11-atlas` dalı `f962b07` üzerinden açıldı. `285984c` kabul

@@ -827,3 +827,20 @@ Bu ölçümler SQLite, süreçler arası iletişim ve ekran çizimini kapsamaz.
 Aynı ortamda diğer denetimler de çalışırken `npx tsx bench/otorite.ts`
 dokuz adaylı bağlam puanlamasında 0,075 ms ortanca verdi. Gerçek Word'de
 yazma gecikmesi ölçülmedi. Atlas eklentiye eklenmedi.
+
+## 12 Aralık 2026 — Adım 11 denetimi (önce/sonra)
+
+Linux kabı, Node 22, aynı kapta sırayla. "Önce" `3415697`, "sonra" `claude/adim-11-denetim`.
+Ayrıntı: `docs/AUDIT-ADIM-11.md` §6.
+
+| İşlem | Önce | Sonra |
+| --- | ---: | ---: |
+| Atlas ağı, 1.000 ilişki | 8,38 ms | 5,94 ms |
+| Silsile, 1.000 bağ | 0,72 ms | 0,48 ms |
+| Döküm, 10.000 satır | 16,60 ms | 13,28 ms |
+| Otorite kurma, 7.934 satır | 108,8 ms | 132,6 ms |
+| Şahıslarım, 5.000 satır | 196,3 ms | 143,0 ms |
+| Tabakat araması | 7,78 ms | 7,60 ms |
+
+Farklar ölçüm oynamasıdır; düzeltmeler bu yollara dokunmadı. Eklenti paketi önce ve sonra
+bayt bayt aynı. Gerçek Word'de ölçüm yapılmadı.

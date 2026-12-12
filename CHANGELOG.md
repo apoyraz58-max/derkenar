@@ -60,6 +60,16 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ## Yayımlanmamış — Adım 11, ortak şahıs ve eser kimliği
 
+### Denetim düzeltmeleri
+
+- İhtilaflı vefat veya doğum rivayetlerinden yalnız birine göre imkânsız görünen ilişki ve
+  eser nispeti artık engellenmez; "şüpheli" uyarısıyla kaydedilir. Bütün rivayetlere göre
+  imkânsızsa engel sürer.
+- Masaüstü eşitlemesinde aynı Künye ID'li iki ayrı kayıt bütün eşitlemeyi durdurmaz:
+  yalnız o kayıt bekletilir ve bildirilir. Öteki kayıtlar eşitlenir.
+- Word'deki Şahıslarım'a kaynaklı eklenen mezhep, disiplin, kurum ve yer bilgisi
+  "Word'den al" ile Vefeyât Atlası süzgeçlerine gelir.
+
 ### Vefeyât Atlası
 
 - Masaüstünde bir şahsı merkeze alıp kaynaklı bağlantılarını, hocalarını
