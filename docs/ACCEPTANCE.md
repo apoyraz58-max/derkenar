@@ -11,6 +11,7 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | --- | --- | --- |
 | AC-ATIF-1 | Z | İmleç bir Künye atfının veya tek atıflı dipnot ya da sonnot numarasının hemen arkasındaysa yeni kaynak aynı gruba girer. İSNAD ayıracı tek noktalı virgüldür. Önceki cilt ve sayfa korunur. |
 | AC-ATIF-2 | Z | Açıklama, paragraf sınırı, seçili metin ve belirsiz notta otomatik birleştirme yapılmaz. Denetim yalnız eklemede çalışır. |
+| AC-ATIF-3 | Z | İmleç mevcut Künye atfının içindeyken önce veya sonra seçilen yeni kaynak aynı grubun sonuna eklenir. Eski sayfalar korunur, ikinci not açılmaz. |
 
 AC-ATIF-1 ve AC-ATIF-2 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta
