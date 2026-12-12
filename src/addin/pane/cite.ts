@@ -346,7 +346,7 @@ function renderResults(): void {
     const li = resultRow(item, { role: "option", "aria-selected": String(i === cursor), class: inBasket.has(item.key) ? "in-basket" : "" });
     li.onclick = (e) => {
       cursor = i;
-      addToBasket(item);
+      addSearchResult(item);
       if (e.detail === 2) void insert();
     };
     out.push(li);
@@ -370,11 +370,33 @@ export function addToBasket(item: Item): void {
   renderResults();
 }
 
+/** A new page from the same work must not replace the page already in Word. */
+function addSearchResult(item: Item): void {
+  const { locator, volume, label } = parseQuick($<HTMLInputElement>("q").value);
+  if (!locator) return addToBasket(item);
+  const existing = S.editing ? doc().citations[S.editing]?.items ?? [] : [];
+  const ref = S.basket.find((b) => b.id === item.key);
+  if (ref && existing.some((b) => b.id === item.key)) {
+    if (S.basket.some((b) => b.id === item.key && b.locator === locator && b.volume === volume && b.label === label)) return;
+    S.basket.push({ id: item.key, locator, ...(volume && { volume }), ...(label && { label }) });
+  } else {
+    const next = ref ?? { id: item.key };
+    next.locator = locator;
+    if (volume) next.volume = volume;
+    if (label) next.label = label;
+    if (!ref) S.basket.push(next);
+  }
+  S.basketDirty = true;
+  renderBasket();
+  renderResults();
+}
+
 export function renderBasket(): void {
   // Editing: the section stays when every work is removed, so the citation can be deleted.
   $("basket-section").hidden = S.basket.length === 0 && !S.editing;
   const deleting = Boolean(S.editing) && S.basket.length === 0;
-  $("insert").textContent = deleting ? "Atıfı sil" : S.editing ? "Atıfı güncelle" : "Atıf ekle";
+  const extending = S.editing && S.basket.length > (doc().citations[S.editing]?.items.length ?? 0);
+  $("insert").textContent = deleting ? "Atıfı sil" : extending ? "Atfa ekle" : S.editing ? "Atıfı güncelle" : "Atıf ekle";
   $("insert").classList.toggle("danger", deleting);
   $("insert").classList.toggle("primary", !deleting);
   $("preview").textContent = deleting ? "Atıf metinden silinecek. Dipnotta başka yazı yoksa dipnot da silinir." : $("preview").textContent;
@@ -564,7 +586,7 @@ export async function insert(): Promise<void> {
   if (!S.basket.length) {
     const top = results[cursor];
     if (!top) return;
-    addToBasket(top);
+    addSearchResult(top);
   }
   await run(S.editing ? "Atıf güncelleniyor" : "Atıf ekleniyor", async () => {
     const r = await getRenderer();
@@ -576,7 +598,15 @@ export async function insert(): Promise<void> {
       if (w) works[b.id] = w;
     }
     if (S.editing) {
-      putCitation(d, S.editing, refs, works);
+      const id = S.editing;
+      if (refs.length > (d.citations[id]?.items.length ?? 0)) {
+        const point = await serial(() => word.insertionPoint());
+        if (point.joinWith !== id || !canExtend(d, id, point.citationText ?? "")) {
+          setMessage("Atıf veya imleç konumu değişti. Eklemeden önce ilgili atfı kontrol edin.", "warning");
+          return;
+        }
+      }
+      putCitation(d, id, refs, works);
       await refresh(false, true);
       setMessage("Atıf güncellendi.", "success");
     } else {
@@ -655,7 +685,9 @@ export async function onSelection(open = false): Promise<void> {
   if (!open && $("view-atif").hidden) return;
   const d = doc();
   if (id && d.citations[id]) {
-    if (S.editing === id) return;
+    // If a new source was chosen first, insert() resolves the target at commit
+    // time. A delayed selection event must not discard the pending basket.
+    if (S.editing === id || (!S.editing && S.basketDirty && S.basket.length)) return;
     S.editing = id;
     S.basket = d.citations[id]!.items.map((r) => ({ ...r }));
     S.basketDirty = false;
@@ -760,21 +792,18 @@ export function wireCite(): void {
   q.onkeydown = (e) => {
     if (e.key === "ArrowDown") (e.preventDefault(), moveCursor(1));
     else if (e.key === "ArrowUp") (e.preventDefault(), moveCursor(-1));
-    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) (e.preventDefault(), void insert());
-    else if (e.key === "Enter") {
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (S.editing && !S.basketDirty && q.value.trim()) {
+        const item = results[cursor];
+        if (!item) return;
+        addSearchResult(item);
+      }
+      void insert();
+    } else if (e.key === "Enter") {
       e.preventDefault();
       const item = results[cursor];
-      if (item) {
-        addToBasket(item);
-        const quick = parseQuick(q.value);
-        const ref = S.basket.find((b) => b.id === item.key);
-        if (ref && quick.locator) {
-          ref.locator = quick.locator;
-          if (quick.volume) ref.volume = quick.volume;
-          if (quick.label) ref.label = quick.label;
-          renderBasket();
-        }
-      }
+      if (item) addSearchResult(item);
       q.select();
     } else if (e.key === "Escape") {
       q.value = "";
