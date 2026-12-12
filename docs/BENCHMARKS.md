@@ -758,3 +758,11 @@ ve ilk 30 fişin ardından kalan fişin istekle gösterildiğini de denetler.
 0.1.1 bildirimi 632 bayt, Windows x64 paketi 127.311.528 bayt. Kurulu
 0.1.0 bildirimi açılıştan 10 saniye sonra ister. Paket yalnız indirme
 onayından sonra alınır. Kullanıcı bilgisayarında açılış süresi ölçülmedi.
+
+## Masaüstünde eski makaleye PDF bulma (2026-12-12)
+
+Linux, Node 24.22.3. Tek yapay makale, iki yerel dizin parçası, DOI eşleşmesi,
+çevrimiçi katalog kapalı. `CatalogService.articlePdf` ilk çağrı 5,73 ms,
+sonraki 100 çağrının ortancası 0,021 ms, en yavaşı 2,68 ms. İndirilen parça
+sayısı sıfır. Büyük katalog, yayıncı sitesi ve gerçek Windows süreleri ölçülmedi.
+Kayıt açıldığında arama yapılmadığı arayüz testinde ayrıca denetlendi.

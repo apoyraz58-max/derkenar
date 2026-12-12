@@ -34,7 +34,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.03 | Yerel veri tabanı katmanı | Otomatik testleri başarılı | Adım 8 (dal `claude/adim-8-kunye-desktop`): `desktop/veri/` üretim konumunda, şema 2 (liste dizinleri) ve v1'den geçiş (geçiş öncesi kopya); `test/prototip`, `test/masaustu`. Eklenti masaüstü olmadan çalışır |
 | E3.04 | Künye Masaüstü | Gerçek ortam doğrulaması bekliyor | Adım 8: `desktop/app` (Electron), `desktop/kutuphane`; `docs/RAPOR-ADIM-8.md`. AC-E3.04-1…8, -10, -11 otomatik testlerle (Linux kabı + CI); AC-E3.04-9 CI Windows sanal makinesinde 9/9, paketli uçtan uca 27/27 (çalıştırma 48652779141). Kullanıcının bilgisayarında denenmedi; imza yok (KI-073), macOS/Linux doğrulanmadı (KI-074) |
 | E3.05 | Word ↔ Masaüstü eşitlemesi | Geliştiriliyor | Dosya paketi yolu kodlandı ve testli (AC-E3.05-1…3; gerçek Word'de denenmedi). Canlı eşitleme (yerel API) KI-066 denemesini bekliyor (KI-076) |
-| E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). Windows CI'da ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla denenmedi |
+| E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). AC-E3.06-15 Windows CI 48905943128. Kullanıcının bilgisayarında gerçek taranmış kitaplarla denenmedi |
 | E3.07 | Künye Connector (tarayıcı eklentisi) | Gerçek ortam doğrulaması bekliyor | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
 | E4.01–E4.03 | Akademik veri altyapısı | Başlanmadı | |
 | E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | Dal `claude/adim-11-otorite`: `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…6, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
@@ -68,6 +68,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-12 — Masaüstünde PDF açma (E3.06)
+
+- AC-E3.06-15 kapsamında katalog sonucundan ve ayrıntıların üst kısmından
+  PDF açılabilir. Eski makalede bağlantı araması yalnız **PDF bul** ile
+  başlatılır. Yerel dosya okuyucuda, web bağlantısı tarayıcıda açılır.
+- Otomatik testleri başarılı. Masaüstü 99/99, yapay katalog ve taklit dış
+  bağlantı denemesi geçti. 48905943128 numaralı çalıştırmada paketli Windows
+  ve paketlenmemiş Linux, macOS denemeleri geçti. Gerçek yayıncı ve kullanıcı
+  bilgisayarı bekliyor. Elle deneme P13…15, kapsam sınırları KI-110.
 
 ### 2026-12-12 — Künye Masaüstü 0.1.1 beta (E3.04)
 

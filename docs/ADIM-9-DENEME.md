@@ -58,6 +58,9 @@ Her satırı Chrome, Edge ve Firefox'ta ayrı deneyin. "Beklenen" sütunu ölç�
 | P10 | İşaretleri dışa aktarın, PDF'yi silip yeniden ekleyin, işaret dosyasını içe aktarın | İşaretler geri gelir; başka PDF'ye aktarmada uyarı |
 | P11 | Seçimden fiş, fişten Word'e atıf (dosya paketiyle eşitleme) | Atıfta basılı sayfa; "a.g.e." ve ölüm tarihi yok |
 | P12 | Kaynaklar arası tam metin araması (Türkçe şapkasız, Arapça harekesiz) | Eşleşmeler bulunur |
+| P13 | Yerleşik katalogda PDF bağlantılı makale bulun ve PDF aç düğmesine basın | Tarayıcıda doğru PDF açılır, kütüphaneye kayıt eklenmez |
+| P14 | İki yerel PDF ekli kaydı seçip ayrıntıların üstünden ikinci cildi açın | Künye okuyucusu ikinci dosyayı açar |
+| P15 | Katalogda karşılığı olan bağlantısız makalede PDF bul düğmesine basın | Eşleşme varsa PDF aç düğmesi gelir, kayıt değişmez |
 
 ## Sonuç tabloları
 
@@ -100,6 +103,9 @@ tarayıcı sürümünü yazın. Sonuç: geçti / kaldı / kısmen; kaldıysa kı
 | P10 | | | |
 | P11 | | | |
 | P12 | | | |
+| P13 | | | |
+| P14 | | | |
+| P15 | | | |
 
 Sonuçlar gelince `docs/PROGRESS.md` (E3.06, E3.07), `docs/ACCEPTANCE.md` ve ilgili
 `docs/KNOWN-ISSUES.md` satırları güncellenir.

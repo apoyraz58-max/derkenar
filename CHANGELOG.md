@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## Yayımlanmamış — Masaüstünde PDF erişimi
+
+- Yerleşik katalogda **PDF aç** ile kaynağı eklemeden çevrimiçi PDF'ye
+  ulaşabilirsiniz. Kütüphane kaydında PDF düğmesi ayrıntıların üstündedir.
+  Birden çok dosya varsa listeden cilt seçebilirsiniz.
+- PDF bağlantısı eksik makalelerde **PDF bul** katalogda eşleşme arar.
+  Sonucu açmak isteğe bağlıdır. Kayıt kendiliğinden değiştirilmez.
+
 Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunlar başlıkları. Henüz
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.

@@ -352,3 +352,4 @@ Ek kriterler (bu adımda yazıldı):
 | AC-E3.06-10 | Karşılandı | 800 sayfa: açılışta 180 KB / 2,2 MB; 3.000 sayfa: %3,4 okundu; çizili sayfa ≤10; dizinlemede +3,6 MB |
 | AC-E3.06-11 | Karşılandı | Ayrı `metin.cjs` süreci ve `metin-dizini/metin.sqlite`; OCR ayrı pencere |
 | AC-E3.06-14 | Karşılandı (Linux kabı) | `docs/RAPOR-ADIM-9A.md`, `docs/BENCHMARKS.md`; Windows ve kullanıcı bilgisayarı ölçülmedi |
+| AC-E3.06-15 | Karşılandı (yapay veri) | Katalogdan kayıt eklemeden PDF açma, DOI, istekle PDF bulma ve kaydı koruma Chromium'da taklit dış bağlantı ile doğrulandı. Windows'ta paketli uygulamada çoklu PDF seçimi ve okuyucu geçti (48905943128). Gerçek yayıncı bağlantısı ve kullanıcı bilgisayarı bekliyor. |
