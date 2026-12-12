@@ -282,6 +282,11 @@ export interface SyncReport {
   written: { a: number; b: number };
   conflicts: Conflict[];
   rekeyed: { uid: string; from: string; to: string }[];
+  /**
+   * KI-107: aynı Künye ID'yi taşıyan ayrı zarflar. Bu turda hiçbir tarafa yazılmaz, birleştirilmez;
+   * öteki kayıtlar eşitlenir. İmleçler ilerlemez, bu yüzden kayıtlar sonraki turda yeniden gelir.
+   */
+  blocked: { id: string; uids: string[] }[];
 }
 
 export class SchemaError extends Error {}
@@ -339,7 +344,7 @@ export function syncPair(a: SyncStore, b: SyncStore, opts: { freshKey: () => str
     if (e.schema > maxSchema) throw new SchemaError(`Kayıt ${e.uid} şema ${e.schema}; bu sürüm en çok ${maxSchema} okur. Önce uygulamayı güncelleyin.`);
   }
   const uids = [...new Set([...fromA, ...fromB].map((e) => e.uid))];
-  const report: SyncReport = { sentChanges: fromA.length, receivedChanges: fromB.length, written: { a: 0, b: 0 }, conflicts: [], rekeyed: [] };
+  const report: SyncReport = { sentChanges: fromA.length, receivedChanges: fromB.length, written: { a: 0, b: 0 }, conflicts: [], rekeyed: [], blocked: [] };
   const merged = new Map<string, Envelope>();
   for (const uid of uids) {
     const baseA = a.base(b.replicaId, uid);
@@ -355,17 +360,26 @@ export function syncPair(a: SyncStore, b: SyncStore, opts: { freshKey: () => str
   // İki bağımsız zarf aynı KP/KE'yi taşıyabilir. İlk kopyaya veya anahtar
   // takma adlarına bile yazmadan, değişmeyen SQLite kayıtlarını da denetle.
   const incoming = [...merged.values()].filter((e) => (e.kind === "person" || e.kind === "work") && e.data?.id);
+  // Çakışan zarflar karantinaya alınır: ne birleştirilir ne yazılır; eşitlemenin geri kalanı sürer.
   if (incoming.length) {
     const left = a.authorityOwners?.(incoming);
     const right = b.authorityOwners?.(incoming);
     const seen = new Map<string, string>();
+    const clash = new Map<string, Set<string>>();
     for (const e of incoming) {
       const id = e.data!.id;
       if (typeof id !== "string") throw new Error("Geçersiz Künye ID.");
-      if ([left?.get(id), right?.get(id), seen.get(id)].some((uid) => uid && uid !== e.uid)) {
-        throw new Error(`Künye ID ${id} başka bir zarfta kayıtlı. İki kopyadaki kayıtları karşılaştırın. Eşitleme durduruldu.`);
+      const others = [left?.get(id), right?.get(id), seen.get(id)].filter((uid): uid is string => !!uid && uid !== e.uid);
+      if (others.length) {
+        const set = clash.get(id) ?? new Set<string>();
+        for (const uid of [e.uid, ...others]) set.add(uid);
+        clash.set(id, set);
       }
       seen.set(id, e.uid);
+    }
+    for (const [id, uids] of clash) {
+      for (const uid of uids) merged.delete(uid);
+      report.blocked.push({ id, uids: [...uids].sort() });
     }
   }
   resolveKeyCollisions(merged, a, b, opts.freshKey, report);
@@ -385,8 +399,11 @@ export function syncPair(a: SyncStore, b: SyncStore, opts: { freshKey: () => str
   const records = [...merged.values()].map((e) => ({ ...e, data: shared(e.data) }));
   a.setBase(b.replicaId, records);
   b.setBase(a.replicaId, records);
-  a.setCursor(b.replicaId, { sent: a.seq(), received: b.seq() });
-  b.setCursor(a.replicaId, { sent: b.seq(), received: a.seq() });
+  // Karantinadaki kayıtlar kaybolmasın: imleç ilerlemez, sonraki turda yeniden karşılaştırılır.
+  if (!report.blocked.length) {
+    a.setCursor(b.replicaId, { sent: a.seq(), received: b.seq() });
+    b.setCursor(a.replicaId, { sent: b.seq(), received: a.seq() });
+  }
   return report;
 }
 

@@ -222,10 +222,43 @@ it("aynı KP ve farklı UID durumunda iki kişinin bilgileri birbirini ezmez", (
   const a = library(), b = library(), p = person();
   const one = a.authority.save("person", p);
   const two = b.authority.save("person", { ...p, description: "Ayrı" });
-  expect(() => syncPair(a.store, b.store)).toThrow(/zarfta/);
+  // KI-107 (AUDIT-ADIM-11 B-02): çakışan iki zarf karantinaya alınır; eşitleme durmaz.
+  const other = a.authority.save("work", work());
+  const report = syncPair(a.store, b.store);
+  expect(report.blocked).toEqual([{ id: p.id, uids: [one.uid, two.uid].sort() }]);
   expect(a.store.get(one.uid)).toEqual(one);
   expect(b.store.get(two.uid)).toEqual(two);
+  expect(a.store.get(two.uid)).toBeUndefined();
+  expect(b.store.get(one.uid)).toBeUndefined();
+  expect(b.store.get(other.uid)?.data).toEqual(other.data);
+  // İmleç ilerlemez: kayıtlar sonraki turda yeniden karşılaştırılır, kaybolmaz.
   expect(a.store.cursor(b.store.replicaId).sent).toBe(0);
+  expect(syncPair(a.store, b.store).blocked).toHaveLength(1);
+});
+
+it("iki bilgisayar merkez üzerinden aynı KP'yi ayrı zarfla gönderirse kayıtlar karışmaz, öteki kayıtlar geçer", async () => {
+  const hubLib = library(), one = library(), two = library(), p = person();
+  let n = 0;
+  const hub = new Hub(hubLib.store, () => "ANAHTAR1", () => "tur" + n++);
+  const transport = { start: async (r: never) => hub.start(r), finish: async (r: never) => hub.finish(r), ack: async (s: string, k: readonly string[]) => hub.ack(s, k) };
+  const spoke = (lib: LibraryService) => Object.assign(lib.store, {
+    hubCursor: (id: string) => lib.store.cursor(id).sent,
+    setHubCursor: (id: string, seq: number) => lib.store.setCursor(id, { sent: seq, received: 0 }),
+  });
+  const first = one.authority.save("person", p);
+  const second = two.authority.save("person", { ...p, description: "İkinci bilgisayar" });
+  const shared = two.authority.save("work", work());
+  await syncWithHub(spoke(one) as never, transport as never, hubLib.store.replicaId);
+  const r = await syncWithHub(spoke(two) as never, transport as never, hubLib.store.replicaId);
+  expect(r.blocked?.map((x) => x.id)).toEqual([p.id]);
+  expect(hubLib.store.get(first.uid)?.data).toEqual(first.data);
+  expect(hubLib.store.get(second.uid)).toBeUndefined();
+  expect(hubLib.store.get(shared.uid)?.data).toEqual(shared.data);
+  expect(two.store.get(second.uid)?.data).toEqual(second.data);
+  expect(two.store.get(first.uid)).toBeUndefined();
+  // Sonraki turda yeniden bildirilir; sessizce kaybolmaz.
+  const again = await syncWithHub(spoke(two) as never, transport as never, hubLib.store.replicaId);
+  expect(again.blocked?.map((x) => x.id)).toEqual([p.id]);
 });
 
 it("uzaktan gelen yalın KE okuyucuda açılır, bozuk zarf sıralamayı bozmaz", () => {
@@ -279,8 +312,12 @@ it("ikinci kopyadaki değişmemiş DİA kaydıyla KP çakışması ilk kopyaya y
   b.store.setCursor(a.store.replicaId, { sent: b.store.seq(), received: 0 });
   b.authority.save("work", work());
   a.authority.save("person", { ...p, description: "Yerel not" });
-  const before = [a.store.seq(), b.store.seq()];
-  expect(() => syncPair(a.store, b.store)).toThrow(p.id);
-  expect([a.store.seq(), b.store.seq()]).toEqual(before);
+  const bPerson = b.authority.find("person", p.id)!;
+  // KI-107 karantinası: çakışan şahıs hiçbir tarafa yazılmaz, eser yine geçer.
+  const report = syncPair(a.store, b.store);
+  expect(report.blocked.map((x) => x.id)).toEqual([p.id]);
   expect(a.authority.find("person", p.id)?.data.description).toBe("Yerel not");
+  expect(a.store.get(bPerson.uid)).toBeUndefined();
+  expect(b.authority.find("person", p.id)).toEqual(bPerson);
+  expect(a.store.ofKind("work")).toHaveLength(1);
 });

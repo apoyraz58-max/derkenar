@@ -42,6 +42,8 @@ export interface FinishResponse {
   conflicts: Conflict[];
   rekeyed: SyncReport["rekeyed"];
   aliases: { kind: Kind; key: string; uid: string }[];
+  /** KI-107 karantinası; eski merkezler göndermez. */
+  blocked?: SyncReport["blocked"];
 }
 
 /** Uç tarafının ihtiyaç duyduğu: SyncStore'un taban tutmayan alt kümesi. */
@@ -87,7 +89,7 @@ export class Hub {
     const aliases: FinishResponse["aliases"] = [];
     const store = this.store;
     let bases: Envelope[] = [];
-    let cursor = { sent: 0, received: 0 };
+    let cursor = this.store.cursor(req.replicaId);
     // Ucun vekili: verisi istekten, tabanı merkezden gelir; yazdıkları yanıtta uca gider.
     const proxy: SyncStore = {
       replicaId: req.replicaId,
@@ -128,7 +130,7 @@ export class Hub {
     const report = syncPair(proxy, deferred, { freshKey: this.freshKey });
     const session = this.newSession();
     this.pending.set(session, { replicaId: req.replicaId, start, bases, cursor });
-    return { session, toClient, conflicts: report.conflicts, rekeyed: report.rekeyed, aliases };
+    return { session, toClient, conflicts: report.conflicts, rekeyed: report.rekeyed, aliases, blocked: report.blocked };
   }
 
   /**
@@ -171,6 +173,7 @@ export async function syncWithHub(spoke: SpokeStore, hub: HubTransport, hubId: s
   await hub.ack(f.session, skipped);
   // İmleç: uygulanan yazımlar ucun kendi sırasını artırır; onlar merkezden geldiği için
   // yeniden gönderilmesine gerek yok. Tur sırasında dokunulan kayıtlar için imleç başlangıçta kalır.
-  spoke.setHubCursor(hubId, touched.size ? seqAtStart : spoke.seq());
+  // Karantinadaki (KI-107) kayıtlar varsa imleç yerinde kalır: kayıtlar sonraki turda yeniden gider.
+  spoke.setHubCursor(hubId, f.blocked?.length ? since : touched.size ? seqAtStart : spoke.seq());
   return { ...f, sent: changes.length };
 }
