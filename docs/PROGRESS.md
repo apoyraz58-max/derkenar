@@ -69,6 +69,11 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Beta 2 atıf yaması
+
+- Kullanıcı onayıyla kök sürüm için `v0.5.0-beta.2.1` seçildi. `2c7d1ef` yalnız atıf değişikliklerini Beta 2 üzerine taşır. Deneme kanalında `23a19d7` kullanılır.
+- Yamada tip denetimi, 1073 birim testi, 9 İSNAD rapor testi, derleme ve taklit Word denemeleri geçti. Gerçek Word doğrulaması bekliyor (KI-127).
+
 ### 2026-12-12 — E2.03 Atfın içinden kaynak ekleme
 
 - AC-ATIF-3, `claude/atif-birlestir`. `a71139a` önce seçilen kaynağı sepetten

@@ -1,10 +1,12 @@
 # Değişiklikler
 
-## Yayımlanmamış — Bitişik atıflar
+## 0.5.0-beta.2.1 — Bitişik atıflar
 
 - İmleç Künye atfının içindeyken, sonunda veya tek atıflı bir not numarasının
   hemen arkasındayken **Atıf ekle** yeni kaynağı aynı gruba ekler.
   İSNAD ayıracı kendisi koyar. Araya açıklama yazarsanız atıflar ayrı kalır.
+- Not numarasından ekleme WordApi 1.5 gerektirir. Gerçek Word'de imleç
+  sınırları ve elle yazılan ayıracın temizlenmesi henüz doğrulanmadı (KI-127).
 
 ## Künye Masaüstü 0.1.2 beta — 2026-12-12
 
