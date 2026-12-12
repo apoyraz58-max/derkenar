@@ -665,3 +665,7 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Ölçüm (`--shelf 3 --words <kelime> --limit 1`, ilk sayfalar alındı): fıkıh 38 (bitti), kuran 337 (7 sayfa), hadis 249 (5), tasavvuf 80 (2), şeriat 378 (8), vakıf 631 (13), fetva 31 (bitti). Toplam ≈1.700 kart; "islam" aramasıyla örtüşenler toplanır, aktarımda aynı kayıt kimliği tek sayılır. din.jsonl 103.859 satır.
 - Not: arama tam kelime gibi davranıyor ("fıkıh" 38 kart); "fıkhı/fıkhî" gibi çekimler ayrıca ölçülebilir.
 - Sıra: kuran → hadis → tasavvuf → şeriat → vakıf; ardından 1xx ölçümü (`--shelf 1 --words islam --limit 1`).
+- 3xx kelime aramaları tamam: kuran 337, hadis 249, tasavvuf 80, şeriat 378, vakıf 631 (fıkıh 38, fetva 31 ölçümde bitmişti). din.jsonl 105.284 satır.
+- 1xx ölçümü: `--shelf 1 --words islam` 3.294 kart (66 sayfa), `kelam` 148 (3 sayfa); `tasavvuf` ölçümü konteyner yeniden başlatılınca yarım kaldı. İlk 100 kartın 84'ü ISAM'ın 181.2 numarasında (İslam felsefesi: Fârâbî, İbn Rüşd, İbn Sînâ, Kirmânî…); kalanlar 100/160/170 gibi genel felsefe.
+- Açık karar: 1xx kartları bugün hiçbir kuralla ilahiyat sayılmıyor. 181.2'yi (İslam felsefesi) `isam-islam-sinif` gibi ilahiyat kanıtı saymak kullanıcı onayı bekliyor; o zamana dek kartlar katalogda yer alır, ilahiyat sayısına girmez.
+- Sıra: 1xx islam (66 sayfa) → kelam → tasavvuf.
