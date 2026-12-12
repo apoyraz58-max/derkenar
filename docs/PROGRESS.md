@@ -69,6 +69,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Kitap başlığından sözlük tanıma (AC-SOZ-4)
+
+`45baea7` dalda. Şâmile 1687 Lisânü’l-ʿArab ve yerleşik Fıkıh ve Hukuk
+Terimleri Sözlüğü kayıtlarının beşi kitap türleri korunarak sözlük biçiminde
+tanındı. Elle seçim öncelikli. Katalog ve kütüphane verisi dönüştürülmedi.
+`test/isnad-guide.test.ts` ilk ve sonraki atıf, maddesiz eski belge ve yanlış
+eşleşme örneklerini kapsıyor. `scripts/smoke.mjs` iki kitapta etiket, boş
+madde ve zorunlu alan odağını denetledi. Tip denetimi, derleme, 1237 birim
+testi, 9 rapor testi, taklit Word Künye ve gömülü Vefeyât (196/196) geçti.
+Gerçek Word denemesi bekliyor (KI-133). Canlı kanal değişmedi.
+
 ### 2026-12-12 — Beta 3.2 yayın ayarı
 
 - Kullanıcı onayıyla kök kanal için `v0.5.0-beta.3.2` (`e9a595e`) seçildi.
