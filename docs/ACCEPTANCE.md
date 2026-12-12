@@ -162,6 +162,7 @@ yazılır (Linux kabı, Windows GitHub sanal makinesi); kullanıcının bilgisay
 | AC-E3.04-9 | Z | Windows x64 kurulum paketi: sessiz kurulum, paketli uygulamada uçtan uca, güncelleme (0.1.0 → 0.1.1) sonrası kütüphane yerinde, kaldırmada kullanıcı verisi silinmez, yeniden kurulumda kütüphane açılır (CI, windows-latest) |
 | AC-E3.04-10 | Z | Güncelleme: bildirim yalnız https, sürüm karşılaştırması; indirme ve kurulum ayrı ayrı kullanıcı onayıyla; SHA-512 ve boyut doğrulanmadan kurulum çalıştırılmaz (birim test) |
 | AC-E3.04-12 | Z | Windows x64 için imzasız beta açıkça belirtilir. Sınanmış paketin boyutu ve SHA-512 özeti ile kalıcı HTTPS adresi masaustu/surum.json üzerinden sunulur. Word kanalları değişmez. |
+| AC-E3.04-13 | Z | Yayımlanmış 0.1.1 Windows x64 paketi doğrulanır. 0.1.2 üzerine güncellemede örnek kütüphane korunur, yeni PDF seçimi paketli uygulamada sınanır. Beta bildirimi indirilebilir paketle eşleşir. |
 | AC-E3.04-11 | Z | Dağıtım raporu: imza (Authenticode, macOS noter onayı), SmartScreen, güvenli kurulum şartları yazılır; denenmemiş işletim sistemi desteklenmiş gösterilmez (`docs/MASAUSTU-DAGITIM.md`) |
 
 ### E3.06 — PDF araştırma merkezi (Adım 9A'da yazıldı)
