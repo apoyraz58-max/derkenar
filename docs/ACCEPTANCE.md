@@ -5,6 +5,12 @@ hepsi karşılanıp kanıtı `docs/PROGRESS.md`'ye yazılmadan "Tamamlandı" ola
 adı ve sonucu, ölçüm satırı (`docs/BENCHMARKS.md`) ya da commit kimliği. Kriterler iş paketi
 başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse gerekçesiyle yazılır.
 
+## Vefeyât seçim okuma
+
+- AC-VF-1. Word aralığı boş döndüğünde düz metinle seçili “Zerkeşî” aranır. İki aday arasında otomatik tarih yazılmaz.
+- AC-VF-2. İki yöntem de boşsa elle yeniden okuma ve katalog araması kullanılabilir. Seçim doğrulanmadan belgeye yazılmaz.
+- AC-VF-3. Geciken eski bir okuma yeni seçimi silmez. Normal ad seçiminde ek Word çağrısı yapılmaz.
+
 ## Tek kayıttan sözlük atıfları
 
 - AC-SOZ-1. Sözlük adı yeterlidir. Madde adı, cilt ve sayfa her atıfta değiştirilebilir. Kayıtlı madde adı varsa kutuya önerilir.
