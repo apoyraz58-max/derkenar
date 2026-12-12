@@ -56,6 +56,7 @@ export const WORKER_METHODS = [
   "workDocuments",
   "cite",
   "summaries",
+  "tabakatSources",
 ] as const;
 
 export const MAIN_METHODS = [
@@ -75,6 +76,7 @@ export const MAIN_METHODS = [
   // PDF araştırma (Adım 9A): metin işçisi ve OCR penceresi ana süreçten yönetilir
   "pdfOpen",
   "textSearch",
+  "tabakatSearch",
   "textIndex",
   "textIndexAll",
   "textState",

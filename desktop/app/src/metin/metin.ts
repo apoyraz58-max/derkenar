@@ -1,3 +1,4 @@
+import { findBiographies } from "../../../kutuphane/tabakat.js";
 /**
  * Metin işçisi (Electron utilityProcess): PDF'den metin çıkarma, tam metin dizini ve OCR
  * sonuçlarının dizine yazılması burada yapılır. Atıf motoru ve kütüphane (veri işçisi) ayrı
@@ -124,6 +125,11 @@ const handlers: Record<string, Handler> = {
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i]!.attachmentKey === a) queue.splice(i, 1)[0]!.fail(new Error("İptal edildi."));
     if (current?.job.attachmentKey === a) current.abort.abort();
     return true;
+  },
+  tabakat: async (item, att, path, names) => {
+    if (!Array.isArray(names)) throw new Error("Adlar eksik.");
+    const sha = await sha256File(str(path, "dosya"));
+    return findBiographies(index, str(item, "kaynak"), str(att, "ek"), sha, names.slice(0, 4).map((n) => str(n, "ad")));
   },
   search: (q, opts) => index.search(str(q, "sorgu"), (opts ?? {}) as { attachmentKey?: string; limit?: number }),
   state: (att) => ({ ...(index.state(str(att, "ek")) ?? {}), running: current?.job.attachmentKey === att, queued: queue.some((j) => j.attachmentKey === att) }),

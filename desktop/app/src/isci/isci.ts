@@ -1,3 +1,4 @@
+import { localEditions } from "../../../kutuphane/tabakat.js";
 /**
  * Veri işçisi (Electron utilityProcess): SQLite, içe/dışa aktarma, katalog araması, yedek ve
  * Word eşitlemesi burada çalışır; arayüz ve ana süreç ağır işte donmaz. Pencere ve dosya
@@ -88,6 +89,7 @@ const handlers: Record<string, Handler> = {
     return { item: out, existed: false };
   },
   vefeyatSearch: (q) => cat.vefeyatSearch(str(q, "sorgu")),
+  tabakatSources: (q) => localEditions(lib, str(q, "süzgeç").slice(0, 160)),
   conflicts: () => conflictList(lib),
   resolveConflict: (id, take) => {
     if (typeof id !== "number" || !["local", "remote", "chosen"].includes(String(take))) throw new Error("Geçersiz çakışma çözümü.");
