@@ -108,6 +108,18 @@ export interface PassageRecord {
 
 export type AnyWorkEntity = WorkRecord | ExpressionRecord | ManifestationRecord | ManuscriptRecord | PassageRecord;
 
+function resolve<T extends { id: string; mergedInto?: string }>(records: ReadonlyMap<string, T>, id: string): T | undefined {
+  let row = records.get(id);
+  if (!row?.mergedInto) return row;
+  const seen = new Set<string>();
+  while (row?.mergedInto) {
+    if (seen.has(row.id)) return undefined;
+    seen.add(row.id);
+    row = records.get(row.mergedInto);
+  }
+  return row;
+}
+
 /** Otoritenin bellekteki görünümü; depolama katmanı bunu kalıcı kılar. */
 export class WorkAuthority {
   readonly works = new Map<string, WorkRecord>();
@@ -118,34 +130,39 @@ export class WorkAuthority {
   private readonly byItem = new Map<string, string>();
 
   put(e: AnyWorkEntity): void {
-    const kind = e.id.slice(0, 2);
-    if (kind === "KE") this.works.set(e.id, e as WorkRecord);
-    else if (kind === "KV") this.expressions.set(e.id, e as ExpressionRecord);
-    else if (kind === "KB") this.manifestations.set(e.id, e as ManifestationRecord);
-    else if (kind === "KN") this.manuscripts.set(e.id, e as ManuscriptRecord);
-    else if (kind === "KS") this.passages.set(e.id, e as PassageRecord);
-    else throw new Error(`Eser kimliği değil: ${e.id}`);
-    if ("itemKeys" in e) for (const k of e.itemKeys) this.byItem.set(k, e.id);
+    const kind = "titles" in e ? "eser" : "translators" in e ? "versiyon" :
+      "editors" in e ? "baski" : "shelfmark" in e ? "nusha" : "pasaj";
+    if (!isId(e.id, kind) || ("mergedInto" in e && e.mergedInto && !isId(e.mergedInto, kind))) {
+      throw new Error("Geçersiz eser varlığı kimliği: " + e.id);
+    }
+    if ("itemKeys" in e) {
+      for (const key of e.itemKeys) {
+        const owner = this.byItem.get(key);
+        if (!key.trim() || (owner && owner !== e.id)) throw new Error("Geçersiz veya başka baskıya bağlı kütüphane anahtarı: " + key);
+      }
+      const old = this.manifestations.get(e.id) ?? this.manuscripts.get(e.id);
+      for (const key of old?.itemKeys ?? []) this.byItem.delete(key);
+      for (const key of e.itemKeys) this.byItem.set(key, e.id);
+    }
+    if ("titles" in e) this.works.set(e.id, e);
+    else if ("translators" in e) this.expressions.set(e.id, e);
+    else if ("editors" in e) this.manifestations.set(e.id, { ...e, itemKeys: [...e.itemKeys] });
+    else if ("shelfmark" in e) this.manuscripts.set(e.id, { ...e, itemKeys: [...e.itemKeys] });
+    else this.passages.set(e.id, e);
   }
 
   /** Yönlendirmeleri izleyerek geçerli eseri bulur. */
   work(id: string): WorkRecord | undefined {
-    let w = this.works.get(id);
-    const seen = new Set<string>();
-    while (w?.mergedInto && !seen.has(w.id)) {
-      seen.add(w.id);
-      w = this.works.get(w.mergedInto);
-    }
-    return w;
+    return resolve(this.works, id);
   }
 
   /** Bir kütüphane kaydının bağlı olduğu baskı/nüsha → versiyon → eser zinciri. */
   chainOfItem(itemKey: string): { work?: WorkRecord; expression?: ExpressionRecord; manifestation?: ManifestationRecord; manuscript?: ManuscriptRecord } {
     const id = this.byItem.get(itemKey);
     if (!id) return {};
-    const manifestation = this.manifestations.get(id);
-    const manuscript = this.manuscripts.get(id);
-    const expression = this.expressions.get((manifestation ?? manuscript)?.expression ?? "");
+    const manifestation = resolve(this.manifestations, id);
+    const manuscript = resolve(this.manuscripts, id);
+    const expression = resolve(this.expressions, (manifestation ?? manuscript)?.expression ?? "");
     return { manifestation, manuscript, expression, work: expression ? this.work(expression.work) : undefined };
   }
 
@@ -158,8 +175,8 @@ export class WorkAuthority {
     return {
       work,
       expressions,
-      manifestations: [...this.manifestations.values()].filter((m) => !m.mergedInto && ids.has(m.expression)),
-      manuscripts: [...this.manuscripts.values()].filter((m) => !m.mergedInto && ids.has(m.expression)),
+      manifestations: [...this.manifestations.values()].filter((m) => !m.mergedInto && ids.has(resolve(this.expressions, m.expression)?.id ?? "")),
+      manuscripts: [...this.manuscripts.values()].filter((m) => !m.mergedInto && ids.has(resolve(this.expressions, m.expression)?.id ?? "")),
     };
   }
 
@@ -208,10 +225,10 @@ export class WorkAuthority {
     const merged: WorkRecord = {
       ...into,
       titles: [...into.titles, ...other.titles.filter((x) => !into.titles.some((y) => y.value === x.value))],
-      attributions: mergeClaims(into.attributions, other.attributions, (v) => v),
+      attributions: mergeClaims(into.attributions, other.attributions, (v) => v, true),
       composed: mergeClaims(into.composed, other.composed, (d) => d.text, true),
       subjects: [...new Set([...into.subjects, ...other.subjects])],
-      relations: [...into.relations, ...other.relations.filter((r) => !into.relations.some((x) => x.type === r.type && x.target === r.target))],
+      relations: [...into.relations, ...other.relations.filter((r) => !into.relations.some((x) => JSON.stringify(x) === JSON.stringify(r)))],
       external: [...into.external, ...other.external.filter((e) => !into.external.some((x) => x.scheme === e.scheme))],
       modified: t,
     };

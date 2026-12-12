@@ -44,7 +44,11 @@ export function bookFromRec(r: readonly string[]): CatalogBook {
 }
 
 /** Katalog kaydından baskı kimliği (belirlenimci). */
-export const manifestationIdOf = (catalogId: string): string => deriveId("baski", "katalog", catalogId);
+const bookNumber = /^KTP[0-9A-Z]{10}$/;
+export function manifestationIdOf(catalogId: string): string {
+  if (!bookNumber.test(catalogId)) throw new Error("Geçersiz kitap kayıt numarası.");
+  return deriveId("baski", "katalog", catalogId);
+}
 
 /**
  * Katalog kaydını baskı kaydına çevirir. Versiyon/eser bağı yoktur (`expression` boş):
@@ -68,7 +72,15 @@ export function manifestationFromBook(b: CatalogBook, itemKeys: string[] = []): 
 
 /** Kütüphane kaydının katalog kökeni: "Kaynak: Künye kitap kataloğu, kayıt no. KTP…" satırından. */
 export function catalogIdOfItem(extra: string | undefined): string | null {
-  return /^Kaynak: Künye kitap kataloğu, kayıt no\. (\S+)$/m.exec(extra ?? "")?.[1] ?? null;
+  const prefix = "Kaynak: Künye kitap kataloğu, kayıt no.";
+  let id: string | null = null;
+  for (const line of (extra ?? "").split(/\r?\n/)) {
+    if (!line.trim().startsWith(prefix)) continue;
+    const value = line.trim().slice(prefix.length).trim();
+    if (!bookNumber.test(value) || (id && id !== value)) return null;
+    id = value;
+  }
+  return id;
 }
 
 const display = (c: CatalogBook["creators"][number]): string => (c.given ? `${c.given} ${c.family}` : c.family);
@@ -85,9 +97,9 @@ export function editionGroups(books: Iterable<CatalogBook>): { key: string; book
   const by = new Map<string, CatalogBook[]>();
   for (const b of books) {
     const k = workGroupKey(b);
-    if (k.startsWith("|")) continue;
+    if (k.startsWith("|") || k.endsWith("|")) continue;
     const list = by.get(k) ?? [];
-    list.push(b);
+    if (!list.some((book) => book.id === b.id)) list.push(b);
     by.set(k, list);
   }
   return [...by].filter(([, l]) => l.length > 1).map(([key, books]) => ({ key, books }));
@@ -112,7 +124,7 @@ export function linkCreators(b: CatalogBook, find: (name: string) => readonly Pe
     for (const f of forms) for (const p of find(f)) if (!p.mergedInto) seen.set(p.id, p);
     const candidates = [...seen.keys()];
     const multiWord = forms[0]!.trim().split(/\s+/).length >= 2;
-    if (candidates.length === 1 && multiWord) {
+    if (candidates.length === 1 && multiWord && forms.some((f) => nameKeys(seen.get(candidates[0]!)!).includes(nameKey(f)))) {
       const person = candidates[0]!;
       return { creator: c, person, candidates, claim: { value: person, sources: [{ kind: "katalog", title: "Künye kitap kataloğu", note: `kayıt no. ${b.id}` }], certainty: "muhtemel", origin: "katalog", note: "ad eşleşmesiyle önerildi; doğrulanmadı" } };
     }

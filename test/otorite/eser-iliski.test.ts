@@ -39,6 +39,40 @@ describe("eser otoritesi (LRM)", () => {
     return a;
   }
 
+  it("baskı sahipliğini sessizce değiştirmez, güncellemede eski bağı kaldırır", () => {
+    const a = authority();
+    expect(() => a.put({ ...baskiB, itemKeys: ["YENI", "ITEMA001"] })).toThrow(/bağlı/);
+    expect(a.chainOfItem("YENI")).toEqual({});
+    expect(a.chainOfItem("ITEMB001").manifestation?.id).toBe(baskiB.id);
+    expect(() => a.put({ ...baskiB, id: asil.id })).toThrow(/kimliği/);
+    a.put({ ...baskiA, itemKeys: ["ITEMA002"] });
+    expect(a.chainOfItem("ITEMA001")).toEqual({});
+  });
+
+  it("yönlendirilen versiyonu ve baskıyı izler, döngüde eser uydurmaz", () => {
+    const a = authority();
+    a.put({ ...asil, mergedInto: tercume.id });
+    expect(a.family(metin.id)?.manifestations).toHaveLength(2);
+    a.put({ ...baskiA, mergedInto: baskiB.id });
+    expect(a.chainOfItem("ITEMA001")).toMatchObject({ manifestation: { id: baskiB.id }, expression: { id: tercume.id } });
+    a.put({ ...tercume, mergedInto: asil.id });
+    expect(a.chainOfItem("ITEMA001").work).toBeUndefined();
+    a.put({ ...metin, mergedInto: serh.id });
+    a.put({ ...serh, mergedInto: metin.id });
+    expect(a.work(metin.id)).toBeUndefined();
+  });
+
+  it("birleşen şerhin iki nispetini ihtilaflı ve iki ilişki kaynağını görünür tutar", () => {
+    const a = authority();
+    const copy = work("İkinci kayıt", author.id);
+    copy.relations.push({ ...serh.relations[0]!, sources: [{ ...src, page: "27" }] });
+    a.put(copy);
+    const result = a.mergeWorks(serh.id, copy.id, { confirmed: true });
+    expect(validateWork(result, () => true)).toEqual([]);
+    expect(result.attributions.map((c) => c.certainty)).toEqual(["ihtilafli", "ihtilafli"]);
+    expect(result.relations.flatMap((r) => r.sources.map((s) => s.page))).toEqual(["10", "27"]);
+  });
+
   it("baskılar, tercüme ve nüsha aynı esere bağlanır; kütüphane kaydından esere varılır", () => {
     const a = authority();
     const fam = a.family(metin.id)!;

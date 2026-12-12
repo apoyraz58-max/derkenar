@@ -74,3 +74,20 @@ describe("katalog bütünleşmesi", () => {
     expect(ids.size).toBe(books.length);
   });
 });
+
+it("bozuk ve çelişkili katalog numaralarına baskı bağlamaz", () => {
+  const marker = "Kaynak: Künye kitap kataloğu, kayıt no. ";
+  const first = marker + "KTPDENEME0001";
+  expect(catalogIdOfItem(first + "\r\n" + first)).toBe("KTPDENEME0001");
+  expect(catalogIdOfItem(first + "\n" + marker + "KTPDENEME0002")).toBeNull();
+  expect(catalogIdOfItem(marker + "KTP?")).toBeNull();
+  expect(() => manifestationIdOf("")).toThrow();
+});
+
+it("tek yakın ad, eksik müellif ya da tekrarlanan satır öneri için yeterli değildir", () => {
+  const book = bookFromRec(rec("K1", "Yılmaz|Ali|a", "Deneme"));
+  const other = emptyPerson("KP-test", "kullanici", "Ali Yılmazer");
+  expect(linkCreators(book, () => [other])[0]!.person).toBeUndefined();
+  expect(editionGroups([book, book])).toEqual([]);
+  expect(editionGroups([book, { ...book, id: "K2" }].map((b) => ({ ...b, creators: [] })))).toEqual([]);
+});
