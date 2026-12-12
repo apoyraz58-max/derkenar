@@ -17,8 +17,14 @@ import { type Claim, type SourceRef, mergeClaims, preferred, sameSource } from "
 import { type ExternalId, type ExternalScheme, deriveId, mintId, normalizeExternal } from "./kimlik.js";
 import { type DateValue, overlaps, parseLifespan } from "./tarih.js";
 
-export type NameType = "meshur" | "tam" | "ism" | "kunye" | "lakap" | "nisbe" | "arapca" | "tr" | "en" | "osmanli" | "varyant";
+export type NameType = "meshur" | "tam" | "ism" | "kunye" | "lakap" | "nisbe" | "nesep" | "arapca" | "tr" | "en" | "osmanli" | "varyant";
 export type NameStandard = "DİA" | "EI3" | "IJMES" | "İSNAD";
+
+/** Ad türlerinin arayüz adı. */
+export const NAME_TYPE_LABEL: Record<NameType, string> = {
+  meshur: "meşhur ad", tam: "tam ad", ism: "ism", kunye: "künye", lakap: "lakap", nisbe: "nisbe", nesep: "nesep",
+  arapca: "Arapça", tr: "Türkçe akademik", en: "İngilizce akademik", osmanli: "Osmanlıca", varyant: "varyant",
+};
 
 export interface PersonName {
   type: NameType;

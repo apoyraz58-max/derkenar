@@ -1150,6 +1150,17 @@ try {
     await undo.locator("#own-list li", { hasText: "Gazzâlî" }).first().locator("button", { hasText: "farklı kişi (geri al)" }).click();
     await undo.waitForSelector("#own-list li:has-text('Aynı kişi olabilir: Gazzâlî')", { timeout: 5000 }).catch(() => {});
     check("Şahıslarım: 'farklı kişiler' can be undone", (await undo.locator("#own-list li", { hasText: "Gazzâlî" }).first().textContent()).includes("Aynı kişi olabilir"));
+    // 11H: cross-script search. Latin transcription variants and Arabic script find the same person; the level is shown.
+    await undo.fill("#own-search", "Gazali"); // al-Ghazālī would be the same spelling minus diacritics
+    await undo.waitForTimeout(300);
+    const latin = await undo.textContent("#own-list").catch(() => "");
+    check("Şahıslarım: 'Gazali' finds Gazzâlî with the level shown", latin.includes("Gazzâlî") && latin.includes("yazım farkıyla"), latin.slice(0, 300));
+    await undo.fill("#own-search", "الغزالي");
+    await undo.waitForTimeout(300);
+    const arabic = await undo.textContent("#own-list").catch(() => "");
+    check("Şahıslarım: Arabic-script query finds Gazzâlî only as a candidate", arabic.includes("Gazzâlî") && arabic.includes("aday, doğrulayın") && !arabic.includes("Fahreddin"), arabic.slice(0, 300));
+    await undo.fill("#own-search", "");
+    await undo.waitForTimeout(300);
     // Sourced information on a person: a rivayet rejected (not deleted), a madhhab only with a source, an external id checked.
     const razi2 = () => undo.locator("#own-list li", { hasText: "Fahreddin" }).first();
     await razi2().locator("button", { hasText: "Ayrıntı" }).click();

@@ -104,3 +104,18 @@ it("anahtarlar önceden hesaplanabilir; özgün yazım korunur", () => {
   expect(k.value).toBe("Ebû Hâmid el-Gazzâlî");
   expect(matchLevel(keysOf("ghazali"), k)).toBe("yazim");
 });
+
+describe("yazım listesi (kart)", () => {
+  it("her yazım standardı ve kaynağıyla; kaynaksız yazım kaynak almaz; tekrarlar düşer", async () => {
+    const { variantsOf } = await import("../../src/core/otorite/liste.js");
+    const p = fromCatalog({ shortName: "Yapay Gazzâlî", fullName: "Ebû Hâmid Yapay", originalName: "أبو حامد اليابي", deathDate: "", description: "", source: "https://islamansiklopedisi.org.tr/yapay-g" })!;
+    p.names.push({ type: "en", value: "Abū Ḥāmid al-Yāpay", lang: "en", standard: "EI3" }, { type: "en", value: "Abū Ḥāmid al-Yāpay", lang: "en", standard: "EI3" });
+    const v = variantsOf(p);
+    expect(v.map((x) => [x.value, x.standard ?? "", x.lang ?? "", !!x.source])).toEqual([
+      ["Yapay Gazzâlî", "DİA", "", true],
+      ["Ebû Hâmid Yapay", "DİA", "tr", true],
+      ["أبو حامد اليابي", "", "ar", true],
+      ["Abū Ḥāmid al-Yāpay", "EI3", "en", false],
+    ]);
+  });
+});

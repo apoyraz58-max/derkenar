@@ -15,6 +15,8 @@ import type { Claim } from "./kaynak.js";
 import { externalUrl } from "./kimlik.js";
 import {
   type CatalogRow,
+  type NameStandard,
+  type NameType,
   type LocalRow,
   type PersonRecord,
   type TableRow,
@@ -58,11 +60,36 @@ export interface Candidate {
   reason: string;
 }
 
+/** Kartta gösterilen bir yazım: özgün değer, türü, standardı ve kaynağı. Kaynaksız yazım doğrulanmış sayılmaz. */
+export interface NameVariant {
+  value: string;
+  type: NameType;
+  lang?: string;
+  standard?: NameStandard;
+  /** Kaynak künyesi; yoksa yazım kaynaksızdır. */
+  source?: string;
+}
+
+export function variantsOf(p: PersonRecord): NameVariant[] {
+  const seen = new Set<string>(), out: NameVariant[] = [];
+  for (const n of p.names) {
+    const value = n.value.trim();
+    const key = `${n.type}|${n.standard ?? ""}|${value}`;
+    if (!value || seen.has(key)) continue;
+    seen.add(key);
+    const sources = (n.sources ?? []).filter((s) => s.title.trim()).map(sourceText);
+    out.push({ value, type: n.type, ...(n.lang ? { lang: n.lang } : {}), ...(n.standard ? { standard: n.standard } : {}), ...(sources.length ? { source: sources.join(" · ") } : {}) });
+  }
+  return out;
+}
+
 export interface OwnEntry {
   id: string;
   name: string;
   /** Meşhur ad dışındaki adlar: tam ad, EI3 yazımı, Osmanlıca … */
   otherNames: string[];
+  /** Bütün yazımlar (meşhur ad dahil), kaynaklarıyla. */
+  variants: NameVariant[];
   deaths: DeathText[];
   /** Doğum tarihleri (kaynağın yazımıyla). */
   births: string[];
@@ -345,6 +372,7 @@ function build(input: ListInput, catalogRows: readonly CatalogRow[]) {
       id: p.id,
       name,
       otherNames: [...new Set(p.names.filter((n) => n.value !== name).map((n) => n.value))],
+      variants: variantsOf(p),
       deaths,
       births: p.birth.filter((c) => !c.rejected).map((c) => c.value.text),
       disputed: deaths.some((x) => x.disputed),

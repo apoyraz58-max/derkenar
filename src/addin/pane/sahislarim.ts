@@ -10,6 +10,7 @@
 import { type AdditionField, type PersonAdditions, FIELD_LABEL, PLACE_ROLES, SCHEMES, addAddition, checkAddition, parseAdditions, removeAddition } from "../../core/otorite/ek.js";
 import type { SourceKind, SourceRef } from "../../core/otorite/kaynak.js";
 import { type OwnEntry, type OwnList, type PersonDecision, decide, ownPersons, parseDecisions } from "../../core/otorite/liste.js";
+import { type MatchLevel, type NameKeys, MATCH_LABEL, bestMatch, keysOf, rankOf } from "../../core/otorite/ad-ara.js";
 import { S } from "./core.js";
 import type { OwnPersonsContext } from "../../../vefeyat/src/addin/host.js";
 import { getMeta, setMeta } from "../store.js";
@@ -113,20 +114,32 @@ async function record(container: HTMLElement, ctx: OwnPersonsContext, hooks: Ren
   await renderOwnPersons(container, ctx, hooks);
 }
 
-function matches(e: OwnEntry, q: string): boolean {
-  if (!q) return true;
-  const hay = [e.name, ...e.otherNames, e.id].join(" ").toLocaleLowerCase("tr");
-  return hay.includes(q);
+// Alfabeler arası arama (11H): anahtarlar kayıt başına bir kez hesaplanır; özgün yazım değişmez.
+const nameKeys = new WeakMap<OwnEntry, NameKeys[]>();
+function matches(e: OwnEntry, q: string, qk: NameKeys | null): MatchLevel | null {
+  if (!q) return "tam";
+  if ([e.name, ...e.otherNames, e.id].join(" ").toLocaleLowerCase("tr").includes(q)) return "tam";
+  if (!qk) return null;
+  let keys = nameKeys.get(e);
+  if (!keys) nameKeys.set(e, keys = [e.name, ...e.otherNames].map(keysOf));
+  return bestMatch(qk, keys)?.level ?? null;
 }
 
 function draw(container: HTMLElement, list: OwnList, ctx: OwnPersonsContext, hooks: RenderHooks): void {
   const q = query.trim().toLocaleLowerCase("tr");
-  const pass = (e: OwnEntry) => matches(e, q) && (filter === "hepsi" || (filter === "oneri" ? e.candidates.length > 0 : e.disputed));
-  const shown = list.entries.filter(pass);
+  const qk = q ? keysOf(query.trim()) : null;
+  const levels = new Map<OwnEntry, MatchLevel>();
+  for (const e of list.entries) {
+    if (!(filter === "hepsi" || (filter === "oneri" ? e.candidates.length > 0 : e.disputed))) continue;
+    const level = matches(e, q, qk);
+    if (level) levels.set(e, level);
+  }
+  // Aynı yazım önce, sonra yazım farkı, en son alfabeler arası adaylar; düzey içinde liste sırası.
+  const shown = [...levels.keys()].sort((a, b) => rankOf(levels.get(b)) - rankOf(levels.get(a)));
   const withCandidates = list.entries.filter((e) => e.candidates.length).length;
   const disputed = list.entries.filter((e) => e.disputed).length;
 
-  const search = el("input", { type: "search", className: "field", id: "own-search", placeholder: "Ad ya da Künye ID ara", value: query });
+  const search = el("input", { type: "search", className: "field", id: "own-search", placeholder: "Ad (Latin ya da Arap harfli) ya da Künye ID ara", value: query });
   search.setAttribute("aria-label", "Şahıslarımda ara");
   search.addEventListener("input", () => {
     query = search.value;
@@ -148,7 +161,12 @@ function draw(container: HTMLElement, list: OwnList, ctx: OwnPersonsContext, hoo
 
   const ol = el("ol", { className: "inventory", id: "own-list" });
   ol.setAttribute("aria-label", "Şahıslarım");
-  for (const e of shown.slice(0, SHOWN)) ol.append(entryItem(e, container, ctx, hooks));
+  for (const e of shown.slice(0, SHOWN)) {
+    const item = entryItem(e, container, ctx, hooks);
+    const level = levels.get(e);
+    if (q && level && level !== "tam") item.insertBefore(el("span", { className: level === "iskelet" ? "meta warn" : "meta", textContent: MATCH_LABEL[level] }), item.children[1] ?? null);
+    ol.append(item);
+  }
 
   const parts: Node[] = [el("div", { className: "actions" }, search, select), summary, ol];
   if (list.stale.length) parts.push(el("p", { className: "muted", id: "own-stale", textContent: `${list.stale.length} eski karar uygulanamadı (kayıt değişmiş ya da silinmiş): ${list.stale.slice(0, 3).map((s) => s.reason).join("; ")}.` }));

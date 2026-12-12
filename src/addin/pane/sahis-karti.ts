@@ -9,13 +9,14 @@
  */
 import { type CardBibliography, type CardWork, type LibraryWork, cardBibliography, cardEditions, parseEditionChoices } from "../../core/otorite/kart.js";
 import { type OwnEntry, personEntry } from "../../core/otorite/liste.js";
+import { NAME_TYPE_LABEL } from "../../core/otorite/sahis.js";
 import { catalogIdOfItem } from "../../core/otorite/katalog.js";
 import type { indexCardData } from "../../core/otorite/kart-verisi.js";
 import { getMeta, setMeta } from "../store.js";
 import { type Item, noteText } from "../../core/zotero.js";
 import type { PersonCardContext } from "../../../vefeyat/src/addin/host.js";
 import { addToBasket } from "./cite.js";
-import { $, S } from "./core.js";
+import { $, S, copyText } from "./core.js";
 import { openEditor } from "./editor.js";
 import { personTable } from "./persons.js";
 import { currentAdditions, currentDecisions, details } from "./sahislarim.js";
@@ -97,6 +98,7 @@ function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, ho
   head.append(el("br"), el("span", { className: "muted", textContent: e.id, title: "Künye ID: değişmez şahıs kimliği" }));
   if (e.otherNames.length) head.append(el("br"), el("span", { className: "muted", textContent: e.otherNames.slice(0, 4).join(" · ") }));
   const out: Node[] = [head];
+  if (e.variants.length > 1) out.push(spellings(e, hooks));
 
   out.push(el("strong", { textContent: "Kütüphanenizdeki eserleri" }));
   const own = bib.authored.filter((w) => w.role === "muellif");
@@ -183,6 +185,28 @@ function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, ho
   // Rivayetler, kaynaklı bilgiler ve ekleme formu (Şahıslarım'daki panelin aynısı) en altta.
   out.push(details(e, hooks, redraw));
   return out;
+}
+
+/**
+ * Yazımlar (11H): her yazım standardı, dili ve kaynağıyla. Kaynaksız yazım doğrulanmış gösterilmez.
+ * Kopyalama yalnız panoya yazar; belge ve atıflar değişmez.
+ */
+function spellings(e: OwnEntry, hooks: CardHooks): HTMLElement {
+  const box = el("details", { className: "card-spellings" });
+  box.append(el("summary", { textContent: `Yazımlar (${e.variants.length})` }));
+  const ul = el("ul", { className: "inventory" });
+  for (const v of e.variants) {
+    const li = el("li");
+    const value = el("span", { textContent: v.value });
+    value.dir = "auto";
+    if (v.lang) value.lang = v.lang === "ota" ? "ota" : v.lang;
+    li.append(value, el("span", { className: "muted", textContent: ` · ${[NAME_TYPE_LABEL[v.type], v.standard].filter(Boolean).join(" · ")}` }));
+    li.append(el("span", { className: v.source ? "muted" : "muted warn", textContent: v.source ? ` · kaynak: ${v.source}` : " · kaynaksız, doğrulanmamış" }));
+    li.append(" ", button("Kopyala", () => void copyText(v.value).then(() => hooks.say(`Kopyalandı: ${v.value}`, "success"), () => hooks.say("Panoya yazılamadı.", "warning")), "Yalnız panoya kopyalar; belgedeki ad değişmez"));
+    ul.append(li);
+  }
+  box.append(ul, el("p", { className: "muted", textContent: "IJMES ve diğer yazımlar kaynakta yoksa üretilmez. Atıflardaki ad bu listeden etkilenmez." }));
+  return box;
 }
 
 function editionLabel(w: LibraryWork): string {
