@@ -323,6 +323,29 @@ describe("İSNAD 2 kılavuzu: türler", () => {
     expect(r.later).toBe("Topaloğlu - Çelebi, “Kader”, 174-175.");
     expect(r.bib).toBe("Topaloğlu, Bekir - Çelebi, İlyas. Kelâm Terimleri Sözlüğü. İstanbul: İSAM Yayınları, 4. Basım, 2015.");
   });
+  it("aynı kayıttan farklı maddeler ve ciltler, tek sözlük künyesi", () => {
+    const source = work("Kelâm Terimleri Sözlüğü");
+    const item = { ...source, fields: { ...source.fields, volume: "1" } };
+    expect(citeMode(item)).toBe("sozluk");
+    const r = render(item, { madde: "Kader", volume: "1", locator: "174" }, { madde: "“Kesb”", volume: "2", locator: "45" });
+    expect(r.first).toBe("Bekir Topaloğlu - İlyas Çelebi, Kelâm Terimleri Sözlüğü (İstanbul: İSAM Yayınları, 2015), “Kader”, 1/174.");
+    expect(r.later).toBe("Topaloğlu - Çelebi, “Kesb”, 2/45.");
+    expect(r.bib).not.toMatch(/Kader|Kesb/);
+    expect(item.fields.title).toBe("Kader");
+  });
+  it("kitap kaydında sözlük biçimi", () => {
+    const source = work("Kelâm Terimleri Sözlüğü");
+    const item = { ...source, itemType: "book", citeMode: "sozluk", fields: { ...source.fields, title: source.fields.dictionaryTitle! } };
+    const r = render(item, { madde: "Kader", locator: "174" }, { madde: "Kesb", locator: "45" });
+    expect(r.first).toContain("Kelâm Terimleri Sözlüğü (İstanbul: İSAM Yayınları, 2015), “Kader”, 174.");
+    expect(r.later).toBe("Topaloğlu - Çelebi, “Kesb”, 45.");
+    expect(r.bib).toContain("Kelâm Terimleri Sözlüğü.");
+  });
+  it("yazarsız çevrimiçi sözlükte madde değişebilir", () => {
+    const r = render(work("Kubbealtı Lugati"), { madde: "Elma" }, { madde: "Armut" });
+    expect(r.first).toBe("Kubbealtı Lugati, “Elma” (Erişim 11 Temmuz 2019).");
+    expect(r.later).toBe("Kubbealtı Lugati, “Armut”.");
+  });
   it("sözlük-web: b.y./y.y. eklenmez (s. 100)", () => {
     const r = render(work("Kubbealtı Lugati"), {}, {});
     expect(r.first).toBe("Kubbealtı Lugati, “İsnat-İsnad” (Erişim 11 Temmuz 2019).");

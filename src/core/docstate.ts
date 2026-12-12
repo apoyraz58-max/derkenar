@@ -224,7 +224,7 @@ const CONTAINER_VOLUME_ITEMS = new Set(["journalArticle", "magazineArticle", "ne
 export function containerVolumeOnce(refs: readonly CiteRef[], items: Record<string, Item>): CiteRef[] {
   return refs.map((r) => {
     const it = items[r.id];
-    if (!r.volume?.trim() || !it || !CONTAINER_VOLUME_ITEMS.has(it.itemType) || !it.fields.volume?.trim()) return r;
+    if (r.madde?.trim() || !r.volume?.trim() || !it || !CONTAINER_VOLUME_ITEMS.has(it.itemType) || !it.fields.volume?.trim()) return r;
     const { volume: _v, ...rest } = r;
     return rest;
   });
@@ -307,6 +307,13 @@ export function cslMap(items: Record<string, Item>, citedWithVolume: ReadonlySet
   for (const [k, v0] of Object.entries(items)) {
     const v = english && englishNames ? { ...v0, creators: v0.creators.map(englishNames) } : v0;
     const csl: CslItem = { ...toCsl(v), id: k };
+    // A book explicitly used as a dictionary keeps its library type and key.
+    if (isnad && v.itemType === "book" && v.citeMode === "sozluk") {
+      csl.type = "entry-dictionary";
+      csl["container-title"] = csl.title;
+      delete csl.title;
+      delete csl["title-short"];
+    }
     if (citedWithVolume.has(k) && !CONTAINER_VOLUME.has(csl.type) && csl.volume !== undefined) {
       // The record's Cilt was really the number of volumes: the bibliography says "6 Cilt".
       if (csl["number-of-volumes"] === undefined) csl["number-of-volumes"] = csl.volume;

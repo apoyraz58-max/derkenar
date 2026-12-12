@@ -76,6 +76,44 @@ try {
   await page.waitForSelector("#summary:has-text('kaynak')");
   if (!(await page.isVisible("#empty-library"))) fail("empty library notice missing");
 
+  // One dictionary record, two headwords in one note. Separate library and document.
+  {
+    const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html?action=insert");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.click("#tab-kutuphane");
+    await d.selectOption("#lib-new", "dictionaryEntry");
+    await d.fill('[data-field="dictionaryTitle"]', "Deneme Sözlüğü");
+    await d.click("#ed-fields button:has-text('+ Kişi ekle')");
+    await d.locator("#ed-fields .creator input").first().fill("Örnek");
+    await d.click("#ed-back");
+    await d.click("#tab-atif");
+    await d.fill("#q", "deneme sözlüğü");
+    await d.click("#results .r-title:has-text('Deneme Sözlüğü')");
+    await d.click("#insert");
+    await d.waitForSelector('#basket [data-f="madde"]:focus');
+    const fillEntry = async (name, vol, page) => {
+      const row = d.locator("#basket > li").last();
+      await row.locator('[data-f="madde"]').fill(name);
+      await row.locator(".vol").fill(vol);
+      await row.locator('[data-f="locator"]').fill(page);
+    };
+    await fillEntry("Elma", "1", "42");
+    await d.click("#basket button:has-text('Aynı sözlükten')");
+    await fillEntry("Armut", "2", "53");
+    const started = performance.now();
+    await d.click("#insert");
+    await d.waitForFunction(() => window.__notes().length === 1 && document.querySelector("#basket-section").hidden);
+    console.log("Sözlük, iki madde (taklit Word, tıklamadan sepetin kapanmasına):", Math.round(performance.now() - started), "ms");
+    const note = await d.evaluate(() => window.__notes()[0]);
+    if (!note.includes("“Elma”, 1/42; Örnek, “Armut”, 2/53.") || note.split("Deneme Sözlüğü").length !== 2) fail("dictionary: " + note);
+    await d.evaluate(() => window.__select(window.__doc.flow.find((x) => x.fn).fn.controls[0]));
+    await d.waitForSelector("#edit-bar:not([hidden])");
+    if ((await d.locator('#basket [data-f="madde"]').evaluateAll((els) => els.map(e => e.value))).join() !== "Elma,Armut") fail("dictionary edit");
+    await d.close();
+  }
+
   // 1. Zotero RDF export: items, collections, notes, tags, İSNAD roles.
   await page.click("#tab-aktar");
   await page.setInputFiles("#file", { name: "kutuphane.rdf", mimeType: "application/rdf+xml", buffer: RDF });
