@@ -1,5 +1,12 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-12 — Vefeyât seçim okuma
+
+`192433f` taklit Word denemesinde geçerli bir ad seçildiğinde ek düz metin
+çağrısı sayısı 0. Boş aralıkta paragraf çevresi okunmadan düz metin denenir.
+3000 paragraf dökümü gömülü denemede 542 ms, en uzun donma 186 ms.
+Gerçek Word süresi ölçülmedi.
+
 ### 2026-12-12 — Bir sözlükten aynı dipnota iki madde
 
 `e3c2647`, Chromium ve taklit Word, 380 × 900. `npm run smoke` içinde tek

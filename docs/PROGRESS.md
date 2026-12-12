@@ -69,6 +69,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-12 — Vefeyât boş seçim (KI-130)
+
+- AC-VF-1–3, `192433f`, gerçek ortam doğrulaması bekliyor. Word aralığı
+  boş kaldığında ikinci okuma yalnız arama için kullanılır. Tarih yazmadan
+  önce Word aralığı yeniden doğrulanır. İki yöntem de boş kaldığında
+  **Seçimi yeniden oku** ve **Şahıs ara** kullanılabilir.
+- Tip denetimi, iki derleme, 1222 birim testi ve taklit Word denemeleri
+  (bağımsız 150/150, gömülü 196/196) geçti. Beta 3.1'deki bildirimin
+  gerçek cihazdaki nedeni kesinleşmedi. Canlı kanal değiştirilmedi.
+
 ### 2026-12-12 — Beta 3.1 yayın ayarı
 
 - Kullanıcı onayıyla kök kanal için `v0.5.0-beta.3.1` (`bd7b263`) seçildi.
