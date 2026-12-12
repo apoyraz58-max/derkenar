@@ -21,7 +21,7 @@ export interface SelectionText {
 }
 
 /** The selected text through the older, simpler document interface: no ranges, no surroundings. */
-function plainSelectedText(): Promise<string> {
+export function plainSelectedText(): Promise<string> {
   return new Promise((resolve, reject) => {
     Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, (result) => {
       if (result.status === Office.AsyncResultStatus.Succeeded) resolve(typeof result.value === "string" ? result.value : "");

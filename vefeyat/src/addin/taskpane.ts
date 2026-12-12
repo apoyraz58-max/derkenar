@@ -11,7 +11,7 @@ import { fillLocalForm, chooseCatalog, resetCatalog, restoreCatalog, runSearch, 
 import { $, PAGE_SIZE, ensureIndex, clearHistory, history, requestCancel, run, setMessage, showView, state } from "./pane/core.js";
 import { tidyEmptyDates, offerPrefix, convertPrefix, declinePrefix, checkHealth, convertLegacy, fixSpacing, repairHealth, repairSource, showSource } from "./pane/health.js";
 import { advanceAudit, dropFromAudit, stepAudit, setInventoryFilter, visibleRows, actOnRow, gotoAudit, prepareInventory, renderAudit, renderInventory, resumeAudit, startAudit, copyInventory, exportInventory } from "./pane/inventory.js";
-import { previewRespellAll, respellAll, applyToAll, addDate, updateDate, gotoDated, moveDateHere, earlierRow, hideEarlier, preferSelection, refresh, dropExtraDate, renderCandidates, renderDetails, renderSpellingChoice, respell, toggleExclusion } from "./pane/selected.js";
+import { previewRespellAll, respellAll, applyToAll, addDate, updateDate, gotoDated, moveDateHere, earlierRow, hideEarlier, preferSelection, followSelection, refresh, dropExtraDate, renderCandidates, renderDetails, renderSpellingChoice, respell, toggleExclusion } from "./pane/selected.js";
 import { renderShortcuts, resetShortcuts, saveShortcuts } from "./pane/shortcuts.js";
 import { addFound, searchUnknown } from "./pane/wikidata-bulk.js";
 import { copyReport, mailReport, renderReport, watchErrors } from "./pane/report.js";
@@ -271,13 +271,22 @@ export function initialise(search = window.location.search): void {
   });
   let timer: number | undefined;
   let upkeepTimer: number | undefined;
+  let lastChange = 0;
+  const readChange = () => {
+    if (!host.visible() || document.hidden) return;
+    // A write can outlast the debounce. Keep only the last selection.
+    if (state.busy) {
+      timer = window.setTimeout(readChange, 250);
+      return;
+    }
+    if (!$("view-kaynak").hidden) void run(showSource);
+    else void refresh();
+  };
   onSelectionChanged(() => {
     if (!host.visible()) return;
+    lastChange = performance.now();
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      if (!$("view-kaynak").hidden) void run(showSource);
-      else void refresh();
-    }, 250);
+    timer = window.setTimeout(readChange, 250);
     // Typing moves the selection: once it rests, look whether a first mention moved.
     window.clearTimeout(upkeepTimer);
     upkeepTimer = window.setTimeout(() => void checkFirstUse().catch(() => {}), 2000);
@@ -331,7 +340,13 @@ export function initialise(search = window.location.search): void {
     .then(() => loadExtras())
     .then(() => refresh())
     .catch(() => undefined);
-  void ready.then(() => launch(request)).then(() => tidyEmptyDates());
+  void ready.then(() => launch(request)).then(() => {
+    window.setInterval(() => {
+      // Normal selection events already refresh the panel, including while typing.
+      if (performance.now() - lastChange >= 1000) void followSelection().catch(() => {});
+    }, 1000);
+    return tidyEmptyDates();
+  });
   // The name index is built in the background as soon as the catalog is ready: the first
   // Ölüm tarihi ekle or Şahıs dökümü then does not wait for it.
   void ready.then(() => ensureIndex()).catch(() => undefined);

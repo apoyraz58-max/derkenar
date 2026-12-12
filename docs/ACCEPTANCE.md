@@ -11,6 +11,9 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 - AC-VF-2. İki yöntem de boşsa elle yeniden okuma ve katalog araması kullanılabilir. Seçim doğrulanmadan belgeye yazılmaz.
 - AC-VF-3. Geciken eski bir okuma yeni seçimi silmez. Normal ad seçiminde ek Word çağrısı yapılmaz.
 
+- AC-VF-4. Tarih eklendikten sonra Word yeni bir ad seçildiğini bildirmese bile açık Seçili ad paneli yeni şahsa geçer. Belgeye kendiliğinden ikinci tarih eklenmez.
+- AC-VF-5. Sekme gizliyken, denetim veya yazma sırasında yedek okuma yapılmaz. Ad değişmemişse aday seçimi korunur.
+
 ## Tek kayıttan sözlük atıfları
 
 - AC-SOZ-1. Sözlük adı yeterlidir. Madde adı, cilt ve sayfa her atıfta değiştirilebilir. Kayıtlı madde adı varsa kutuya önerilir.
