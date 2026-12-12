@@ -41,11 +41,14 @@ describe("masaüstü güncelleme denetimi", () => {
   });
 });
 
-it("masaüstü beta bildirimi kurulu 0.1.0 için doğrulanabilir bir Windows paketi sunar", () => {
+it("masaüstü beta bildirimi kurulu 0.1.0 ve 0.1.1 için doğrulanabilir bir Windows paketi sunar", () => {
   const raw = JSON.parse(readFileSync(new URL("../../desktop/app/surum.json", import.meta.url), "utf8"));
   const manifest = verifyManifest(raw);
   expect(manifest).toEqual(raw);
   expect(compareVersions(manifest.version, "0.1.0")).toBe(1);
+  expect(compareVersions(manifest.version, "0.1.1")).toBe(1);
+  const app = JSON.parse(readFileSync(new URL("../../desktop/app/package.json", import.meta.url), "utf8"));
+  expect(manifest.version).toBe(app.version);
   expect(manifest.notes).toContain("imzasız beta");
   const file = manifest.files["win32-x64"]!;
   expect(file.url).toBe(`https://github.com/apoyraz58-max/derkenar/releases/download/masaustu-v${manifest.version}-beta/Kunye-Masaustu-${manifest.version}-Windows-x64-kurulum.exe`);
