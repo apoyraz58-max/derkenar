@@ -669,3 +669,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - 1xx ölçümü: `--shelf 1 --words islam` 3.294 kart (66 sayfa), `kelam` 148 (3 sayfa); `tasavvuf` ölçümü konteyner yeniden başlatılınca yarım kaldı. İlk 100 kartın 84'ü ISAM'ın 181.2 numarasında (İslam felsefesi: Fârâbî, İbn Rüşd, İbn Sînâ, Kirmânî…); kalanlar 100/160/170 gibi genel felsefe.
 - Açık karar: 1xx kartları bugün hiçbir kuralla ilahiyat sayılmıyor. 181.2'yi (İslam felsefesi) `isam-islam-sinif` gibi ilahiyat kanıtı saymak kullanıcı onayı bekliyor; o zamana dek kartlar katalogda yer alır, ilahiyat sayısına girmez.
 - Sıra: 1xx islam (66 sayfa) → kelam → tasavvuf.
+
+## 12 Aralık 2026 11:10 (TR) — zamanlanmış çalıştırma
+- ISAM 1xx: `islam` 66 sayfa tamam (3.294 kart), `kelam` 3 sayfa tamam (148), `tasavvuf` sürüyor. 1xx kartlarının 2.917'si 181.2 (İslam felsefesi). din.jsonl 108.700+ satır.
+- 3xx kelime kartlarının bugünkü kurallarla ilahiyat payı (yer numarası .297/347.22 ya da İslam hukuku başlığı): şeriat 368/378, fıkıh 37/38, fetva 28/31, kuran 142/337, hadis 136/249, tasavvuf 9/80, vakıf 27/631. Kalanlar çoğunlukla 361.7 (vakıf/hayır kurumları; ilahiyat değil) ve 377.8 (84 kart; din eğitimi olabilir, incelenmedi).
+- Kurulum (son kurulumdan beri ≈6.600 kart): 222.069 baskı, 203.057 eser, ilahiyat 38.283 (doğrudan 36.852, eserden 1.431). ISAM: 35.720 ham, 27.576 baskı, 4.887 eşleşme, 5.571 inceleme. Geçersiz ISBN 999. typecheck, 857 test, build geçti.
+- builtin-export: 219.118 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+- Açık kararlar: (1) 181.2 İslam felsefesini ilahiyat kanıtı sayma; (2) 377.8 rafının incelenmesi.
+- Sıradaki: 1xx tasavvuf bitince ISAM'da yeni sorgu yok; kullanıcı kararıyla 181.2 kuralı + kurulum.
