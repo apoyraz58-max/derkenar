@@ -149,44 +149,77 @@ export function enableAutoOpen(): void {
 export interface InsertionPoint {
   /** The cursor is in a footnote or endnote: insert in place, never a new note (Word refuses one there). */
   readonly inNote: boolean;
-  /** A citation right before the cursor in the same note (only spaces or ; between): add to it, "…; …". */
   readonly joinWith: string | null;
+  readonly citationText?: string;
+  readonly separator?: string;
 }
 
 const NOTE_BODIES = new Set(["Footnote", "Endnote", "NoteItem"]);
 
-/**
- * Where a new citation goes, decided from the cursor before inserting. Uses
- * only text and ranges (WordApi 1.3), no location comparison: the text from
- * the start of the note to the cursor is read, and if it ends with a citation
- * (only spaces, ";" or "," after it), the new works join that citation.
- */
-export async function insertionPoint(): Promise<InsertionPoint> {
-  // Bazı Word sürümlerinde Word.run sonucu boş dönebiliyor: çağıran her zaman bir nesne alır.
+/** Inspect only the current paragraph at insertion time. A typed separator
+ * can be removed after refresh, but only if the same target and gap remain. */
+export async function insertionPoint(cleanup?: InsertionPoint): Promise<InsertionPoint> {
   const r = await Word.run(async (context): Promise<InsertionPoint> => {
     const sel = context.document.getSelection();
     const inside = sel.parentContentControlOrNullObject;
-    inside.load("tag");
+    inside.load("tag,text");
     const body = sel.parentBody;
     body.load("type");
+    sel.load("isEmpty");
     await context.sync();
-    const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
     const inNote = NOTE_BODIES.has(body.type);
-    if (insideId) return { inNote, joinWith: insideId };
-    if (!inNote) return { inNote, joinWith: null };
-    const controls = body.contentControls;
+    const none = { inNote, joinWith: null };
+    if (!sel.isEmpty) return none;
+    const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
+    if (insideId) return { inNote, joinWith: insideId, citationText: inside.text };
+    if (!inNote && body.type !== "MainDoc") return none;
+
+    const cursor = sel.getRange("Start");
+    const before = sel.paragraphs.getFirst().getRange("Start").expandTo(cursor);
+    const controls = before.contentControls;
     controls.load("items/tag,items/text");
-    const before = body.getRange("Start").expandTo(sel.getRange("Start"));
-    before.load("text");
+    const sets = !inNote && footnotesSupported() ? [before.footnotes, before.endnotes] : [];
+    for (const notes of sets) notes.load("items");
     await context.sync();
-    const tail = before.text.replace(/[\s;,\u200b]+$/, "");
-    let joinWith: string | null = null;
-    for (const cc of controls.items) {
-      const id = citationIdFromTag(cc.tag);
-      const text = cc.text.trim();
-      if (id && text && tail.endsWith(text)) joinWith = id;
+
+    // Ranges belong to this paragraph and precede the insertion point. Never
+    // identify a citation by a text suffix (two controls can look identical).
+    const last = controls.items[controls.items.length - 1];
+    const inline = last && citationIdFromTag(last.tag) ? last : undefined;
+    const gap = inline?.getRange("After").expandTo(cursor);
+    gap?.load("text");
+    const notes = sets.flatMap((set) => set.items.slice(-1)).map((note) => {
+      const after = note.reference.getRange("End").expandTo(cursor);
+      after.load("text");
+      const fields = note.body.contentControls;
+      fields.load("items/tag,items/text");
+      note.body.load("text");
+      return { after, fields, note };
+    });
+    if (!gap && !notes.length) return none;
+    await context.sync();
+    const candidates: { cc: Word.ContentControl; gap: Word.Range }[] = [];
+    const adjacent = (s: string) => {
+      const mark = s.replace(/[ \t\u00a0\u202f\u200b]/g, "");
+      return !mark || mark === ";" || (inNote && mark === ",");
+    };
+    if (inline && gap && adjacent(gap.text)) candidates.push({ cc: inline, gap });
+    for (const { after, fields, note } of notes) {
+      const cc = fields.items[0];
+      if (!cc || fields.items.length !== 1 || !citationIdFromTag(cc.tag) || !adjacent(after.text)) continue;
+      // A note with commentary or multiple fields is ambiguous from the main text.
+      if (note.body.text.replace(/^[\s\u0002]+/, "").trimEnd() === cc.text.trim()) candidates.push({ cc, gap: after });
     }
-    return { inNote, joinWith };
+    if (candidates.length !== 1) return none;
+    const target = candidates[0]!;
+    const joinWith = citationIdFromTag(target.cc.tag);
+    const separator = target.gap.text;
+    if (cleanup && cleanup.joinWith === joinWith && cleanup.inNote === inNote &&
+        cleanup.separator === separator && /[;,]/.test(separator)) {
+      target.gap.delete();
+      await context.sync();
+    }
+    return { inNote, joinWith, citationText: target.cc.text, separator };
   });
   return r && typeof r === "object" ? r : { inNote: false, joinWith: null };
 }

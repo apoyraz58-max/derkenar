@@ -6,7 +6,7 @@ import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
-import { newCitationId, putCitation } from "../../core/docstate.js";
+import { canExtend, newCitationId, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
@@ -580,18 +580,32 @@ export async function insert(): Promise<void> {
       await refresh(false, true);
       setMessage("Atıf güncellendi.", "success");
     } else {
-      // In a footnote next to a citation: the new works join it ("…; …"), as İSNAD separates works in one note.
+      // Keep the existing citation id so the selected style formats the combined group.
       // Konum okunamazsa (Word hata verir ya da bazı Word sürümlerinde sonuç boş döner) atıf her
       // zamanki gibi yeni dipnot olur; birleştirme yalnız konum kesin bilindiğinde yapılır.
       const point = await serial(() => word.insertionPoint()).catch(() => null);
       const joinWith = point && typeof point.joinWith === "string" ? point.joinWith : null;
       const target = joinWith && d.citations[joinWith] ? joinWith : null;
       const inNote = point?.inNote === true;
-      if (target) {
+      if (target && point) {
+        if (!canExtend(d, target, point.citationText ?? "")) {
+          setMessage("Önceki atıf elle değiştirilmiş. Birleştirmeden önce atfı kontrol edin.", "warning");
+          return;
+        }
         const existing = d.citations[target]!.items;
-        putCitation(d, target, [...existing, ...refs.filter((x) => !existing.some((e) => e.id === x.id && !x.locator && !x.kitab && !x.madde))], { ...works });
+        const additions = refs.filter((x) => !existing.some((e) => e.id === x.id) ||
+          Object.entries(x).some(([k, v]) => k !== "id" && k !== "label" && !!v));
+        if (!additions.length) {
+          setMessage("Bu kaynak zaten atıfta bulunuyor. Farklı bir sayfa ekleyebilirsiniz.", "info");
+          return;
+        }
+        putCitation(d, target, [...existing, ...additions], works);
         await refresh(false, true);
-        setMessage("Atıf aynı dipnottaki atıfa eklendi (; ile).", "success");
+        const typed = /[;,]/.test(point.separator ?? "");
+        const cleaned = !typed || await serial(() => word.insertionPoint(point)).then(
+          (p) => p.joinWith === target && p.separator === point.separator, () => false);
+        if (cleaned) setMessage("Yeni kaynak önceki atfa eklendi.", "success");
+        else setMessage("Kaynak eklendi. Elle yazdığınız ayıracı kontrol edin.", "warning");
         clearBasket();
         $<HTMLInputElement>("q").value = "";
         search();
