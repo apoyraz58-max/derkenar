@@ -772,3 +772,24 @@ Kayıt açıldığında arama yapılmadığı arayüz testinde ayrıca denetlend
 Güncelleme bildirimi 714 bayt, imzasız Windows x64 paketi 127.313.876 bayt.
 Açılışta yalnız bildirim sorgulanır. Kullanıcı bilgisayarında açılış ve
 indirme süreleri ölçülmedi.
+
+## 12 Aralık 2026 — ortak kimlik ve kart
+
+Linux bulut ortamı, Node 24.22.3. Aynı `bench/otorite.ts` ile dört ayrı
+`npx tsx` çalıştırması, sırasıyla 8d5950a, f679bf7, f679bf7, 8d5950a.
+Tablo, her sürümün iki çalıştırmasını ayrı verir. Kartta 5.000 yapay tablo
+satırı ve 5.000 kütüphane kaydı kullanıldı. İlk açılış beş ölçümün ilkidir.
+
+| İşlem | 8d5950a | f679bf7 |
+| --- | --- | --- |
+| Şahıslarım, 5.000 + 50 yerel kayıt, ortanca ms | 191,6 / 230,7 | 150,2 / 173,7 |
+| 5.000 satır, 23 karar, ms | 220,9 / 235,2 | 190,9 / 198,1 |
+| İlk kart, ms | 26,4 / 28,2 | 34,3 / 32,5 |
+| Kart, ortanca ms | 18,5 / 16,3 | 7,6 / 7,9 |
+| Kimlik türetme, µs | 5,6 / 4,1 | 3,5 / 3,9 |
+
+İlk kart iki koşuda da daha yavaştı. Tam dizin kuran ara sürümdeki 61,8 ve
+106,9 ms değerleri nedeniyle sonuçlar son 32 sorguyla sınırlandı. Kartın
+ortanca süresi ve liste süresi düştü. Word yazım hızına ilişkin ölçüm yok.
+Derleme, görev bölmesi ve komut girişlerinde otoritenin statik yüklenmesini
+reddeder. Geçici kopyada başlangıca kimlik kodu bağlanınca bu kontrol durdu.

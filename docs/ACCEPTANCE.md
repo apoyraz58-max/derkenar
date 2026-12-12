@@ -234,15 +234,15 @@ DİA bağlantıları, EI3) bu adımda değiştirilmez; her paket bunları bozmad
 | AC-11A-4 | Z | Her bilgi kaynaklı iddia (eser, cilt, sayfa, kesinlik, köken); kaynaksız mezhep/gelenek denetimde bildirilir; reddedilen iddia silinmez |
 | AC-11A-5 | Z | DİA kataloğu, Şahıslar tablosu ve Kendi şahıslarım tek modelde birleşir; yeniden aktarma çoğaltmaz; otomatik birleştirme yalnız aynı güçlü dış kimlikle; aynı adlı farklı kişi birleştirilmez |
 | AC-11A-6 | Z | DİA, Wikidata, VIAF, ISNI, ORCID kimlikleri doğrulanarak saklanır; çelişen dış kimlik birleştirmeyi engeller |
+| AC-11A-7 | Z | Aynı ad ve tarihte farklı dış kimlikler ayrı kalır, kart belirsiz kişiyi seçmez. Aynı kimlikte ad ve tarih kaynakları korunur |
+| AC-11A-8 | Z | Büyük tamsayı desteği olmadan eski kimlikler bit düzeyinde korunur. İki ayrı zarfın aynı KP'yi taşıması iki kopyaya da yazılmadan bildirilir |
+| AC-11A-9 | Z | Yerel şahıs düzenlemesinde eski kimlik korunur. İsteğe bağlı Kayıt ID sütunu ile ad veya tarih düzeltmesi aynı tablo kimliğine gider. Çakışma sessizce kayıt silmez |
 | AC-11B-1 | Z | Teşhis belirlenimci; her puanın gerekçesi var; tek çelişkisiz aday ya da güçlü kanıt + fark varsa kendiliğinden, aksi hâlde kullanıcıya sorulur |
 | AC-11B-2 | Z | Bağlam: eser adı, dönem, mezhep, disiplin, yakındaki şahıslar, önceki onaylar ve redler |
 | AC-11C-1 | Z | Şahıs, soyut eser, versiyon/tercüme, baskı/tahkik, yazma nüsha ve pasaj ayrı varlık ve ayrı kalıcı kimlik (IFLA LRM / BIBFRAME eşlemesi ADR'de) |
 | AC-11C-2 | Z | Eser ilişkileri: şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme, iktibas, nazm, zeyl, tekmile; ihtilaflı nispet ayrı ve işaretli |
 | AC-11C-3 | Z | Cilt/sayfa baskıya özgü; eser birleştirmesi kütüphane kayıt anahtarlarını, dolayısıyla dipnot ve kaynakçayı değiştirmez |
 | AC-11C-4 | Z | Katalogla güvenli bütünleşme: katalog kaydı baskı olur (kimlik katalog numarasından); eser kendiliğinden kurulmaz, yalnız önerilir; eski masaüstü eser kaydı kimliğini korur |
-| AC-11A-7 | Z | Aynı ad ve tarihte farklı dış kimlikler ayrı kalır, kart belirsiz kişiyi seçmez. Aynı kimlikte ad ve tarih kaynakları korunur |
-| AC-11A-8 | Z | Büyük tamsayı desteği olmadan eski kimlikler bit düzeyinde korunur. İki ayrı zarfın aynı KP'yi taşıması iki kopyaya da yazılmadan bildirilir |
-| AC-11A-9 | Z | Yerel şahıs düzenlemesinde eski kimlik korunur. İsteğe bağlı Kayıt ID sütunu ile ad veya tarih düzeltmesi aynı tablo kimliğine gider. Çakışma sessizce kayıt silmez |
 | AC-11C-5 | Z | Çelişkili katalog kökeninden baskı kurulmaz. Baskı bağları sessizce el değiştirmez. Yönlendirmeler döngüde durur, ihtilaflı nispet ve ilişki kaynakları korunur |
 | AC-11D-1 | Z | Word'de şahıs kartı: biyografi, kendi eserleri ve baskıları, hakkındaki araştırmalar ayrı, biyografik kaynaklar, ilgili fişler; katalog güncellenince yenilenir |
 | AC-11D-2 | Z | Aynı eser olabilecek kitap baskıları ayrı kalır. Kullanıcı onayı ile kartta gruplanır, geri alınır. Baskı anahtarları, atıflar ve kaynakça değişmez. |
@@ -276,19 +276,23 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11A-4 | Karşılandı (çekirdek) | `kaynak.ts`, `validatePerson`; testler |
 | AC-11A-5 | Karşılandı (çekirdek + taklit Word arayüzü) | `sahis.test.ts`: 7.934 DİA satırı, yapay tablo satırları, ikinci aktarmada 0 ekleme; aynı adlı DİA kayıtları birleşmez |
 | AC-11A-6 | Karşılandı (çekirdek) | `kimlik-tarih.test.ts` (ORCID/ISNI denetim hanesi, DİA `--` ayırıcısı); `mergeBlocker` testi |
+| AC-11A-7 | Karşılandı | `sahis.test.ts`, `kart.test.ts` ters sıra, ayrı DİA bağlantıları, eksik ve farklı tam adlar, değişen tablo, Wikidata |
+| AC-11A-8 | Karşılandı (yerel kopyalar) | `kimlik-tarih.test.ts` 512 özet ve 512 rastgele girdi. `masaustu/otorite.test.ts` ikinci depodaki değişmemiş KP, her iki sıra sayacı korunur. Uzlaştırma KI-107 |
+| AC-11A-9 | Karşılandı (kimlikli satırlar) | İki `persons.test.ts`, `liste.test.ts` ve taklit Word'de yerel tarih düzeltmesi. Kimliksiz tablo satırları KI-103 |
 | AC-11B-1 | Karşılandı (çekirdek) | `eser-iliski.test.ts` teşhis testleri (tek aday, eser kanıtı, belirsizlikte soru, red) |
 | AC-11B-2 | Kısmen | Eser, tarih, mezhep, disiplin, yakın şahıs, onay/red var; dipnot metninin okunması ve belgeden bağlam toplama Word tarafında yok |
 | AC-11C-1 | Karşılandı (çekirdek) | `eser.ts`; ADR-0006 §1 |
 | AC-11C-2 | Karşılandı (çekirdek) | `eser-iliski.test.ts` (şerh zinciri, ihtilaflı nispet) |
 | AC-11C-3 | Karşılandı (çekirdek) | `eser-iliski.test.ts` birleştirmede `itemKeys` korunur; ilişkili eserler birleştirilmez |
 | AC-11C-4 | Karşılandı (çekirdek) | `katalog.test.ts` (yerleşik `kitap-1` salt okunur); eski masaüstü eserlerinin dönüşümü AC-11M-2 ile sınandı |
+| AC-11C-5 | Karşılandı | `katalog.test.ts`, `eser-iliski.test.ts`, masaüstü arayüzünde KB ve KP gösterimi, aramada şahıs kaydı yazılmadığı kontrol edildi |
 | AC-11D-1 | Kısmen (taklit Word) | Seçili adın Künye ID'si, rivayetler, biyografik kaynaklar, eserler ve baskılar, ilgili notlar ve fişler. Her açılışta güncel katalogla hesaplanır. Hakkındaki araştırmalar başlık aramasıyla sınırlı (KI-102). Gerçek Word bekliyor |
 | AC-11D-2 | Karşılandı (taklit Word) | Öneri, onay, iki ayrı baskı, grubu ayırma. Karar yalnız meta deposunda. Yedekte anahtarlar ve kararlar korunur. `test/otorite/kart.test.ts`, `test/backup.test.ts`, gömülü şahıs kartı |
 | AC-11D-3 | Karşılandı (taklit Word) | Açık KP etiketi, eser bağı, silinmiş kaynak, notların istekle okunması, fiş metninin düz yazı olarak gösterimi. `test/masaustu/otorite.test.ts`, gömülü şahıs kartı |
 | AC-11D-4 | Karşılandı (taklit Word) | KP ve KE yönlendirmeleri, ret, kaynaksız ve ihtilaflı nispetler, baskının katalog numarası ve kaynak bilgisi. `test/masaustu/otorite.test.ts`, gömülü şahıs kartı |
 | AC-11E-1 | Karşılandı (çekirdek) | `checkRelation` kaynaksızı reddeder |
 | AC-11E-2 | Karşılandı (çekirdek) | `checkChronology`, `checkWork`, `contemporaneity` testleri |
-| AC-11F-1 | Planlandı | İzinli neşir ve kullanıcı kararı bekliyor (KI-097); hiçbir cilt/sayfa girilmedi |
+| AC-11F-1 | Planlandı | KI-097 kararı A. Yalnız kullanıcının kendi PDF nüshalarında yerel indeks. Yapay metinle başlık ve basılı sayfa onayı sınanacak |
 | AC-11G-1 | Planlandı | `displayRange` yaklaşık işareti çekirdekte; arayüz yok |
 | AC-11H-1 | Kısmen | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme (testli); ORCID doğrulaması var; çağdaş kayıtların açık kaynaklardan çekilmesi yok |
 | AC-11U-1 | Karşılandı (taklit Word) | `vefeyat/scripts/smoke.mjs` (EMBED) "Şahıslarım" adımları; `test/otorite/liste.test.ts` 11 test |
@@ -302,7 +306,7 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11M-2 | Karşılandı (yapay veri) | Taşıma, yedek hatası, ikinci kayıtta çakışma, işlem geri alma, tekrar ve `restoreInto` ile dönüş. `desktop/app/test/otorite-smoke.mjs` iptal ve onay |
 | AC-11M-3 | Karşılandı (yerel ve süreç içi merkez) | İki SQLite kopyası, kapsam, onay aralığı, silme/düzenleme, iki eser ilişkisi ve karar sırasında düzenleme. Derlenmiş arayüzde sürüm seçimi, taklit IPC |
 | AC-11M-4 | Karşılandı (tasarım) | ADR-0006 §11–12. Karar ve ek aktarımı ile sıkı dilim üretimi henüz uygulanmadı |
-| AC-11P-1 | Karşılandı (çekirdek, Linux) | `bench/otorite.ts`; tembel ilk arama 0,5–0,7 ms. Yazım etkisi gerçek Word’de ölçülmedi. 10 MB JSON yayın öncesi küçültülmeli (KI-096) |
+| AC-11P-1 | Kısmen (Linux ve taklit Word) | Derlemede iki girişin doğrudan ve dolaylı statik bağımlılık denetimi, ilk kart ve sonraki arama ölçümü, tablo yenileme testi. Gerçek Word yazım hızı doğrulanmadı. KI-096, KI-104 |
 
 ## Adım 2 sonuçları (2026-12-09, dal `claude/adim-2-guvenlik`)
 

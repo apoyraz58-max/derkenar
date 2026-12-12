@@ -54,12 +54,19 @@ işaretlenmek zorundadır.
   - Böylece bir kayıt defteri tutmaya ve onu dağıtmaya gerek kalmaz; aynı madde her bilgisayarda
     aynı kimliği verir.
   - Katalog dosyalarına (katalog oturumunun alanı) dokunulmaz.
-- Şahıslar tablosu satırının ve Vefeyât'ın "Kendi şahıslarım" kaydının kimliği kaynak izinden
-  türetilir (`ownIdOf`: ad + ölüm tarihi). Aynı satır her bilgisayarda aynı kimliği alır, kayıt
-  defteri gerekmez. Satırın adı ya da tarihi değişirse kimlik de değişir; o satırla ilgili eski
-  karar "uygulanamadı" diye gösterilir, sessizce kaybolmaz (KI-103).
-- Kullanıcının arayüzde sıfırdan oluşturacağı kayda (sonraki adım) rastgele kimlik verilir; kayıt
-  kullanıcının kendi otorite deposunda saklanır.
+- DİA ve Wikidata bağlantısı kısa ad ve tarihe göre önceliklidir. Güçlü kimliğe bağlı
+  kayda salt ad ve tarihle ek yapılmaz. Bağlantısız Şahıslar satırında isteğe bağlı
+  `Kayıt ID` sütunu 1–80 ASCII harf, rakam, alt çizgi veya tire kabul eder. Değer tablo
+  içinde tekildir, dışarıdan bir KP dayatmaz. Aynı tablo ailesinde yeniden kullanılmamalıdır.
+  Yoksa önceki ad ve tarih izi kullanılır. Aynı izde farklı tam adlar varsa ayırıcı tam
+  addır. Sonradan sütun eklenirse veya bir adaş ortaya çıkarsa eski karar otomatik taşınmaz.
+- Yeni yerel şahsın 128 bit rastgele başlangıç değeri belge ayarında `identity` alanına
+  yazılır. Yeni Wikidata seçiminde doğrulanmış Q numarası kullanılır. Eski kayıt ilk kez
+  düzenlendiğinde önceki normalize ad ve tarih izi korunur. Bu iz belge ayarına ve ayar
+  dışa aktarımına girer. Salt okuma yazma başlatmaz. Yeni ve eski girdiler için KP
+  aynı türetme biçimini kullanır. IndexedDB sürümü ve kayıt depoları değişmez.
+- Büyük tamsayı gerektirmeden özetin ilk 60 biti, rastgele kimlikte son 60 bit okunur.
+  Mod 37 her beş bitlik basamakta güncellenir. Bu işlem mevcut kimlikleri değiştirmez.
 - Katalogdaki kitap kaydının baskı kimliği katalog kayıt numarasından türetilir.
 - Eski masaüstü eser kaydının kimliği eski anahtarından türetilir (`legacyWorkId`). Belgelerdeki
   `workKey` bağları aynı esere varır; eski kayıt silinmez.
@@ -241,6 +248,18 @@ ayırt edilir. Tanınmayan sürüm, yinelenen kimlik ve geçersiz kaynak sıras�
 dilimi reddettirir. Yayından önce açılmış kayıtlarla özgünlerin alan alan eşitliği,
 toplam ve en büyük dilim baytı, ilk arama ve çözme süreleri ölçülmelidir.
 Bu aşamada yerleşik veri üretilmez, katalog değişikliği ayrıca onay gerektirir.
+
+### 13. Aynı kimlik ve bağımsız zarflar
+
+KP veya KE otoriteyi, UUIDv7 eşitleme zarfını belirtir. Birinden öteki hesaplanmaz.
+İki SQLite deposu arasındaki turda farklı UID sahipleri, herhangi bir yazma veya anahtar
+takma adı oluşturmadan önce denetlenir. Uzak eşitlemede merkez kendi kayıtlarını ve
+istemcinin gönderdiği zarfları görür. İstemcide aktarılmamış kayıtlar için son sınır
+istemcinin SQLite yazma denetimidir. Dağıtık işlem garantisi yoktur.
+
+Aynı kimliğin farklı UID'leri güvenli duruşla sonuçlanır. Kullanıcıya kimlik bildirilir.
+Karar penceresi yalnız aynı UID'nin düzenleme çakışmalarını çözer. Ayrı UID uzlaştırması
+yapılmadan masaüstünde yeni şahıs oluşturma açılmamalıdır (KI-107).
 
 ## Sonuçlar
 

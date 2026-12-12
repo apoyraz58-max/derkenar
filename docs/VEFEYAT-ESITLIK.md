@@ -75,4 +75,5 @@ Eşitlikten sonra iki eklentinin aynı işi iki kez yapmaması için.
 | Vefeyât Künye atıflarını tanır (yazmaz, dökümde işaretler) | Tamam | yukarıda, "Birlikte çalışma kuralları" |
 | İngilizce adlar tek düzende: EI3. Künye adları Şahıslar tablosunun EI3 yazımıyla yazar; Vefeyât İngilizce adları yazmaz, yalnız tanır ve önce EI3 biçimini arar | Tamam | birim (english) |
 | Kendi şahıslarım ile Şahıslar tablosunun tek listede yönetilmesi | Tamam (Künye içinde: Katalog → Şahıslarım; bağımsız Vefeyât eski liste, KI-105) | G-smoke (EMBED "Şahıslarım"), `test/otorite/liste.test.ts` |
+| Kendi şahıslarım'da ad veya tarih düzeltmesi | Tamam (kimlik izi iki uygulamada, KP Künye içinde) | birim (`persons.test.ts`), iki taklit Word çalıştırmasında “local date correction keeps the original identity” |
 | Seçili adın şahıs kartı (kimlik, rivayetler, kaynaklı bilgi, kütüphanedeki eserleri) | Tamam (yalnız Künye içinde; bağımsız Vefeyât'ta yok, KI-106) | G-smoke (EMBED "person card"), `test/otorite/kart.test.ts` |

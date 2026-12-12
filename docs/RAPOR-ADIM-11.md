@@ -1,12 +1,83 @@
 # Adım 11 raporu: Vefeyât ve Künye ID
 
-- **Tarih:** 2026-12-11
-- **Dal:** `claude/adim-11-otorite` (origin/main f1fd75b üzerinde; main'e birleştirilmedi)
+- **Güncelleme** 12 Aralık 2026
+- **Kimlik çalışması** `claude/adim-11-kimlik`, `8d5950a` tabanında. Bu dal yayına alınmadı.
 - **İş paketleri:** E4.04, E4.05, E4.06, E4.07, E4.08, E5.07, E5.08, E5.09 (ROADMAP)
 - **Kriterler:** `docs/ACCEPTANCE.md` "Adım 11"
 - **Karar kaydı:** `docs/adr/0006-sahis-eser-otoritesi.md` (önerildi)
 
-## Kapsam
+## Dağıtım kaydı
+
+İlk metindeki “main'e birleştirilmedi” bilgisi tarihsel dal durumuydu. GitHub Pages'in
+başarılı çalışmaları aşağıdadır. Zamanlar UTC başlangıç saatleridir.
+
+| Zaman | main | Deneme kanalına giren kapsam |
+| --- | --- | --- |
+| 11 Aralık 23.27 | `b72ff46` | İlk kart ve masaüstü otorite deposu |
+| 11 Aralık 23.51 | `e097917` | Kartın sonraki yedi değişikliği, baskı grupları ve fişler |
+| 12 Aralık 00.08 | `ae1b8d1` | Masaüstü 0.1.1 beta dağıtım kaydı |
+| 12 Aralık 00.41 | `8d5950a` | Masaüstü 0.1.2 beta dağıtım kaydı |
+
+`.github/workflows/pages.yml` deneme eklentisini `deneme/` altında sunar.
+`release.json` kararlı kökü `v0.5.0-beta.1` etiketinde tutuyor. Bu çalışma
+dağıtımı değiştirmedi. Önceki yayınları geri alma da ayrı bir yayın olur.
+
+## Ortak kimlik kontrolü
+
+**Kullanım.** Vefeyât'ta Katalog → Şahıslarım → Düzenle ile ad ve tarihi
+düzeltebilirsiniz. Eski kaydı yalnız okumak ayar yazmaz. Yeni Wikidata seçiminde kişi
+Q numarasıyla tanınır. Serbest metindeki bir Q numarası bağlantı kabul edilmez.
+Eski bir yerel şahıs düzenlendiğinde ilk ad ve tarih izi belge ayarında kalabilir.
+Ayarlar dışarı verilirken bu bilgi de dosyaya girer.
+
+Şahıslar tablosunda DİA veya Wikidata adresi olan satırlarda öncelik bağlantıdadır.
+Kalıcı bağlantısı olmayan yeni tablolarda **Kayıt ID** sütununa örneğin
+`sahis-0001` gibi değişmeyecek, benzersiz bir değer verilebilir. Sıra numarası
+yeniden hesaplanmamalı, silinen satırın değeri başka kişiye verilmemelidir.
+Mevcut kimliksiz tabloya sonradan sütun eklemek kimliği değiştirir. Kullanıcı
+kararları yeni kişiye otomatik taşınmaz.
+
+Masaüstünde Vefeyât aramasında KP, katalog kitaplarında ve kütüphane ayrıntısında
+KB, PDF okuyucuda kimlikli eser seçeneğinde KE görülür. Katalog numarasının biçimi
+ve tekilliği kontrol edilir. Bir numaranın kaynağının gerçekten katalog olduğunu
+kullanıcı tarafından değiştirilebilir metinden kanıtlamak mümkün değildir.
+Otomatik eser kurulmaz. Kayıtların ve PDF bağlarının anahtarları değişmez.
+
+## Paket bazında durum ve sınamalar
+
+| Paket | Kabul ve test | Durum ve sonraki doğrulama |
+| --- | --- | --- |
+| 11A | AC-11A-1…9. `sahis`, `liste`, `kimlik-tarih`, `persons` birimleri, yerel düzenleme smoke | Bağlantılı adaşlar ayrılır. Kimliksiz tabloda düzeltme riski KI-103. İki bağımsız UID için kullanıcı uzlaştırması KI-107 |
+| 11B | AC-11B-1…2. `eser-iliski.test.ts` aday puanları ve çelişki | Belirlenimci çekirdek var. Seçili adla ilişkili Word dipnotunu okuyarak teşhis henüz yok |
+| 11C | AC-11C-1…5. `katalog`, `eser-iliski`, `masaustu/otorite` | Baskı ve nüsha sahipliği, yönlendirme, nispet ve kaynak koruması sınandı. Bütün varlıkların düzenleme ekranı yok |
+| 11D | AC-11D-1…4. `kart.test.ts`, gömülü Vefeyât kart senaryoları | Yalnızca aranan kartların sonuçları dizinlenir. İlişkili şerh ve hâşiyelerin tam dökümü bekliyor. Dışa verilen fişler açık metin (KI-109) |
+| 11E | AC-11E-1…2. `eser-iliski.test.ts` kronoloji ve kaynak | Kaynak ve tarih kontrolleri çekirdekte. Kaynaklı ilişki giriş ekranı bekliyor |
+| 11F | AC-11F-1. Planlanan testte iki yapay PDF'de adaşlar ve farklı basılı sayfalar | Karar A geçerli. Kendi nüshalarında başlık adayı, tek tek sayfa onayı, karşılaştırma ve fiş aktarımı bekliyor. Bu paket için neşir veya sayfa doğrulanmadı |
+| 11G | AC-11G-1. `displayRange` sınaması. Planlanan arayüz testinde aynı dönemden iki ilişkisiz kişi | Tarih aralığı çekirdekte. Ağ, silsile, kurum ve coğrafya filtreleri, atıf ve anılma ayrımı için masaüstü Atlası bekliyor |
+| 11H | AC-11H-1. `sahis`, `kimlik-tarih`, `kart` birimleri | Arapça ve Latin harfli adaylar, ORCID denetimi ve Wikidata kimliği var. İskelet benzerliği kimlik kanıtı değildir. Kılavuzların tamamı ve meslekî kayıt taraması doğrulanmadı |
+
+## 12 Aralık denetim kapsamı
+
+Şahıs ve eser kimliği ortak paketinde kayıt düzeltmesi, adaşlar ve yönlendirme
+döngüleri yapay verilerde denendi. İki SQLite kopyasında aynı KP için farklı UID,
+eski UID'ye bağlı PDF, baskı anahtarı ve ihtilaflı nispetler kontrol edildi.
+Masaüstü testi derlenmiş arayüz ile gerçek SQLite veri işçisini kullanır.
+IPC ve dosya seçimi taklit edildi. Kullanıcı kütüphanesine yazılmadı.
+Dışa aktarılan dosya KI-109 kapsamındaki açık metin niteliğini korur.
+
+İlk arama deneyinde ikinci bir tam ad dizini kurmak kart açılışını yavaşlattı.
+Son biçimde yalnız sorulan ad ve bağlantılar için satırlar tutulur. Her salt okunur
+kaynak dizisi en fazla 32 sorgu tutar. Yeni tablo veya katalog yeni dizinle başlar.
+Açılış denetimi `scripts/build.mjs` içinde çalışır. Gerçek Word, eski Word motoru
+ve kurulu Windows uygulaması bu kontrole dahil değildir.
+
+- Son doğrulama (`f679bf7`) 71 dosyada 1.169/1.169 birim testi, tip denetimi,
+  derleme, Künye taklit Word, gömülü Vefeyât 185/185, bağımsız 144/144 ve
+  masaüstü taklit IPC testi geçti. Kök ve masaüstü üretim bağımlılıklarında
+  tarama sıfır açık bildirdi. İlk kart maliyeti arttı, ortanca süre düştü
+  (`BENCHMARKS.md`). Gerçek Word ve kurulu Windows uygulaması denenmedi.
+
+## İlk çalışmanın kapsamı
 
 Görevin ilk teknik önceliği şuydu: ortak şahıs kimliği, eser kimliği ve bunların katalogla güvenli
 bütünleşmesi. Bu adımda yalnız bu öncelik ve ona dayanan saf mantık (teşhis, kronoloji, eşleştirme)
@@ -185,7 +256,7 @@ Kullanıcı verisi taşınmadı. Katalog ve kilit dosyaları değiştirilmedi.
 
 - 71 dosyada 1.149/1.149 birim ve regresyon testi geçti. Kök tip denetimi,
   masaüstü arayüzü tip denetimi, eklenti ve masaüstü derlemeleri geçti.
-  ES2018 hedefindeki büyük tamsayı uyarısı sürüyor (KI-108).
+  O tarihteki ES2018 uyarısı 12 Aralık'ta giderildi (KI-108).
 - Bağımsız Vefeyât 143/143 geçti. İlk denemede geçmiş görünümü liste
   dolmadan okunmuştu. Denetim aynı metnin yüklenmesini bekliyor.
   Künye taklit Word sınaması, gömülü Vefeyât 184/184 ve ayrı kart denemesi (17 kart kontrolü ve

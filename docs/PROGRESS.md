@@ -37,9 +37,9 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). AC-E3.06-15 Windows CI 48905943128. Kullanıcının bilgisayarında gerçek taranmış kitaplarla denenmedi |
 | E3.07 | Künye Connector (tarayıcı eklentisi) | Gerçek ortam doğrulaması bekliyor | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
 | E4.01–E4.03 | Akademik veri altyapısı | Başlanmadı | |
-| E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | Dal `claude/adim-11-otorite`: `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…6, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
+| E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | İlk uygulama main üzerinde, devamı `claude/adim-11-kimlik` dalında. `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…9, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
 | E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı. SQLite eser deposu, onaylı taşıma ve geri dönüş testli (AC-11M) |
-| E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4 çekirdekte. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
+| E4.06 | Katalogla ortak kimlik (Adım 11C) | Geliştiriliyor | `src/core/otorite/katalog.ts`: katalog kaydı = baskı, eser yalnız önerilir; AC-11C-4…5 çekirdekte, KB gösterimi masaüstünde. Katalog dosyalarına dokunulmadı. DİA adres değişikliği eşlemesi yok (KI-098) |
 | E4.07 | Word'de şahıs kartı (Adım 11D) | Otomatik testleri başarılı | AC-11D-1…4, taklit Word. Onaylı baskı grubu, ilgili notlar, masaüstünden kaynaklı nispet ve fişler. KI-106 giderildi. Başlık araması KI-102, dosya sınırları KI-109. Gerçek Word'de denenmedi |
 | E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme, ORCID doğrulaması; AC-11H-1 kısmen |
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
@@ -68,6 +68,24 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-12 — Adım 11, ortak kimlik ve katalog güvenliği (E4.04…06)
+
+- `claude/adim-11-kimlik` dalı `8d5950a` üzerinden açıldı. Önceki günlükteki
+  dal bilgisi artık güncel değil. 11 Aralık'ta `b72ff46` ve `e097917` Pages
+  üzerinden denemeye çıktı. Kanal ve saatler `RAPOR-ADIM-11.md` içinde.
+- `b7a1027`, `e70c8c8` kimlik uyumluluğu ve UID denetimi. `a49fe16`, `d3329c8`
+  farklı bağlantılar, Wikidata, yerel düzeltme ve tablo kimliği. `2e6f133`, `bfd0eea`
+  baskı sahipliği, yönlendirmeler, masaüstü görünümü. `ea4576b` kart arama dizini.
+- KI-103 kısmen giderildi, KI-107 açık, KI-108'in büyük tamsayı gereksinimi kalktı.
+  11A…H kapsamı ve kalan denemeler `RAPOR-ADIM-11.md` içinde. Katalog dosyaları,
+  kullanıcı verileri, eklenti şeması ve sürüm etiketleri değiştirilmedi.
+
+- Son doğrulama (`f679bf7`) 71 dosyada 1.169/1.169 birim testi, tip denetimi,
+  derleme, Künye taklit Word, gömülü Vefeyât 185/185, bağımsız 144/144 ve
+  masaüstü taklit IPC testi geçti. Kök ve masaüstü üretim bağımlılıklarında
+  tarama sıfır açık bildirdi. İlk kart maliyeti arttı, ortanca süre düştü
+  (`BENCHMARKS.md`). Gerçek Word ve kurulu Windows uygulaması denenmedi.
 
 ### 2026-12-12 — Künye Masaüstü 0.1.2 beta (E3.04, E3.06)
 

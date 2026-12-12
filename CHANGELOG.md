@@ -58,7 +58,27 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
   (KI-083). Elle deneme: `docs/ADIM-9-DENEME.md`.
 - Word eklentisinden masaüstüne canlı bağlantı yok; eşitleme dosya paketiyle (KI-066, KI-076).
 
-## Yayımlanmamış — Adım 11: ortak şahıs ve eser otoritesi (`claude/adim-11-otorite` dalı)
+## Yayımlanmamış — Adım 11, ortak şahıs ve eser kimliği
+
+### Kimlik düzeltmeleri (`claude/adim-11-kimlik`)
+
+- Kendi şahıslarım'da kayıt düzenlemek için **Düzenle**'yi kullanın. Ad veya tarih
+  düzeltmesi KP'yi değiştirmez. Bağlantısız Şahıslar satırlarında kalıcı bir
+  **Kayıt ID** sütunu kullanılabilir. Mevcut tabloya sonradan eklenirse eski kararların
+  denetlenmesi gerekir.
+- Farklı DİA kimliklerine sahip adaşlar ayrı tutulur. Belirsiz kart ilk satırı seçmez.
+  Masaüstünde Vefeyât sonuçları KP, katalog kökenli kitaplar KB, PDF okuyucunun eser
+  seçimi varsa KE gösterir. Arama yeni şahıs kaydetmez.
+- Çelişkili baskı bağlantısı reddedilir. Birleşen eserlerde farklı nispetler
+  ihtilaflı gösterilir. Eski metinlerdeki atıf anahtarları değiştirilmez.
+- Ayrı zarflardaki aynı Künye ID eşitlemeden önce bildirilir. Bu durum hâlâ
+  uzlaştırma gerektirir. Kimlik üretimi artık BigInt gerektirmez.
+
+### Önceki paketlerin dağıtım durumu
+
+Aşağıdaki depo ve kart özellikleri `main` üzerinden deneme kanalına geçti.
+Kararlı Word eklentisi `v0.5.0-beta.1` olarak kaldı. Yeni kimlik değişiklikleri bu
+yayınlara dahil değildir.
 
 ### Eklenen
 
