@@ -306,7 +306,10 @@ Sonuçlar (2026-12-11, dal `claude/adim-11-otorite`, Linux kabı; Şahıslarım 
 | AC-11F-2 | Karşılandı (yapay veri) | `test/masaustu/tabakat.test.ts` Türkçe ve Arapça başlık, OCR, eksik ve değişmiş nüsha, sınır bildirimi |
 | AC-11F-3 | Karşılandı (yapay veri) | `desktop/app/test/otorite-smoke.mjs` iki yapay PDF, gerçek veri ve metin işçileri, taklit IPC. Onay öncesi sıfır fiş. Fiziksel 2, basılı 11, cilt 1. Birimde eşlemesiz sayfa, değişen metin ve konum |
 | AC-11F-4 | Karşılandı (pasaj denetimi) | `checkSlip` metin ve sayfa kontrolü, OCR, cilt ve sayfa çelişkileri. Arayüz testi Fişler üzerinden aynı pasajı doğrular |
-| AC-11G-1 | Planlandı | `displayRange` yaklaşık işareti çekirdekte; arayüz yok |
+| AC-11G-1 | Karşılandı (taklit IPC) | `otorite-smoke.mjs` ağ merkezini değiştirir, silsileyi ve ≈ tarihini açar, kurumu süzer |
+| AC-11G-2 | Karşılandı | `atlas.test.ts` iki yön, dallanma, çevrim, ilişkisiz çağdaşlar ve kaynaksız kayıt |
+| AC-11G-3 | Karşılandı (yerel) | `atlas.test.ts` kaynak denetimi ve reddiye yeri. Masaüstü sınamasında kurum seçimi ve eserin ilişkide gösterimi. KI-116 |
+| AC-11G-4 | Karşılandı (taklit IPC) | Mevcut döküm başlığı, atıf, anılma ve eşleşmeyen satır. Döküm sekme kapanınca kalkar. KI-115 |
 | AC-11H-1 | Kısmen | Ünsüz iskeletiyle DİA/EI3/IJMES/Arapça aday eşleştirme (testli); ORCID doğrulaması var; çağdaş kayıtların açık kaynaklardan çekilmesi yok |
 | AC-11U-1 | Karşılandı (taklit Word) | `vefeyat/scripts/smoke.mjs` (EMBED) "Şahıslarım" adımları; `test/otorite/liste.test.ts` 11 test |
 | AC-11U-2 | Karşılandı (taklit Word) | Smoke: birleştir → yeniden aç → kalıcı → geri al → farklı kişiler → geri al; `test/backup.test.ts` |

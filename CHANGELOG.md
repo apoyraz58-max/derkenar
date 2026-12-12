@@ -60,6 +60,15 @@ başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" böl
 
 ## Yayımlanmamış — Adım 11, ortak şahıs ve eser kimliği
 
+### Vefeyât Atlası
+
+- Masaüstünde bir şahsı merkeze alıp kaynaklı bağlantılarını, hocalarını
+  ve talebelerini izleyin. Yaklaşık tarihler ≈ ile görünür. Yer ve kurum
+  dağılımından ilgili şahıslara geçebilirsiniz.
+- Word’de **Şahıs dökümü → Panoya kopyala** çıktısını Atlas’ta **Word dökümü al**
+  alanına yapıştırın. Atıf alanındaki adlar ve yalnız anılanlar ayrı sayılır.
+  Dökümü kaldırabilir veya Atlas sekmesini kapatabilirsiniz.
+
 ### İlmî ilişkiler ve ad benzerliği
 
 - Masaüstü Vefeyât aramasından **İlmî ilişkiler** ile kaynak, cilt, sayfa,

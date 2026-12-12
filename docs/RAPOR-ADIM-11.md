@@ -7,6 +7,33 @@
 - **Kriterler:** `docs/ACCEPTANCE.md` "Adım 11"
 - **Karar kaydı:** `docs/adr/0006-sahis-eser-otoritesi.md` (önerildi)
 
+## Vefeyât Atlası (11G, 12 Aralık 2026)
+
+`claude/adim-11-atlas` dalı `f962b07` üzerinden açıldı. Yayına alınmadı.
+
+1. Masaüstünde **Vefeyât Atlası** sekmesini açın. Önceden kaydettiğiniz
+   kaynaklı ilişkiler ve masaüstü şahısları görünür. Katalogdan karşılaştırma
+   için eklediğiniz şahıslar yalnız bu sekmede kalır. Yeni kayıtlar için
+   **Vefeyât → İlmî ilişkiler** ekranını kullanıp Atlas'ta **Yenile**'ye basın.
+2. **İlişki ağı** görünümünde bir komşuyu merkeze alın. **Silsile** ekranında
+   hocalara veya talebelere ilerleyin. Süzülen bir kişi üzerinden yeni bağlantı
+   kurulmaz. Tekrar görülen bir kolda ilerleme durur. Kaynak, derece ve varsa
+   kronoloji uyarısı her ilişkinin yanında gösterilir.
+3. **Kronoloji** tarih rivayetlerini ayrı tutar. ≈ işareti yaklaşık veya
+   şüpheli tarihleri belirtir. **Yer ve kurum** her grupta farklı kimlikleri
+   sayar. Yer, kurum, mezhep ve disiplin süzgeçleri için kaynaklı kayıt gerekir.
+   **Eserler** müellif nispetlerini ilişkide geçen eserlerden ayırır.
+4. **Word dökümü al** alanına Şahıs dökümü penceresinden kopyaladığınız
+   tabloyu yapıştırın. Atıf alanında görünen adlar, diğer geçişler ve kimliği
+   eşleşmeyen satırlar ayrılır. Ad benzerliğiyle birleştirme yapılmaz.
+   **Dökümü kaldır** veya sekmeyi kapatmak geçici veriyi temizler.
+   KI-115 ve KI-116 kapsam sınırlarını açıklar.
+
+73 dosyada 1182 birim testi, 188 gömülü ve 144 bağımsız Vefeyât kontrolü,
+Künye taklit Word, derleme ve tip denetimleri geçti. Chromium ile taklit IPC
+üzerinden yön değiştirme, tarih, kurum, eser ve geçici döküm sınandı.
+Gerçek Windows ve Word denenmedi. Ölçümler `docs/BENCHMARKS.md` içinde.
+
 ## İlmî ilişkiler ve dipnotlar (12 Aralık 2026)
 
 `claude/adim-11-iliskiler` dalı `5b27b09` üzerinden açıldı. Yayına alınmadı.
@@ -120,7 +147,7 @@ Otomatik eser kurulmaz. Kayıtların ve PDF bağlarının anahtarları değişme
 | 11D | AC-11D-1…4. `kart.test.ts`, gömülü Vefeyât kart senaryoları | Yalnızca aranan kartların sonuçları dizinlenir. İlişkili şerh ve hâşiyelerin tam dökümü bekliyor. Dışa verilen fişler açık metin (KI-109) |
 | 11E | AC-11E-1…3. `eser-iliski.test.ts` kronoloji ve kaynak | Masaüstünde yerel kayıt ve kronoloji denetimi. KI-113 |
 | 11F | AC-11F-1…4. `tabakat.test.ts` ve iki yapay PDF ile `otorite-smoke.mjs` | Karar A uygulandı. Yerel karşılaştırma, onaylı fiş ve sınırlı tahkik testli. Gerçek neşirlerde pilot bekliyor |
-| 11G | AC-11G-1. `displayRange` sınaması. Planlanan arayüz testinde aynı dönemden iki ilişkisiz kişi | Tarih aralığı çekirdekte. Ağ, silsile, kurum ve coğrafya filtreleri, atıf ve anılma ayrımı için masaüstü Atlası bekliyor |
+| 11G | AC-11G-1…4. `atlas.test.ts` ve masaüstü taklit IPC | Yerel ağ, silsile, kronoloji, dağılımlar ve belge görünümü sınandı. KI-115, KI-116 |
 | 11H | AC-11H-1. `sahis`, `kimlik-tarih`, `kart` birimleri | Arapça ve Latin harfli adaylar, ORCID denetimi ve Wikidata kimliği var. İskelet benzerliği kimlik kanıtı değildir. Kılavuzların tamamı ve meslekî kayıt taraması doğrulanmadı |
 
 ## 12 Aralık denetim kapsamı
@@ -341,7 +368,7 @@ Kullanıcı verisi taşınmadı. Katalog ve kilit dosyaları değiştirilmedi.
 2. **Şahıs kartı** için gerçek Word denemesi ve KI-109 kapsamındaki büyük dosyalar.
 3. **Tabakat pilotu (11F)** için kullanıcı nüshalarında gerçek başlık ve konum doğrulaması (KI-097).
 4. Yerel ilişkilerin aktarımı ve gerçek Word’de bağlam sınaması (KI-113, KI-114).
-5. **Vefeyât Atlası (11G)**, masaüstünde.
+5. Vefeyât Atlası için Windows ve gerçek Word dökümüyle kullanıcı denemesi.
 6. **DİA adres değişikliği eşlemesi:** katalog oturumuyla birlikte yapılacak (KI-098).
 
 ## Açık sorunlar

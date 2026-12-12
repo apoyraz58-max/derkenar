@@ -45,7 +45,7 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
 | E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. AC-11E-3 yerel ilişki ekranı taklit IPC ile sınandı (KI-113) |
 | E5.08 | Tabakat motoru pilotu (Adım 11F) | Gerçek ortam doğrulaması bekliyor | AC-11F-2…4 yapay PDF ve metinle sınandı. AC-11F-1 kısmen. KI-097, KI-111, KI-112 |
-| E5.09 | Vefeyât Atlası (Adım 11G) | Planlandı | AC-11G-1 |
+| E5.09 | Vefeyât Atlası (Adım 11G) | Gerçek ortam doğrulaması bekliyor | AC-11G-1…4, `93ceb65`, `d3667ae`, `a593612`. Chromium ve taklit IPC. KI-115, KI-116 |
 | E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
 | K.01 | Kitap kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
 | K.02 | Makale kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
@@ -68,6 +68,19 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-12 — Vefeyât Atlası (E5.09)
+
+- `claude/adim-11-atlas` dalı `f962b07` üzerinden açıldı. `285984c` kabul
+  ölçütleri, `93ceb65` yönlü ilişkiler ve döküm, `d3667ae` masaüstü
+  görünümleri ve taklit IPC, `a593612` tarih kaynağı ve ölçüm.
+- Linux, Node 24.22.3. 73 dosyada 1182/1182 birim testi, taklit Word’de
+  Künye, gömülü Vefeyât 188/188, bağımsız Vefeyât 144/144, Chromium ve
+  taklit IPC ile masaüstü sınaması geçti. Derlemeler, tip ve bağımlılık
+  kontrolleri başarılı. Gerçek Windows ve Word sınanmadı.
+- 1.000 ilişki 6,84 ms, silsile 0,44 ms, 10.000 döküm satırı 11,44 ms
+  ortanca (arayüz ve IPC hariç). Eklenti ve katalog dosyaları değişmedi.
+  KI-115 ve KI-116 açıldı. Ana dala gönderim ve yayın yok.
 
 ### 2026-12-12 — İlmî ilişkiler ve seçili ad bağlamı (E5.07, E4.04)
 

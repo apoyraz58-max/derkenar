@@ -811,3 +811,19 @@ toplamı 500 tekrarda ortanca 0,074 ms sürdü. Mevcut aday puanlama ölçümün
 ortanca 0,020 ms, en uzun 6,28 ms. 7.934 satırdan otorite kurma ortancası 162,9 ms.
 Bu CPU ölçümü Office çağrısını, adayların hazırlanmasını, disk ve ekran işlemlerini
 kapsamaz. Gerçek Word'de yazma gecikmesi ölçülmedi.
+
+## 12 Aralık 2026 — Vefeyât Atlası
+
+Linux x64, Node 24.22.3. `npx tsx bench/atlas.ts` ile aynı süreç içinde
+11 çalıştırmanın ortancası. Yapay şahıslar ve kaynaklar kullanıldı.
+
+| İşlem | Girdi | Ortanca |
+| --- | --- | ---: |
+| Ağ kurma | 1.001 şahıs, 1.000 ilişki | 6,84 ms |
+| Talebeleri yönlü izleme | 1.000 bağlık zincir | 0,44 ms |
+| Döküm okuma ve kimlikle gruplama | 10.000 satır, 1.000 kimlik | 11,44 ms |
+
+Bu ölçümler SQLite, süreçler arası iletişim ve ekran çizimini kapsamaz.
+Aynı ortamda diğer denetimler de çalışırken `npx tsx bench/otorite.ts`
+dokuz adaylı bağlam puanlamasında 0,075 ms ortanca verdi. Gerçek Word'de
+yazma gecikmesi ölçülmedi. Atlas eklentiye eklenmedi.
