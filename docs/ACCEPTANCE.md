@@ -5,6 +5,12 @@ hepsi karşılanıp kanıtı `docs/PROGRESS.md`'ye yazılmadan "Tamamlandı" ola
 adı ve sonucu, ölçüm satırı (`docs/BENCHMARKS.md`) ya da commit kimliği. Kriterler iş paketi
 başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse gerekçesiyle yazılır.
 
+## Tek kayıttan sözlük atıfları
+
+- AC-SOZ-1. Sözlük adı yeterlidir. Madde adı, cilt ve sayfa her atıfta değiştirilebilir. Kayıtlı madde adı varsa kutuya önerilir.
+- AC-SOZ-2. İSNAD dipnotunda ilk kullanım tam, farklı maddeye geçilse bile sonraki kullanım yazar, “madde”, cilt/sayfa biçimindedir. Kaynakçada sözlük bir kez yer alır.
+- AC-SOZ-3. Önceki atıflar ve kütüphane kaydı değişmez. Kitap olarak kaydedilen sözlükte de sözlük biçimi seçilebilir.
+
 ## Bitişik atıflar
 
 | Kimlik | Z | Kriter |

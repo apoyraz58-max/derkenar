@@ -439,6 +439,8 @@ export class Renderer {
    */
   private citeItem(r: CiteRef, first = false): Record<string, unknown> {
     const item = toCiteItem(r, this.lang);
+    // The citation carries its own headword. Do not print the record's title as well.
+    if (r.madde?.trim() && this.meta.isnad && this.items[r.id]?.type === "entry-dictionary") item.label = "sub verbo";
     // A footnote starts a sentence: "Bk. Gazzâlî, …" (the user types "bk.").
     if (first && this.meta.note && typeof item.prefix === "string") item.prefix = item.prefix.replace(/^(\s*)(\p{Ll})/u, (_, sp: string, c: string) => sp + c.toLocaleUpperCase("tr"));
     const vol = r.volume?.trim();
