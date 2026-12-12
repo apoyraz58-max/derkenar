@@ -151,7 +151,7 @@ await toast(/Çevrimiçi katalog kapalı/);
 const ayar = await win.evaluate(() => globalThis.kunye.call("settings"));
 const durum = await win.evaluate(() => globalThis.kunye.call("status"));
 check("çevrimiçi katalog arayüzden kapatıldı", ayar.onlineCatalog === false && durum.catalogOnline === false);
-await win.locator(".sidebar .nav", { hasText: "Vefeyât" }).click();
+await win.locator(".sidebar .nav").filter({ hasText: /^\s*Vefeyât\s*$/ }).click();
 await win.getByPlaceholder(/Şahıs adı/).fill("Gazzâlî");
 await win.locator(".module .card").first().waitFor({ timeout: 15000 });
 check("Vefeyât araması", (await win.locator(".module .card").count()) > 0);

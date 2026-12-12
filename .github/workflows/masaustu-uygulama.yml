@@ -4,7 +4,7 @@ name: masaustu-uygulama
 # (Release) yayımlanınca aynı denemeler o etiketten yapılır ve paketler sürüme eklenir.
 on:
   push:
-    branches: ["claude/adim-8-**", "claude/adim-9a-**", "claude/adim-9b-**", "claude/adim-9-birlesik", "claude/surum-**"]
+    branches: ["claude/adim-8-**", "claude/adim-9a-**", "claude/adim-9b-**", "claude/adim-9-birlesik", "claude/surum-**", "claude/adim-11-**"]
     paths: ["desktop/**", "src/core/**", "connector/**", "test/masaustu/**", "test/connector/**", "package.json", "package-lock.json", ".github/workflows/masaustu-uygulama.yml"]
   workflow_dispatch:
   release:
