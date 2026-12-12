@@ -1,3 +1,4 @@
+import { tabakatButton } from "./tabakat.js";
 import { personIdentity, editionIdentity } from "./kimlik.js";
 /**
  * Künye Masaüstü arayüzü: üç bölme.
@@ -390,14 +391,19 @@ function catalogModule(): HTMLElement {
 function vefeyatModule(): HTMLElement {
   const q = h("input", { type: "search", class: "search", placeholder: "Şahıs adı (ör. Gazzâlî, İbn Teymiyye)", "aria-label": "Vefeyât'ta ara" });
   const out = h("div", { class: "module-body" }, h("p", { class: "muted" }, "Vefeyât kataloğu (DİA ve alan katalogları) uygulamayla gelir ve çevrimdışı aranır. Vefat tarihleri burada gösterilir; atıflara girmez."));
+  const panel = h("div");
+  let generation = 0;
   let timer = 0;
   q.addEventListener("input", () => {
+    const run = ++generation;
     clearTimeout(timer);
     timer = window.setTimeout(async () => {
       const people = await call<{ shortName: string; fullName: string; originalName: string; deathDate: string; description: string; source: string }[]>("vefeyatSearch", q.value);
-      clear(out, ...(people.length ? people.map((p) => h("div", { class: "card" },
+      if (run !== generation) return;
+      clear(out, panel, ...(people.length ? people.map((p) => h("div", { class: "card" },
         h("div", { class: "card-main" }, h("strong", {}, p.shortName), p.deathDate ? h("span", { class: "badge" }, `ö. ${p.deathDate}`) : null,
           h("div", {}, p.fullName), personIdentity(p.source), p.originalName ? h("div", { class: "arabic", dir: "rtl", lang: "ar" }, p.originalName) : null, p.description ? h("div", { class: "muted small" }, p.description) : null),
+        tabakatButton(p, panel, openPdf),
         /^https:\/\//.test(p.source) ? h("button", { class: "btn small", onclick: () => void call("openLink", p.source) }, "Kaynak") : null)) : [h("p", { class: "muted" }, q.value.trim().length < 2 ? "" : "Bulunamadı.")]));
     }, 200);
   });

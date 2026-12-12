@@ -256,3 +256,11 @@ code { font-size: 12px; background: var(--side); padding: 1px 4px; border-radius
 .app.reading { grid-template-columns: 250px minmax(420px, 1fr); }
 .app.reading .right { display: none; }
 .ocr-progress { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; }
+
+.tabakat { padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.tabakat label { display: block; margin: 8px 0; }
+.tabakat input:not([type=checkbox]) { display: block; width: 100%; min-width: 0; }
+.tabakat-sources { max-height: 145px; overflow: auto; margin: 8px 0; }
+.tabakat-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: 12px; overflow-wrap: anywhere; }
+.tabakat-columns article { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.tabakat-quote { white-space: pre-wrap; line-height: 1.6; }
