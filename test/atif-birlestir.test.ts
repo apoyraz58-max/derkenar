@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { insertionPoint } from "../src/addin/word.js";
-import { canExtend, emptyState } from "../src/core/docstate.js";
+import { canExtend, citationAdditions, emptyState } from "../src/core/docstate.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -88,4 +88,31 @@ it.each(["note", "inline"] as const)("imleci içeren atfı önceki alandan önce
   expect(target.joinWith).toBe("inside");
   expect(target.citationText).toBe("Eser, 4/91.");
   expect(sync).toHaveBeenCalledTimes(1);
+});
+
+it("tam atıf sepette tekrar seçilince yalnız ikinci eseri ekler", () => {
+  const first = { id: "basri", volume: "1", locator: "189-190" };
+  const second = { id: "teftazani", volume: "2", locator: "140" };
+  expect(citationAdditions([first], [
+    { locator: "189-190 ", label: "page", id: "basri", volume: "1" }, second, second,
+  ])).toEqual([second]);
+  expect(citationAdditions([first], [{ id: "basri" }, first])).toEqual([]);
+});
+
+it("başka sayfayı, cildi, madde adını ve ön eki korur", () => {
+  const first = { id: "a", volume: "1", locator: "12", madde: "Ad" };
+  const changes = [{ locator: "13" }, { volume: "2" }, { madde: "Dil" }, { prefix: "bk." }, { label: "folio" }].map(x => ({ ...first, ...x }));
+  expect(citationAdditions([first], changes)).toEqual(changes);
+});
+
+it("paragraf aralığından düşen tek dipnot alanını yalnız bitişikse kullanır", async () => {
+  const { sel, fields, before, gap } = position("note", "");
+  Object.assign(sel.parentBody, { contentControls: fields });
+  before.contentControls.items = [];
+  expect((await insertionPoint()).joinWith).toBe("abc");
+  gap.text = " açıklama ";
+  expect((await insertionPoint()).joinWith).toBeNull();
+  gap.text = "";
+  fields.items.push(fields.items[0]!);
+  expect((await insertionPoint()).joinWith).toBeNull();
 });

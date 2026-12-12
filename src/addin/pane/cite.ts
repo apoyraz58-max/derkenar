@@ -6,7 +6,7 @@ import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
-import { canExtend, newCitationId, putCitation } from "../../core/docstate.js";
+import { canExtend, citationAdditions, newCitationId, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
@@ -605,7 +605,19 @@ function defaultHeadword(ref: CiteRef): string {
   return item?.itemType === "dictionaryEntry" ? item.fields.title?.trim() ?? "" : "";
 }
 
+let inserting = false;
+
 export async function insert(): Promise<void> {
+  if (inserting) return;
+  inserting = true;
+  try {
+    await insertOnce();
+  } finally {
+    inserting = false;
+  }
+}
+
+async function insertOnce(): Promise<void> {
   if (S.editing && !S.basket.length) return deleteEditing();
   if (!S.basket.length) {
     const top = results[cursor];
@@ -625,7 +637,7 @@ export async function insert(): Promise<void> {
   await run(S.editing ? "Atıf güncelleniyor" : "Atıf ekleniyor", async () => {
     const r = await getRenderer();
     const d = doc();
-    const refs = S.basket.map((b) => ({ ...b }));
+    const refs = citationAdditions([], S.basket).map((b) => ({ ...b }));
     const works: Record<string, Item> = {};
     for (const b of refs) {
       const w = work(b.id);
@@ -657,8 +669,7 @@ export async function insert(): Promise<void> {
           return;
         }
         const existing = d.citations[target]!.items;
-        const additions = refs.filter((x) => !existing.some((e) => e.id === x.id) ||
-          Object.entries(x).some(([k, v]) => k !== "id" && k !== "label" && !!v));
+        const additions = citationAdditions(existing, refs);
         if (!additions.length) {
           setMessage("Bu kaynak zaten atıfta bulunuyor. Farklı bir sayfa ekleyebilirsiniz.", "info");
           return;

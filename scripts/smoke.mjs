@@ -244,6 +244,57 @@ try {
     await checkGroup("45,71,13b,82");
     await inner.close();
   }
+  // First citation already present, then the same pages plus another work in the basket.
+  // Word may omit the control in the paragraph slice at the end of a footnote.
+  {
+    const repeat = await browser.newPage();
+    await repeat.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await repeat.goto(base + "taskpane.html?action=insert");
+    await repeat.waitForSelector("#summary:has-text('kaynak')");
+    await repeat.click("#tab-aktar");
+    const books = RDF.toString().replace(/<bib:Article[\s\S]*$/, `
+      <bib:Book rdf:about="#item_2">
+        <z:itemType>book</z:itemType>
+        <dc:title>İkinci Deneme Kitabı</dc:title>
+        <dc:date>2015</dc:date>
+      </bib:Book>
+    </rdf:RDF>`);
+    await repeat.setInputFiles("#file", { name: "iki-kitap.rdf", mimeType: "application/rdf+xml", buffer: Buffer.from(books) });
+    await repeat.waitForSelector("#message:has-text('2 kaynak eklendi')");
+    await repeat.click("#tab-atif");
+    const choose = async (q) => {
+      await repeat.fill("#q", q);
+      await repeat.waitForSelector("#results .r-title");
+      await repeat.press("#q", "Enter");
+    };
+    await choose("gazzali mustasfa 1/189-190");
+    await repeat.click("#insert");
+    await repeat.waitForSelector("#basket-section[hidden]", { state: "attached" });
+    const first = await repeat.evaluate(() => window.__notes()[0]);
+    if (!first.endsWith("1/189-190.")) fail("first citation: " + first);
+    await repeat.evaluate(() => {
+      window.__doc.noteCursor = 0;
+      window.__doc.omitParagraphControl = true;
+    });
+    await choose("gazzali mustasfa 1/189-190");
+    await choose("ikinci deneme 2/140");
+    const start = Date.now();
+    await repeat.evaluate(() => {
+      const button = document.getElementById("insert");
+      button.click();
+      button.click();
+    });
+    await repeat.waitForSelector("#basket-section[hidden]", { state: "attached", timeout: 8000 });
+    const result = await repeat.evaluate(() => ({
+      notes: window.__notes(), groups: Object.values(JSON.parse(window.__doc.settings.derkenar).citations),
+    }));
+    const joined = result.notes[0];
+    if (result.notes.length !== 1 || result.groups.length !== 1 || result.groups[0].items.length !== 2 ||
+        !joined.startsWith(first.slice(0, -1) + "; ") || joined.split("1/189-190").length !== 2 ||
+        !joined.endsWith("2/140.") || joined.split("; ").length !== 2) fail("duplicate first citation: " + JSON.stringify(result));
+    console.log("İki kaynak, tek dipnot (ms)", Date.now() - start);
+    await repeat.close();
+  }
   // Quick format: "gazzali 2/10" fills cilt and sayfa.
   await page.fill("#q", "gazzali 2/10");
   await page.press("#q", "Enter");

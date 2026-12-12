@@ -71,6 +71,29 @@ export function citationIdFromTag(tag: string | null | undefined): string | null
   return tag && tag.startsWith(TAG_CITATION) ? tag.slice(TAG_CITATION.length) : null;
 }
 
+/** Compare the whole reference, including dictionary headwords and affixes.
+ * A missing locator label means page. The order of stored keys is immaterial. */
+function refKey(ref: CiteRef): string {
+  return JSON.stringify(Object.entries(ref)
+    .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v] as const)
+    .filter(([k, v]) => v && !(k === "label" && v === "page"))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** A basket can include the reference already present at the cursor.
+ * Keep the original group intact and append only genuinely new references. */
+export function citationAdditions(existing: readonly CiteRef[], basket: readonly CiteRef[]): CiteRef[] {
+  const seen = new Set(existing.map(refKey));
+  return basket.filter((ref) => {
+    if (existing.some((old) => old.id === ref.id) &&
+        !Object.entries(ref).some(([k, v]) => k !== "id" && k !== "label" && !!v)) return false;
+    const key = refKey(ref);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Do not overwrite a hand edit when extending an existing citation. */
 export function canExtend(state: DocState, id: string, text: string): boolean {
   const c = state.citations[id], rendered = state.rendered[id];
