@@ -683,3 +683,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - İnceleme (kalite işi, kod değişmedi): ISAM'ın 377.8 rafı (alt numaralar 377.8956 Türkiye, 377.8943 Almanya …) din eğitimi/İslam eğitimi rafı: din dersleri, imam-hatip liseleri, medreseler, darülkurralar, "et-Terbiyetü'l-İslâmiyye", Diyanet din rehberliği, Avrupa'da din eğitimi. Toplananlar içinde 1.290 benzersiz kart (377.8: 1.170, 377.8956: 70). Din eğitimi ilahiyat fakültelerinin anabilim dalı olduğundan ilahiyat kanıtı sayılması önerildi; kullanıcı onayı bekliyor. Uygulanırsa `ISAM_ISLAMIC_CLASS`'a `377\.8` eklenir.
 - Açık kararlar: 181.2 (İslam felsefesi, 2.917 kart) ve 377.8 (din eğitimi, 1.290 kart) ilahiyat kanıtı sayılsın mı.
 - 12 Aralık 2026 ≈23:20 (TR): ISAM istekleri üç kez art arda "fetch failed" ile düştü (`islami`, `fıkhı`, 300 sn sonra tek sayfa denemesi); genel ağ (npm) çalışıyor. Kalıcı engel olup olmadığı belli değil; toplayıcı durduruldu, tekrar tekrar denenmedi. Sonraki çalıştırma bir kez `--shelf 3 --words islami --limit 1` ile denesin; yine düşerse not düşüp beklesin.
+
+## 13 Aralık 2026 (TR) — din bilimleri rafları (kullanıcı kararı)
+- Kullanıcı: "say, din bilimleri de ilahiyatın altında". ISAM 181.2 (İslam felsefesi) ve 377.8 ile alt numaraları (din eğitimi) `isam-islam-sinif` kanıtına eklendi; genel felsefe/eğitim numaraları sayılmaz. BIBLIYOGRAFIK-KATALOG.md'ye "ISAM raf numarasıyla ilahiyat kanıtı" bölümü yazıldı. 857 test.
+- Kurulum: 222.069 baskı (değişmedi), ilahiyat 38.283 → 39.373 (doğrudan 36.852 → 37.960, eserden 1.413). ISAM: 35.720 ham, 27.576 baskı, 4.887 eşleşme, 5.571 inceleme. Geçersiz ISBN 999.
+- ISAM bağlantısı 12 Aralık gecesi "fetch failed" veriyordu; sonraki çalıştırma bir kez denesin (`--shelf 3 --words islami --limit 1`).
