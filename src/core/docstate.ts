@@ -71,6 +71,13 @@ export function citationIdFromTag(tag: string | null | undefined): string | null
   return tag && tag.startsWith(TAG_CITATION) ? tag.slice(TAG_CITATION.length) : null;
 }
 
+/** Do not overwrite a hand edit when extending an existing citation. */
+export function canExtend(state: DocState, id: string, text: string): boolean {
+  const c = state.citations[id], rendered = state.rendered[id];
+  return !!c && c.override === undefined && !!text.trim() &&
+    (!rendered || sameText(htmlToText(rendered)) === sameText(text));
+}
+
 /** Stores a citation and copies the cited works into the document. */
 export function putCitation(state: DocState, id: string, items: CiteRef[], works: Record<string, Item>): void {
   for (const r of items) {

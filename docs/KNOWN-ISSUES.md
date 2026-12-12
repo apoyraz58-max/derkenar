@@ -9,6 +9,7 @@ akademik doğruluk, güvenilirlik ya da performans sorunu · **P2** orta · **P3
 
 | Kimlik | Önem | Etiket | Sorun | Kanıt | Denetim | İş paketi | Statü |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| KI-129 | P3 | uyumluluk | Not numarasından otomatik birleştirme WordApi 1.5 gerektirir. Açıklamalı veya çok alanlı notta imleci notun içinde ilgili atfın sonuna koyun. Gerçek Word’de imleç sınırı ve ayıraç temizliği sınanmadı | `src/addin/word.ts`, `test/atif-birlestir.test.ts` | d2b96d0 | E2.03 | Açık |
 | KI-001 | P1 | güvenlik | `@xmldom/xmldom` 0.8.10'da yüksek önemli uyarılar (serileştirmede XML enjeksiyonu, özyineleme DoS); RDF içe/dışa aktarmada kullanılıyor | `npm audit --omit=dev` | F-07 | E1.02 | Giderildi (main b3a8e98) (b3f394b: xmldom 0.8.15; XXE/milyar kahkaha testi) |
 | KI-002 | P2 | güvenlik | `fflate` 0.8.2: bozuk ZIP64'te `unzipSync` sonsuz döngü (`.docx` okuma) | `npm audit --omit=dev` | F-07 | E1.02 | Giderildi (main b3a8e98) (b3f394b: fflate 0.8.4; ZIP boyut sınırları) |
 | KI-003 | P0 | mahremiyet | Pencere açılan her belgeye, değişiklik olmasa da, bütün kütüphane (kullanılmayan kaynaklar, notlar, koleksiyonlar) yazılır | `src/addin/pane/core.ts` `loadLibrary`→`scheduleCopy`; `src/core/librarycopy.ts` | F-02 | E1.03 | Giderildi (main b3a8e98) (2ba8aaf: belgede yalnız atıf yapılan kaynakların künyesi; tam yedek isteğe bağlı, varsayılan kapalı). Gerçek Word bekliyor |
