@@ -69,6 +69,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Adım 12, Word atıf asistanı
+
+AC-ATIF-11 ve AC-ATIF-12, `15f17f9`. Boş aramada son kullanılan iki
+etkin eser, belgede sık kullanılanlar, diğer atıf yapılan eserler ve
+yeni kayıtlar tekrarsız gösterilir. Kullanım sayısı her atıf alanında
+eser başına bir artar. Hızlı yazımda bekleyen kayıtlar da hesaba girer.
+Son kullanılanlar oturumla sınırlıdır. Yeni atfa eski sayfa taşınmaz.
+Normal arama sıralaması korunur. Tip denetimi, derleme, 1279 birim
+testi, 9 İSNAD rapor testi, taklit Word Künye ve gömülü Vefeyât
+(202/202) geçti. Windows Word doğrulaması bekliyor (KI-138).
+
 ### 2026-12-13 — Adım 12, teslim öncesi belge denetimi
 
 AC-ATIF-9 ve AC-ATIF-10, `453a161`. Word'de **Belgeyi Denetle** ile

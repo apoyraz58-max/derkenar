@@ -1,5 +1,23 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Adım 12, boş aramada eser önerileri
+
+`15f17f9`, Node 24.22.3. 20.000 yapay kitap için eklenme zamanı
+saniye sırası (i × 811) mod 20.000. 500 ayrı eser sırayla 5.000 tek
+kaynaklı alanda kullanıldı. 40 öneri için ilk 5 çalıştırmadan sonraki
+31 sürenin ortancası aşağıdadır.
+
+| Durum | ms |
+| --- | ---: |
+| Önceki boş arama, tüm kütüphaneyi sıralama | 22,00 |
+| Yeni liste, ilk hesaplama | 1,70 |
+| Belge sırası değişmiş, yeni kayıt listesi hazır | 0,74 |
+| Kullanım sayıları ve yeni kayıt listesi hazır | 0,04 |
+
+Yalnız bellek içi sayım ve sıralama ölçüldü. Word okuması ve panel
+çizimi hariçtir. Öneriler Word'e ek çağrı yapmaz. Eski ve yeni sonuçlar
+farklı sıralama kuralları kullanır.
+
 ### 2026-12-13 — Adım 12, teslim öncesi atıf denetimi
 
 `453a161` ile Node 24.22.3 üzerinde `checkCitations` tek başına ölçüldü.
