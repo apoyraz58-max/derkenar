@@ -175,12 +175,13 @@ export async function forget(keys: readonly string[]): Promise<void> {
  * its library) is only offered: nothing is added without the user's choice
  * (KI-022). Returns a message or "".
  */
-async function restoreFromDocument(): Promise<string> {
+async function restoreFromDocument(onCopy: (xml: string, copy: LibraryCopy) => void): Promise<string> {
   const xml = await word.readLibraryCopy().catch(() => null);
   if (!xml) return "";
   const { unpackLibrary, mergeLibrary, copyOwner } = await import("../../core/librarycopy.js");
   const copy = unpackLibrary(xml);
   if (!copy) return "";
+  onCopy(xml, copy);
   if (copyOwner(copy, libraryId) === "foreign") {
     const have = new Set(S.items.map((i) => i.key));
     const fresh = copy.items.filter((i) => !i.deleted && !have.has(i.key) && !tombstones[i.key]);
@@ -261,12 +262,27 @@ export async function loadLibrary(): Promise<void> {
     libraryChanged();
     return;
   }
-  const restored = await restoreFromDocument().catch((e) => (console.warn(e), ""));
+  let cleanup: (() => Promise<void>) | undefined;
+  const owner = libraryId;
+  const restored = await restoreFromDocument((xml, copy) => {
+    if (owner && (copy.owner === undefined || copy.owner === owner)) {
+      cleanup = () => import("./legacycleanup.js").then(({ cleanLegacy }) => cleanLegacy(xml, copy, owner));
+    }
+  }).catch((e) => {
+    cleanup = undefined;
+    console.warn(e);
+    return "";
+  });
   libraryChanged();
   if (restored) setMessage(restored, "success");
   else if (S.copyOffer) showCopyOffer();
   // A restore point a day (kept a week): Veri bilgisi → Geri yükleme noktaları.
-  window.setTimeout(() => void takeSnapshot("daily").catch(() => undefined), 3000);
+  window.setTimeout(() => {
+    void takeSnapshot("daily").then(() => {
+      const task = cleanup;
+      if (task) window.setTimeout(() => void task().catch(() => undefined), 5000);
+    }).catch(() => undefined);
+  }, 3000);
   // Ask the browser not to evict the add-in's storage under disk pressure.
   void navigator.storage?.persist?.().catch(() => undefined);
 }

@@ -1,5 +1,14 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Eski belge yedeğinin denetlenmesi
+
+Chromium'da yerel, geçici IndexedDB ile tek deneme. 40 binin üzerinde kayıt
+içeren bir yedeği yerel kayıtlarla ve geri yükleme noktasıyla karşılaştırma,
+ardından DOCX paketini denetleme arka planda toplam 4,82 saniye sürdü.
+Yerel depodan tek eser eksiltildiğinde denetim olumsuz sonuçlandı.
+Ölçüme Office dosya okuması, XML kaldırma ve Word'ün kaydetmesi dahil değil.
+
+
 ### 2026-12-13 — Belgedeki eserleri sınırlama
 
 Node 24.22.3, yapay veri, 11 çalıştırma. Eski belge durumunda 41.000

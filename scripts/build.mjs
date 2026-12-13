@@ -39,7 +39,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(new URL("assets/", out), { recursive: true });
 
 // ES modules with code splitting: the BibTeX/RIS parser loads only when a file is imported.
-for (const entry of ["taskpane", "commands"]) {
+for (const entry of ["taskpane", "commands", "legacy-check"]) {
   const { metafile } = await build({
     metafile: true,
     entryPoints: [new URL(`src/addin/${entry}.ts`, root).pathname],

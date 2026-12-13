@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.11 — Eski kütüphane yedekleri (hazırlık)
+
+- Künye açıldığında, eski bir kütüphane yedeğinin tüm kayıtları hem yerel
+  kütüphanede hem bugünkü geri yükleme noktasında aynıysa yedek denetlenir.
+  Yalnız doğrulanan tek Künye yedek parçası otomatik kaldırılır.
+- Yeni düğme yok. Dosyayı Word kaydeder. İmzalı, korumalı, XML bağlantılı,
+  okunamayan veya belirsiz içerikte temizlik atlanır. Diğer ekler korunur.
+- Gerçek Word'de açma, kaydetme ve tekrar açma henüz sınanmadı.
+
+
 ## 0.5.0-beta.3.10 — Word belgesinde yalnız gereken künyeler
 
 - Ana kütüphane bilgisayarda kalır. Eski yedekleme ayarı açık olsa bile

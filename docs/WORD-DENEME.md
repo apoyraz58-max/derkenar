@@ -144,7 +144,15 @@ sonucu bildirirseniz çok işe yarar:
    yok). İSNAD metin içine geçince metinde tek atıf "(…; …)" olmalı; dipnotluya dönünce tek dipnot.
 8. **Pencere açılıyor mu (CSP):** Windows, Mac ve Word Online'da Künye ve Vefeyât sekmeleri
    açılmalı, katalog araması ve DOI sorgusu çalışmalı. Açılmazsa hata metnini bildirin.
-9. **Belge verisi ve teslim temizliği.** Eski yedek içeren bir belgenin kopyasında
+9. **Eski yedeğin otomatik kaldırılması.** Ayrı bir kopyada yerel kayıtların
+   ve bugünkü geri yükleme noktasının eski yedeği eksiksiz içerdiğini doğrulayın.
+   Künye panelini açık bırakın. Eski kütüphane yedeği kendiliğinden kalkmalı.
+   Kaydedip yeniden açın. Onarım uyarısı olmamalı. Özgün belgeyle metni,
+   dipnotları, atıfları, diğer özel XML parçalarını ve Vefeyât alanlarını karşılaştırın.
+   Başka kopyalarda bir kaydı eksiltip, değişiklik izlemeyi açıp ve salt okunur
+   durumda ayrı ayrı deneyin. Her örnekte yedek korunmalı.
+
+   **Elle kaldırma ve teslim temizliği.** Eski yedek içeren bir belgenin kopyasında
    Belge → Belgedeki Künye verisi bölümünden JSON yedeğini indirin. İlk kaldırma
    tıklamasında yedek durmalı. Onaylayıp kaydedin, yeniden açın, atıfları güncelleyin.
    Kütüphaneye yeni kaynaklar ekleyip tekrar kaydedin. Künye kütüphane yedeği geri

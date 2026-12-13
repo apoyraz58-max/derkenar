@@ -69,6 +69,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Beta 3.11 hazırlığı, eski yedeğin otomatik kaldırılması
+
+AC-ATIF-22 / KI-145. Künye açılışında eski yedek bulunduysa günlük geri
+yükleme noktasından sonra ayrı bir iş parçacığı yerel depoyu ve DOCX'i
+denetler. Son adımda Office parça sayısı, kimlik, yazma yetkisi ve XML
+yeniden kontrol edilir. Yalnız eşleşen özel XML parçasına deleteAsync
+çağrılır. Otomatik kayıt ve ek düğme yok. Elle kaldırma ayrı onaylıdır.
+Tip denetimi, 1.299 birim testi, derleme, taklit Word Künye testi ve gömülü Vefeyât (202/202) geçti.
+Gerçek Word'de kopya üzerinden doğrulama bekleniyor.
+
+
 ### 2026-12-13 — Word belgesi ile ana kütüphaneyi ayırma
 
 AC-ATIF-21 / KI-144. Ana kütüphane ve yerel geri yükleme noktaları IndexedDB'de

@@ -223,6 +223,7 @@ export const FAKE = String.raw`
     addAsync(xml, cb) { const p = xmlParts(); const id = Math.random().toString(36).slice(2); p.push({ id, xml }); saveParts(p); cb({ status: "succeeded", value: {} }); },
     getByNamespaceAsync(ns, cb) {
       const found = xmlParts().filter((x) => x.xml.includes(ns)).map((x) => ({
+        id: x.id, builtIn: false,
         getXmlAsync: (c) => c({ status: "succeeded", value: x.xml }),
         deleteAsync: (c) => { saveParts(xmlParts().filter((y) => y.id !== x.id)); c && c({ status: "succeeded" }); },
       }));

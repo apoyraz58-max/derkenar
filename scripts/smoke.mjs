@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { smokeForeign } from "./foreign-smoke.mjs";
+import { checkCleanup } from "./legacy-cleanup-smoke.mjs";
 import { FAKE } from "./fakeword.mjs";
 
 const require = createRequire(import.meta.url);
@@ -211,6 +212,7 @@ try {
   });
   const compressed = Buffer.from((await import("node:zlib")).gzipSync(JSON.stringify(legacy))).toString("base64");
   const legacyXml = JSON.stringify([{ id: "legacy", xml: `<derkenar xmlns="https://apoyraz58-max.github.io/derkenar/library" v="1">${compressed}</derkenar>` }]);
+  await checkCleanup(context, base, JSON.parse(legacyXml)[0].xml);
   await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
   // Capture the old setting before startup refresh can normalize and save it.
   const partsBefore = await page.evaluate(() => sessionStorage.getItem("__xml"));
