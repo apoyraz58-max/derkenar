@@ -29,6 +29,7 @@ env:
 jobs:
   build:
     outputs:
+      pane_sha: ${{ steps.pane.outputs.sha }}
       manifest_sha: ${{ steps.masaustu.outputs.manifest_sha }}
     runs-on: ubuntu-latest
     steps:
@@ -71,6 +72,11 @@ jobs:
             (cd ../kararli && npm ci && RELEASE_VERSION="${TAG#v}" BASE_URL="$SITE" npm run build)
             cp -R ../kararli/dist/addin/. dist/site/
           fi
+      - name: Kararlı Word dosyalarının özetini kaydet
+        id: pane
+        run: |
+          cd dist/site
+          echo "sha=$(sha256sum version.json taskpane.html taskpane.js | sha256sum | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Deneme kanalı (main)
         run: |
           CHANNEL=deneme SHARED_DATA=../ BASE_URL="${SITE}deneme/" npm run build
@@ -107,6 +113,22 @@ jobs:
             code=$(curl -sS -o surum.json -w '%{http_code}' "${SITE}masaustu/surum.json") || exit 1
             if [ "$code" = 403 ]; then exit 1; fi
             if [ "$code" = 200 ] && echo "$EXPECTED  surum.json" | sha256sum -c -; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Canlı Word sürümünü ve panelini doğrula
+        env:
+          EXPECTED: ${{ needs.build.outputs.pane_sha }}
+        run: |
+          for i in {1..12}; do
+            if curl -fsS --max-time 20 "${SITE}version.json?run=${GITHUB_RUN_ID}-$i" -o version.json &&
+               curl -fsS --max-time 20 "${SITE}taskpane.html?run=${GITHUB_RUN_ID}-$i" -o taskpane.html &&
+               curl -fsS --max-time 20 "${SITE}taskpane.js?run=${GITHUB_RUN_ID}-$i" -o taskpane.js &&
+               [ "$(sha256sum version.json taskpane.html taskpane.js | sha256sum | cut -d ' ' -f1)" = "$EXPECTED" ]; then
+              cat version.json
+              exit 0
+            fi
             sleep 5
           done
           exit 1

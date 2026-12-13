@@ -69,6 +69,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Beta 3.7, Word Adım 12
+
+Kullanıcı onayıyla kararlı kanal için `v0.5.0-beta.3.7` (`c36f1c2`)
+hazırlandı. Önceki etiket `v0.5.0-beta.3.6`. Yalnız aşağıdaki beş Word
+paketi kararlı sürüme taşındı. Şerit kimliği değişmedi. Kararlı pakette
+tip denetimi, derleme, 1138 birim testi, 9 İSNAD rapor testi, taklit Word
+Künye ve 164 gömülü Vefeyât kontrolü geçti. Pages iş akışında yayın
+sonrası version.json, taskpane.html ve taskpane.js özetleri karşılaştırılır.
+Gerçek Word doğrulaması bekliyor (KI-132, KI-136–139).
+
 ### 2026-12-13 — Adım 12, eser kullanım haritası
 
 AC-ATIF-13 ve AC-ATIF-14, `aa03f61`. Belge → Eser kullanım haritası
