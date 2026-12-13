@@ -105,6 +105,16 @@ Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, Dİ
   denetleyin. Eksik künye başka bir atıftan tamamlandıysa önizlemede işaretlenir.
   Belgedeki aynı kayda ait bilgiler çelişiyorsa veya başka içeriği korumak gerekiyorsa
   dönüşümü zorlamayın. Önceki programın alanlarını düz metne çevirmeyin.
+- **Eksik künye** çıkarsa **Word’de alana git** ile atfı bulun. Birden fazla
+  aynı alan varsa otomatik seçim yapılmaz. İlgili kaynağın numarasını kontrol
+  edin, arama kutusundan doğru baskıyı seçin ve **Seçimleri uygula ve yeniden
+  incele** düğmesine basın. Başlık, cilt, sayfa ve ekleri önizlemede doğrulayın.
+- **İnceleme raporunu indir** yerel metin dosyası oluşturur. Bu dosyada atıf
+  metinleri ve bazı dipnotlardan alıntılar bulunabilir.
+- **Çözülemeyen alanları koru → Kısmi kopyayı önizle** yalnız uygun belgelerde
+  sunulur. Çözülemeyen çoklu atıf bir bütün olarak kalır. Önceki programın
+  kaynakçasını yenilemeyin. Birleşik kaynakça için eksik alanları özgün belgenin
+  ayrı bir kopyasında çözün ve tam dönüşüm yapın. Kısmi kopyayı doğrudan teslim etmeyin.
 - **Atıf programı olmadan yazılmış tez:** Belge → **Dipnotları tara** (önce liste gösterilir,
   sonra **… dipnotu atıfa çevir**); kaynakçayı seçip **Seçili kaynakçayı oku**; metin içi
   stillerde **Metin içi atıfları tara**.

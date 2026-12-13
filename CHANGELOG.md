@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.9 — Karma belgede atıf inceleme
+
+- Mevcut Künye atıfları yerinde korunur. Aynı kayda bağlı eksik künye,
+  çelişkisiz bir tam kayıt bulunursa belgeden tamamlanır.
+- Sorunlu alana gidilebilir. Eksik künyeler tek tek kütüphaneden seçilebilir.
+  İnceleme sonucu yerel metin dosyası olarak indirilebilir.
+- Açık seçimle kısmi çalışma kopyası alınabilir. Bu durumda çözülemeyen
+  alanlar ve eski kaynakça önceki programa bağlı kalır. İki program birbirinin
+  atıflarını saymaz. Bu kopya teslim için ayrıca kontrol gerektirir.
+- Dosya güvenliği, kimlik veya belge ayarı doğrulanamıyorsa kopya engellenir.
+  Windows Word'de yeniden açma ve düzenleme henüz sınanmadı.
+
 ## 0.5.0-beta.3.8 — Word'de ayrı kopyaya atıf aktarımı
 
 - Belge sekmesindeki **İncele ve karşılaştır**, önceki ve yeni atıfları

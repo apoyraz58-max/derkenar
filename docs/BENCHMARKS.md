@@ -1,5 +1,12 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Beta 3.9, atıf inceleme
+
+Sistem Chromium'u ile taklit Word'de tek koşu 3.637 ms. 1.500 dipnot,
+1.501 kullanım ve iki yapay eser. Süre paketlemeden indirilen dosyanın
+denetimine kadar ölçüldü. Ayrı örneklerde alana gitme, kısmi kopya,
+metin raporu ve elle kaynak seçimi denetlendi. Gerçek Word süresi ölçülmedi.
+
 ### 2026-12-13 — Karma belge desteğiyle ayrı kopya
 
 Taklit Word, Chromium, tek koşu. 1.500 dipnot, 1.501 kullanım ve iki yapay

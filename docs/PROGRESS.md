@@ -69,6 +69,15 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Word Beta 3.9, sorunlu alanları inceleme
+
+AC-ATIF-19/20. Karma belge desteği ve alan inceleme birlikte yayıma hazırlandı.
+Seçimler oturum içinde tutulur. Kopyadan önce alan kodları tekrar karşılaştırılır.
+Kısmi kopyada kalan alanların ve eski kaynakçanın XML içeriği indirmeden önce
+yeniden doğrulanır. Kaynak eşleştirme ve rapor yalnız kullanıcı isteğiyle yapılır.
+Özgün dosyada yazma işlemi yoktur. Kullanıcının tezine erişilmedi.
+KI-141, KI-142 ve KI-143 için gerçek Word doğrulaması bekleniyor.
+
 ### 2026-12-13 — Karma belgede Künye atıflarını koruma
 
 f80103a — Tip denetimi, derleme, 1.288 birim testi, taklit Word Künye ve gömülü Vefeyât (202/202) geçti.
