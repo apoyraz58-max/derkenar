@@ -426,6 +426,16 @@ export async function fieldCodes(): Promise<{ code: string; inNote: boolean }[]>
   return Word.run(async (context) => (await allFields(context)).map((f) => ({ code: f.field.code, inNote: f.inNote })));
 }
 
+/** Select only a unique, still matching field. Never replace the selection. */
+export async function goToForeign(code:string, inNote:boolean): Promise<void> {
+  await Word.run(async context=>{
+    const matches=(await allFields(context)).filter(f=>f.inNote===inNote && f.field.code.trim()===code.trim());
+    if(matches.length!==1) throw new Error("Alan taşınmış, değişmiş veya tekrarlanmış olabilir. Yeniden inceleyin.");
+    matches[0]!.field.select("Select");
+    await context.sync();
+  });
+}
+
 /** The Kısaltmalar listesi under a heading after the cursor's paragraph (unless one exists). */
 export async function ensureAbbreviations(title = "Kısaltmalar"): Promise<"created" | "exists"> {
   return Word.run(async (context) => {

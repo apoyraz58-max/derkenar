@@ -998,3 +998,20 @@ describe("Karma belgede eksik gömülü künye", async () => {
     expect(parseZoteroField(code(good,{...missing,itemData:{type:"book"}}),fieldSources([code(good)]))).toBeNull();
   });
 });
+
+describe("Eksik kaynağı yalnız seçilen sırada eşleştirme", async () => {
+  const { parseZoteroField, missingEntries } = await import("../src/core/zoterodoc.js");
+  const code = 'ADDIN ZOTERO_ITEM CSL_CITATION {"citationItems":[{"itemData":{"type":"book","title":"Mevcut"}},{"locator":"3/42","prefix":"bk.","suffix":"vd.","suppress-author":true}]}';
+  const item = { id:"KEY00001", type:"book", title:"Seçilen" };
+  it("çoklu atfın sırasını, cilt ve sayfasını, eklerini korur", () => {
+    expect(missingEntries(code,new Map())).toEqual([1]);
+    expect(parseZoteroField(code,undefined,new Map([[1,item]]))).toMatchObject({
+      works:[{data:{title:"Mevcut"}},{selectedKey:item.id, ref:{volume:"3", locator:"42", prefix:"bk.",suffix:"vd.","suppress-author":true}}]
+    });
+  });
+  it("tam künyeyi değiştirmez, geçersiz sırayı veya eksik seçimi kabul etmez", () => {
+    for(const index of [0,2,-1]) expect(parseZoteroField(code,undefined,new Map([[index,item]]))).toBeNull();
+    expect(parseZoteroField(code,undefined,new Map([[1,{...item,title:""}]]))).toBeNull();
+    expect(parseZoteroField(code)).toBeNull();
+  });
+});

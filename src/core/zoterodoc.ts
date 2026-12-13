@@ -13,6 +13,7 @@ export interface ZoteroFieldWork {
   readonly data: CslItem;
   readonly uri?: string;
   readonly recovered?: true;
+  readonly selectedKey?: string;
   readonly ref: Omit<CiteRef, "id">;
 }
 
@@ -121,7 +122,20 @@ export function fieldIssue(code: string, sources: FieldSources): string {
   return "Atıf biçimi veya alan bilgisi desteklenmiyor.";
 }
 
-export function parseZoteroField(code: string, sources?: FieldSources): ZoteroField | null {
+/** Only allow replacing missing metadata. Never change a valid reference,
+ * its position in the cluster, or any of the citation-specific attributes. */
+export function missingEntries(code: string, sources: FieldSources): number[] {
+  const json = jsonIn(code) as ZCitation | null;
+  if (!Array.isArray(json?.citationItems)) return [];
+  return json.citationItems.flatMap((ci, i) => {
+    if (!ci || typeof ci !== "object" || Array.isArray(ci)) return [];
+    if (ci.itemData == null && sources.get(itemUri(ci) ?? "")) return [];
+    const data = ci.itemData;
+    return typeof data?.type === "string" && data.type.trim() && typeof data.title === "string" && data.title.trim() ? [] : [i];
+  });
+}
+
+export function parseZoteroField(code: string, sources?: FieldSources, selected?: ReadonlyMap<number, CslItem>): ZoteroField | null {
   if (!isZoteroFieldCode(code)) return null;
   if (/^\s*ADDIN\s+ZOTERO_BIBL\b/i.test(code)) {
     const bib = jsonIn(code);
@@ -144,6 +158,16 @@ export function parseZoteroField(code: string, sources?: FieldSources): ZoteroFi
     return null;
   // An incomplete cluster must fail as a whole, even when the rest is valid.
   const recovered = new Set<CitationItem>();
+  const manual = new Map<CitationItem, string>();
+  if (selected?.size) {
+    const missing = missingEntries(code, sources ?? new Map());
+    for (const [i, data] of selected) {
+      const ci = json.citationItems[i];
+      if (!ci || !missing.includes(i) || !data.id) return null;
+      ci.itemData = data;
+      manual.set(ci, data.id);
+    }
+  }
   for (const ci of json.citationItems) {
     if (!ci || typeof ci !== "object") return null;
     if (typeof ci.uri === "string") ci.uri = [ci.uri];
@@ -185,6 +209,7 @@ export function parseZoteroField(code: string, sources?: FieldSources): ZoteroFi
     return {
       ...(key ? { key: key.toUpperCase() } : {}),
       uri: itemUri(ci),
+      ...(manual.has(ci) ? { selectedKey: manual.get(ci) } : {}),
       ...(recovered.has(ci) ? { recovered: true as const } : {}),
       data: ci.itemData!,
       ref,

@@ -366,6 +366,9 @@ function clearPreview(): void {
   if (link.hasAttribute("href")) URL.revokeObjectURL(link.href);
   link.removeAttribute("href");
   $("foreign-ready").hidden = true;
+  $("foreign-actions").replaceChildren();
+  $("foreign-actions").hidden = true;
+  $("foreign-cancel").hidden = true;
   $("foreign-report").replaceChildren();
   $("foreign-report").hidden = true;
 }

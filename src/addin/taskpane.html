@@ -339,14 +339,16 @@
       <section id="foreign-box" hidden>
         <h2>Başka programla eklenmiş atıflar</h2>
         <p class="muted small" id="foreign-info"></p>
-        <p class="muted small">Önce belgenizi kaydedin. İnceleme açık belgeyi ve kütüphaneyi değiştirmez. Kopyada atıfları Künye yönetir. Eski programa dönmek için özgün dosyayı açın. Kopyada yaptığınız değişiklikler özgün dosyaya aktarılmaz.</p>
+        <p class="muted small">Önce belgenizi kaydedin. İnceleme açık belgeyi ve kütüphaneyi değiştirmez. Kopyada dönüştürülen atıfları Künye yönetir. Eski programa dönmek için özgün dosyayı açın. Kopyada yaptığınız değişiklikler özgün dosyaya aktarılmaz.</p>
         <button id="foreign-convert" type="button">İncele ve karşılaştır</button>
+        <div id="foreign-actions" hidden></div>
         <div id="foreign-report" hidden class="small" style="max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere" tabindex="0"></div>
         <div id="foreign-ready" hidden>
+          <strong id="foreign-warning" hidden></strong>
           <p class="small">Kopya inceleme anına aittir. Özgün dosyanın üzerine kaydetmeyin. Kopyayı Word’de açıp atıfları ve kaynakçayı kontrol edin. Eserler kopyada saklanır. İsterseniz kopyadan kütüphaneye alabilirsiniz.</p>
           <a id="foreign-download" download>Künye kopyasını indir (.docx)</a>
-          <button id="foreign-cancel" type="button">Vazgeç</button>
         </div>
+        <button id="foreign-cancel" type="button" hidden>Vazgeç</button>
       </section>
       <details id="hand-box" class="section-like">
         <summary>Eski bir çalışmayı Künye'ye taşı (elle yazılmış dipnot, kaynakça, metin içi atıf)</summary>

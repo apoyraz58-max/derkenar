@@ -3,6 +3,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import {
   fieldIssue,
+  missingEntries,
   fieldSources,
   type FieldSources,
   isZoteroFieldCode,
@@ -20,10 +21,11 @@ import {
   TAG_CITATION,
 } from "../../core/docstate.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
-import { fromCsl, titleOf } from "../../core/zotero.js";
+import { fromCsl, titleOf, toCsl } from "../../core/zotero.js";
 import { fieldCodes } from "../word.js";
 import { IS_TEST } from "../channel.js";
 import { $, doc, getPreviewRenderer, S, setMessage } from "./core.js";
+import { showReview, type Review, type Issue, partialWarning } from "./foreign-review.js";
 import { documentFile } from "./vefeyat-import.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -60,8 +62,25 @@ interface Target {
   code: string;
 }
 
+interface Inspection {
+  review: Review;
+  issues: Issue[];
+  seen: string[];
+  kept: string[];
+  audit?: boolean;
+}
+
 /** Accept only complete, unnested fields. Do not consume surrounding text, bookmarks or reviews. */
-function scan(d: Document, main: Document, story: string, out: Target[], errors: string[], existing: Existing[], sources: FieldSources) {
+function scan(
+  d: Document,
+  main: Document,
+  story: string,
+  out: Target[],
+  errors: string[],
+  existing: Existing[],
+  sources: FieldSources,
+  check: Inspection,
+) {
   const stack: { begin: Element; code: string; split?: Element; nested: boolean }[] = [];
   // Note IDs and XML storage order need not follow the visible reference order.
   const notes = new Map<Element, number>();
@@ -119,27 +138,46 @@ function scan(d: Document, main: Document, story: string, out: Target[], errors:
       const p = start.parentElement!,
         last = end.parentElement!;
       const block = /^\s*ADDIN\s+ZOTERO_BIBL/i.test(frame.code);
-      const field = parseZoteroField(frame.code, sources);
+
       const parent = p.parentElement!;
       const noteIndex = notes.get(parent) ?? 0;
+      const number = check.seen.length + 1;
+      const key = JSON.stringify([story, noteIndex, number, frame.code]);
+      check.seen.push(key);
       const place = block
         ? "Kaynakça"
-        : (noteIndex ? (story === "footnote" ? "Dipnot " : "Sonnot ") + noteIndex : "Metin") +
-          " · alan " +
-          (out.length + errors.length + 1);
-      if (!field) {
-        const hint = frame.split?.parentElement?.parentElement;
-        const sample = hint ? normal(text([hint])).slice(0, 150) : "";
-        errors.push(
-          place +
-            (block
-              ? " — özel veya okunamayan kaynakça"
-              : " — " + fieldIssue(frame.code, sources) + " Önceki programda bu atfı kontrol edin.") +
-            (sample ? "\n" + sample : ""),
+        : (noteIndex ? (story === "footnote" ? "Dipnot " : "Sonnot ") + noteIndex : "Metin") + " · alan " + number;
+      const preserve = () => {
+        const range = d.createRange();
+        range.setStartBefore(start);
+        range.setEndAfter(end);
+        check.kept.push(JSON.stringify([story, noteIndex, new XMLSerializer().serializeToString(range.cloneContents())]));
+      };
+      if (check.audit) {
+        preserve();
+        continue;
+      }
+      const choice = check.review.choices.get(key);
+      const field = parseZoteroField(frame.code, sources, choice);
+      const problem = (reason: string, missing: number[] = []) => {
+        check.issues.push({ key, code: frame.code, inNote: story !== "body", reason: place + " — " + reason, missing });
+        if (check.review.partial) preserve();
+      };
+      if (!frame.nested && frame.split && block && check.review.partial) {
+        problem("Önceki programın kaynakçası olduğu gibi korundu.");
+        continue;
+      }
+      if (!field && !frame.nested && frame.split) {
+        const hint = frame.split.parentElement?.parentElement;
+        const sample = hint ? normal(text([hint])).slice(0, 180) : "";
+        problem(
+          (block ? "Özel veya okunamayan kaynakça" : fieldIssue(frame.code, sources)) + (sample ? "\n" + sample : ""),
+          block ? [] : missingEntries(frame.code, sources),
         );
         continue;
       }
       if (
+        !field ||
         frame.nested ||
         !frame.split ||
         start.localName !== "r" ||
@@ -203,17 +241,12 @@ function scan(d: Document, main: Document, story: string, out: Target[], errors:
             .map((e) => labels[e.localName])
             .filter(Boolean),
         );
-        errors.push(
-          place +
-            " — " +
-            (extra.size ? [...extra].join(", ") + " bulundu." : "Alanla aynı paragrafta başka içerik olabilir.") +
-            " İçerik kaybolmasın diye işlem durdu.",
-        );
+        problem(extra.size ? [...extra].join(", ") + " bulundu." : "Alanın içinde korunması gereken başka içerik var.");
         continue;
       }
       const before = nodes.map((e) => text([e])).join(block ? "\n" : "");
       if (!before.trim()) {
-        errors.push(place + " — görünen metin boş");
+        problem("Görünen metin boş.");
         continue;
       }
       const keep = field.kind === "citation" && (!!field.edited || normal(before) !== normal(field.text));
@@ -280,18 +313,9 @@ function settings(d: Document) {
   return properties.length === 1 ? properties[0] : undefined;
 }
 
-function report(lines: string[]) {
-  const list = $("foreign-report");
-  list.replaceChildren();
-  for (const line of lines) {
-    const p = document.createElement("p");
-    p.textContent = line;
-    list.append(p);
-  }
-  list.hidden = false;
-}
-
-export async function preview() {
+export async function preview(review: Review = { partial: false, choices: new Map() }) {
+  const check: Inspection = { review, issues: [], seen: [], kept: [] };
+  const ticket = $("foreign-actions").firstChild;
   const file = await documentFile();
   if (!file) throw new Error("Word dosyanın tamamını veremedi. Dönüşüm durdu.");
   let size = 0;
@@ -337,7 +361,7 @@ export async function preview() {
     const d = story === "body" ? main : xml(files[name]);
     if (["ins", "del", "moveFrom", "moveTo"].some((k) => all(d, k).length)) errors.push("İzlenen değişiklik içeren belge dönüştürülmedi.");
     stories.set(name, d);
-    scan(d, main, story, targets, errors, existing, sources);
+    scan(d, main, story, targets, errors, existing, sources, check);
   }
   for (const n of names)
     if (/^word\/.*\.xml$/i.test(n) && !stories.has(n) && !n.includes("/webextensions/") && /ZOTERO_(ITEM|BIBL)/i.test(strFromU8(files[n]!)))
@@ -397,12 +421,17 @@ export async function preview() {
     retained.set(key, old.before);
   }
   const codes = (entries: { code: string; inNote: boolean }[]) => entries.map((e) => JSON.stringify([e.inNote, e.code.trim()])).sort();
-  const snapshot = codes(targets.map((t) => ({ code: t.code, inNote: !!t.noteIndex })));
+  const snapshot = codes([...targets.map((t) => ({ code: t.code, inNote: !!t.noteIndex })), ...check.issues]);
+  if (review.snapshot && JSON.stringify(review.snapshot) !== JSON.stringify(check.seen)) {
+    throw new Error("Atıflar değişti. Seçimler uygulanmadı. İncele ve karşılaştır ile yeniden başlayın.");
+  }
+  review.snapshot = check.seen;
   if (!errors.length && (live.length !== snapshot.length || codes(live).some((code, i) => code !== snapshot[i]))) {
     errors.push("Word ile dosyadaki atıf alanları uyuşmuyor. Belgeyi kaydedip yeniden inceleyin.");
   }
   const cites = targets.filter((t) => t.field.kind === "citation").sort((a, b) => a.noteIndex - b.noteIndex);
-  if ((!errors.length && !cites.length) || targets.length - cites.length > 1) errors.push("Atıf bulunamadı veya birden çok kaynakça var.");
+  if (!errors.length && !cites.length) errors.push("Dönüştürülebilecek tam bir atıf bulunamadı.");
+  if (targets.length - cites.length > 1) errors.push("Birden fazla kaynakça bulundu.");
   const ordered = [...cites, ...existing].sort((a, b) => a.noteIndex - b.noteIndex || a.order - b.order);
   if (new Set(ordered.map((t) => t.story)).size > 1) errors.push("Farklı bölümlerdeki atıfların ilk kullanım sırası doğrulanamadı.");
   if (cites.some((t) => t.story === "endnote")) state.notes = "endnote";
@@ -413,6 +442,18 @@ export async function preview() {
     if (t.field.kind !== "citation") continue;
     const refs = t.field.works.map((w) => {
       count++;
+      if (w.selectedKey) {
+        const selected = S.byKey.get(w.selectedKey);
+        if (
+          !selected ||
+          selected.deleted ||
+          JSON.stringify(toCsl(selected)) !== JSON.stringify(w.data) ||
+          (state.items[w.selectedKey] && JSON.stringify(toCsl(state.items[w.selectedKey]!)) !== JSON.stringify(w.data))
+        )
+          throw new Error(t.place + " — seçilen kaynak değişti veya belgeyle çelişiyor. Yeniden inceleyin.");
+        state.items[w.selectedKey] = selected;
+        return { ...w.ref, id: w.selectedKey };
+      }
       const { id, ...info } = w.data;
       const signature = JSON.stringify([w.uri, info]);
       const identity = w.key ?? JSON.stringify(id != null ? ["id", id] : ["data", signature]);
@@ -444,8 +485,19 @@ export async function preview() {
     putCitation(state, t.id, refs, {});
     if (t.keep) state.citations[t.id]!.override = t.before.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-  if (errors.length || !part) {
-    report(errors);
+  if (ticket !== $("foreign-actions").firstChild) return;
+  if (errors.length || !part || (check.issues.length && !review.partial)) {
+    const canKeep = !errors.length && !!part && cites.length > 0;
+    showReview(
+      [
+        "İncelenen alan — " + check.seen.length + " · Sorunlu alan — " + check.issues.length + " · Mevcut Künye atfı — " + existing.length,
+        ...errors,
+      ],
+      check.issues,
+      review,
+      canKeep,
+      preview,
+    );
     setMessage("Kopya oluşturulmadı. İncelenecek alanlar aşağıda. Özgün belge değişmedi.", "warning");
     return;
   }
@@ -492,6 +544,9 @@ export async function preview() {
     expected.set(bib ? TAG_BIBLIOGRAPHY : TAG_CITATION + t.id, normal(after));
     rows.push(
       t.place +
+        (t.field.kind === "citation"
+          ? t.field.works.map((w, i) => (w.selectedKey ? " · " + (i + 1) + ". kaynak kütüphaneden seçildi — " + w.data.title : "")).join("")
+          : "") +
         (t.field.kind === "citation" && t.field.works.some((w) => w.recovered) ? " · künye aynı kaynağın diğer atfından alındı" : "") +
         (t.keep ? " · görünen metin korundu" : "") +
         "\nÖnce — " +
@@ -511,12 +566,26 @@ export async function preview() {
   for (const [name, d] of stories) files[name] = encode(d);
   const bytes = zipSync(files, { level: 1 });
   // Reopen the exact output, including the settings string Word will load.
-  const check = unzipSync(bytes, { filter: (f) => stories.has(f.name) || f.name === part.name });
-  const values = all(xml(check[part.name]!), "property", WE).filter((p) => p.getAttribute("name") === "derkenar");
+  const reopened = unzipSync(bytes, { filter: (f) => stories.has(f.name) || f.name === part.name });
+  const values = all(xml(reopened[part.name]!), "property", WE).filter((p) => p.getAttribute("name") === "derkenar");
   if (values.length !== 1 || values[0]!.getAttribute("value") !== saved) throw new Error("Kopyanın ayarları doğrulanamadı.");
+  const audit: Inspection = { review, issues: [], seen: [], kept: [], audit: true };
   for (const name of stories.keys()) {
-    const d = xml(check[name]!);
-    if (
+    const d = xml(reopened[name]!);
+    if (review.partial) {
+      const invalid: string[] = [];
+      scan(
+        d,
+        main,
+        name === "word/document.xml" ? "body" : name === "word/footnotes.xml" ? "footnote" : "endnote",
+        [],
+        invalid,
+        [],
+        sources,
+        audit,
+      );
+      if (invalid.length) throw new Error("Korunan alanlar doğrulanamadı.");
+    } else if (
       /ZOTERO_(ITEM|BIBL)/i.test(
         all(d, "instrText")
           .map((e) => e.textContent)
@@ -554,22 +623,41 @@ export async function preview() {
       throw new Error("Atıf dışındaki metin değişti. Kopya verilmedi.");
     }
   }
+  if (JSON.stringify(audit.kept) !== JSON.stringify(check.kept) || check.kept.length + targets.length !== live.length)
+    throw new Error("Korunan alanlar özgün belgeyle eşleşmedi.");
   if (expected.size || retained.size) throw new Error("Kopyada eksik alan var.");
   const summary =
     cites.length +
     " atıf · " +
     count +
     " kaynak kullanımı · " +
-    keys.size +
+    new Set(cites.flatMap((t) => state.citations[t.id]!.items.map((r) => r.id))).size +
     " farklı eser · " +
     (targets.length - cites.length) +
     " kaynakça";
-  report(["Dönüştürülen — " + summary, "Aynen korunan Künye atfı — " + existing.length, ...rows]);
+  if (ticket !== $("foreign-actions").firstChild) return;
+  const partial = !!check.kept.length;
+  showReview(
+    [
+      ...(partial ? [partialWarning, "Aynen korunan eski alan — " + check.kept.length, ...check.issues.map((i) => i.reason)] : []),
+      "Dönüştürülen — " + summary,
+      "Aynen korunan Künye atfı — " + existing.length,
+      ...rows,
+    ],
+    [],
+    review,
+    false,
+    preview,
+  );
   const link = $("foreign-download") as HTMLAnchorElement;
   link.href = URL.createObjectURL(
     new Blob([bytes.slice()], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }),
   );
-  link.download = "Kunye-kopya-" + Date.now() + ".docx";
+  link.download = (partial ? "Kunye-kismi-kopya-" : "Kunye-kopya-") + Date.now() + ".docx";
+  link.textContent = partial ? "Kısmi çalışma kopyasını indir (.docx)" : "Künye kopyasını indir (.docx)";
+  $("foreign-warning").hidden = !partial;
+  $("foreign-warning").textContent = partial ? partialWarning : "";
   $("foreign-ready").hidden = false;
+  if (partial) return setMessage("Kısmi çalışma kopyası hazır. Eski alanlar ve varsa eski kaynakça korunuyor.", "warning");
   setMessage("Kopya hazır. Önizleme, incelemeyi başlattığınız ana aittir. Sonraki değişiklikler için yeniden inceleyin.", "success");
 }

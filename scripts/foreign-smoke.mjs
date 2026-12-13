@@ -138,9 +138,33 @@ export async function smokeForeign(browser, base, fail) {
   await d.waitForSelector("#message:has-text('dosyanın tamamını veremedi')");
   if (await d.getAttribute("#foreign-download", "href")) fail("partial file accepted");
   await d.evaluate(() => (window.truncated = false));
+  const broken = field(11).code.replace('"citationItems":[', '"citationItems":[{},');
+  await d.evaluate((code) => (window.__doc.flow[0].fn.fields[0].code = code), broken);
   await preview(true);
   if ((await d.isVisible("#foreign-download")) || !(await d.textContent("#foreign-report")).includes("Dipnot 1"))
     fail("partial cluster accepted");
+  await d.locator("#foreign-report button", { hasText: "Word’de alana git" }).first().click();
+  await d.waitForFunction(() => !!window.__doc.fieldSel);
+  const [reportFile] = await Promise.all([d.waitForEvent("download"), d.click("#foreign-export")]);
+  if (!(await readFile(await reportFile.path(), "utf8")).includes("Dipnot 1")) fail("missing report detail");
+  await d.click("#foreign-actions summary");
+  await d.click("#foreign-partial");
+  await d.waitForSelector("#busy[hidden]", { state: "attached" });
+  if (!(await d.isVisible("#foreign-warning")) || !(await d.isVisible("#foreign-download")))
+    fail("partial: " + (await d.textContent("#message")) + " " + (await d.textContent("#foreign-report")));
+  const [partial] = await Promise.all([d.waitForEvent("download"), d.click("#foreign-download")]);
+  const kept = unzipSync(await readFile(await partial.path()));
+  const keptNotes = strFromU8(kept["word/footnotes.xml"]);
+  if (
+    !partial.suggestedFilename().includes("kismi") ||
+    !keptNotes.includes(runs(broken, field(11).text)) ||
+    (keptNotes.match(/DERKENAR:C:/g) ?? []).length !== 2 ||
+    !strFromU8(kept["word/document.xml"])
+      .replace(/<[^>]*>/g, "")
+      .includes("ZOTERO_BIBL")
+  )
+    fail("skipped note or bibliography lost");
+  await d.evaluate((code) => (window.__doc.flow[0].fn.fields[0].code = code), field(11).code);
   await preview(false);
   if (!(await d.isVisible("#foreign-download"))) fail(await d.textContent("#foreign-report"));
   await d.click("#foreign-cancel");
@@ -148,6 +172,7 @@ export async function smokeForeign(browser, base, fail) {
   for (const issue of ["protected", "missing", "stale", "section"]) {
     await preview(issue);
     if (await d.getAttribute("#foreign-download", "href")) fail("unsafe copy offered: " + issue);
+    if (issue !== "section" && (await d.$("#foreign-partial"))) fail("unsafe partial offered: " + issue);
   }
   // A long thesis with the first two note references in a different order from storage.
   for (let id = 13; id < 1510; id++) {
@@ -273,5 +298,34 @@ export async function smokeForeign(browser, base, fail) {
   if ((await d.getAttribute("#foreign-download", "href")) || !(await d.textContent("#foreign-report")).includes("tekrarlı"))
     fail("duplicate mixed ID accepted");
   console.log("Karma belge ve korunan atıf doğrulandı");
+  await d.evaluate(() => document.querySelector("#import-doc").click());
+  await d.waitForSelector("#message:has-text('kütüphaneye alındı')");
+  const unknown = incomplete.code.replace("ZOTKEY01", "ZZZZ9999");
+  files["word/footnotes.xml"] = strToU8(
+    strFromU8(files["word/footnotes.xml"])
+      .replace(cc + cc, cc)
+      .replace(runs(incomplete.code, incomplete.text), runs(unknown, incomplete.text)),
+  );
+  await d.evaluate((code) => (window.__doc.flow[0].fn.fields[1].code = code), unknown);
+  await inspect();
+  await d.fill('#foreign-report input[type="search"]', "İkinci deneme");
+  await d.locator("#foreign-report button", { hasText: "İkinci deneme kaydı" }).first().click();
+  if (await d.getAttribute("#foreign-download", "href")) fail("selection without confirmation");
+  await d.click("#foreign-match");
+  await d.waitForSelector("#busy[hidden]", { state: "attached" });
+  if (!(await d.isVisible("#foreign-download")))
+    fail("manual match: " + (await d.textContent("#message")) + " " + (await d.textContent("#foreign-report")));
+  const [manual] = await Promise.all([d.waitForEvent("download"), d.click("#foreign-download")]);
+  const matched = unzipSync(await readFile(await manual.path()));
+  const matchedState = await d.evaluate(
+    (x) =>
+      JSON.parse(
+        JSON.parse(new DOMParser().parseFromString(x, "application/xml").getElementsByTagNameNS("*", "property")[0].getAttribute("value")),
+      ),
+    strFromU8(matched[part]),
+  );
+  if (!Object.values(matchedState.citations).some((c) => c.items[0].id === "ZOTKEY02" && c.items[0].locator === "10"))
+    fail("manual match lost");
+  console.log("Alana gitme, rapor, kısmi kopya ve elle eşleştirme doğrulandı");
   await d.close();
 }
