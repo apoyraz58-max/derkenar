@@ -45,7 +45,7 @@ Son güncelleme: 0.4.0-rc.1 adayı. Bu listedeki hiçbir satır henüz gerçek W
 
 | # | İşlev | Nasıl | Zorunlu | W | M | O |
 |---|---|---|---|---|---|---|
-| B1 | Başka atıf programıyla yazılmış belge | "Künye atıflarına çevir"; dipnot numaraları ve kaynakça yerinde | evet | — | — | — |
+| B1 | Başka atıf programıyla yazılmış belge | İncele ve karşılaştır → Künye kopyasını indir. Özgün belgede eski alanlar çalışıyor. Kopyayı kaydedip yeniden açınca atıflar düzenlenebiliyor, dipnot numaraları ve kaynakça yerinde | evet | — | — | — |
 | B2 | O programda elle düzenlenmiş atıf | çeviride yazıldığı gibi kalır; iletide sayısı | evet | — | — | — |
 | B3 | El yazısı dipnotları tara | tam/kısa künye, a.g.e., Bk., yazma eser 77b, âyet; açıklamalar değişmez | evet | — | — | — |
 | B4 | El yazısı dipnot çevirisi | taradıktan sonra araya dipnot ekleyip çevir; yanlış dipnota yazmaz | evet | — | — | — |

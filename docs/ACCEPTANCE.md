@@ -44,6 +44,8 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-12 | Z | Son kullanım başarılı işlemden sonra oturum içinde tutulur. Silinen alanlar güncellemede düşer. Hızlı yazım, klavye ve metin arama sırası korunur. Öneriler Word çağrısı yapmaz. |
 | AC-ATIF-13 | Z | Belge sekmesinde istek üzerine okunan harita, etkin atıfları eser anahtarına göre gruplar. Aynı alandaki farklı yerler birlikte görünür. Dipnot, sonnot ve metin konumu ayrılır. |
 | AC-ATIF-14 | Z | Yazar, eser ve atıf yeri aranır. Konuma geçişte kayıp veya yinelenen kimlik seçilmez. Arama, liste genişletme ve kopyalama Word’e yazmaz. |
+| AC-ATIF-17 | Z | Başka programın alanlarını dönüştürme açık belgeyi veya kütüphaneyi değiştirmez. Önce ve sonra karşılaştırılır. Yalnız ayrı DOCX indirilir. Vazgeçince bağlantı kaldırılır. |
+| AC-ATIF-18 | Z | Tek eksik eser, özel kaynakça, değişmiş alan, korunmuş belge veya belirsiz yapı kopyayı engeller. İndirilecek dosya yeniden okunur. Her bağlantı, metin, belge ayarı ve kaynakça kimliği doğrulanır. Gerçek Word’de özgün ve kopya ayrı ayrı açılıp düzenlenir. |
 
 AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta

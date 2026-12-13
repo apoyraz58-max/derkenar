@@ -13,7 +13,6 @@ import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
 import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planRefresh, putCitation, renderInput, signature, syncWorks } from "../../core/docstate.js";
 import type { Renderer } from "../../core/engine.js";
-import type { CiteRef, CslItem } from "../../core/types.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
 import { abbreviationList, usedAbbreviations } from "../../core/abbreviations.js";
@@ -362,51 +361,19 @@ export async function checkForeign(): Promise<void> {
   }
 }
 
-async function convertForeign(): Promise<void> {
-  const { parseZoteroField } = await import("../../core/zoterodoc.js");
-  const { copyFinder } = await import("../../core/library.js");
-  const { fromCsl } = await import("../../core/zotero.js");
-  const d = doc();
-  const fresh = new Map<string, Item>();
-  const copies = copyFinder(S.items);
-  let inNotes = 0;
-  let inText = 0;
-  let edited = 0;
-  const keyFor = (w: { key?: string; data: CslItem }): string => {
-    if (w.key && (S.byKey.has(w.key) || d.items[w.key] || fresh.has(w.key))) return w.key;
-    const candidate = fromCsl({ ...w.data }, "belge", w.key);
-    const old = copies.find(candidate);
-    if (old) return old.key;
-    fresh.set(candidate.key, candidate);
-    copies.add(candidate);
-    return candidate.key;
-  };
-  const result = await serial(() =>
-    word.convertFields((code, inNote) => {
-      const f = parseZoteroField(code);
-      if (!f) return null;
-      if (f.kind === "bibliography") return { kind: "bibliography" };
-      const refs: CiteRef[] = f.works.map((w) => ({ ...w.ref, id: keyFor(w) }));
-      const works = Object.fromEntries(refs.map((r) => [r.id, S.byKey.get(r.id) ?? fresh.get(r.id) ?? d.items[r.id]!]));
-      const id = newCitationId();
-      putCitation(d, id, refs, works);
-      // Edited by hand under the other program: kept as written, as "Elle yazılanı koru" does.
-      if (f.edited && f.text.trim() && d.citations[id]) {
-        d.citations[id]!.override = f.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        edited++;
-      }
-      if (inNote) inNotes++;
-      else inText++;
-      return { kind: "citation", id, segments: [{ text: f.text || "…" }] };
-    }),
-  );
-  if (fresh.size) await putItems([...fresh.values()]);
-  await word.saveState(d);
-  await refresh(false, true);
-  $("foreign-box").hidden = true;
-  const r = await getRenderer();
-  const styleNote = r.meta.note && inText && !inNotes ? " Atıflar metin içindeydi; stili metin içi bir stile (İSNAD metin içi ya da APA) çevirmek isteyebilirsiniz." : !r.meta.note && inNotes ? " Atıflar dipnottaydı; dipnotlu bir stil seçmek isteyebilirsiniz." : "";
-  setMessage(`${result.converted} alan Künye'ye çevrildi${result.bibliography ? " (kaynakça dahil)" : ""}; ${fresh.size} eser kütüphaneye eklendi.${edited ? ` Elle düzenlenmiş ${edited} atıf yazıldığı gibi korundu (atıfın menüsünden Künye'nin metnine döndürülebilir).` : ""}${result.failed ? ` ${result.failed} alan çevrilemedi, yerinde bırakıldı.` : ""}${styleNote}`, result.failed ? "warning" : "success");
+function clearPreview(): void {
+  const link = $("foreign-download") as HTMLAnchorElement;
+  if (link.hasAttribute("href")) URL.revokeObjectURL(link.href);
+  link.removeAttribute("href");
+  $("foreign-ready").hidden = true;
+  $("foreign-report").replaceChildren();
+  $("foreign-report").hidden = true;
+}
+
+async function previewForeign(): Promise<void> {
+  clearPreview();
+  const { preview } = await import("./foreign.js");
+  await preview();
 }
 
 // ---------------------------------------------------------------- Kaynakçayı düzenle
@@ -708,7 +675,8 @@ export function wireDocument(): void {
     });
   $("refresh").onclick = () => void run("Nihai denetim: bütün atıflar baştan hesaplanıyor", () => refresh(true));
   $<HTMLInputElement>("bib-add-q").oninput = searchUncited;
-  $("foreign-convert").onclick = () => void run("Atıflar çevriliyor", convertForeign);
+  $("foreign-convert").onclick = () => void run("Kopya inceleniyor", () => serial(previewForeign));
+  $("foreign-cancel").onclick = clearPreview;
   $("bib-edit").addEventListener("toggle", renderBibEdit);
   $("bibliography").onclick = () => void run("Kaynakça hazırlanıyor", bibliography);
   $("abbreviations").onclick = () => void run("Kısaltmalar hazırlanıyor", abbreviationsList);

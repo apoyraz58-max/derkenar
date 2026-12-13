@@ -407,8 +407,6 @@ export function fieldsSupported(): boolean {
   return Office.context.requirements.isSetSupported("WordApi", "1.5");
 }
 
-export type FieldTurn = { kind: "citation"; id: string; segments: Segment[] } | { kind: "bibliography" } | null;
-
 async function allFields(context: Word.RequestContext): Promise<{ field: Word.Field; inNote: boolean }[]> {
   const sets: { coll: Word.FieldCollection; inNote: boolean }[] = [{ coll: context.document.body.fields, inNote: false }];
   const notes: Word.NoteItemCollection[] = [];
@@ -426,49 +424,6 @@ async function allFields(context: Word.RequestContext): Promise<{ field: Word.Fi
 /** Codes of the citation fields in the document (to count them before converting). */
 export async function fieldCodes(): Promise<{ code: string; inNote: boolean }[]> {
   return Word.run(async (context) => (await allFields(context)).map((f) => ({ code: f.field.code, inNote: f.inNote })));
-}
-
-/**
- * Replaces each field `turn` recognises with a Künye citation (or the
- * bibliography) where it stands: in its footnote or in the text. Last field
- * first, so positions do not move. A field Word refuses to replace is left.
- */
-export async function convertFields(turn: (code: string, inNote: boolean) => FieldTurn): Promise<{ converted: number; failed: number; bibliography: boolean }> {
-  // The tally is kept outside Word.run: once a sync of the batch has failed (a field Word
-  // refuses, caught below), real Word may give Word.run back with nothing.
-  const tally = { converted: 0, failed: 0, bibliography: false };
-  await Word.run(async (context) => {
-    const fields = await allFields(context);
-    for (const { field, inNote } of fields.reverse()) {
-      const t = turn(field.code, inNote);
-      if (!t) continue;
-      try {
-        field.select("Select");
-        await context.sync();
-        const sel = context.document.getSelection();
-        if (t.kind === "citation") {
-          const range = sel.insertText(t.segments.map((x) => x.text).join("") || "…", "Replace");
-          const cc = range.insertContentControl();
-          setupControl(cc, t.id);
-          writeRuns(cc, t.segments, true);
-        } else {
-          const range = sel.insertText("Kaynakça hazırlanıyor…", "Replace");
-          const p = range.paragraphs.getFirst();
-          p.styleBuiltIn = "Normal" as Word.BuiltInStyleName;
-          const cc = p.insertContentControl();
-          cc.tag = TAG_BIBLIOGRAPHY;
-          cc.title = "Kaynakça";
-          cc.appearance = "BoundingBox";
-          tally.bibliography = true;
-        }
-        await context.sync();
-        tally.converted++;
-      } catch {
-        tally.failed++;
-      }
-    }
-  });
-  return tally;
 }
 
 /** The Kısaltmalar listesi under a heading after the cursor's paragraph (unless one exists). */

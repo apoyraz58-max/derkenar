@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.8 — Word'de ayrı kopyaya atıf aktarımı
+
+- Belge sekmesindeki **İncele ve karşılaştır**, önceki ve yeni atıfları
+  gösterir. İndirilen Künye kopyası özgün dosyadan bağımsızdır.
+- Eksik kaynak, değişmiş alan, özel kaynakça veya doğrulanamayan belge
+  yapısı saptanırsa indirme durur. Dönüşüm kütüphaneye yazmaz.
+- Dosyada Künye ayar bölümü bulunmalıdır. Gerçek Word'de yeniden açma
+  ve düzenleme sınanmayı bekliyor. Özgün dosyayı saklayın.
+
 ## 0.5.0-beta.3.7 — Word'de atıf ve belge denetimi
 
 - Atıf sekmesinde aramayı boşaltınca son kullanılan iki eser ve belgede sık

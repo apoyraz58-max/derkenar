@@ -339,8 +339,14 @@
       <section id="foreign-box" hidden>
         <h2>Başka programla eklenmiş atıflar</h2>
         <p class="muted small" id="foreign-info"></p>
-        <button id="foreign-convert" type="button">Künye atıflarına çevir</button>
-        <p class="muted small">Atıflar yerinde (dipnotta ya da metinde) Künye atıfına döner; eserler kütüphanede aranır, olmayanlar alandaki künyeyle eklenir. Önce belgenin bir kopyasını alın; Word'de Geri Al ile geri dönülür.</p>
+        <p class="muted small">Önce belgenizi kaydedin. İnceleme açık belgeyi ve kütüphaneyi değiştirmez. Kopyada atıfları Künye yönetir. Eski programa dönmek için özgün dosyayı açın. Kopyada yaptığınız değişiklikler özgün dosyaya aktarılmaz.</p>
+        <button id="foreign-convert" type="button">İncele ve karşılaştır</button>
+        <div id="foreign-report" hidden class="small" style="max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere" tabindex="0"></div>
+        <div id="foreign-ready" hidden>
+          <p class="small">Kopya inceleme anına aittir. Özgün dosyanın üzerine kaydetmeyin. Kopyayı Word’de açıp atıfları ve kaynakçayı kontrol edin. Eserler kopyada saklanır. İsterseniz kopyadan kütüphaneye alabilirsiniz.</p>
+          <a id="foreign-download" download>Künye kopyasını indir (.docx)</a>
+          <button id="foreign-cancel" type="button">Vazgeç</button>
+        </div>
       </section>
       <details id="hand-box" class="section-like">
         <summary>Eski bir çalışmayı Künye'ye taşı (elle yazılmış dipnot, kaynakça, metin içi atıf)</summary>
@@ -596,7 +602,7 @@
         </ul>
         <h2>Eski bir çalışmayı Künye'ye taşımak</h2>
         <ul class="guide">
-          <li><strong>Başka bir atıf programıyla yazılmış belge:</strong> Belge sekmesinde "Başka programla eklenmiş atıflar" bölümü çıkar; <strong>Künye atıflarına çevir</strong> ile atıflar ve kaynakça Künye'ye geçer.</li>
+          <li><strong>Başka bir atıf programıyla yazılmış belge:</strong> Belge sekmesinde "Başka programla eklenmiş atıflar" bölümü çıkar; <strong>İncele ve karşılaştır</strong> ile atıfları denetleyin ve ayrı bir Künye kopyası indirin. Özgün dosyayı saklayın.</li>
           <li><strong>Atıf programı olmadan yazılmış tez:</strong> <strong>Belge → Eski bir çalışmayı Künye'ye taşı → Dipnotları tara</strong>. Tam ve kısa künyeler, "Bk." gibi önekler, a.mlf., yazma eserler (77b), sözlük maddeleri ve âyetler okunur; İSNAD a.g.e. kullanmadığından a.g.e./a.e./Ibid. kısa künyeye çevrilir. Ne olacağı listelenir; onaylayınca yerinde Künye atıfı olurlar. Açıklama içeren dipnotlar dokunulmadan kalır.</li>
           <li>Elle yazılmış kaynakçayı seçip <strong>Seçili kaynakçayı oku</strong>: eserler kütüphaneye ve belgenin kaynakçasına girer (atıf yapılmamış olanlar da). Metin içi stillerde "(Kara, 2005: 45)" gibi atıflar <strong>Metin içi atıfları tara</strong> ile çevrilir.</li>
           <li><strong>Dipnot – kaynakça uyumu:</strong> elle yazılmış bir tezde kaynakçayı seçip <strong>Dipnot – kaynakça uyumunu denetle</strong>: dipnotta anılıp kaynakçada olmayan ve kaynakçada olup hiç anılmayan eserler, dipnot numaralarıyla listelenir; ilk geçişi kısa künyeyle yapılan, sonradan yeniden tam künyeyle verilen, kısa künyesi farklı yazılan eserler ve a.g.e. kullanılan dipnotlar da gösterilir. Belgede hiçbir şey değişmez.</li>

@@ -791,6 +791,20 @@ describe("DİA web maddesi (kılavuz s. 97)", () => {
 describe("Zotero ile yazılmış belge", async () => {
   const { parseZoteroField } = await import("../src/core/zoterodoc.js");
   const code = 'ADDIN ZOTERO_ITEM CSL_CITATION {"citationID":"a1","properties":{"formattedCitation":"Gazzâlî, {\\\\i{}İhyâ}, 1/45.","plainCitation":"Gazzâlî, İhyâ, 1/45.","noteIndex":3},"citationItems":[{"id":12,"uris":["http://zotero.org/users/local/xyz/items/ABCD1234"],"itemData":{"id":12,"type":"book","title":"İhyâü ulûmi\\u2019d-dîn","author":[{"family":"Gazzâlî","given":"Ebû Hâmid Muhammed el-"}],"issued":{"date-parts":[["1982"]]},"publisher":"Dâru\\u2019l-Maʿrife","publisher-place":"Beyrut"},"locator":"1/45","label":"page","prefix":"bk."},{"id":13,"uris":["http://zotero.org/users/local/xyz/items/WXYZ5678"],"itemData":{"id":13,"type":"article-journal","title":"Bir \\"tırnaklı\\" makale {x}"},"locator":"12","label":"page","suppress-author":true}],"schema":"https://github.com/citation-style-language/schema/raw/master/csl-citation.json"}';
+  it("çoklu atıfta tek bir eksik veya hatalı kaynak bile tüm alanı durdurur", () => {
+    for (const data of [null, {}, { itemData: { type: "book" } }, { itemData: { title: "A" } }, { itemData: { title: "A", type: "book" }, locator: 45 }]) {
+      expect(parseZoteroField(code.replace('"citationItems":[', '"citationItems":[' + JSON.stringify(data) + ','))).toBeNull();
+    }
+    expect(parseZoteroField(code.slice(0, -2))).toBeNull();
+    expect(parseZoteroField('ADDIN ZOTERO_ITEM {"citationItems":"x"}')).toBeNull();
+  });
+  it("özel kaynakça ve bozuk alanı sessizce yeniden üretmez", () => {
+    for (const key of ["custom","uncited","omitted"]) {
+      expect(parseZoteroField('ADDIN ZOTERO_BIBL {"' + key + '":["x"]} CSL_BIBLIOGRAPHY')).toBeNull();
+    }
+    expect(parseZoteroField("ADDIN ZOTERO_BIBL {")).toBeNull();
+    expect(parseZoteroField("OTHER " + code)).toBeNull();
+  });
   it("atıf: eserler, Zotero anahtarları, cilt/sayfa, ön ek", () => {
     const f = parseZoteroField(code)!;
     expect(f.kind).toBe("citation");

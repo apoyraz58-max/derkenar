@@ -69,6 +69,19 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Word Beta 3.8, ayrı DOCX kopyası
+
+AC-ATIF-17/18, KI-141. Kullanıcı yayın onayıyla Beta 3.7 tabanına yalnızca
+diğer programın alanlarını dönüştürme değişiklikleri alındı. Kaynak dalın
+`efe4465`, `8d9d549` ve `880aad5` değişiklikleri esas alındı. Elle yazılmış
+dipnotlarda baskı seçimi bu yayına dahil edilmedi.
+
+Özgün dosyaya yazan yol kaldırıldı. Dönüşüm sırasında açık belgenin alanları
+dosyayla karşılaştırılır. Önizleme, ayrı bir dosyaya kaydedilecek metni gösterir.
+Kaynakların yerel kütüphaneye eklenmesi ayrı komuttur. Gerçek Word'de yeniden
+açma, düzenleme ve eski dosyaya dönüş doğrulaması bekleniyor. Geri alınacak
+yayın için önceki etiket `v0.5.0-beta.3.7` olarak saklanıyor.
+
 ### 2026-12-13 — Beta 3.7, Word Adım 12
 
 Kullanıcı onayıyla kararlı kanal için `v0.5.0-beta.3.7` (`c36f1c2`)

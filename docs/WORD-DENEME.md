@@ -90,11 +90,21 @@ Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, Dİ
 ## 4. Eski bir çalışmayı taşımak
 
 - **Başka atıf programıyla yazılmış belge:** Belge sekmesinde "Başka programla eklenmiş atıflar"
-  → **Künye atıflarına çevir**.
+  → **İncele ve karşılaştır**. Önce özgün .docx dosyanızı kaydedin. Eski ve yeni atıfları,
+  kaynak kullanım sayılarını ve kaynakçayı karşılaştırın. Bir uyarı çıkarsa sorunlu kayıtları
+  özgün programla ayrı bir çalışma kopyasında inceleyin. Alan bağlantılarını kaldırmayın.
+  **Künye kopyasını indir** ile ayrı dosyayı alın. Özgün dosyanın üzerine kaydetmeyin.
+  Kopyayı Word'de açıp Künye'nin atıfları tanıdığını, dipnot sırasını, cilt ve sayfaları,
+  elle düzenlediğiniz metinleri ve kaynakçayı kontrol edin. Kaydedip kapatın, tekrar açıp
+  aynı kontrolleri yapın. İsterseniz kopyada **Belgedeki kaynakları kütüphaneye al** ile
+  yerel kütüphaneye aktarın. Dönüşümün kendisi kütüphaneye yazmaz.
+  Önceki programa dönmek için özgün dosyayı açın. İki dosya bağımsızdır.
+  Sonradan eklenen metinleri karşılaştırmak için Word’ün **Gözden Geçir → Karşılaştır**
+  özelliğini kullanabilirsiniz. Kopyadaki yeni atıflar kendiliğinden eski programa geçmez.
 - **Atıf programı olmadan yazılmış tez:** Belge → **Dipnotları tara** (önce liste gösterilir,
   sonra **… dipnotu atıfa çevir**); kaynakçayı seçip **Seçili kaynakçayı oku**; metin içi
   stillerde **Metin içi atıfları tara**.
-- Her zaman önce belgenin bir kopyasında deneyin; Word'de Geri Al çalışır.
+- Her zaman önce belgenin bir kopyasında deneyin. Word’de Geri Al geçmişini yedek olarak kullanmayın.
 
 ## 5. Gerçek Word'de denenmesi gerekenler
 
