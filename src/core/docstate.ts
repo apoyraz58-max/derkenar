@@ -72,6 +72,29 @@ export function citationIdFromTag(tag: string | null | undefined): string | null
   return tag && tag.startsWith(TAG_CITATION) ? tag.slice(TAG_CITATION.length) : null;
 }
 
+/** Compare the whole reference, including dictionary headwords and affixes.
+ * A missing locator label means page. The order of stored keys is immaterial. */
+export function refKey(ref: CiteRef): string {
+  return JSON.stringify(Object.entries(ref)
+    .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v] as const)
+    .filter(([k, v]) => v && !(k === "label" && v === "page"))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** A basket can include the reference already present at the cursor.
+ * Keep the original group intact and append only genuinely new references. */
+export function citationAdditions(existing: readonly CiteRef[], basket: readonly CiteRef[]): CiteRef[] {
+  const seen = new Set(existing.map(refKey));
+  return basket.filter((ref) => {
+    if (existing.some((old) => old.id === ref.id) &&
+        !Object.entries(ref).some(([k, v]) => k !== "id" && k !== "label" && !!v)) return false;
+    const key = refKey(ref);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Do not overwrite a hand edit when extending an existing citation. */
 export function canExtend(state: DocState, id: string, text: string): boolean {
   const c = state.citations[id], rendered = state.rendered[id];
@@ -92,6 +115,8 @@ export function putCitation(state: DocState, id: string, items: CiteRef[], works
 
 /** A citation control found in the document. */
 export interface FoundCitation {
+  /** Local endnote ordinal, independent of the combined rendering order. */
+  readonly endnoteIndex?: number;
   readonly id: string;
   readonly noteIndex: number;
   readonly text: string;
@@ -100,6 +125,8 @@ export interface FoundCitation {
 export interface RefreshPlan {
   /** Citations whose text must be rewritten, id → HTML. */
   readonly updates: Map<string, string>;
+  /** Word already restored this output during undo or redo. No write needed. */
+  readonly restored: Map<string, string>;
   /** Controls whose citation data is not in this document (copied from elsewhere). */
   readonly orphans: string[];
   /** Same id appearing twice (a citation copied within the document). */
@@ -177,6 +204,7 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   lap("citations");
   const updates = new Map<string, string>();
   const edited = new Map<string, string>();
+  const restored = new Map<string, string>();
   const texts = new Map(found.map((f) => [f.id, f.text]));
   for (const [id, h] of html) {
     const c = state.citations[id] as StoredCitation;
@@ -185,7 +213,12 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     // Text changed by hand in Word since Künye wrote it: kept (Zotero asks the same).
     const before = state.rendered[id];
     if (before && !c.override && inWord.trim() && sameText(htmlToText(before)) !== sameText(inWord)) {
-      edited.set(id, inWord);
+      // Undo can restore both the old order and the text Word showed in that
+      // order. Accept only the exact expected output, never an arbitrary edit.
+      if (sameText(htmlToText(out)) === sameText(inWord)) {
+        if (force) updates.set(id, out);
+        else restored.set(id, out);
+      } else edited.set(id, inWord);
       continue;
     }
     if (force || before !== out || inWord.trim() === "") updates.set(id, out);
@@ -202,10 +235,11 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
   const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
   lap("bibliography");
-  return { updates, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
+  return { updates, restored, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
 }
 
 export function commitPlan(state: DocState, plan: RefreshPlan): void {
+  for (const [id, html] of plan.restored) state.rendered[id] = html;
   for (const [id, html] of plan.updates) state.rendered[id] = html;
   state.edited = Object.fromEntries(plan.edited);
   state.bibliographyHtml = plan.bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
@@ -300,6 +334,20 @@ export function plainTitles(csl: CslItem): CslItem {
   const c = csl as CslItem & Record<string, unknown>;
   for (const k of TITLE_VARS) if (typeof c[k] === "string") c[k] = plainTranscription(c[k] as string);
   return csl;
+}
+
+/** Only convert basket works. Other references to those works can change how
+ * CSL treats a volume or headword. An edited citation replaces its old refs. */
+export function previewMap(state: DocState, works: Record<string, Item>, refs: readonly CiteRef[], editing: string | null, isnad: boolean, lang: string): Record<string, CslItem> {
+  const context = [...refs];
+  const ids = new Set(refs.map((ref) => ref.id));
+  for (const id in state.citations) {
+    if (id === editing) continue;
+    for (const ref of state.citations[id]!.items) {
+      if ((ref.volume || ref.madde) && ids.has(ref.id)) context.push(ref);
+    }
+  }
+  return citationMap(works, context, isnad, lang, state.plainTitles === true);
 }
 
 /** Old book citations without a headword keep their original rendering. */

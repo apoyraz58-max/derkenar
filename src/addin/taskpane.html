@@ -313,6 +313,17 @@
         <button id="abbreviations" type="button" title="Atıflarda ve metinde geçen İSNAD kısaltmalarının listesini imlecin olduğu yere koyar">Kısaltmalar listesi</button>
       </div>
       <p id="refresh-stat" class="muted small"></p>
+      <details id="work-map" class="section-like">
+        <summary>Eser kullanım haritası</summary>
+        <p class="small muted">Künye atıflarında kayıtlı yerler gösterilir. Belgeyi değiştirdiğinizde haritayı yenileyin.</p>
+        <input id="work-query" type="search" autocomplete="off" aria-label="Eser kullanım haritasında ara" placeholder="Yazar, eser, madde veya 1/45…" />
+        <div class="actions">
+          <button id="work-refresh" type="button">Haritayı yenile</button>
+          <button id="work-copy" class="link" type="button" hidden>Sonuçları kopyala</button>
+        </div>
+        <p class="muted small" id="work-summary" role="status"></p>
+        <div id="work-list"></div>
+      </details>
       <details id="bib-edit" class="section-like">
         <summary>Kaynakçayı düzenle</summary>
         <p class="muted small">İşareti kaldırılan eser kaynakçada yer almaz. Atıf yapılmayan ama yararlanılan bir eseri kaynakçaya eklemek için arayın.</p>
@@ -555,6 +566,7 @@
           <li>İmleci atfın içine, hemen sonuna veya yalnız bu atfı içeren dipnot ya da sonnot numarasının hemen arkasına koyun. Yeni kaynağı eklediğinizde İSNAD iki kaynağı <code>;</code> ile ayırır. Notta ayrıca açıklama varsa imleci doğrudan ilgili atfın içine koyun.</li>
           <li>Atıfı tamamen kaldırmak için düzenlerken <strong>Atıfı sil</strong>. Dipnotta yalnız o atıf varsa dipnot da silinir.</li>
           <li><strong>bk.</strong>, <strong>krş.</strong> gibi ön ekler sepette her eserin altındaki düğmelerle; dipnot başında "Bk." diye büyük harfle yazılır.</li>
+          <li>Atıf sekmesinde aramayı Esc ile boşaltın. Bu oturumda son kullandığınız iki eser ve belgede sık kullandığınız eserler üstte görünür. Sayı, eserin geçtiği atıf alanlarının toplamıdır. Ok tuşlarıyla eseri seçip Enter ile sepete ekleyin. Yeni sayfayı veya sözlük maddesini kendiniz girin.</li>
           <li>Atıf metnini Word'de elle değiştirirseniz Künye onun üzerine yazmaz. <strong>Denetim → Bu belgede atıf yapılan kaynaklar</strong>'da "Elle yazılanı koru" ya da "Künye'nin metnine dön" seçin. Denetim sayfası belirtilmemiş atıfları da gösterir.</li>
         </ul>
       </section>

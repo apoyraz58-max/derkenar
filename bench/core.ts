@@ -11,7 +11,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { commitPlan, documentState, parseState, planRefresh, putCitation, type FoundCitation, type PlanTimings } from "../src/core/docstate.js";
+import { commitPlan, documentState, parseState, planRefresh, previewMap, putCitation, type FoundCitation, type PlanTimings } from "../src/core/docstate.js";
 import { Renderer } from "../src/core/engine.js";
 import { htmlToSegments, htmlToText } from "../src/core/html.js";
 import { abbreviationList } from "../src/core/abbreviations.js";
@@ -189,6 +189,11 @@ function engineBench(n: number): void {
   // Preview of a citation being built (Atıf tab; every keystroke in Cilt/Sayfa).
   const r = rng(3);
   log({ group: "önizleme", op: "atıf önizleme (tek kaynak)", size: n, unit: "ms", ...time(50, () => th.works[Math.floor(r() * th.works.length)]!, (w) => void renderer.preview([{ id: w.key, locator: "45" }])) });
+  // Include conversion of the basket and any volume/headword context in the document.
+  log({ group: "önizleme", op: "sepet hazırlığı ve biçimleme", size: n, unit: "ms", ...time(50, () => th.works[Math.floor(r() * th.works.length)]!, (w) => {
+    const refs = [{ id: w.key, locator: "45" }];
+    renderer.previewWithItems(previewMap(base, { [w.key]: w }, refs, null, renderer.meta.isnad, renderer.language), refs);
+  }) });
 
   // The document's own data (Office settings): serialise, size, parse.
   let json = "";

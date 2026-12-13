@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.7 — Word'de atıf ve belge denetimi
+
+- Atıf sekmesinde aramayı boşaltınca son kullanılan iki eser ve belgede sık
+  kullanılan kaynaklar görünür. Önizleme yalnız seçilen eserleri hazırlar.
+- Aynı dipnota kaynak eklerken yinelenen atıflara ve çift tıklamaya karşı
+  koruma eklendi. Silme, taşıma ve geri alma sonrası atıf biçimi ve kaynakça
+  güncellemeleri düzeltildi.
+- Belgeyi Denetle ile eksik bağlantıları, ters sayfa aralıklarını ve eksik
+  sözlük maddelerini süzebilir, ilgili atfa gidebilirsiniz.
+- Belge → Eser kullanım haritası, atıf yapılan sayfaları ve konumları gösterir.
+  Belge değiştiğinde Haritayı yenile düğmesini kullanın.
+- Bilinen sınırlar: Windows ve Mac Word'de doğrulama bekliyor. Bölüm başında
+  yeniden başlayan dipnot numaraları haritadaki sıradan farklı olabilir.
+  Elle değiştirilen atıf uyarıları son belge güncellemesine dayanır.
+
 ## 0.5.0-beta.3.2 — Vefeyât seçim düzeltmesi
 
 - Word seçili adı boş döndürürse Vefeyât ikinci bir yöntemle arama yapar.

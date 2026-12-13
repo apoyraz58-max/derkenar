@@ -178,13 +178,18 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
     const before = sel.paragraphs.getFirst().getRange("Start").expandTo(cursor);
     const controls = before.contentControls;
     controls.load("items/tag,items/text");
+    // At a note boundary Word may omit the control from the paragraph slice.
+    // A unique control in the note still has to pass the same gap check below.
+    const noteControls = inNote ? body.contentControls : undefined;
+    noteControls?.load("items/tag,items/text");
     const sets = !inNote && footnotesSupported() ? [before.footnotes, before.endnotes] : [];
     for (const notes of sets) notes.load("items");
     await context.sync();
 
     // Ranges belong to this paragraph and precede the insertion point. Never
     // identify a citation by a text suffix (two controls can look identical).
-    const last = controls.items[controls.items.length - 1];
+    const last = controls.items[controls.items.length - 1] ??
+      (noteControls?.items.length === 1 ? noteControls.items[0] : undefined);
     const inline = last && citationIdFromTag(last.tag) ? last : undefined;
     const gap = inline?.getRange("After").expandTo(cursor);
     gap?.load("text");
@@ -273,7 +278,7 @@ async function locate(context: Word.RequestContext, withText = true): Promise<{ 
       if (!id) continue;
       places.add(i < footnoteCount ? "dipnot" : "sonnot");
       inNotes.add(cc.id);
-      citations.push({ found: { id, noteIndex: i + 1, text: withText ? cc.text : "" }, control: cc });
+      citations.push({ found: { id, noteIndex: i + 1, ...(i >= footnoteCount && { endnoteIndex: i - footnoteCount + 1 }), text: withText ? cc.text : "" }, control: cc });
     }
   });
   const bibliography: Word.ContentControl[] = [];
@@ -529,16 +534,21 @@ export async function deleteCitation(id: string): Promise<"note" | "citation" | 
       for (const n of sets) n.load("items");
     }
     const bodyControls = context.document.body.contentControls.getByTag(tag);
-    bodyControls.load("items");
+    bodyControls.load("items/id");
     await context.sync();
     const notes = sets.flatMap((s) => s.items);
     const checks = notes.map((n) => {
       const ccs = n.body.contentControls.getByTag(tag);
-      ccs.load("items/text");
+      ccs.load("items/id,items/text");
       n.body.load("text");
       return { n, ccs };
     });
     if (checks.length) await context.sync();
+    // The body collection can include note controls too. Count Word IDs
+    // once, but never delete the first of two pasted copies sharing a tag.
+    const ids = new Set(bodyControls.items.map((cc) => cc.id));
+    for (const { ccs } of checks) for (const cc of ccs.items) ids.add(cc.id);
+    if (ids.size > 1) throw new Error("Aynı kimlikte birden fazla atıf var. Belgeyi güncelleyip silmek istediğiniz atfı yeniden seçin.");
     for (const { n, ccs } of checks) {
       const cc = ccs.items[0];
       if (!cc) continue;
@@ -629,13 +639,13 @@ export async function convertPlacement(toNotes: boolean, merge?: (ids: string[])
   });
 }
 
-/** Selects the n-th citation with this id (used by the document list). */
+/** Select only a unique live control, even if the list predates a paste. */
 export async function selectCitation(id: string): Promise<boolean> {
   return Word.run(async (context) => {
-    const { citations } = await locate(context);
-    const c = citations.find((x) => x.found.id === id);
-    if (!c) return false;
-    c.control.select("Select");
+    const { citations } = await locate(context, false);
+    const matches = citations.filter(x => x.found.id === id);
+    if (matches.length !== 1) return false;
+    matches[0]!.control.select("Select");
     await context.sync();
     return true;
   });

@@ -315,3 +315,7 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 
 /* Makaleyi aç (kütüphane ve Atıf sonuç satırı) */
 .r-open { margin-left: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+#work-list details { border-top: 1px solid var(--border); padding: 5px 0; overflow-wrap: anywhere; }
+#work-list .link { display: block; text-align: left; white-space: normal; padding: 5px 0; }
+#work-list .muted { display: block; font-weight: normal; margin-top: 3px; }

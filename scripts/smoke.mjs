@@ -168,6 +168,10 @@ try {
     };
     await fillEntry("Elma", "1", "42");
     await d.click("#basket button:has-text('Aynı sözlükten')");
+    await fillEntry("Elma", "1", "42");
+    await d.waitForSelector("#preview:has-text('1/42')");
+    await d.waitForTimeout(150);
+    if ((await d.textContent("#preview")).split("“Elma”").length !== 2) fail("duplicate dictionary preview");
     await fillEntry("Armut", "2", "53");
     const started = performance.now();
     await d.click("#insert");
@@ -311,6 +315,60 @@ try {
     await checkGroup("45,71,13b,82");
     await inner.close();
   }
+  // First citation already present, then the same pages plus another work in the basket.
+  // Word may omit the control in the paragraph slice at the end of a footnote.
+  {
+    const repeat = await browser.newPage();
+    await repeat.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await repeat.goto(base + "taskpane.html?action=insert");
+    await repeat.waitForSelector("#summary:has-text('kaynak')");
+    await repeat.click("#tab-aktar");
+    const books = RDF.toString().replace(/<bib:Article[\s\S]*$/, `
+      <bib:Book rdf:about="#item_2">
+        <z:itemType>book</z:itemType>
+        <dc:title>İkinci Deneme Kitabı</dc:title>
+        <dc:date>2015</dc:date>
+      </bib:Book>
+    </rdf:RDF>`);
+    await repeat.setInputFiles("#file", { name: "iki-kitap.rdf", mimeType: "application/rdf+xml", buffer: Buffer.from(books) });
+    await repeat.waitForSelector("#message:has-text('2 kaynak eklendi')");
+    await repeat.click("#tab-atif");
+    const choose = async (q) => {
+      await repeat.fill("#q", q);
+      await repeat.waitForSelector("#results .r-title");
+      await repeat.press("#q", "Enter");
+    };
+    await choose("gazzali mustasfa 1/189-190");
+    await repeat.click("#insert");
+    await repeat.waitForSelector("#basket-section[hidden]", { state: "attached" });
+    const first = await repeat.evaluate(() => window.__notes()[0]);
+    if (!first.endsWith("1/189-190.")) fail("first citation: " + first);
+    await repeat.evaluate(() => {
+      window.__doc.noteCursor = 0;
+      window.__doc.omitParagraphControl = true;
+    });
+    await choose("gazzali mustasfa 1/189-190");
+    await choose("ikinci deneme 2/140");
+    await repeat.waitForSelector("#preview:has-text('2/140')");
+    const preview = await repeat.textContent("#preview");
+    const start = Date.now();
+    await repeat.evaluate(() => {
+      const button = document.getElementById("insert");
+      button.click();
+      button.click();
+    });
+    await repeat.waitForSelector("#basket-section[hidden]", { state: "attached", timeout: 8000 });
+    const result = await repeat.evaluate(() => ({
+      notes: window.__notes(), groups: Object.values(JSON.parse(window.__doc.settings.derkenar).citations),
+    }));
+    const joined = result.notes[0];
+    if (joined !== preview) fail("preview mismatch: " + preview + " / " + joined);
+    if (result.notes.length !== 1 || result.groups.length !== 1 || result.groups[0].items.length !== 2 ||
+        !joined.startsWith(first.slice(0, -1) + "; ") || joined.split("1/189-190").length !== 2 ||
+        !joined.endsWith("2/140.") || joined.split("; ").length !== 2) fail("duplicate first citation: " + JSON.stringify(result));
+    console.log("İki kaynak, tek dipnot (ms)", Date.now() - start);
+    await repeat.close();
+  }
   // Quick format: "gazzali 2/10" fills cilt and sayfa.
   await page.fill("#q", "gazzali 2/10");
   await page.press("#q", "Enter");
@@ -337,16 +395,52 @@ try {
   await waitNotes(() => window.__notes().length === 4, "four notes");
   n = await notes();
   if (!n[3].includes("Süleymaniye Ktp.") || !n[3].endsWith(", 12b.") || n[3].includes("vr.")) fail(`manuscript: ${n[3]}`);
+  // Recent use is insertion order, frequency counts distinct citation controls.
+  await page.waitForSelector("#results .group-head:has-text('sık kullanılanlar')");
+  const picks = page.locator('#results [role="option"]');
+  const firstThree = await picks.evaluateAll(rows => rows.slice(0, 3).map(row => row.textContent));
+  if (!firstThree[0].includes("Kemalpaşazâde") || !firstThree[1].includes("Yılmaz") || !firstThree[2].includes("2 atıf") || !firstThree[2].includes("Gazzâlî")) fail("suggestions: " + firstThree);
+  await page.press("#q", "ArrowDown");
+  await page.press("#q", "ArrowDown");
+  if (await picks.nth(2).getAttribute("aria-selected") !== "true") fail("suggestion headings intercepted navigation");
   // Inserted before everything: becomes full, the old first one shortens.
   await page.evaluate(() => (window.__doc.cursor = 0));
   await cite("gazzali", "3", "7");
   await waitNotes(() => window.__notes().length === 5 && window.__notes()[1] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 1/45.", "insert before");
+  await page.waitForSelector('#results [role="option"][aria-selected="true"]:has-text("3 atıf")');
   // The user deletes the first footnote in Word (not through Künye): the next one becomes full by itself.
   await page.evaluate(() => {
     const d = window.__doc;
-    d.flow.splice(d.flow.findIndex((x) => x.fn), 1);
+    const [first, second] = d.flow.filter(x => x.fn);
+    const cc = second.fn.controls[0];
+    d.undoFirst = first;
+    d.undoRuns = cc.runs;
+    d.undoId = cc.tag.slice("DERKENAR:C:".length);
+    d.beforeDelete = JSON.parse(d.settings.derkenar).rendered[d.undoId];
+    d.flow.splice(d.flow.indexOf(first), 1);
+    // Refuse one rewrite. The watcher must retry without a further edit.
+    const insert = cc.insertText;
+    cc.insertText = (...args) => {
+      cc.insertText = insert;
+      d.rejected = true;
+      throw new Error("Simulated Word write rejection");
+    };
   });
-  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid Muhammed b. Muhammed Gazzâlî") && window.__notes()[0].endsWith("1/45."), "automatic after delete");
+  await waitNotes(() => window.__doc.rejected && window.__notes()[0].startsWith("Ebû Hâmid Muhammed b. Muhammed Gazzâlî") && window.__notes()[0].endsWith("1/45."), "retry after delete");
+  // Undo restores both the removed footnote and the earlier short text.
+  await page.evaluate(() => {
+    const d = window.__doc;
+    const cc = d.flow.find(x => x.fn).fn.controls[0];
+    cc.runs = d.undoRuns;
+    d.flow.unshift(d.undoFirst);
+  });
+  await waitNotes(() => {
+    const d = window.__doc;
+    const st = JSON.parse(d.settings.derkenar);
+    return !st.edited?.[d.undoId] && st.rendered[d.undoId] === d.beforeDelete && st.citations[d.undoFirst.fn.controls[0].tag.slice("DERKENAR:C:".length)]?.items[0].locator === "7";
+  }, "undo restores citation and short form");
+  await page.evaluate(() => window.__doc.flow.shift());
+  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid") && window.__notes()[0].endsWith("1/45."), "redo after delete");
   // The user moves (cut/paste) the Yılmaz note to the front: it stays full, Gazzâlî notes keep their order.
   await page.evaluate(() => {
     const d = window.__doc;
@@ -358,6 +452,22 @@ try {
   await page.waitForTimeout(2200);
   n = await notes();
   if (!n[0].startsWith("Ahmet Yılmaz") || !n[1].startsWith("Ebû Hâmid")) fail(`after move: ${JSON.stringify(n)}`);
+  // Usage map uses the new note order after the move, without rewriting the notes.
+  await page.click("#tab-belge");
+  await page.click("#work-map > summary");
+  await page.waitForSelector("#work-summary:has-text('3 / 3 eser')");
+  await page.fill("#work-query", "gazzali");
+  await page.click("#work-list summary");
+  await page.waitForSelector("#work-list details[open] button");
+  const locations = await page.locator("#work-list button").allTextContents();
+  if (locations.join("|") !== "Dipnot 2 — 1/45|Dipnot 3 — 2/10") fail("usage order: " + locations);
+  await page.fill("#work-query", "gazzali 2/10");
+  await page.click("#work-list summary");
+  await page.click('#work-list button:has-text("Dipnot 3")');
+  await page.waitForFunction(() => window.__doc.selected === window.__doc.flow.filter(x => x.fn)[2].fn.controls[0]);
+  if (JSON.stringify(await notes()) !== JSON.stringify(n)) fail("usage map modified the notes");
+  await page.evaluate(() => { window.__doc.selected = null; });
+  await page.click("#work-map > summary");
   // Hızlı yazım: the citation goes in at once with a provisional text, told in the banner and
   // kept in the document's state; "Şimdi kesinleştir" puts the document in order.
   await page.click("#tab-belge");
@@ -643,6 +753,10 @@ try {
   await page.click("#tab-denetim");
   await page.selectOption("#chk-scope", "document");
   await page.click("#chk-run");
+  await page.selectOption("#chk-kind", "edited-in-word");
+  const manual = page.locator("#chk-citations .issue");
+  if (await manual.count() !== 1 || !(await manual.first().innerText()).includes("Elle yazılmış atıf.")) fail("filtered delivery check");
+  if (!(await notes())[1].startsWith("Elle yazılmış")) fail("delivery check modified a note");
   await page.locator("#chk-list button", { hasText: "metnine dön" }).first().click();
   await page.waitForSelector("#message:has-text('metnine döndü')");
   if ((await notes())[1].startsWith("Elle yazılmış")) fail("revert did not rewrite the citation");

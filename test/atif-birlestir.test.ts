@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { insertionPoint } from "../src/addin/word.js";
-import { canExtend, emptyState } from "../src/core/docstate.js";
+import { deleteCitation, insertionPoint } from "../src/addin/word.js";
+import { canExtend, citationAdditions, emptyState, previewMap } from "../src/core/docstate.js";
+
+import { emptyItem } from "../src/core/zotero.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -88,4 +90,69 @@ it.each(["note", "inline"] as const)("imleci içeren atfı önceki alandan önce
   expect(target.joinWith).toBe("inside");
   expect(target.citationText).toBe("Eser, 4/91.");
   expect(sync).toHaveBeenCalledTimes(1);
+});
+
+it("tam atıf sepette tekrar seçilince yalnız ikinci eseri ekler", () => {
+  const first = { id: "basri", volume: "1", locator: "189-190" };
+  const second = { id: "teftazani", volume: "2", locator: "140" };
+  expect(citationAdditions([first], [
+    { locator: "189-190 ", label: "page", id: "basri", volume: "1" }, second, second,
+  ])).toEqual([second]);
+  expect(citationAdditions([first], [{ id: "basri" }, first])).toEqual([]);
+});
+
+it("başka sayfayı, cildi, madde adını ve ön eki korur", () => {
+  const first = { id: "a", volume: "1", locator: "12", madde: "Ad" };
+  const changes = [{ locator: "13" }, { volume: "2" }, { madde: "Dil" }, { prefix: "bk." }, { label: "folio" }].map(x => ({ ...first, ...x }));
+  expect(citationAdditions([first], changes)).toEqual(changes);
+});
+
+it("paragraf aralığından düşen tek dipnot alanını yalnız bitişikse kullanır", async () => {
+  const { sel, fields, before, gap } = position("note", "");
+  Object.assign(sel.parentBody, { contentControls: fields });
+  before.contentControls.items = [];
+  expect((await insertionPoint()).joinWith).toBe("abc");
+  gap.text = " açıklama ";
+  expect((await insertionPoint()).joinWith).toBeNull();
+  gap.text = "";
+  fields.items.push(fields.items[0]!);
+  expect((await insertionPoint()).joinWith).toBeNull();
+});
+
+it("önizleme yalnız seçili eserleri dönüştürür ve düzenlenen eski konumu saymaz", () => {
+  const state = emptyState();
+  const item = emptyItem();
+  item.fields.title = "Deneme";
+  item.fields.volume = "6";
+  const works = { a: item };
+  const refs = [{ id: "a", locator: "42" }];
+  state.citations.old = { items: [{ id: "a", volume: "2" }] };
+  for (let i = 0; i < 5000; i++) state.citations["c" + i] = { items: [{ id: "b", volume: "3" }] };
+  const map = previewMap(state, works, refs, null, true, "tr-TR");
+  expect(Object.keys(map)).toEqual(["a"]);
+  expect(map.a?.volume).toBeUndefined();
+  expect(previewMap(state, works, refs, "old", true, "tr-TR").a?.volume).toBe("6");
+  state.citations.entry = { items: [{ id: "a", dictionary: true, madde: "Dil" }] };
+  expect(previewMap(state, works, refs, null, true, "tr-TR").a?.type).toBe("entry-dictionary");
+  expect(previewMap(state, works, refs, "entry", true, "tr-TR").a?.type).toBe("book");
+});
+
+it("aynı etiketi taşıyan iki dipnottan birini rastgele silmez, açıklamaya dokunmaz", async () => {
+  const collection = <T>(items: T[]) => ({ items, load() {}, getByTag: () => ({ items, load() {} }) });
+  const cc = { id: 1, text: "Kaynak.", delete: vi.fn() };
+  const note = { body: { load() {}, contentControls: collection([cc]), text: "Kaynak. Benim açıklamam." }, delete: vi.fn() };
+  const copy = { ...note, body: { ...note.body, contentControls: collection([{ ...cc, id: 2 }]) } };
+  const body = { footnotes: collection([note, copy]), endnotes: collection([]), contentControls: collection([cc]) };
+  const ctx = { document: { body }, sync: vi.fn(async () => {}) };
+  vi.stubGlobal("Word", { run: (fn: (context: typeof ctx) => unknown) => fn(ctx) });
+  vi.stubGlobal("Office", { context: { requirements: { isSetSupported: () => true } } });
+  await expect(deleteCitation("a")).rejects.toThrow("birden fazla atıf");
+  expect(note.delete).not.toHaveBeenCalled();
+  expect(cc.delete).not.toHaveBeenCalled();
+  expect(ctx.sync).toHaveBeenCalledTimes(2);
+  body.footnotes.items.pop();
+  expect(await deleteCitation("a")).toBe("citation");
+  expect(cc.delete).toHaveBeenCalledWith(false);
+  expect(note.delete).not.toHaveBeenCalled();
+  expect(ctx.sync).toHaveBeenCalledTimes(5);
 });

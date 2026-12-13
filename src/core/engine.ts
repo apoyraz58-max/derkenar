@@ -191,12 +191,16 @@ export class Renderer {
     }
   }
 
-  /**
-   * Works for preview() only (a citation about to be inserted): the document's next
-   * setItems compares with what citeproc last rendered, not with these.
-   */
-  previewItems(items: Record<string, CslItem>): void {
-    for (const [id, item] of Object.entries(items)) this.items[id] = this.view(id, item);
+  /** Preview with temporary works without changing the document or its update cache. */
+  previewWithItems(items: Record<string, CslItem>, refs: readonly CiteRef[]): string {
+    const documentItems = this.items;
+    this.items = {};
+    try {
+      for (const [id, item] of Object.entries(items)) this.items[id] = this.view(id, item);
+      return this.preview(refs);
+    } finally {
+      this.items = documentItems;
+    }
   }
 
   private view(id: string, item: CslItem): CslItem {
@@ -267,6 +271,8 @@ export class Renderer {
     if (full) return "zorla";
     const held = this.held;
     if (held === null) return "ilk";
+    // With no remaining cluster citeproc cannot unregister the last cited works incrementally.
+    if (held.length && !next.length) return "son atıf silindi";
     if (JSON.stringify(uncited) !== this.uncitedSig) return "kaynakçaya eklenen";
     // citeproc re-disambiguates only the changed work: another work's "Ş. Doğan" could stay
     // "Ş. Doğan" where a full run writes "Doğan" (test/incremental.test.ts found it).
@@ -392,13 +398,6 @@ export class Renderer {
       known.add(c.id);
       rendered += changed.length;
       for (const [, html, id] of changed) this.outputs.set(id, this.finish(html));
-    }
-    if (!next.length) {
-      // Every citation deleted: nothing for citeproc to process; start empty next time.
-      this.held = null;
-      this.outputs.clear();
-      this.bib = undefined;
-      return true;
     }
     for (const id of before.keys()) if (!nextIds.has(id)) this.outputs.delete(id);
     if (bibChanged) this.bib = undefined;
