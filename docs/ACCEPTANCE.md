@@ -35,6 +35,9 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-3 | Z | İmleç mevcut Künye atfının içindeyken önce veya sonra seçilen yeni kaynak aynı grubun sonuna eklenir. Eski sayfalar korunur, ikinci not açılmaz. |
 | AC-ATIF-4 | Z | Önceki kaynak aynı cilt ve sayfayla sepette de varsa iki kaynak tek alanda birer kez yazılır. Farklı konum ve madde adları korunur. Art arda iki ekleme komutu aynı işlemi çoğaltmaz. |
 | AC-ATIF-5 | Z | Önizleme ve ekleme aynı sepet tekrarlarını ayıklar. Önizleme yalnız sepetteki eserleri biçimlendirir, belgedeki cilt ve madde bilgisini gözetir ve asıl belge biçimlendirmesini değiştirmez. |
+| AC-ATIF-6 | Z | Silme, taşıma ve geri alma sonrası Word doğru metni geri getirdiyse alan yeniden yazılmaz ve elle değiştirilmiş sayılmaz. Gerçek elle değişiklik korunur. |
+| AC-ATIF-7 | Z | Word yazmayı reddederse sıra ve biçim önbelleği ilerlemez. Aynı kimlikte birden çok alan varken silme reddedilir. Dipnot açıklamaları korunur. |
+| AC-ATIF-8 | Z | Son atıf silinince kaynakçada yalnız ayrıca eklenen eserler kalır. Geri alındığında kaynak ve sayfa bilgisi geri gelir. |
 
 AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta

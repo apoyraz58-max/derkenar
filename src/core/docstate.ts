@@ -123,6 +123,8 @@ export interface FoundCitation {
 export interface RefreshPlan {
   /** Citations whose text must be rewritten, id → HTML. */
   readonly updates: Map<string, string>;
+  /** Word already restored this output during undo or redo. No write needed. */
+  readonly restored: Map<string, string>;
   /** Controls whose citation data is not in this document (copied from elsewhere). */
   readonly orphans: string[];
   /** Same id appearing twice (a citation copied within the document). */
@@ -200,6 +202,7 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   lap("citations");
   const updates = new Map<string, string>();
   const edited = new Map<string, string>();
+  const restored = new Map<string, string>();
   const texts = new Map(found.map((f) => [f.id, f.text]));
   for (const [id, h] of html) {
     const c = state.citations[id] as StoredCitation;
@@ -208,7 +211,12 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     // Text changed by hand in Word since Künye wrote it: kept (Zotero asks the same).
     const before = state.rendered[id];
     if (before && !c.override && inWord.trim() && sameText(htmlToText(before)) !== sameText(inWord)) {
-      edited.set(id, inWord);
+      // Undo can restore both the old order and the text Word showed in that
+      // order. Accept only the exact expected output, never an arbitrary edit.
+      if (sameText(htmlToText(out)) === sameText(inWord)) {
+        if (force) updates.set(id, out);
+        else restored.set(id, out);
+      } else edited.set(id, inWord);
       continue;
     }
     if (force || before !== out || inWord.trim() === "") updates.set(id, out);
@@ -225,10 +233,11 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
   const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
   lap("bibliography");
-  return { updates, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
+  return { updates, restored, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
 }
 
 export function commitPlan(state: DocState, plan: RefreshPlan): void {
+  for (const [id, html] of plan.restored) state.rendered[id] = html;
   for (const [id, html] of plan.updates) state.rendered[id] = html;
   state.edited = Object.fromEntries(plan.edited);
   state.bibliographyHtml = plan.bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";

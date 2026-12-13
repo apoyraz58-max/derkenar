@@ -402,9 +402,36 @@ try {
   // The user deletes the first footnote in Word (not through Künye): the next one becomes full by itself.
   await page.evaluate(() => {
     const d = window.__doc;
-    d.flow.splice(d.flow.findIndex((x) => x.fn), 1);
+    const [first, second] = d.flow.filter(x => x.fn);
+    const cc = second.fn.controls[0];
+    d.undoFirst = first;
+    d.undoRuns = cc.runs;
+    d.undoId = cc.tag.slice("DERKENAR:C:".length);
+    d.beforeDelete = JSON.parse(d.settings.derkenar).rendered[d.undoId];
+    d.flow.splice(d.flow.indexOf(first), 1);
+    // Refuse one rewrite. The watcher must retry without a further edit.
+    const insert = cc.insertText;
+    cc.insertText = (...args) => {
+      cc.insertText = insert;
+      d.rejected = true;
+      throw new Error("Simulated Word write rejection");
+    };
   });
-  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid Muhammed b. Muhammed Gazzâlî") && window.__notes()[0].endsWith("1/45."), "automatic after delete");
+  await waitNotes(() => window.__doc.rejected && window.__notes()[0].startsWith("Ebû Hâmid Muhammed b. Muhammed Gazzâlî") && window.__notes()[0].endsWith("1/45."), "retry after delete");
+  // Undo restores both the removed footnote and the earlier short text.
+  await page.evaluate(() => {
+    const d = window.__doc;
+    const cc = d.flow.find(x => x.fn).fn.controls[0];
+    cc.runs = d.undoRuns;
+    d.flow.unshift(d.undoFirst);
+  });
+  await waitNotes(() => {
+    const d = window.__doc;
+    const st = JSON.parse(d.settings.derkenar);
+    return !st.edited?.[d.undoId] && st.rendered[d.undoId] === d.beforeDelete && st.citations[d.undoFirst.fn.controls[0].tag.slice("DERKENAR:C:".length)]?.items[0].locator === "7";
+  }, "undo restores citation and short form");
+  await page.evaluate(() => window.__doc.flow.shift());
+  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid") && window.__notes()[0].endsWith("1/45."), "redo after delete");
   // The user moves (cut/paste) the Yılmaz note to the front: it stays full, Gazzâlî notes keep their order.
   await page.evaluate(() => {
     const d = window.__doc;

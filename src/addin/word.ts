@@ -534,16 +534,21 @@ export async function deleteCitation(id: string): Promise<"note" | "citation" | 
       for (const n of sets) n.load("items");
     }
     const bodyControls = context.document.body.contentControls.getByTag(tag);
-    bodyControls.load("items");
+    bodyControls.load("items/id");
     await context.sync();
     const notes = sets.flatMap((s) => s.items);
     const checks = notes.map((n) => {
       const ccs = n.body.contentControls.getByTag(tag);
-      ccs.load("items/text");
+      ccs.load("items/id,items/text");
       n.body.load("text");
       return { n, ccs };
     });
     if (checks.length) await context.sync();
+    // The body collection can include note controls too. Count Word IDs
+    // once, but never delete the first of two pasted copies sharing a tag.
+    const ids = new Set(bodyControls.items.map((cc) => cc.id));
+    for (const { ccs } of checks) for (const cc of ccs.items) ids.add(cc.id);
+    if (ids.size > 1) throw new Error("Aynı kimlikte birden fazla atıf var. Belgeyi güncelleyip silmek istediğiniz atfı yeniden seçin.");
     for (const { n, ccs } of checks) {
       const cc = ccs.items[0];
       if (!cc) continue;

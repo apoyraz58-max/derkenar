@@ -101,6 +101,12 @@ export async function refresh(force = false, quiet = false): Promise<void> {
     const timings: PlanTimings = {};
     let planMs = 0;
     let readMs = 0;
+    // Stage only changed entries until Word acknowledges the write. A failed
+    // sync must leave the watcher able to retry the same order.
+    const draft = { ...d, rendered: Object.create(d.rendered) as typeof d.rendered };
+    let nextOrder: FoundCitation[] = [];
+    let nextOrphans: string[] = [];
+    let nextSignature = "";
     const result = await word.refreshDocument((found) => {
       const planStart = performance.now();
       readMs = planStart - started;
@@ -112,33 +118,42 @@ export async function refresh(force = false, quiet = false): Promise<void> {
           return f;
         }
         // A citation copied within the document gets its own id.
-        const fresh = newCitationId();
         const c = d.citations[f.id];
-        if (c) d.citations[fresh] = JSON.parse(JSON.stringify(c)) as typeof c;
+        if (!c) return f;
+        const fresh = newCitationId();
+        if (draft.citations === d.citations) draft.citations = { ...d.citations };
+        draft.citations[fresh] = JSON.parse(JSON.stringify(c)) as typeof c;
+        if (d.rendered[f.id]) draft.rendered[fresh] = d.rendered[f.id]!;
         retag.set(i, fresh);
         return { ...f, id: fresh };
       });
-      const plan = planRefresh(d, list, r, force, timings);
+      const plan = planRefresh(draft, list, r, force, timings);
       // Nihai denetim: how many citations the incremental updates had left different from a fresh run.
       if (force) for (const [id, html] of plan.updates) if (d.rendered[id] !== undefined && d.rendered[id] !== html) differed++;
-      commitPlan(d, plan);
-      // Every citation in the document is in order now: nothing provisional remains.
-      d.pending = undefined;
-      const sigBefore = lastSignature;
-      order = list;
-      orphans = new Set(plan.orphans);
-      lastSignature = signature(list);
+      commitPlan(draft, plan);
+      nextOrder = list;
+      nextOrphans = plan.orphans;
+      nextSignature = signature(list);
       const citations = new Map([...plan.updates].map(([id, html]) => [id, htmlToSegments(html)]));
       const entries = plan.bibliographyChanged && plan.bibliography ? plan.bibliography.entries : null;
       const bib = entries ? entries.map((e) => (e.heading ? [{ text: e.html, bold: true }] : htmlToSegments(e.html))) : null;
       const bibliographyHeadings = new Set((entries ?? []).flatMap((e, i) => (e.heading ? [i] : [])));
       // Kısaltmalar listesi: from the citations, the bibliography and the last scan of the text.
-      const abbreviations = abbreviationsFor(d, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.bibliographyChanged || sigBefore !== lastSignature);
+      const abbreviations = abbreviationsFor(draft, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.restored.size > 0 || plan.bibliographyChanged || nextSignature !== lastSignature);
       planMs = performance.now() - planStart;
       return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyHeadings, abbreviations, retag };
     });
     const wrote = performance.now();
+    Object.assign(d.rendered, draft.rendered);
+    if (draft.citations !== d.citations) d.citations = draft.citations;
+    d.edited = draft.edited;
+    d.bibliographyHtml = draft.bibliographyHtml;
+    d.abbrSig = draft.abbrSig;
+    d.pending = undefined;
+    order = nextOrder;
+    orphans = new Set(nextOrphans);
     await word.saveState(d);
+    lastSignature = nextSignature;
     // Read (Word) · plan (Künye) · write (Word) · settings save; Word's share from the sync clock.
     const round = (x: number) => Math.round(x * 10) / 10;
     record({
@@ -167,6 +182,9 @@ export async function refresh(force = false, quiet = false): Promise<void> {
       const warn = (orphans.size ? ` ${orphans.size} atıfın verisi bu belgede yok (başka belgeden kopyalanmış olabilir).` : "") + (edited ? ` ${edited} atıf Word'de elle değiştirilmiş; korunuyor (Denetim → Bu belgede atıf yapılan kaynaklar).` : "");
       setMessage(`Belge güncellendi.${warn}`, warn ? "warning" : "success");
     }
+  }).catch((error) => {
+    lastSignature = null;
+    throw error;
   });
 }
 

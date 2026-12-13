@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { insertionPoint } from "../src/addin/word.js";
+import { deleteCitation, insertionPoint } from "../src/addin/word.js";
 import { canExtend, citationAdditions, emptyState, previewMap } from "../src/core/docstate.js";
 
 import { emptyItem } from "../src/core/zotero.js";
@@ -135,4 +135,24 @@ it("önizleme yalnız seçili eserleri dönüştürür ve düzenlenen eski konum
   state.citations.entry = { items: [{ id: "a", dictionary: true, madde: "Dil" }] };
   expect(previewMap(state, works, refs, null, true, "tr-TR").a?.type).toBe("entry-dictionary");
   expect(previewMap(state, works, refs, "entry", true, "tr-TR").a?.type).toBe("book");
+});
+
+it("aynı etiketi taşıyan iki dipnottan birini rastgele silmez, açıklamaya dokunmaz", async () => {
+  const collection = <T>(items: T[]) => ({ items, load() {}, getByTag: () => ({ items, load() {} }) });
+  const cc = { id: 1, text: "Kaynak.", delete: vi.fn() };
+  const note = { body: { load() {}, contentControls: collection([cc]), text: "Kaynak. Benim açıklamam." }, delete: vi.fn() };
+  const copy = { ...note, body: { ...note.body, contentControls: collection([{ ...cc, id: 2 }]) } };
+  const body = { footnotes: collection([note, copy]), endnotes: collection([]), contentControls: collection([cc]) };
+  const ctx = { document: { body }, sync: vi.fn(async () => {}) };
+  vi.stubGlobal("Word", { run: (fn: (context: typeof ctx) => unknown) => fn(ctx) });
+  vi.stubGlobal("Office", { context: { requirements: { isSetSupported: () => true } } });
+  await expect(deleteCitation("a")).rejects.toThrow("birden fazla atıf");
+  expect(note.delete).not.toHaveBeenCalled();
+  expect(cc.delete).not.toHaveBeenCalled();
+  expect(ctx.sync).toHaveBeenCalledTimes(2);
+  body.footnotes.items.pop();
+  expect(await deleteCitation("a")).toBe("citation");
+  expect(cc.delete).toHaveBeenCalledWith(false);
+  expect(note.delete).not.toHaveBeenCalled();
+  expect(ctx.sync).toHaveBeenCalledTimes(5);
 });
