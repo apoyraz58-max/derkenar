@@ -688,3 +688,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kullanıcı: "say, din bilimleri de ilahiyatın altında". ISAM 181.2 (İslam felsefesi) ve 377.8 ile alt numaraları (din eğitimi) `isam-islam-sinif` kanıtına eklendi; genel felsefe/eğitim numaraları sayılmaz. BIBLIYOGRAFIK-KATALOG.md'ye "ISAM raf numarasıyla ilahiyat kanıtı" bölümü yazıldı. 857 test.
 - Kurulum: 222.069 baskı (değişmedi), ilahiyat 38.283 → 39.373 (doğrudan 36.852 → 37.960, eserden 1.413). ISAM: 35.720 ham, 27.576 baskı, 4.887 eşleşme, 5.571 inceleme. Geçersiz ISBN 999.
 - ISAM bağlantısı 12 Aralık gecesi "fetch failed" veriyordu; sonraki çalıştırma bir kez denesin (`--shelf 3 --words islami --limit 1`).
+
+## 13 Aralık 2026 11:30 (TR) — zamanlanmış çalıştırma
+- ISAM: bağlantı hâlâ yok. `--shelf 3 --words islami --limit 1` ön planda "fetch failed" ([agent-proxy] satırı yok); 300 sn sonra robots.txt denemesi `curl: (35) Recv failure: Connection reset by peer` (TLS el sıkışmasında karşı taraf kesiyor). Vekil reddi değil; ISAM sunucusu kapalı ya da çıkış adresini engelliyor olabilir. Toplama durduruldu; tekrar tekrar denenmedi. din.jsonl 108.829 satır (değişmedi).
+- Kalite: Yordam bazı alanları çift kodluyor; kartlarda "&ldquo;", "&eacute;", "&lsquo;", "&lrm;" kalmıştı (≈110 kart; ör. "&Ldquo;İslam Gerçeği&Rdquo;" başlığı düzgün kayıtla eşleşmiyordu). `isamRecord` başlık, sorumluluk, künye ve yayın alanlarını ikinci kez çözüyor; varlık listesi genişletildi. 858 test.
+- Kurulum: 222.067 baskı (−2), 203.052 eser, ilahiyat 39.376 (doğrudan 37.961, eserden 1.415). ISAM: 27.587 baskı, 4.908 eşleşme (+21), 5.552 inceleme (−19). Katalogda çözülmemiş "&ldquo;/&eacute;/&lsquo;" kalmadı. Geçersiz ISBN 999.
+- Sıradaki: sonraki çalıştırma ISAM'ı bir kez denesin (`--shelf 3 --words islami --limit 1`, ardından `fıkhı`); düşerse not düşüp beklesin.
