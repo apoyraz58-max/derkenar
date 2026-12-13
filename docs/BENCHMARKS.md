@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Sözlük tanıma (507cc52)
+
+Node 24, 11 tur ortancası, dosya okuma ve kayıt dönüşümü hariç. Şâmile ve
+OpenITI kataloğunda 11.361 kayıtta 49 eşleşme için 193,5 ms, ilk yerleşik
+kitap parçasının 10.000 kaydında 46 eşleşme için 95,4 ms ölçüldü. Bunlar
+çevrimdışı tarama ölçümleridir. Atıf paneli kataloğu baştan taramıyor,
+yalnız gösterilen sonuçları ve atıftaki kayıtları sınıflandırıyor.
+Kararlı paket taklit Word denemesinde aynı eserden iki madde eklemek
+(tıklamadan sepetin kapanmasına) 123 ms sürdü. Gerçek Word süresi ölçülmedi.
+
 ### 2026-12-12 — Word eşitleme sonucunun korunması
 
 `e03ec66`, `test/word-perf.test.ts` ile iki kez etkinleştirilen ölçümde

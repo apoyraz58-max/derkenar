@@ -69,6 +69,18 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Beta 3.6 sözlük tanıma ve elle madde ekleme
+
+AC-SOZ-6–8, `507cc52`. Kararlı etiket `v0.5.0-beta.3.6` (`2964ceb`),
+önceki `v0.5.0-beta.3.5`. Tanıma başlığı, özgün Arapça adı ve varsa
+içe aktarılan Şâmile bölümünü kullanıyor. Yerleşik katalogda kategori
+bilgisi bulunmuyor. Normal kitapta atfa özel madde açılabiliyor.
+Taklit Word’de İbn Fâris (21710, 1392/1972), madde önizlemesi, elle
+açma, geri alma ve düzenleme geçti. Her iki pakette tip kontrolü, derleme
+ve Künye testi geçti. Kararlı pakette 1114 birim testi ve 164 Vefeyât
+kontrolü, geliştirme dalında 1260 birim testi ve 202 Vefeyât kontrolü
+geçti. Dokuz İSNAD rapor testi geçti. Gerçek Word denemesi bekliyor (KI-133).
+
 ### 2026-12-12 — Beta 3.5 sözlük yayını
 
 Kararlı etiket `v0.5.0-beta.3.5` (`9e15af4`), önceki `v0.5.0-beta.3.4`.
