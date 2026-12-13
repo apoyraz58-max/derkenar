@@ -98,6 +98,15 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(out).toEqual(["Atatürk'ün dini"]);
   });
 
+  it("kartta kalan çift kodlanmış HTML karakterlerini çözer", () => {
+    const stored = { ...isamCards(card("8", "x / y", "", "İstanbul : Fecr Yayınevi, 1995", "200 s.", "", "297 X"), "q", 1)[0]!,
+      statement: "&ldquo;İslam gerçeği&rdquo; kitabı üzerine : Ren&eacute; Gu&eacute;non&lrm; / Ali Can", imprint: "Paris : &Eacute;ditions, 1995" };
+    const fields = isamRecord(stored, "{}").fields;
+    expect(fields.find(f => f.field === "title")?.value).toBe("“İslam gerçeği” kitabı üzerine: René Guénon");
+    expect(fields.find(f => f.field === "place")?.value).toBe("Paris");
+    expect(fields.find(f => f.field === "publisher")?.value).toBe("Éditions");
+  });
+
   it("hukuk sınıfındaki İslam hukuku kitabını başlığıyla ilahiyat sayar; genel hukuk kitabını saymaz", () => {
     const subjects = (statement: string, cls: string) => isamRecord(isamCards(card("7", statement, "", "İstanbul : Rağbet Yayınları, 2008", "200 s.", "", cls), "q", 1)[0]!, "{}")
       .fields.filter(f => f.field === "subject").map(f => f.value);

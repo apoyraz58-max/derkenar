@@ -57,7 +57,9 @@ const unescape = (s: string) => s
   .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
   .replace(/&([a-z]+);/gi, (m, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", ouml: "ö", Ouml: "Ö",
     uuml: "ü", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", ucirc: "û", Ucirc: "Û",
-    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…" } as Record<string, string>)[name] ?? m);
+    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…", laquo: "«", raquo: "»",
+    aacute: "á", agrave: "à", auml: "ä", Auml: "Ä", eacute: "é", Eacute: "É", egrave: "è", ecirc: "ê", euml: "ë", iuml: "ï",
+    iacute: "í", oacute: "ó", ocirc: "ô", uacute: "ú", ntilde: "ñ", szlig: "ß", lrm: "", rlm: "" } as Record<string, string>)[name] ?? m);
 const text = (s: string) => unescape(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 
 /** The result cards of one Yordam list page. */
@@ -190,6 +192,8 @@ const personName = (heading: string): Omit<Creator, "creatorType"> => {
 const MEETING = /\s*\[[^\[\]]*\([^()]*\b\d{4}\b[^()]*\)?\s*\]/gu;
 
 export function isamRecord(card: IsamCard, raw: string): RecordInput {
+  // Yordam escapes some fields twice ("&amp;ldquo;"), so a stored card can still hold "&ldquo;" or "&eacute;".
+  card = { ...card, statement: unescape(card.statement), heading: unescape(card.heading), imprint: unescape(card.imprint) };
   const fields: Claim[] = [];
   const add = (field: string, value: string, path: string) => { if (value?.trim()) fields.push({ field, value: value.trim(), path }); };
   // Cataloguers add the meeting heading in brackets: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI: 2008: Samsun)]".
