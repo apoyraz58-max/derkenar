@@ -168,6 +168,10 @@ try {
     };
     await fillEntry("Elma", "1", "42");
     await d.click("#basket button:has-text('Aynı sözlükten')");
+    await fillEntry("Elma", "1", "42");
+    await d.waitForSelector("#preview:has-text('1/42')");
+    await d.waitForTimeout(150);
+    if ((await d.textContent("#preview")).split("“Elma”").length !== 2) fail("duplicate dictionary preview");
     await fillEntry("Armut", "2", "53");
     const started = performance.now();
     await d.click("#insert");
@@ -345,6 +349,8 @@ try {
     });
     await choose("gazzali mustasfa 1/189-190");
     await choose("ikinci deneme 2/140");
+    await repeat.waitForSelector("#preview:has-text('2/140')");
+    const preview = await repeat.textContent("#preview");
     const start = Date.now();
     await repeat.evaluate(() => {
       const button = document.getElementById("insert");
@@ -356,6 +362,7 @@ try {
       notes: window.__notes(), groups: Object.values(JSON.parse(window.__doc.settings.derkenar).citations),
     }));
     const joined = result.notes[0];
+    if (joined !== preview) fail("preview mismatch: " + preview + " / " + joined);
     if (result.notes.length !== 1 || result.groups.length !== 1 || result.groups[0].items.length !== 2 ||
         !joined.startsWith(first.slice(0, -1) + "; ") || joined.split("1/189-190").length !== 2 ||
         !joined.endsWith("2/140.") || joined.split("; ").length !== 2) fail("duplicate first citation: " + JSON.stringify(result));

@@ -325,6 +325,20 @@ export function plainTitles(csl: CslItem): CslItem {
   return csl;
 }
 
+/** Only convert basket works. Other references to those works can change how
+ * CSL treats a volume or headword. An edited citation replaces its old refs. */
+export function previewMap(state: DocState, works: Record<string, Item>, refs: readonly CiteRef[], editing: string | null, isnad: boolean, lang: string): Record<string, CslItem> {
+  const context = [...refs];
+  const ids = new Set(refs.map((ref) => ref.id));
+  for (const id in state.citations) {
+    if (id === editing) continue;
+    for (const ref of state.citations[id]!.items) {
+      if ((ref.volume || ref.madde) && ids.has(ref.id)) context.push(ref);
+    }
+  }
+  return citationMap(works, context, isnad, lang, state.plainTitles === true);
+}
+
 /** Old book citations without a headword keep their original rendering. */
 export function citationMap(items: Record<string, Item>, refs: readonly CiteRef[], isnad: boolean, lang: string, plain: boolean): Record<string, CslItem> {
   const dictionaries = new Set<string>();

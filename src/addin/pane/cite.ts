@@ -6,7 +6,7 @@ import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
-import { canExtend, citationAdditions, newCitationId, putCitation } from "../../core/docstate.js";
+import { canExtend, citationAdditions, newCitationId, previewMap, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
@@ -565,30 +565,34 @@ function locatorRow(
 }
 
 let previewTimer = 0;
+let previewVersion = 0;
 function schedulePreview(): void {
   window.clearTimeout(previewTimer);
-  previewTimer = window.setTimeout(() => void preview(), 60);
+  const version = ++previewVersion;
+  if (S.basket.length) previewTimer = window.setTimeout(() => void preview(version), 60);
 }
 
-async function preview(): Promise<void> {
+async function preview(version: number): Promise<void> {
   if (!S.basket.length) return;
   try {
     const r = await getRenderer();
+    if (version !== previewVersion || !S.basket.length) return;
     const t0 = performance.now();
-    const items = { ...doc().items };
-    for (const b of S.basket) {
-      const w = work(b.id);
-      if (w) items[b.id] = w;
+    const refs = citationAdditions([], S.basket);
+    const items: Record<string, Item> = {};
+    for (const { id } of refs) {
+      const w = work(id);
+      if (w) items[id] = w;
     }
-    const { citationMap } = await import("../../core/docstate.js");
-    r.setItems(citationMap(items, [...S.basket, ...Object.values(doc().citations).flatMap((c) => c.items)], r.meta.isnad, r.language, doc().plainTitles === true));
+    const cited = previewMap(doc(), items, refs, S.editing, r.meta.isnad, r.language);
     const p = $("preview");
     const t1 = performance.now();
-    const html = r.preview(S.basket);
+    const html = r.previewWithItems(cited, refs);
     const t2 = performance.now();
     record({ name: "atıf önizleme", at: Math.round(t0), ms: t2 - t0, wordMs: 0, syncs: 0, detail: { kaynak: S.basket.length, eserler: t1 - t0, biçimleme: t2 - t1 } });
     p.replaceChildren(...htmlToSegments(html).map((seg) => h(seg.italic ? "i" : "span", { style: seg.bold ? "font-weight:bold" : undefined }, seg.text)));
   } catch (e) {
+    if (version !== previewVersion) return;
     $("preview").textContent = e instanceof Error ? e.message : String(e);
   }
 }
@@ -700,15 +704,13 @@ async function insertOnce(): Promise<void> {
         return;
       }
       const id = newCitationId();
+      const cited = previewMap(d, works, refs, null, r.meta.isnad, r.language);
+      const segments = htmlToSegments(r.previewWithItems(cited, refs));
       putCitation(d, id, refs, works);
-      const { citationMap } = await import("../../core/docstate.js");
-      // The new works for the preview only; the document's works are handed over by the refresh.
-      const cited = Object.fromEntries(refs.flatMap((x) => (d.items[x.id] ? [[x.id, d.items[x.id]!]] : [])));
-      r.previewItems(citationMap(cited, refs, r.meta.isnad, r.language, d.plainTitles === true));
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";
       // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
-      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want)), (w) => ({ yer: w }));
+      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want)), (w) => ({ yer: w }));
       word.enableAutoOpen();
       // Hızlı yazım, or a long document still being prepared in the background: the citation
       // stays provisional (told in the banner, kept in the document) and is put in order later.

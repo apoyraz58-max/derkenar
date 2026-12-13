@@ -395,3 +395,13 @@ describe("arka planda tam çalışma ve önizleme", () => {
     expect(r.lastRun.mode).toBe("none");
   });
 });
+
+it("geçici önizleme belgedeki eserin yerini almaz", () => {
+  const renderer = new Renderer(style("isnad-dipnotlu"), locales);
+  const refs = [{ id: "a", locator: "42" }];
+  renderer.setItems({ a: { id: "a", type: "book", title: "Asıl eser" } });
+  const before = renderer.preview(refs);
+  expect(before).toContain("Asıl eser");
+  expect(renderer.previewWithItems({ a: { id: "a", type: "book", title: "Geçici eser" } }, refs)).toContain("Geçici eser");
+  expect(renderer.preview(refs)).toBe(before);
+});

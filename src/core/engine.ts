@@ -191,12 +191,16 @@ export class Renderer {
     }
   }
 
-  /**
-   * Works for preview() only (a citation about to be inserted): the document's next
-   * setItems compares with what citeproc last rendered, not with these.
-   */
-  previewItems(items: Record<string, CslItem>): void {
-    for (const [id, item] of Object.entries(items)) this.items[id] = this.view(id, item);
+  /** Preview with temporary works without changing the document or its update cache. */
+  previewWithItems(items: Record<string, CslItem>, refs: readonly CiteRef[]): string {
+    const documentItems = this.items;
+    this.items = {};
+    try {
+      for (const [id, item] of Object.entries(items)) this.items[id] = this.view(id, item);
+      return this.preview(refs);
+    } finally {
+      this.items = documentItems;
+    }
   }
 
   private view(id: string, item: CslItem): CslItem {

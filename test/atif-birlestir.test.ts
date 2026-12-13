@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { insertionPoint } from "../src/addin/word.js";
-import { canExtend, citationAdditions, emptyState } from "../src/core/docstate.js";
+import { canExtend, citationAdditions, emptyState, previewMap } from "../src/core/docstate.js";
+
+import { emptyItem } from "../src/core/zotero.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -115,4 +117,22 @@ it("paragraf aralığından düşen tek dipnot alanını yalnız bitişikse kull
   gap.text = "";
   fields.items.push(fields.items[0]!);
   expect((await insertionPoint()).joinWith).toBeNull();
+});
+
+it("önizleme yalnız seçili eserleri dönüştürür ve düzenlenen eski konumu saymaz", () => {
+  const state = emptyState();
+  const item = emptyItem();
+  item.fields.title = "Deneme";
+  item.fields.volume = "6";
+  const works = { a: item };
+  const refs = [{ id: "a", locator: "42" }];
+  state.citations.old = { items: [{ id: "a", volume: "2" }] };
+  for (let i = 0; i < 5000; i++) state.citations["c" + i] = { items: [{ id: "b", volume: "3" }] };
+  const map = previewMap(state, works, refs, null, true, "tr-TR");
+  expect(Object.keys(map)).toEqual(["a"]);
+  expect(map.a?.volume).toBeUndefined();
+  expect(previewMap(state, works, refs, "old", true, "tr-TR").a?.volume).toBe("6");
+  state.citations.entry = { items: [{ id: "a", dictionary: true, madde: "Dil" }] };
+  expect(previewMap(state, works, refs, null, true, "tr-TR").a?.type).toBe("entry-dictionary");
+  expect(previewMap(state, works, refs, "entry", true, "tr-TR").a?.type).toBe("book");
 });
