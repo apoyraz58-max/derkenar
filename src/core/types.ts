@@ -50,6 +50,8 @@ export interface CiteRef {
   bab?: string;
   hadisNo?: string;
   paren?: string;
+  /** Explicit dictionary use for a book whose title is inconclusive. */
+  dictionary?: boolean;
   /** Dictionary: madde ("delîl"). */
   madde?: string;
   /** Kur’ân: sûre number and âyet ("8", "2" → el-Enfâl 8/2). */

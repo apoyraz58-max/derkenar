@@ -37,20 +37,54 @@ function isMeal(type: string, t: string, online = false): boolean {
   return (type === "webpage" || online) && /^(kur ?an|kuran)\b/.test(t);
 }
 
-/** Match the work itself, not a study mentioning it. Ignore edition and subtitle. */
+/** Şâmile category paths may be Arabic or translated. "Dil" alone is not enough. */
+export function dictionaryCategory(category: string): boolean {
+  return category.split(/[/>»|]/).some((part) =>
+    /^(?:(?:ال)?معاجم(?: اللغة(?: العربية)?| اللغوية| العربية| والقواميس)?|(?:ال)?قواميس|sozlukler|lugatler|dil sozlukleri|dictionaries|lexicons)$/.test(dictionaryFold(part)));
+}
+
+function dictionaryFold(value: string): string {
+  return fold(value.replace(/[ـ\u064b-\u065f\u0670]/g, "").replace(/[إأآٱ]/g, "ا"))
+    .replace(/[.\s-]+$/, "");
+}
+
+// Titles without a genre word. Use the original title on imported records too.
+const LEXICONS = new Set([
+  "لسانالعرب", "تاجالعروس", "تاجالعروسمنجواهرالقاموس", "مقاييساللغة", "تهذيباللغة",
+  "جمهرةاللغة", "مجملاللغة", "المحيطفياللغة", "البارعفياللغة", "اساسالبلاغة",
+  "المحكموالمحيطالاعظم", "المصباحالمنير", "المصباحالمنيرفيغريبالشرحالكبير",
+  "الصحاح", "مختارالصحاح", "كتابالعين", "العين", "المخصص", "التعريفات", "التعريفاتالفقهية",
+  "tehzibulluga", "cemheretulluga", "mucmelulluga", "elmuhitfilluga", "elbarifilluga",
+  "esasulbelaga", "elmuhkemvelmuhitulazam", "elmisbahulmunir",
+  "elmisbahulmunirfigaribisserhilkebir", "essihah", "muhtarussihah",
+  "kitabulayn", "elayn", "elmuhassas", "ettarifat", "ettarifatulfikhiyye",
+]);
+
 function dictionaryTitle(title: string): boolean {
-  const main = title.split(/[:：(（]/, 1)[0]!;
-  const t = fold(main.replace(/[ـ\u064b-\u065f\u0670]/g, "")).replace(/[.\s-]+$/, "");
-  if (/(?:^|[ -])(?:sozluk|sozlugu|lugati?|kamusu?)$/.test(t)) return true;
+  const t = dictionaryFold(title.split(/[:：(（]/, 1)[0]!);
+  if (!t || /\b(?:uzerine|incelemesi|inceleme|elestirisi|arastirmasi|bilimi|calismalari|hazirlama|yazimi)\b|^(?:دراسة|نقد|شرح) /.test(t)) return false;
+  if (/(?:^| )(?:kamusu?|lugati?)$|(?:^|[ -])(?:sozluk|sozlugu|dictionary|lexicon|glossary|worterbuch|dictionnaire|diccionario)$/.test(t)) return true;
+  if (/^(?:(?:a |the )?(?:[a-z]+ ){0,4}(?:dictionary|lexicon|glossary) of |(?:dictionnaire|diccionario) de |(?:lugat|kamus)[- ]i[ -])/.test(t)) return true;
   const key = t.replace(/[ .-]/g, "");
-  return /^(?:lisanu?(?:a|e)?larab|ta[cj]u?(?:a|e)?larus|(?:el|al)?kamus[uae]?lmuhit|(?:el|al)?mu(?:cem|jam)[uae]?l[wv]asit|لسانالعرب|تاجالعروس|القاموسالمحيط|المعجمالوسيط)$/.test(key);
+  if (LEXICONS.has(key)) return true;
+  if (/^(?:lisanu?[ae]?larab|ta[cj]u?[ae]?larus(?:mincevahirilkamus)?|m[ae][kq]ayisi?[ae]?llugh?a[ht]?|(?:el)?mufredat(?:figaribi|u)l[kq]uran)$/.test(key)) return true;
+  if (/^(?:المفرداتفيغريبالقران|مفرداتالقران|النهايةفيغريبالحديثوالاثر|غريبالحديث|غريبالقران|ennihayefigaribilhadisiveleser|garibulhadis|garibulkuran)$/.test(key)) return true;
+  // A muʿcem can also be a hadith collection or a list of people. Require
+  // language, vocabulary or terminology evidence besides the genre word.
+  if (/^(?:ال)?معجم/.test(key)) return /(?:الوسيط$|لغ[ةاتو]|مصطلح|اصطلاح|الفاظ|مفردات|كلمات|اشتقاق|معاني|تعريفات)/.test(key);
+  if (/^(?:[ae]l)?mu(?:cem|jam|gam|djam)/.test(key)) return /(?:l[wv]asit$|lugh?a|mustalah|istilah|elfaz|alfaz|mufredat|mufradat|kelimat|istikak|meani|tarifat)/.test(key);
+  return /^(?:ال)?قاموس(?:\s|$)|^(?:[ae]l[ -])?[kq]amus(?:[ui]?[ls]?[ -]|$)/.test(t);
 }
 
 export function isDictionary(item: Item | undefined): boolean {
   if (!item) return false;
   if (item.citeMode) return item.citeMode === "sozluk";
-  return item.itemType === "dictionaryEntry" || (item.itemType === "book" &&
-    (dictionaryTitle(item.fields.title ?? "") || (!!item.fields.shortTitle && dictionaryTitle(item.fields.shortTitle))));
+  if (item.itemType !== "book") return item.itemType === "dictionaryEntry";
+  const { title, shortTitle, extra } = item.fields;
+  if (dictionaryTitle(title ?? "")) return true;
+  if (shortTitle && !/üzerine|inceleme|eleştiri|çalışma|araştırma|دراسة|نقد/iu.test(title ?? "") && dictionaryTitle(shortTitle)) return true;
+  const original = extra?.match(/^Kaynak adı: (.+)$/m)?.[1];
+  return !!original && dictionaryTitle(original);
 }
 
 /** The item's citation system: as set in the editor, else recognised from the author and type. */
