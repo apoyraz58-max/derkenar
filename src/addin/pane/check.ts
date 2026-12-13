@@ -7,10 +7,10 @@ import { type Issue, LEVEL_LABEL, applyFix, apostropheReport, checkItem, AUTO } 
 import { nameVariants, unifyName } from "../../core/names.js";
 import { type Item, creatorLine, now, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { ageCount, checkCitations } from "../../core/citecheck.js";
-import { keepEdited, revertEdited } from "../../core/docstate.js";
-import { citedKeys, currentOrder, refresh } from "./document.js";
-import { $, S, copyText, doc, h, putItems, run, setMessage, takeSnapshot } from "./core.js";
+import { ageCount, checkCitations, type CitationIssue } from "../../core/citecheck.js";
+import { keepEdited, revertEdited, type FoundCitation } from "../../core/docstate.js";
+import { refresh } from "./document.js";
+import { $, S, copyText, doc, h, putItems, run, serial, setMessage, takeSnapshot } from "./core.js";
 import { openEditor } from "./editor.js";
 import { inCurrentView } from "./library.js";
 import { personIssues } from "./persons.js";
@@ -23,27 +23,49 @@ const SAFE = new Set([...AUTO, "volume", "issue", "url", "dia-name"]);
 let lastItems: Item[] = [];
 let lastIssues: Issue[] = [];
 
-function scopeItems(): Item[] {
+function scopeItems(order: readonly FoundCitation[]): Item[] {
   const scope = $<HTMLSelectElement>("chk-scope").value;
-  if (scope === "document") return [...citedKeys()].map((k) => S.byKey.get(k) ?? doc().items[k]).filter((x): x is Item => Boolean(x));
+  if (scope === "document") return [...new Set(order.flatMap(f => doc().citations[f.id]?.items?.map(r => r.id) ?? []))].map((k) => S.byKey.get(k) ?? doc().items[k]).filter((x): x is Item => Boolean(x));
   if (scope === "collection") return S.items.filter(inCurrentView);
   if (scope === "selected") return [...S.selected].map((k) => S.byKey.get(k)).filter((x): x is Item => Boolean(x));
   return S.items.filter((i) => !i.deleted);
 }
 
+let generation = 0;
+
 export function runCheck(): void {
-  lastItems = scopeItems();
+  const token = ++generation;
+  const scope = $<HTMLSelectElement>("chk-scope").value;
   const withInfo = $<HTMLInputElement>("chk-info").checked;
-  lastIssues = lastItems.flatMap((i) => [...checkItem(i), ...personIssues(i)]).filter((i) => withInfo || i.level !== "info");
-  render();
-  if ($<HTMLSelectElement>("chk-scope").value === "document") void checkAge();
+  $("chk-list").replaceChildren();
+  $("chk-summary").textContent = "Denetleniyor…";
+  for (const id of ["chk-copy", "chk-fixall", "chk-review"]) $(id).hidden = true;
+  void run("Denetleniyor", async () => {
+    try {
+      const order = scope === "document" ? await serial(() => word.readOrder()) : [];
+      if (token !== generation) return;
+      lastItems = scopeItems(order);
+      lastIssues = lastItems.flatMap((i) => [...checkItem(i), ...personIssues(i)]).filter((i) => withInfo || i.level !== "info");
+      const cites = checkCitations(order, doc()).filter(c => withInfo || c.level !== "info");
+      render(cites, order.length);
+      if (scope === "document") void checkAge(order, token);
+    } catch (error) {
+      if (token !== generation) return;
+      $("chk-summary").textContent = "Denetim tamamlanamadı. Yeniden deneyin.";
+      throw error;
+    }
+  });
 }
 
-/** "a.g.e." typed by hand in the document (old footnotes): İSNAD writes a short reference. */
-async function checkAge(): Promise<void> {
-  const text = await word.documentText().catch(() => "");
+async function checkAge(order: readonly FoundCitation[], token: number): Promise<void> {
+  const text = await serial(() => word.documentText()).catch(() => null);
+  if (token !== generation) return;
+  if (text === null) {
+    $("chk-summary").textContent += " Elle yazılan kısaltmalar taranamadı.";
+    return;
+  }
   const d = doc();
-  const inOwn = Object.entries(d.citations).reduce((n, [id, c]) => n + ageCount(c.override ?? d.edited?.[id] ?? ""), 0);
+  const inOwn = order.reduce((n, { id }) => n + ageCount(d.citations[id]?.override ?? d.edited?.[id] ?? ""), 0);
   const n = ageCount(text) - inOwn;
   if (n <= 0) return;
   $("chk-list").prepend(
@@ -57,7 +79,11 @@ async function checkAge(): Promise<void> {
   $("chk-summary").textContent += ` Elle yazılmış ${n} a.g.e.`;
 }
 
-function render(): void {
+function locationLabel(c: CitationIssue): string {
+  return c.noteIndex ? `dn. ${c.noteIndex}` : `${c.position}. atıf`;
+}
+
+function render(cites: CitationIssue[], count: number): void {
   const byItem = new Map<string, Issue[]>();
   for (const i of lastIssues) byItem.set(i.key, [...(byItem.get(i.key) ?? []), i]);
   const errors = lastIssues.filter((i) => i.level === "error").length;
@@ -65,19 +91,25 @@ function render(): void {
   const safe = lastIssues.filter((i) => i.fix && SAFE.has(i.code));
   const marks = apostropheReport(lastItems);
   $("chk-summary").textContent = `${lastItems.length} kaynak denetlendi: ${errors} hata, ${warnings} uyarı.` + (marks.length > 1 ? ` Başlıklarda farklı kesme/ayın işaretleri kullanılmış: ${marks.map((m) => `${m.mark} (${m.count})`).join(", ")}.` : "");
+  if ($<HTMLSelectElement>("chk-scope").value === "document") {
+    const rank = { error: 0, warning: 1, info: 2 };
+    cites.sort((a, b) => rank[a.level] - rank[b.level]);
+    $("chk-summary").textContent += ` ${count} atıf alanında ${cites.filter(c => c.level === "error").length} hata, ${cites.filter(c => c.level === "warning").length} uyarı.`;
+  }
   $("chk-fixall").hidden = safe.length === 0;
   // The findings as text, work by work (to keep, send or work through elsewhere).
-  $("chk-copy").hidden = byItem.size === 0;
+  $("chk-copy").hidden = byItem.size === 0 && !cites.length;
   $("chk-copy").onclick = () =>
     void run("Kopyalanıyor", async () => {
       const lines = [$("chk-summary").textContent ?? "", ""];
+      for (const c of cites) lines.push(`${locationLabel(c)} · ${LEVEL_LABEL[c.level]} — ${c.message}`);
       for (const [key, issues] of byItem) {
         const item = lastItems.find((i) => i.key === key)!;
         lines.push(`${creatorLine(item) || "—"}, ${titleOf(item) || "(başlıksız)"}`);
         for (const i of issues) lines.push(`  - ${LEVEL_LABEL[i.level]}: ${i.message}`);
       }
       await copyText(lines.join("\n").trim());
-      setMessage(`Denetim sonucu panoya kopyalandı (${byItem.size} kaynak).`, "success");
+      setMessage(`Denetim sonucu panoya kopyalandı (${byItem.size} kaynak, ${cites.length} atıf bulgusu).`, "success");
     });
   const reviewKeys = [...byItem.keys()].filter((k) => S.byKey.has(k) && byItem.get(k)!.some((i) => i.level !== "info"));
   $("chk-review").hidden = reviewKeys.length === 0;
@@ -174,23 +206,34 @@ function render(): void {
       ),
     );
   }
-  // The citations themselves (this document only): pages missing, a work twice, text edited by hand.
-  if ($<HTMLSelectElement>("chk-scope").value === "document") {
-    const withInfo = $<HTMLInputElement>("chk-info").checked;
-    const cites = checkCitations(currentOrder(), doc()).filter((c) => withInfo || c.level !== "info");
-    if (cites.length) {
-      list.prepend(
-        h(
-          "li",
-          {},
-          h("span", { class: "r-title" }, `Atıflar (${cites.length})`),
-          ...cites.map((c) =>
+  if (cites.length) {
+    const labels: Record<CitationIssue["code"], string> = {
+      broken: "Eksik bağlantı", "shared-id": "Ortak kimlik", pending: "Kesinleşmemiş atıf",
+      excluded: "Kaynakçadan çıkarılan", headword: "Eksik madde adı", range: "Sayfa aralığı",
+      "no-place": "Eksik sayfa", repeated: "Tekrar", "hand-edited": "Sabit metin",
+      "edited-in-word": "Elle değiştirilen", age: "Eski kısaltma",
+    };
+    const counts = new Map<CitationIssue["code"], number>();
+    for (const c of cites) counts.set(c.code, (counts.get(c.code) ?? 0) + 1);
+    const filter = h("select", { id: "chk-kind", "aria-label": "Atıf bulgularını süz" },
+      h("option", { value: "all" }, `Tüm atıf bulguları (${cites.length})`),
+      ...Array.from(counts, ([code, n]) => h("option", { value: code }, `${labels[code]} (${n})`)));
+    const rows = h("div", { id: "chk-citations" });
+    const more = h("button", { type: "button", class: "link" });
+    function show() {
+      rows.replaceChildren();
+      const matches = filter.value === "all" ? cites : cites.filter(c => c.code === filter.value);
+      let offset = 0;
+      function append() {
+        for (const c of matches.slice(offset, offset + 40)) rows.append(
             h(
               "div",
               { class: `issue ${c.level}` },
-              h("span", { class: "lvl" }, c.level === "warning" ? "Uyarı" : "Bilgi"),
-              ` ${c.noteIndex ? `dn. ${c.noteIndex}` : `${c.position}. atıf`}: ${c.message} `,
-              h("button", { type: "button", class: "link", onclick: () => void run("Atıf seçiliyor", () => word.selectCitation(c.citationId)) }, "Atıfa git"),
+              h("span", { class: "lvl" }, LEVEL_LABEL[c.level]),
+              ` ${locationLabel(c)}: ${c.message} `,
+              c.code === "shared-id" ? null : h("button", { type: "button", class: "link", onclick: () => void run("Atıf seçiliyor", async () => {
+                if (!await serial(() => word.selectCitation(c.citationId))) setMessage("Atıf bulunamadı. Belgeyi yeniden denetleyin.", "warning");
+              }) }, "Atıfa git"),
               ...(c.code === "edited-in-word"
                 ? [
                     " · ",
@@ -202,11 +245,17 @@ function render(): void {
                   ? [" · ", h("button", { type: "button", class: "link", onclick: () => void run("Yenileniyor", () => editedChoice(c.citationId, false)) }, "Künye'nin metnine dön")]
                   : []),
             ),
-          ),
-        ),
-      );
-      $("chk-summary").textContent += ` Atıflarda ${cites.filter((c) => c.level === "warning").length} uyarı.`;
+        );
+        offset += 40;
+        more.hidden = offset >= matches.length;
+        more.textContent = `Sonraki bulguları göster (${Math.max(0, matches.length - offset)} kaldı)`;
+      }
+      more.onclick = append;
+      append();
     }
+    filter.onchange = show;
+    show();
+    list.prepend(h("li", {}, filter, rows, more));
   }
   if (!byItem.size && !list.children.length) list.append(h("li", { class: "muted" }, lastItems.length ? "İSNAD açısından sorun bulunmadı." : "Denetlenecek kaynak yok."));
 }
@@ -248,6 +297,7 @@ async function fix(issues: Issue[]): Promise<void> {
 }
 
 export function wireCheck(): void {
+  $("chk-scope").onchange = runCheck;
   $("chk-run").onclick = runCheck;
   $<HTMLInputElement>("chk-info").onchange = runCheck;
   $("chk-fixall").onclick = () => void run("Düzeltiliyor", () => fix(lastIssues.filter((i) => i.fix && SAFE.has(i.code))));

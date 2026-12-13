@@ -74,7 +74,7 @@ export function citationIdFromTag(tag: string | null | undefined): string | null
 
 /** Compare the whole reference, including dictionary headwords and affixes.
  * A missing locator label means page. The order of stored keys is immaterial. */
-function refKey(ref: CiteRef): string {
+export function refKey(ref: CiteRef): string {
   return JSON.stringify(Object.entries(ref)
     .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v] as const)
     .filter(([k, v]) => v && !(k === "label" && v === "page"))

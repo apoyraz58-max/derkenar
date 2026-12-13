@@ -38,6 +38,8 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-6 | Z | Silme, taşıma ve geri alma sonrası Word doğru metni geri getirdiyse alan yeniden yazılmaz ve elle değiştirilmiş sayılmaz. Gerçek elle değişiklik korunur. |
 | AC-ATIF-7 | Z | Word yazmayı reddederse sıra ve biçim önbelleği ilerlemez. Aynı kimlikte birden çok alan varken silme reddedilir. Dipnot açıklamaları korunur. |
 | AC-ATIF-8 | Z | Son atıf silinince kaynakçada yalnız ayrıca eklenen eserler kalır. Geri alındığında kaynak ve sayfa bilgisi geri gelir. |
+| AC-ATIF-9 | Z | Belge denetimi güncel alanları salt okunur tarar. Silinenler sayılmaz. Bağlantı kopukluğu, bekleyen güncelleme ve kaynakçadan dışlanan eserler ayırt edilir. |
+| AC-ATIF-10 | Z | Eksik sözlük maddesi ve ters sayfa aralığı bildirilir. Aynı sayfadaki farklı maddeler tekrar sayılmaz. Bulgular süzülebilir, atfa gidilebilir ve rapora kopyalanabilir. |
 
 AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta

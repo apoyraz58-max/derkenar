@@ -728,6 +728,10 @@ try {
   await page.click("#tab-denetim");
   await page.selectOption("#chk-scope", "document");
   await page.click("#chk-run");
+  await page.selectOption("#chk-kind", "edited-in-word");
+  const manual = page.locator("#chk-citations .issue");
+  if (await manual.count() !== 1 || !(await manual.first().innerText()).includes("Elle yazılmış atıf.")) fail("filtered delivery check");
+  if (!(await notes())[1].startsWith("Elle yazılmış")) fail("delivery check modified a note");
   await page.locator("#chk-list button", { hasText: "metnine dön" }).first().click();
   await page.waitForSelector("#message:has-text('metnine döndü')");
   if ((await notes())[1].startsWith("Elle yazılmış")) fail("revert did not rewrite the citation");
