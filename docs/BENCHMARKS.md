@@ -1,5 +1,13 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Karma belge desteğiyle ayrı kopya
+
+Taklit Word, Chromium, tek koşu. 1.500 dipnot, 1.501 kullanım ve iki yapay
+eser içeren önceki örnek 3.183 ms sürdü. Bu ölçümün ardından ayrı bir
+karma belge örneğinde mevcut alanın korunması, künye tamamlama,
+yazım denetimi işaretleri, farklı ayar dosyası adı ve yinelenen kimlik
+sınandı. Karma örneğin süresi ölçülmedi. Gerçek Word süresi bilinmiyor.
+
 ### 2026-12-13 — Adım 12, eser kullanım haritası
 
 `aa03f61` için Node 24'te 500 yapay kitap sırayla 5.000 alana dağıtıldı.

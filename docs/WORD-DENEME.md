@@ -101,6 +101,10 @@ Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, Dİ
   Önceki programa dönmek için özgün dosyayı açın. İki dosya bağımsızdır.
   Sonradan eklenen metinleri karşılaştırmak için Word’ün **Gözden Geçir → Karşılaştır**
   özelliğini kullanabilirsiniz. Kopyadaki yeni atıflar kendiliğinden eski programa geçmez.
+- **Karma belge** için kopyada önceki Künye atıflarının aynı kaldığını ve düzenlenebildiğini
+  denetleyin. Eksik künye başka bir atıftan tamamlandıysa önizlemede işaretlenir.
+  Belgedeki aynı kayda ait bilgiler çelişiyorsa veya başka içeriği korumak gerekiyorsa
+  dönüşümü zorlamayın. Önceki programın alanlarını düz metne çevirmeyin.
 - **Atıf programı olmadan yazılmış tez:** Belge → **Dipnotları tara** (önce liste gösterilir,
   sonra **… dipnotu atıfa çevir**); kaynakçayı seçip **Seçili kaynakçayı oku**; metin içi
   stillerde **Metin içi atıfları tara**.

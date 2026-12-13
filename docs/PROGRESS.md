@@ -69,6 +69,20 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Karma belgede Künye atıflarını koruma
+
+f80103a — Tip denetimi, derleme, 1.288 birim testi, taklit Word Künye ve gömülü Vefeyât (202/202) geçti.
+
+AC-ATIF-19, KI-142. Mevcut atıfları okuma sırasına dahil edip içerik denetimlerini
+yerinde bırakır. Künye kayıtlarıyla dosyadaki ayarlar karşılaştırılır. Word yazım
+denetimi işaretleriyle kullanıcı içeriği ayrılır. Ayar bölümü dosya adına ek olarak
+paket içerik türüyle aranır. Tam kayıt bağlantısı eşleşen eksik künye, aynı belgede
+çelişki bulunmadığında tamamlanır. Bu işlem önizlemede işaretlenir.
+
+Kullanıcının dosyası incelenmedi. Ekran görüntüsü 1084. dipnotta hangi bilginin
+eksik olduğunu, kaynakçada hangi XML öğesinin bulunduğunu veya eklenti ayarlarının
+nasıl saklandığını göstermiyor. Gerçek Word'de tekrar açma ve düzenleme bekliyor.
+
 ### 2026-12-13 — Word Beta 3.8, ayrı DOCX kopyası
 
 AC-ATIF-17/18, KI-141. Kullanıcı yayın onayıyla Beta 3.7 tabanına yalnızca
