@@ -212,12 +212,16 @@ try {
   const compressed = Buffer.from((await import("node:zlib")).gzipSync(JSON.stringify(legacy))).toString("base64");
   const legacyXml = JSON.stringify([{ id: "legacy", xml: `<derkenar xmlns="https://apoyraz58-max.github.io/derkenar/library" v="1">${compressed}</derkenar>` }]);
   await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
-  // Opening again with nothing changed writes nothing (AC-E1.03-5).
+  // Capture the old setting before startup refresh can normalize and save it.
   const partsBefore = await page.evaluate(() => sessionStorage.getItem("__xml"));
   await page.evaluate(() => sessionStorage.setItem("__settings", JSON.stringify(window.__doc.settings)));
   await page.reload();
   await page.waitForSelector("#summary:has-text('3 kaynak')");
-  if (!(await page.evaluate(() => JSON.parse(window.__doc.settings.derkenar || "{}").keepLibrary))) fail("test setup: settings not kept over the reload");
+  if (!(await page.evaluate(() => JSON.parse(window.__initialSettings.derkenar || "{}").keepLibrary))) fail("test setup: settings not kept over the reload");
+  await page.click("#tab-belge");
+  await page.uncheck("#auto");
+  await page.waitForFunction(() => JSON.parse(window.__doc.settings.derkenar).auto === false);
+  if (await page.evaluate(() => "keepLibrary" in JSON.parse(window.__doc.settings.derkenar))) fail("obsolete library setting survived save");
   await page.waitForTimeout(5000);
   if ((await page.evaluate(() => sessionStorage.getItem("__xml"))) !== partsBefore) fail("unchanged library rewritten into the document on open");
   // Office's add-in storage is wiped (cache cleared, add-in re-added): the backup is offered, never merged by itself.

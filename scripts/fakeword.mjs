@@ -7,6 +7,7 @@ export const FAKE = String.raw`
   // Settings survive a reload only when a test puts them in sessionStorage.__settings (read once).
   const kept = sessionStorage.getItem("__settings");
   sessionStorage.removeItem("__settings");
+  window.__initialSettings = kept ? JSON.parse(kept) : {};
   const doc = (window.__doc = { flow: [], cursor: 0, settings: kept ? JSON.parse(kept) : {}, selected: null, nextId: 1, footnotes: true });
   const font = () => ({});
   const runText = (runs) => runs.map((r) => r.text).join("");
