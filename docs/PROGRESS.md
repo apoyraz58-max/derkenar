@@ -69,6 +69,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Adım 12, eski dipnotları tanıma
+
+AC-ATIF-15 ve AC-ATIF-16, `b9d9840`. Belge → Eski bir çalışmayı Künye'ye
+taşı → Dipnotları tara. Belirsiz kısa künyelerde eşleşen kayıtlar arasından
+her parça için baskı seçilebilir. Karar verilmezse o dipnot korunur.
+Seçimle yalnız önizleme değişir. Çevrilecek bir dipnot taramadan sonra
+değişirse bütün işlem durur. Tırnak içindeki ayraçlar, Arapça ve Farsça
+rakamlar, sağdan sola yazılmış maddeler ve tahkik makaleleri sınandı.
+Tip denetimi, derleme, 1293 birim testi, 9 İSNAD rapor testi, taklit Word
+Künye ve gömülü Vefeyât (202/202) geçti. Gerçek Word bekliyor (KI-140).
+
 ### 2026-12-13 — Beta 3.7, Word Adım 12
 
 Kullanıcı onayıyla kararlı kanal için `v0.5.0-beta.3.7` (`c36f1c2`)

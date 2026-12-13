@@ -1,5 +1,18 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Adım 12, elle yazılmış dipnotları tanıma
+
+`b9d9840`, Node 24. Bellekte 1.000 yapay kitap, 1.000 kısa künye.
+Yirmi yazar ve kısa eser adı döngüsel kullanıldı, sayfalar 1–100.
+İki ısınma turundan sonra 11 ölçümün ortancası 59,15 ms. Her sonuçta
+eser anahtarı denetlendi. Ölçüm yalnız `readHandNotes` çağrısını kapsar.
+Word okuması, önizleme çizimi ve dönüşüm süresi hariçtir.
+
+`test/report.handnotes.ts` ile Beta 3.7 ve yeni dalda ilk künye tanıma
+139/139. Sonraki atfı ilk esere bağlama 136'dan 138'e çıktı. Yeniden
+yazılan ilk künye ile kılavuzun eşleşmesi her iki sürümde 121/139.
+Eksik ayraç içeren örnek için KI-140'a bakın.
+
 ### 2026-12-13 — Adım 12, eser kullanım haritası
 
 `aa03f61` için Node 24'te 500 yapay kitap sırayla 5.000 alana dağıtıldı.
