@@ -112,7 +112,7 @@ export const FAKE = String.raw`
           const fn = noteAtCursor();
           const ref = doc.referenceCursor == null ? [] : body.footnotes.items.slice(doc.referenceCursor, doc.referenceCursor + 1);
           return {
-            contentControls: collection(fn ? fn.controls : doc.inlineCursor == null ? [] : bodyControls().slice(doc.inlineCursor, doc.inlineCursor + 1)),
+            contentControls: collection(fn ? (doc.omitParagraphControl ? [] : fn.controls) : doc.inlineCursor == null ? [] : bodyControls().slice(doc.inlineCursor, doc.inlineCursor + 1)),
             footnotes: collection(doc.endRef ? [] : ref),
             endnotes: collection(doc.endRef ? ref : []),
           };

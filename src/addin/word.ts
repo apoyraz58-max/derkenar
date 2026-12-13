@@ -178,13 +178,18 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
     const before = sel.paragraphs.getFirst().getRange("Start").expandTo(cursor);
     const controls = before.contentControls;
     controls.load("items/tag,items/text");
+    // At a note boundary Word may omit the control from the paragraph slice.
+    // A unique control in the note still has to pass the same gap check below.
+    const noteControls = inNote ? body.contentControls : undefined;
+    noteControls?.load("items/tag,items/text");
     const sets = !inNote && footnotesSupported() ? [before.footnotes, before.endnotes] : [];
     for (const notes of sets) notes.load("items");
     await context.sync();
 
     // Ranges belong to this paragraph and precede the insertion point. Never
     // identify a citation by a text suffix (two controls can look identical).
-    const last = controls.items[controls.items.length - 1];
+    const last = controls.items[controls.items.length - 1] ??
+      (noteControls?.items.length === 1 ? noteControls.items[0] : undefined);
     const inline = last && citationIdFromTag(last.tag) ? last : undefined;
     const gap = inline?.getRange("After").expandTo(cursor);
     gap?.load("text");
