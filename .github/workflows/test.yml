@@ -37,7 +37,7 @@ jobs:
         run: |
           set -o pipefail
           npm run smoke 2>&1 | tee "$RUNNER_TEMP/word-smoke.log" || {
-            tail -n 25 "$RUNNER_TEMP/word-smoke.log" | while IFS= read -r line; do
+            tail -n 12 "$RUNNER_TEMP/word-smoke.log" | tac | while IFS= read -r line; do
               echo "::error::${line:0:400}"
             done
             exit 1
