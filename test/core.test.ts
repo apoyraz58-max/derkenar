@@ -792,7 +792,7 @@ describe("Zotero ile yazılmış belge", async () => {
   const { parseZoteroField } = await import("../src/core/zoterodoc.js");
   const code = 'ADDIN ZOTERO_ITEM CSL_CITATION {"citationID":"a1","properties":{"formattedCitation":"Gazzâlî, {\\\\i{}İhyâ}, 1/45.","plainCitation":"Gazzâlî, İhyâ, 1/45.","noteIndex":3},"citationItems":[{"id":12,"uris":["http://zotero.org/users/local/xyz/items/ABCD1234"],"itemData":{"id":12,"type":"book","title":"İhyâü ulûmi\\u2019d-dîn","author":[{"family":"Gazzâlî","given":"Ebû Hâmid Muhammed el-"}],"issued":{"date-parts":[["1982"]]},"publisher":"Dâru\\u2019l-Maʿrife","publisher-place":"Beyrut"},"locator":"1/45","label":"page","prefix":"bk."},{"id":13,"uris":["http://zotero.org/users/local/xyz/items/WXYZ5678"],"itemData":{"id":13,"type":"article-journal","title":"Bir \\"tırnaklı\\" makale {x}"},"locator":"12","label":"page","suppress-author":true}],"schema":"https://github.com/citation-style-language/schema/raw/master/csl-citation.json"}';
   it("çoklu atıfta tek bir eksik veya hatalı kaynak bile tüm alanı durdurur", () => {
-    for (const data of [null, {}, { itemData: { type: "book" } }, { itemData: { title: "A" } }, { itemData: { title: "A", type: "book" }, locator: 45 }]) {
+    for (const data of [null, {}, { itemData: { type: "book" } }, { itemData: { title: "A" } }, { itemData: { title: "A", type: "book" }, locator: { page: 45 } }]) {
       expect(parseZoteroField(code.replace('"citationItems":[', '"citationItems":[' + JSON.stringify(data) + ','))).toBeNull();
     }
     expect(parseZoteroField(code.slice(0, -2))).toBeNull();
@@ -977,5 +977,24 @@ describe("geri yükleme noktaları: elle alınan, içe aktarmalarla silinmez", (
     const kept = pruneSnapshots([snap("2026-11-10T10:00:00Z", "manual"), ...[1, 2, 3, 4, 5].map((n) => snap(`2026-11-1${n}T10:00:00Z`, "before-import"))]);
     expect(kept.filter((s) => s.reason === "manual").length).toBe(1);
     expect(kept.filter((s) => s.reason === "before-import").map((s) => s.saved)).toEqual(["2026-11-15T10:00:00Z", "2026-11-14T10:00:00Z", "2026-11-13T10:00:00Z"]);
+  });
+});
+
+describe("Karma belgede eksik gömülü künye", async () => {
+  const { parseZoteroField, fieldSources } = await import("../src/core/zoterodoc.js");
+  const uri = "http://zotero.org/users/1/items/ABCDEFGH";
+  const code = (...citationItems: unknown[]) => "ADDIN ZOTERO_ITEM CSL_CITATION " + JSON.stringify({citationItems});
+  const good = {uris:[uri],itemData:{id:1,type:"book",title:"Deneme"}};
+  const missing = {uri, locator:1084, prefix:"bk."};
+  it("yalnız aynı URI için tamamlar ve konumları ayırır",()=>{
+    const restored = parseZoteroField(code(missing), fieldSources([code(good)]));
+    expect(restored).toMatchObject({kind:"citation",works:[{recovered:true,data:good.itemData,ref:{locator:"1084",prefix:"bk."}}]});
+    expect(parseZoteroField(code(missing))).toBeNull();
+    expect(parseZoteroField(code({...missing,uri:uri.replace("users/1","groups/1")}),fieldSources([code(good)]))).toBeNull();
+  });
+  it("çelişkide veya kısmi veride alanı olduğu gibi bırakır",()=>{
+    const conflict = {...good,itemData:{...good.itemData,title:"Farklı"}};
+    expect(parseZoteroField(code(missing),fieldSources([code(good),code(conflict)]))).toBeNull();
+    expect(parseZoteroField(code(good,{...missing,itemData:{type:"book"}}),fieldSources([code(good)]))).toBeNull();
   });
 });

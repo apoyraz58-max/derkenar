@@ -11,6 +11,8 @@ export interface ZoteroFieldWork {
   /** Zotero item key (the last part of the item's URI), when there is one. */
   readonly key?: string;
   readonly data: CslItem;
+  readonly uri?: string;
+  readonly recovered?: true;
   readonly ref: Omit<CiteRef, "id">;
 }
 
@@ -67,7 +69,59 @@ interface ZCitation {
   properties?: { plainCitation?: string; formattedCitation?: string; noteIndex?: number; dontUpdate?: boolean };
 }
 
-export function parseZoteroField(code: string): ZoteroField | null {
+type CitationItem = NonNullable<ZCitation["citationItems"]>[number];
+
+function itemUri(ci: CitationItem): string | undefined {
+  const uris = ci.uris ?? ci.uri;
+  const uri = typeof uris === "string" ? uris : uris?.[0];
+  return typeof uri === "string" &&
+    /^https?:\/\/(?:www\.)?zotero\.org\/(?:users\/(?:local\/)?|groups\/)[^/]+\/items\/[A-Z0-9]{8}$/i.test(uri)
+    ? uri
+    : undefined;
+}
+
+export type FieldSources = Map<string, CslItem | null>;
+
+/** Only complete embedded data from the exact same library and item URI.
+ * Conflicting versions make the URI unusable for recovery. */
+export function fieldSources(codes: readonly string[]): FieldSources {
+  const index: FieldSources = new Map();
+  for (const code of codes) {
+    const field = parseZoteroField(code);
+    if (field?.kind !== "citation") continue;
+    for (const { uri, data } of field.works) {
+      if (!uri) continue;
+      const old = index.get(uri);
+      if (old === undefined) index.set(uri, data);
+      else if (old && JSON.stringify(old) !== JSON.stringify(data)) index.set(uri, null);
+    }
+  }
+  return index;
+}
+
+/** Explain failed fields locally without exposing codes, library paths or identifiers. */
+export function fieldIssue(code: string, sources: FieldSources): string {
+  const json = jsonIn(code) as ZCitation | null;
+  if (!Array.isArray(json?.citationItems) || !json.citationItems.length) return "Atıf kodunda kaynak listesi okunamadı.";
+  for (const [i, ci] of json.citationItems.entries()) {
+    const prefix = i + 1 + ". kaynak — ";
+    if (!ci || typeof ci !== "object") return prefix + "kayıt okunamadı.";
+    const uri = itemUri(ci);
+    if (!ci.itemData) {
+      if (!uri) return prefix + "künye ve doğrulanabilir kayıt bağlantısı yok.";
+      if (sources.get(uri) === null) return prefix + "aynı kaydın farklı sürümleri var.";
+      if (!sources.has(uri)) return prefix + "künye eksik, belgede aynı kayda bağlı tam bir atıf bulunamadı.";
+    } else {
+      if (typeof ci.itemData.type !== "string" || !ci.itemData.type.trim()) return prefix + "eser türü eksik.";
+      if (typeof ci.itemData.title !== "string" || !ci.itemData.title.trim()) return prefix + "eser başlığı eksik.";
+    }
+    if ("author-only" in ci && ci["author-only"]) return prefix + "yalnız yazar gösterimi desteklenmiyor.";
+    if (ci.locator != null && !["number", "string"].includes(typeof ci.locator)) return prefix + "sayfa veya konum bilgisi okunamadı.";
+  }
+  return "Atıf biçimi veya alan bilgisi desteklenmiyor.";
+}
+
+export function parseZoteroField(code: string, sources?: FieldSources): ZoteroField | null {
   if (!isZoteroFieldCode(code)) return null;
   if (/^\s*ADDIN\s+ZOTERO_BIBL\b/i.test(code)) {
     const bib = jsonIn(code);
@@ -89,7 +143,17 @@ export function parseZoteroField(code: string): ZoteroField | null {
   )
     return null;
   // An incomplete cluster must fail as a whole, even when the rest is valid.
+  const recovered = new Set<CitationItem>();
   for (const ci of json.citationItems) {
+    if (!ci || typeof ci !== "object") return null;
+    if (typeof ci.uri === "string") ci.uri = [ci.uri];
+    if (typeof ci.locator === "number" && Number.isFinite(ci.locator)) ci.locator = String(ci.locator);
+    const uri = itemUri(ci);
+    const donor = uri && sources?.get(uri);
+    if (ci.itemData == null && donor) {
+      ci.itemData = donor;
+      recovered.add(ci);
+    }
     if (
       !ci?.itemData ||
       typeof ci.itemData.type !== "string" ||
@@ -118,7 +182,13 @@ export function parseZoteroField(code: string): ZoteroField | null {
     if (ci.prefix) ref.prefix = ci.prefix;
     if (ci.suffix) ref.suffix = ci.suffix;
     if (ci["suppress-author"]) ref["suppress-author"] = true;
-    return { ...(key ? { key: key.toUpperCase() } : {}), data: ci.itemData!, ref };
+    return {
+      ...(key ? { key: key.toUpperCase() } : {}),
+      uri: itemUri(ci),
+      ...(recovered.has(ci) ? { recovered: true as const } : {}),
+      data: ci.itemData!,
+      ref,
+    };
   });
   if (!works.length) return null;
   return {

@@ -91,23 +91,25 @@ export async function smokeForeign(browser, base, fail) {
           "</w:footnotes>",
       ),
     });
-  await d.evaluate((f) => {
-    window.__doc.flow.push(
-      { fn: { controls: [], text: "", fields: f } },
-      { field: { code: 'ADDIN ZOTERO_BIBL {"custom":[],"omitted":[],"uncited":[]} CSL_BIBLIOGRAPHY', text: "Kaynakça" } },
-    );
-    Office.FileType = { Compressed: "compressed" };
-    Office.context.document.getFileAsync = (_, opts, cb) =>
-      cb({
-        status: "succeeded",
-        value: {
-          size: window.bytes.length + (window.truncated ? 1 : 0),
-          sliceCount: 1,
-          getSliceAsync: (i, k) => k({ status: "succeeded", value: { data: window.bytes } }),
-          closeAsync: (k) => k(),
-        },
-      });
-  }, order.map(field));
+  const install = (fields) =>
+    d.evaluate((f) => {
+      window.__doc.flow.push(
+        { fn: { controls: [], text: "", fields: f } },
+        { field: { code: 'ADDIN ZOTERO_BIBL {"custom":[],"omitted":[],"uncited":[]} CSL_BIBLIOGRAPHY', text: "Kaynakça" } },
+      );
+      Office.FileType = { Compressed: "compressed" };
+      Office.context.document.getFileAsync = (_, opts, cb) =>
+        cb({
+          status: "succeeded",
+          value: {
+            size: window.bytes.length + (window.truncated ? 1 : 0),
+            sliceCount: 1,
+            getSliceAsync: (i, k) => k({ status: "succeeded", value: { data: window.bytes } }),
+            closeAsync: (k) => k(),
+          },
+        });
+    }, fields);
+  await install(order.map(field));
   await d.click("#tab-belge");
   const preview = async (bad) => {
     const files = unzipSync(pack(bad));
@@ -125,10 +127,13 @@ export async function smokeForeign(browser, base, fail) {
     await d.waitForSelector("#busy[hidden]", { state: "attached" });
     if (!(await d.isVisible("#foreign-report"))) fail("conversion: " + (await d.textContent("#message")));
   };
-  await d.evaluate((bytes) => {
-    window.bytes = bytes;
-    window.truncated = true;
-  }, Array.from(pack(false)));
+  await d.evaluate(
+    (bytes) => {
+      window.bytes = bytes;
+      window.truncated = true;
+    },
+    Array.from(pack(false)),
+  );
   await d.click("#foreign-convert");
   await d.waitForSelector("#message:has-text('dosyanın tamamını veremedi')");
   if (await d.getAttribute("#foreign-download", "href")) fail("partial file accepted");
@@ -194,5 +199,79 @@ export async function smokeForeign(browser, base, fail) {
   if (!(await d.evaluate(() => window.__doc.flow[0].fn.fields.length === 1500 && !window.__doc.settings.derkenar?.includes("ZOTKEY01"))))
     fail("original changed");
   console.log("Kopya doğrulandı (taklit Word, 1500 dipnot, 1501 kullanım), ms", Date.now() - start);
+  // A mixed document with an existing control before the first imported
+  // citation, nonstandard part name, proofing marks and a missing itemData.
+  const oldId = Object.keys(state.citations)[0];
+  const snapshot = { ...state, citations: { [oldId]: state.citations[oldId] }, rendered: { [oldId]: state.rendered[oldId] } };
+  await d.evaluate((json) => sessionStorage.setItem("__settings", JSON.stringify({ derkenar: json })), JSON.stringify(snapshot));
+  await d.reload();
+  await d.waitForSelector("#summary:has-text('kaynak')");
+  ids.length = order.length = 3;
+  const incomplete = field(10);
+  const payload = JSON.parse(incomplete.code.slice(incomplete.code.indexOf("{")));
+  delete payload.citationItems[0].itemData;
+  incomplete.code = "ADDIN ZOTERO_ITEM CSL_CITATION " + JSON.stringify(payload);
+  await install([field(11), incomplete, field(12)]);
+  const files = unzipSync(pack(false));
+  const part = "word/custom-part.xml";
+  files["[Content_Types].xml"] = strToU8(
+    strFromU8(files["[Content_Types].xml"]).replace(
+      "</Types>",
+      '<Override ContentType="application/vnd.ms-office.webextension+xml" PartName="/' + part + '"/></Types>',
+    ),
+  );
+  files[part] = strToU8(
+    strFromU8(files["word/webextensions/webextension1.xml"]).replace(
+      "<we:properties/>",
+      '<we:properties><we:property name="derkenar" value="' +
+        JSON.stringify(JSON.stringify(snapshot)).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;") +
+        '"/></we:properties>',
+    ),
+  );
+  delete files["word/webextensions/webextension1.xml"];
+  const cc =
+    '<w:sdt><w:sdtPr><w:tag w:val="DERKENAR:C:' +
+    oldId +
+    '"/></w:sdtPr><w:sdtContent><w:r><w:t>Korunan atıf</w:t></w:r></w:sdtContent></w:sdt>';
+  files["word/footnotes.xml"] = strToU8(
+    strFromU8(files["word/footnotes.xml"])
+      .replace(runs(field(10).code, field(10).text), runs(incomplete.code, incomplete.text))
+      .replace('<w:footnote w:id="11"><w:p>', '<w:footnote w:id="11"><w:p>' + cc),
+  );
+  files["word/document.xml"] = strToU8(
+    strFromU8(files["word/document.xml"]).replace(
+      "<w:r><w:t>Eski kaynakça</w:t></w:r>",
+      '<w:proofErr w:type="spellStart"/><w:r><w:t>Eski kaynakça</w:t></w:r><w:proofErr w:type="spellEnd"/>',
+    ),
+  );
+  await d.click("#tab-belge");
+  const inspect = async () => {
+    await d.evaluate((bytes) => (window.bytes = bytes), Array.from(zipSync(files)));
+    await d.click("#foreign-convert");
+    await d.waitForSelector("#busy[hidden]", { state: "attached" });
+  };
+  await inspect();
+  const report = await d.textContent("#foreign-report");
+  if (
+    !(await d.isVisible("#foreign-download")) ||
+    !report.includes("aynı kaynağın diğer atfından") ||
+    !report.includes("Aynen korunan Künye atfı — 1")
+  )
+    fail("mixed: " + report + " " + (await d.textContent("#message")));
+  const [mixed] = await Promise.all([d.waitForEvent("download"), d.click("#foreign-download")]);
+  const converted = unzipSync(await readFile(await mixed.path()));
+  const notes = strFromU8(converted["word/footnotes.xml"]);
+  if (
+    !notes.includes("Korunan atıf") ||
+    !notes.includes(oldId) ||
+    (notes.match(/DERKENAR:C:/g) ?? []).length !== 4 ||
+    !strFromU8(converted[part]).includes(oldId)
+  )
+    fail("mixed citation disappeared");
+  files["word/footnotes.xml"] = strToU8(strFromU8(files["word/footnotes.xml"]).replace(cc, cc + cc));
+  await inspect();
+  if ((await d.getAttribute("#foreign-download", "href")) || !(await d.textContent("#foreign-report")).includes("tekrarlı"))
+    fail("duplicate mixed ID accepted");
+  console.log("Karma belge ve korunan atıf doğrulandı");
   await d.close();
 }
