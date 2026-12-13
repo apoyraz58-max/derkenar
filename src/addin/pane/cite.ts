@@ -12,20 +12,28 @@ import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
 import { type Item, containerOf, creatorLine, isNoteItem, itemTypeLabel, titleOf, yearOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { choosing, citedKeys, deferRefresh, isWarming, markPending, refresh } from "./document.js";
+import { choosing, currentOrder, onOrderChange, deferRefresh, isWarming, markPending, refresh } from "./document.js";
 import { picker } from "./picker.js";
 import { citeMode, isDictionary } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
-import { $, S, doc, getRenderer, h, putItems, run, serial, setMessage, showView, touched, work } from "./core.js";
+import { $, S, doc, getRenderer, h, onShow, putItems, run, serial, setMessage, showView, touched, work } from "./core.js";
 import { getMeta, setMeta } from "../store.js";
 import { cleanDoi, cleanIsbn } from "../../core/importers.js";
 import { checkItem } from "../../core/isnad.js";
 import { openEditor } from "./editor.js";
 import { personIssues } from "./persons.js";
 import { measure, record } from "../perf.js";
+import { citationUsage, newestWorks, rememberWorks, suggestWorks, type Suggestion } from "../../core/citation-suggestions.js";
 
 let results: Item[] = [];
+let suggestions: Suggestion[] = [];
+let recentKeys: string[] = [];
+let library: readonly Item[] | undefined;
+let newest: Item[] = [];
+let rankedOrder: ReturnType<typeof currentOrder> | undefined;
+let rankedPending: string[] | undefined;
+let usage = new Map<string, number>();
 let cursor = 0;
 onBuiltinReady(() => renderResults());
 
@@ -64,15 +72,25 @@ export function search(): void {
   const found = performance.now();
   cursor = 0;
   renderResults();
+  $("results").scrollTop = 0;
   record({ name: "kaynak arama", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { arama: Math.round((found - t0) * 100) / 100, liste: Math.round((performance.now() - found) * 100) / 100, sonuç: results.length, kütüphane: S.index.size } });
 }
 
-/** Without a query: works cited in this document first, then the newest additions. */
+/** Reuse the last Word refresh. A typed query never runs this path. */
 function recent(): Item[] {
-  const cited = [...citedKeys()].map((k) => S.byKey.get(k)).filter((x): x is Item => Boolean(x && !x.deleted));
-  const seen = new Set(cited.map((c) => c.key));
-  const newest = [...S.items].filter((i) => !i.deleted && !isNoteItem(i) && !seen.has(i.key)).sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)).slice(0, 30);
-  return [...cited, ...newest].slice(0, 40);
+  if (library !== S.items) {
+    library = S.items;
+    newest = newestWorks(library);
+  }
+  const d = doc();
+  if (rankedOrder !== currentOrder() || rankedPending !== d.pending) {
+    rankedOrder = currentOrder();
+    rankedPending = d.pending;
+    usage = citationUsage(rankedOrder, d);
+    recentKeys = recentKeys.filter(key => usage.has(key));
+  }
+  suggestions = suggestWorks(usage, recentKeys, work, newest);
+  return suggestions.map(row => row.item);
 }
 
 /** Zotero kayıtları için yerleşik katalogdan bulunan bağlantı (Zotero kaydı değiştirilmez, yalnız gösterilir). */
@@ -335,15 +353,18 @@ function renderResults(): void {
   const rows = (el: HTMLElement[]) => el.filter((x) => !x.classList.contains("r-more")).length;
   const section = (title: string, el: HTMLElement[]) => (rows(el) ? [groupHead(`${title} · kütüphanede yok`, rows(el), "div"), ...el] : []);
   $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia));
-  // The library's results under their kinds (a search; the recent list stays one list).
+  // Keep headings outside the selectable options for keyboard navigation.
   const grouped = Boolean($<HTMLInputElement>("q").value.trim());
   const count = new Map<string, number>();
-  for (const it of results) count.set(kindOf(it.itemType), (count.get(kindOf(it.itemType)) ?? 0) + 1);
+  const groups = results.map((item, i) => (!grouped && suggestions[i]?.group) || kindOf(item.itemType));
+  for (const group of groups) count.set(group, (count.get(group) ?? 0) + 1);
   const out: HTMLElement[] = [];
   results.forEach((item, i) => {
-    const kind = kindOf(item.itemType);
-    if (grouped && (i === 0 || kindOf(results[i - 1]!.itemType) !== kind)) out.push(groupHead(kind, count.get(kind)!));
+    const kind = groups[i]!;
+    if (groups[i - 1] !== kind) out.push(groupHead(kind, count.get(kind)!));
     const li = resultRow(item, { role: "option", "aria-selected": String(i === cursor), class: inBasket.has(item.key) ? "in-basket" : "" });
+    const uses = !grouped && suggestions[i]?.count;
+    if (uses) li.querySelector(".r-author")?.append(` · ${uses} atıf`);
     li.onclick = (e) => {
       cursor = i;
       addSearchResult(item);
@@ -697,6 +718,7 @@ async function insertOnce(): Promise<void> {
           (p) => p.joinWith === target && p.separator === point.separator, () => false);
         if (cleaned) setMessage("Yeni kaynak önceki atfa eklendi.", "success");
         else setMessage("Kaynak eklendi. Elle yazdığınız ayıracı kontrol edin.", "warning");
+        recentKeys = rememberWorks(recentKeys, additions);
         clearBasket();
         $<HTMLInputElement>("q").value = "";
         search();
@@ -725,6 +747,7 @@ async function insertOnce(): Promise<void> {
       else if (want !== "text" && where === "text") setMessage("Bu Word sürümü dipnot eklemeye izin vermiyor; atıf metne eklendi.", "warning");
       else setMessage("", "info");
     }
+    recentKeys = rememberWorks(recentKeys, refs);
     clearBasket();
     $<HTMLInputElement>("q").value = "";
     search();
@@ -847,6 +870,21 @@ function wireTemplates(): void {
 export function wireCite(): void {
   wireTemplates();
   const q = $<HTMLInputElement>("q");
+  const updateSuggestions = () => {
+    if (!library || $("view-atif").hidden || q.value.trim() || (rankedOrder === currentOrder() && library === S.items)) return;
+    const previous = suggestions;
+    const next = recent();
+    if (previous.length === suggestions.length && previous.every((row, i) => {
+      const other = suggestions[i]!;
+      return row.item === other.item && row.group === other.group && row.count === other.count;
+    })) return;
+    const selected = cursor > 0 ? results[cursor]?.key : undefined;
+    results = next;
+    cursor = selected ? Math.max(0, next.findIndex(item => item.key === selected)) : 0;
+    renderResults();
+  };
+  onOrderChange(updateSuggestions);
+  onShow("atif", updateSuggestions);
   q.oninput = search;
   q.onkeydown = (e) => {
     if (e.key === "ArrowDown") (e.preventDefault(), moveCursor(1));

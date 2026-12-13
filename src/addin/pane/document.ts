@@ -24,6 +24,10 @@ import { cleanupAfterUnlink, renderDocData } from "./docdata.js";
 import { clock as perfClock, measure, record } from "../perf.js";
 
 let order: FoundCitation[] = [];
+let orderListener: (() => void) | undefined;
+export function onOrderChange(listener: () => void): void {
+  orderListener = listener;
+}
 let orphans = new Set<string>();
 let lastSignature: string | null = null;
 
@@ -175,6 +179,7 @@ export async function refresh(force = false, quiet = false): Promise<void> {
       setMessage(`Bu belgede atıflar birden çok yerde: ${word.citationPlaces.join(", ")}. Künye ilk atıfları önce dipnotlar, sonra sonnotlar, sonra metin sırasıyla belirler; bu sıra belgedekinden farklıysa ilk geçişte tam künye yanlış yere düşebilir. Atıfları tek yerde (ör. hep dipnotta) toplayın.`, "warning");
     }
     renderDocList();
+    if (orderListener) window.setTimeout(orderListener, 0);
     if (($("bib-edit") as HTMLDetailsElement).open) renderBibEdit();
     const edited = Object.keys(d.edited ?? {}).length;
     if (edited && !quiet) $("refresh-stat").textContent += ` ${edited} atıf Word'de elle değiştirildiği için güncellenmedi (Denetim'de seçin).`;
@@ -609,6 +614,7 @@ function unlink(): void {
     }
     order = [];
     renderDocList();
+    if (orderListener) window.setTimeout(orderListener, 0);
     renderPrefs();
     void renderDocData();
     setMessage(`${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""} Geri almak için Word'de Geri Al.`, "success");

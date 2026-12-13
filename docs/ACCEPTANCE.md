@@ -40,6 +40,8 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-8 | Z | Son atıf silinince kaynakçada yalnız ayrıca eklenen eserler kalır. Geri alındığında kaynak ve sayfa bilgisi geri gelir. |
 | AC-ATIF-9 | Z | Belge denetimi güncel alanları salt okunur tarar. Silinenler sayılmaz. Bağlantı kopukluğu, bekleyen güncelleme ve kaynakçadan dışlanan eserler ayırt edilir. |
 | AC-ATIF-10 | Z | Eksik sözlük maddesi ve ters sayfa aralığı bildirilir. Aynı sayfadaki farklı maddeler tekrar sayılmaz. Bulgular süzülebilir, atfa gidilebilir ve rapora kopyalanabilir. |
+| AC-ATIF-11 | Z | Boş arama son kullanılan iki etkin eseri, sık kullanılanları, belgedeki diğer eserleri ve yeni kayıtları tekrarsız gösterir. Tek alanda bir eser bir kez sayılır. |
+| AC-ATIF-12 | Z | Son kullanım başarılı işlemden sonra oturum içinde tutulur. Silinen alanlar güncellemede düşer. Hızlı yazım, klavye ve metin arama sırası korunur. Öneriler Word çağrısı yapmaz. |
 
 AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta

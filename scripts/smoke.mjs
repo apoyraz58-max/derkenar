@@ -395,10 +395,19 @@ try {
   await waitNotes(() => window.__notes().length === 4, "four notes");
   n = await notes();
   if (!n[3].includes("Süleymaniye Ktp.") || !n[3].endsWith(", 12b.") || n[3].includes("vr.")) fail(`manuscript: ${n[3]}`);
+  // Recent use is insertion order, frequency counts distinct citation controls.
+  await page.waitForSelector("#results .group-head:has-text('sık kullanılanlar')");
+  const picks = page.locator('#results [role="option"]');
+  const firstThree = await picks.evaluateAll(rows => rows.slice(0, 3).map(row => row.textContent));
+  if (!firstThree[0].includes("Kemalpaşazâde") || !firstThree[1].includes("Yılmaz") || !firstThree[2].includes("2 atıf") || !firstThree[2].includes("Gazzâlî")) fail("suggestions: " + firstThree);
+  await page.press("#q", "ArrowDown");
+  await page.press("#q", "ArrowDown");
+  if (await picks.nth(2).getAttribute("aria-selected") !== "true") fail("suggestion headings intercepted navigation");
   // Inserted before everything: becomes full, the old first one shortens.
   await page.evaluate(() => (window.__doc.cursor = 0));
   await cite("gazzali", "3", "7");
   await waitNotes(() => window.__notes().length === 5 && window.__notes()[1] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 1/45.", "insert before");
+  await page.waitForSelector('#results [role="option"][aria-selected="true"]:has-text("3 atıf")');
   // The user deletes the first footnote in Word (not through Künye): the next one becomes full by itself.
   await page.evaluate(() => {
     const d = window.__doc;
