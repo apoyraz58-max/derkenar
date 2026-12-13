@@ -69,6 +69,26 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Başka atıf programından ayrı DOCX kopyasına geçiş
+
+AC-ATIF-17/18, `efe4465`, `8d9d549`. Gerçek ortam doğrulaması bekliyor.
+Tip denetimi ve derleme başarılı. 1.295 birim testi, taklit Word Künye ve gömülü
+Vefeyât 202/202 geçti. 1.500 dipnot, 1.501 kaynak kullanımı, iki farklı eser ve
+kaynakça için `scripts/foreign-smoke.mjs` indirilen kopyayı yeniden okur.
+Ek yerel kontrolde python-docx tabanlı yapay paketin 19 bölümünden değişiklik
+kapsamı dışındaki 16 bölümün baytları eşleşti. Bu bir Word uyumluluk testi değildir.
+
+Açık belgedeki alanları seçip değiştiren yol kaldırıldı. Belge sekmesinde
+istek üzerine yüklenen inceleme, Word alanlarıyla alınan dosyayı karşılaştırır.
+Atıf sırasını metindeki dipnot ve sonnot başvurularından alır. Elle düzenlenmiş metin
+kopyada korunur. Kopyanın kaynakları kendi belge ayarlarında bulunur. Kütüphaneye
+ekleme ayrı bir komuttur. Geri dönüş için özgün dosya saklanır. İki dosya eşitlenmez.
+
+Kapsam, alan kodları bulunan imzasız ve makrosuz DOCX ile sınırlıdır. Dosya sınırı
+200 MiB, açılmış bölümlerin toplam sınırı 256 MiB. Kopyanın açılıp düzenlenmesi ve
+kaydedildikten sonra yeniden okunması gerçek Word’de doğrulama bekliyor (KI-141).
+Bu çalışma elle yazılmış dipnotları dönüştüren ayrı aracı değiştirmez.
+
 ### 2026-12-13 — Adım 12, eski dipnotları tanıma
 
 AC-ATIF-15 ve AC-ATIF-16, `b9d9840`. Belge → Eski bir çalışmayı Künye'ye

@@ -1,5 +1,16 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Ayrı DOCX kopyası
+
+`scripts/foreign-smoke.mjs`, Linux üzerinde sistem Chromium'u ve taklit Word,
+tek koşu 2.597 ms. İki yapay eser, 1.500 dipnot, 1.501 kaynak kullanımı,
+bir kaynakça ve elle değiştirilmiş bir atıf. İlk iki dipnotun metindeki sırası
+XML saklama sırasının tersi. Ölçüm, küçük örnekle ısındıktan sonra büyük
+örneğin paketlenmesinden indirilip açılan dosyanın kontrolüne kadarki süreyi
+kapsar. Test düzeneği ve Playwright beklemeleri dahildir. Gerçek Word dosya
+okuma süresi veya 1.500 farklı eserin biçimlenme süresi bu ölçümden çıkarılamaz.
+
+
 ### 2026-12-13 — Adım 12, elle yazılmış dipnotları tanıma
 
 `b9d9840`, Node 24. Bellekte 1.000 yapay kitap, 1.000 kısa künye.
