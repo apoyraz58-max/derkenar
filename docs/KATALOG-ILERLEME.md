@@ -694,3 +694,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kalite: Yordam bazı alanları çift kodluyor; kartlarda "&ldquo;", "&eacute;", "&lsquo;", "&lrm;" kalmıştı (≈110 kart; ör. "&Ldquo;İslam Gerçeği&Rdquo;" başlığı düzgün kayıtla eşleşmiyordu). `isamRecord` başlık, sorumluluk, künye ve yayın alanlarını ikinci kez çözüyor; varlık listesi genişletildi. 858 test.
 - Kurulum: 222.067 baskı (−2), 203.052 eser, ilahiyat 39.376 (doğrudan 37.961, eserden 1.415). ISAM: 27.587 baskı, 4.908 eşleşme (+21), 5.552 inceleme (−19). Katalogda çözülmemiş "&ldquo;/&eacute;/&lsquo;" kalmadı. Geçersiz ISBN 999.
 - Sıradaki: sonraki çalıştırma ISAM'ı bir kez denesin (`--shelf 3 --words islami --limit 1`, ardından `fıkhı`); düşerse not düşüp beklesin.
+
+## 13 Aralık 2026 22:55 (TR) — zamanlanmış çalıştırma
+- ISAM bağlantısı geri geldi (tek sayfa denemesi başarılı).
+- Çekim aramaları ölçüldü: 3xx `islami` 2.853 kart, `fıkhı` 268 kart; ikisinin de ilk 50 kartının hepsi daha önce (`islam`/diğer kelimelerle) toplanmıştı. ISAM kelimeyi köküyle arıyor; bu aramalar yeni kart getirmiyor, dilimleri durduruldu. din.jsonl 108.929 satır.
+- Sonuç: ISAM'da 2xx tamamı, 3xx (islam + 7 kelime) ve 1xx (islam, kelam, tasavvuf) toplandı; onaylı kapsamda yeni sorgu kalmadı. Kurulum yok (yeni kart yok).
+- Katalog (son kurulum): 222.067 baskı, ilahiyat 39.376, ISAM 5.552 inceleme, geçersiz ISBN 999.
+- Sıradaki: ISAM toplayıcısı kullanıcı yeni sorgu verene dek boşta. Çalıştırmalar kalite işlerine (inceleme kuyruğu, İSNAD sorunları) ve izinli açık kaynaklara (K10plus, DNB, Crossref, Open Library) ağırlık verir.
