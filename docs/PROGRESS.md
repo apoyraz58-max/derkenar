@@ -69,6 +69,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Adım 12, Word'de dipnot silme, taşıma ve geri alma
+
+AC-ATIF-6, AC-ATIF-7 ve AC-ATIF-8, `1e05f4d`. Word doğru biçimi geri
+getirdiğinde alan yeniden yazılmıyor. Yazma reddedildiğinde otomatik
+izleyici yeniden deniyor. Aynı kimlikte ayrı alanlar varken silme
+durduruluyor. Son atıf silinince yalnız kaynakçaya ayrıca eklenen
+eserler kalıyor. Tip denetimi, derleme, 1269 birim testi, 9 İSNAD rapor
+testi, taklit Word Künye ve gömülü Vefeyât (202/202) geçti. Windows
+Word'de geri alma geçmişi henüz doğrulanmadı (KI-136).
+
 ### 2026-12-13 — Adım 12, Word atıf bütünlüğü ve önizleme
 
 AC-ATIF-4 ve AC-ATIF-5, `8396015` ve `770887f`. Aynı kaynak ve konumun

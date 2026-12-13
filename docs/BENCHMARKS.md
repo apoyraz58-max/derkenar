@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Adım 12, silme ve geri alma
+
+`1e05f4d` için `test/atif-birlestir.test.ts` içinde aynı etiketi taşıyan
+iki ayrı dipnotta silme 2 Word sync çağrısında durdu. Tek eşleşmede
+açıklamayı koruyarak alanı silme toplam 3 çağrı aldı. Kimlikler mevcut
+okumalara eklendi. `test/core.test.ts` içinde geri alınan kısa biçim
+Word'de zaten doğruyken yeniden yazılacak alan sayısı 0 oldu.
+Son derlemede iki kaynağı tek dipnota ekleme taklit Word'de 117 ms
+sürdü (tek ölçüm, eşzamanlı İSNAD testi). Gerçek Word süresi ölçülmedi.
+
 ### 2026-12-13 — Adım 12, önizleme ve iki kaynağı birleştirme
 
 `770887f` ile Node 24'te `thesis({citations: n})` üzerinde aynı 24 eser
