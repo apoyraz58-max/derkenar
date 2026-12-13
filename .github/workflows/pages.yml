@@ -31,6 +31,7 @@ jobs:
     outputs:
       copy_file: ${{ steps.pane.outputs.copy_file }}
       copy_sha: ${{ steps.pane.outputs.copy_sha }}
+      worker_sha: ${{ steps.pane.outputs.worker_sha }}
       pane_sha: ${{ steps.pane.outputs.sha }}
       manifest_sha: ${{ steps.masaustu.outputs.manifest_sha }}
     runs-on: ubuntu-latest
@@ -78,6 +79,10 @@ jobs:
         id: pane
         run: |
           cd dist/site
+          if [ -f legacy-check.js ] || grep -Fq 'güvenlik denetiminden sonra otomatik kaldırılır' taskpane.html; then
+            test -s legacy-check.js
+            echo "worker_sha=$(sha256sum legacy-check.js | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
           if grep -q 'id="foreign-download"' taskpane.html; then
             grep -Fq 'İncele ve karşılaştır' taskpane.html
             ! grep -Fq 'Künye atıflarına çevir' taskpane.html || exit 1
@@ -152,6 +157,18 @@ jobs:
           for i in {1..12}; do
             if curl -fsS --max-time 20 "${SITE}${FILE}?run=${GITHUB_RUN_ID}-$i" -o foreign.js &&
                echo "$EXPECTED  foreign.js" | sha256sum -c -; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Canlı kütüphane yedeği denetleyicisini doğrula
+        if: needs.build.outputs.worker_sha != ''
+        env:
+          EXPECTED: ${{ needs.build.outputs.worker_sha }}
+        run: |
+          for i in {1..12}; do
+            if curl -fsS --max-time 20 "${SITE}legacy-check.js?run=${GITHUB_RUN_ID}-$i" -o legacy-check.js &&
+               echo "$EXPECTED  legacy-check.js" | sha256sum -c -; then exit 0; fi
             sleep 5
           done
           exit 1

@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## 0.5.0-beta.3.11 — Eski kütüphane yedekleri (hazırlık)
+## 0.5.0-beta.3.11 — Eski kütüphane yedekleri
 
 - Künye açıldığında, eski bir kütüphane yedeğinin tüm kayıtları hem yerel
   kütüphanede hem bugünkü geri yükleme noktasında aynıysa yedek denetlenir.
