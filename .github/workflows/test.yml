@@ -32,4 +32,13 @@ jobs:
       - run: npm install --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm run smoke
+      - name: Word testlerini çalıştır ve hata özetini göster
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run smoke 2>&1 | tee "$RUNNER_TEMP/word-smoke.log" || {
+            tail -n 25 "$RUNNER_TEMP/word-smoke.log" | while IFS= read -r line; do
+              echo "::error::${line:0:400}"
+            done
+            exit 1
+          }
