@@ -138,6 +138,12 @@ export async function smokeForeign(browser, base, fail) {
   await d.waitForSelector("#message:has-text('dosyanın tamamını veremedi')");
   if (await d.getAttribute("#foreign-download", "href")) fail("partial file accepted");
   await d.evaluate(() => (window.truncated = false));
+  const legacy = unzipSync(pack(false));
+  legacy["customXml/item7.xml"] = strToU8('<derkenar xmlns="https://apoyraz58-max.github.io/derkenar/library" v="1">test</derkenar>');
+  await d.evaluate((bytes) => (window.bytes = bytes), Array.from(zipSync(legacy)));
+  await d.click("#foreign-convert");
+  await d.waitForSelector("#message:has-text('eski bir kütüphane yedeği')");
+  if (await d.getAttribute("#foreign-download", "href")) fail("library copied to converted document");
   const broken = field(11).code.replace('"citationItems":[', '"citationItems":[{},');
   await d.evaluate((code) => (window.__doc.flow[0].fn.fields[0].code = code), broken);
   await preview(true);

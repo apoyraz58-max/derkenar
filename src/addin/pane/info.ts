@@ -5,7 +5,7 @@
 import { SCHEMA_VERSION, isNoteItem, itemTypeLabel } from "../../core/zotero.js";
 import { getMeta, restoreUpgradeBackup, upgradeBackups } from "../store.js";
 import * as word from "../word.js";
-import { $, LARGE_COPY, S, copyText, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
+import { $, S, copyText, doc, download, h, restoreSnapshot, run, setMessage, snapshotBackup, snapshots, styleTitle, takeSnapshot } from "./core.js";
 import { citedKeys } from "./document.js";
 import { sourceName } from "./io.js";
 import { vefeyatFacts } from "./vefeyat.js";
@@ -61,7 +61,7 @@ export async function renderInfo(): Promise<void> {
     ["Otomatik güncelleme", d.auto === false ? "Kapalı" : "Açık"],
   ];
   facts("info-document", [...docRows, ["Kütüphane yedeği", "Okunuyor…"]]);
-  const copyRow = await libraryCopyRow(d.keepLibrary === true);
+  const copyRow = await libraryCopyRow();
   facts("info-document", [...docRows, ["Kütüphane yedeği", copyRow]]);
   facts("info-vefeyat", [["Katalog", "Okunuyor…"]]);
   void vefeyatFacts()
@@ -94,16 +94,15 @@ export async function renderInfo(): Promise<void> {
   ]);
 }
 
-async function libraryCopyRow(keep: boolean): Promise<string> {
+async function libraryCopyRow(): Promise<string> {
   try {
     const xml = await word.readLibraryCopy();
-    if (!xml) return keep ? "Henüz yazılmadı" : "Kapalı";
+    if (!xml) return "Yok";
     const { unpackLibrary } = await import("../../core/librarycopy.js");
     const copy = unpackLibrary(xml);
     if (!copy) return `Okunamadı (${size(xml.length)})`;
     const k = copy.items.filter((i) => !i.deleted).length;
-    const large = keep && xml.length > LARGE_COPY ? " · büyük: her değişiklikte belgeye yeniden yazılır, gerekmiyorsa Belge sekmesinden kapatılabilir" : "";
-    return `${n(k)} kaynak, ${size(xml.length)}, ${when(copy.saved)}${keep ? "" : " (artık güncellenmiyor)"}${large}`;
+    return `${n(k)} kaynak, ${size(xml.length)}, ${when(copy.saved)} (eski yedek, güncellenmiyor)`;
   } catch {
     return "Okunamadı";
   }

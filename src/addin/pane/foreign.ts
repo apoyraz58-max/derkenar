@@ -1,5 +1,6 @@
 /** Read a snapshot, never select a range or save settings in the open document.
  * The only output is a new DOCX. Word and the local library remain untouched. */
+import { LIBRARY_NS } from "../../core/librarycopy.js";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import {
   fieldIssue,
@@ -338,6 +339,9 @@ export async function preview(review: Review = { partial: false, choices: new Ma
     names.some((n) => /_xmlsignatures|vbaProject/i.test(n))
   )
     throw new Error("Yalnızca imzasız, makrosuz .docx dosyaları desteklenir.");
+  // A converted DOCX would otherwise silently inherit the entire private library.
+  if (names.some((n) => /^customXml\/item\d+\.xml$/i.test(n) && strFromU8(files[n]!).includes(LIBRARY_NS)))
+    throw new Error("Belgede eski bir kütüphane yedeği var. Özgünü saklayın. Ayrı bir kopyada Belgedeki Künye verisi bölümünden yedeği indirip kaldırın ve kopyayı kaydedin.");
   const errors: string[] = [];
   if (
     files["word/settings.xml"] &&
@@ -403,7 +407,10 @@ export async function preview(review: Review = { partial: false, choices: new Ma
         if (
           previous.v !== 1 ||
           JSON.stringify(previous.citations) !== JSON.stringify(state.citations) ||
-          JSON.stringify(previous.items) !== JSON.stringify(state.items)
+          // Older files can still have unused works. Require an exact match
+          // against the loaded state or its persisted, privacy-filtered form.
+          (JSON.stringify(previous.items) !== JSON.stringify(state.items) &&
+            JSON.stringify(previous.items) !== JSON.stringify(source.items))
         )
           errors.push("Künye kayıtları dosyadan farklı. Belgeyi kaydedip yeniden inceleyin.");
       } catch {
@@ -464,7 +471,7 @@ export async function preview(review: Review = { partial: false, choices: new Ma
       if (!key) {
         const item = fromCsl(w.data, "belge", w.key);
         if (!titleOf(item) || (!w.key && state.items[item.key])) errors.push(t.place + " — eser kimliği veya başlığı doğrulanamadı.");
-        const old = state.items[item.key] ?? S.byKey.get(item.key);
+        const old = state.items[item.key] ?? source.items[item.key] ?? S.byKey.get(item.key);
         if (
           old &&
           (old.itemType !== item.itemType ||

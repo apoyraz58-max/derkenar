@@ -144,10 +144,12 @@ sonucu bildirirseniz çok işe yarar:
    yok). İSNAD metin içine geçince metinde tek atıf "(…; …)" olmalı; dipnotluya dönünce tek dipnot.
 8. **Pencere açılıyor mu (CSP):** Windows, Mac ve Word Online'da Künye ve Vefeyât sekmeleri
    açılmalı, katalog araması ve DOI sorgusu çalışmalı. Açılmazsa hata metnini bildirin.
-9. **Belge verisi ve teslim temizliği:** Belge sekmesinde "Belgede saklanan veriler" listesini
-   açın; "Kütüphane yedeği"ni açıp kapatın (kapatınca yedek silinmeli). Bir kopyada "Düz Metne
-   Çevir" sonrası belgede Künye ayarı ve yedeği kalmamalı (Dosya > Bilgi > Özellikler ya da
-   .docx içindeki `customXml` klasörü).
+9. **Belge verisi ve teslim temizliği.** Eski yedek içeren bir belgenin kopyasında
+   Belge → Belgedeki Künye verisi bölümünden JSON yedeğini indirin. İlk kaldırma
+   tıklamasında yedek durmalı. Onaylayıp kaydedin, yeniden açın, atıfları güncelleyin.
+   Kütüphaneye yeni kaynaklar ekleyip tekrar kaydedin. Künye kütüphane yedeği geri
+   gelmemeli. Diğer özel XML bölümleri korunmalı. Düz metne çevirme işlemini yalnızca
+   başka bir kopyada, Künye verisini kaldır seçeneğiyle sınayın.
 10. **Başkasının belgesi:** yedekli bir belgeyi başka bir bilgisayarda açın; kayıtlar
     kendiliğinden eklenmemeli, yalnız bir bildirim ve seçim listesi çıkmalı.
 11. **Metin kutusu:** imleç metin kutusundayken atıf eklemek reddedilmeli.

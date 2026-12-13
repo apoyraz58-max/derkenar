@@ -69,6 +69,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Word belgesi ile ana kütüphaneyi ayırma
+
+AC-ATIF-21 / KI-144. Ana kütüphane ve yerel geri yükleme noktaları IndexedDB'de
+kalıyor. Eski `keepLibrary` seçeneği, zamanlayıcı ve Word'e tam yedek yazma
+işlevi kaldırıldı. Eski yedekler okunabiliyor. Belge sekmesinden ayrı JSON
+indirilebilir ve ikinci onayla belgeden kaldırılabilir. Yedekli dosyanın
+dönüşümü, özel veriler yeni kopyaya taşınmasın diye durur. Atıf kayıtları
+ve kaynakçaya elle eklenen eserler korunur. Gerçek Word sınaması bekleniyor.
+Tip denetimi, 1.291 birim testi, derleme, taklit Word Künye ve gömülü Vefeyât (202/202) geçti.
+
+
 ### 2026-12-13 — Word Beta 3.9, sorunlu alanları inceleme
 
 AC-ATIF-19/20. Karma belge desteği ve alan inceleme birlikte yayıma hazırlandı.

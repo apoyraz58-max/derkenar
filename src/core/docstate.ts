@@ -59,8 +59,13 @@ export function docItem(item: Item): Item {
 /** The state as written into the document's settings: works reduced by `docItem`. */
 export function documentState(state: DocState): DocState {
   const items: Record<string, Item> = {};
-  for (const [k, w] of Object.entries(state.items)) items[k] = docItem(w);
-  return { ...state, items };
+  // Keep references for Word undo as well as explicit bibliography additions.
+  const keys = new Set(state.bibUncited ?? []);
+  for (const citation of Object.values(state.citations)) for (const ref of citation.items) keys.add(ref.id);
+  for (const [key, work] of Object.entries(state.items)) if (keys.has(key)) items[key] = docItem(work);
+  const saved = { ...state, items };
+  delete saved.keepLibrary;
+  return saved;
 }
 
 export function newCitationId(): string {

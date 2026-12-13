@@ -661,23 +661,6 @@ export function readLibraryCopy(): Promise<string | null> {
   });
 }
 
-/** Replaces the library copy stored in this document. */
-export function writeLibraryCopy(xml: string): Promise<void> {
-  const p = parts();
-  if (!p) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    p.getByNamespaceAsync(LIBRARY_NS, (r) => {
-      const old = r.status === Office.AsyncResultStatus.Succeeded ? r.value : [];
-      p.addAsync(xml, (added) => {
-        if (added.status !== Office.AsyncResultStatus.Succeeded) return reject(new Error(added.error?.message ?? "Kütüphane belgeye yazılamadı"));
-        let left = old.length;
-        if (!left) return resolve();
-        for (const part of old) part.deleteAsync(() => --left === 0 && resolve());
-      });
-    });
-  });
-}
-
 /** Deletes every library copy in this document; returns how many parts were removed. */
 export function deleteLibraryCopy(): Promise<number> {
   const p = parts();

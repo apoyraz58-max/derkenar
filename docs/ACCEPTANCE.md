@@ -48,6 +48,7 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-18 | Z | Tek eksik eser, özel kaynakça, değişmiş alan, korunmuş belge veya belirsiz yapı kopyayı engeller. İndirilecek dosya yeniden okunur. Her bağlantı, metin, belge ayarı ve kaynakça kimliği doğrulanır. Gerçek Word’de özgün ve kopya ayrı ayrı açılıp düzenlenir. |
 | AC-ATIF-19 | Z | Karma belgede mevcut Künye atfının kimliği, kaynak bağlantısı ve görünen metni korunur. Tekrarlı kimlik, çelişen ayar veya kayıpsız doğrulanamayan içerikte kopya engellenir. Eksik gömülü künye yalnız aynı tam URI için çelişkisiz kayıtla tamamlanır. Konum ve ekler kendi atfından gelir. |
 | AC-ATIF-20 | Z | Yalnız tekil alana git. Eksik kaynağı sırası ve konumuyla eşleştir. Rapor yerel indirilsin. Kısmi kopya ayrı seçim gerektirsin. Korunan alan ve kaynakça XML'i tekrar okunarak karşılaştırılsın. Dosya koruması, künyelerin çelişmesi ve değişen alanlar kısmi seçimle geçilemesin. |
+| AC-ATIF-21 | Z | Eski ayar açık olsa bile tam kütüphane Word’e yazılmaz. Yalnız saklanan atıfların ve ayrıca kaynakçaya eklenen eserlerin künyeleri kaydedilir. Eski yedeği indirme belgeyi değiştirmez. Kaldırma ayrı onay ister. Eski yedekli belgeyi yeni atıf biçimine dönüştürmeden önce uyarılır. |
 
 AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta
@@ -83,7 +84,7 @@ Ayrı test belgesinde önce imleç veya önce kaynak seçildiğinde aynı atıft
 | AC-E1.02-1 | Z | `npm audit --omit=dev` yüksek ve kritik uyarı vermez |
 | AC-E1.02-2 | Z | CI'da bağımlılık denetimi adımı; yüksek/kritik uyarıda başarısız olur |
 | AC-E1.03-1 | Z | Belgeye varsayılan olarak yalnız o belgede atıf yapılan (ve kaynakçaya elle eklenen) eserler yazılır; testle |
-| AC-E1.03-2 | Z | Kopyayı kapatmak belgedeki kopyayı siler; testle |
+| AC-E1.03-2 | Z | Eski yedek yalnız açık kaldırma onayıyla silinir (AC-ATIF-21) |
 | AC-E1.03-3 | Z | Teslim temizliği ve "Düz Metne Çevir" sonrası belgede kütüphane kopyası ve atıf durumu kalmaz (kullanıcıya seçenek sunulur); testle |
 | AC-E1.03-4 | Z | Eski belgelerdeki tam kopyadan geri yükleme çalışmaya devam eder |
 | AC-E1.03-5 | Z | Pencere açılışında kütüphane değişmediyse belgeye yazım yapılmaz; testle |

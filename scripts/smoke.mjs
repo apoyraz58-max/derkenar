@@ -195,11 +195,23 @@ try {
   // 1b. Document privacy (E1.03): by default the library is not written into the document.
   await page.waitForTimeout(5000);
   if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("derkenar")) fail("library copy written into the document without being turned on");
-  // Turned on in Belge: the full backup is written.
+  // Simulate a pre-existing backup and legacy opt-in from an older version.
   await page.click("#tab-belge");
-  await page.check("#keep-library");
-  await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("derkenar"), null, { timeout: 10000 });
-  await page.waitForSelector("#doc-data-list dd:has-text('3 kaynak')", { timeout: 5000 }).catch(() => fail("Belgedeki Künye verisi does not list the backup"));
+  if (await page.locator("#keep-library").count()) fail("full library embedding still available");
+  const legacy = await page.evaluate(async () => {
+    const db = await new Promise((resolve) => { const q = indexedDB.open("derkenar"); q.onsuccess = () => resolve(q.result); });
+    const all = (name) => new Promise((resolve) => {
+      const q = db.transaction(name).objectStore(name).getAll();
+      q.onsuccess = () => resolve(q.result);
+    });
+    const data = { v: 1, saved: new Date().toISOString(), items: await all("items"), collections: await all("collections"), searches: [], tagColors: [] };
+    db.close();
+    window.__doc.settings.derkenar = JSON.stringify({ ...JSON.parse(window.__doc.settings.derkenar || "{}"), v: 1, keepLibrary: true });
+    return data;
+  });
+  const compressed = Buffer.from((await import("node:zlib")).gzipSync(JSON.stringify(legacy))).toString("base64");
+  const legacyXml = JSON.stringify([{ id: "legacy", xml: `<derkenar xmlns="https://apoyraz58-max.github.io/derkenar/library" v="1">${compressed}</derkenar>` }]);
+  await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
   // Opening again with nothing changed writes nothing (AC-E1.03-5).
   const partsBefore = await page.evaluate(() => sessionStorage.getItem("__xml"));
   await page.evaluate(() => sessionStorage.setItem("__settings", JSON.stringify(window.__doc.settings)));
@@ -1241,16 +1253,23 @@ try {
     await offerPage.waitForTimeout(500);
     if (await offerPage.isVisible("#copy-offer")) fail("dismissed offer came back");
     await offerPage.close();
-    // Turning the backup off removes it from the document; citations keep working (AC-E1.03-2).
-    await page.evaluate(() => sessionStorage.setItem("__xml", "[]"));
+    // Explicit legacy removal still works, and unlink can clean a separate old copy.
+    await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
     await page.click("#tab-belge");
-    await page.check("#keep-library");
-    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
-    await page.uncheck("#keep-library");
+    const [exported] = await Promise.all([page.waitForEvent("download"), page.click("#copy-export")]);
+    const extracted = JSON.parse(await readFile(await exported.path(), "utf8"));
+    if (extracted.derkenar !== 1 || extracted.items.length !== 3 || !extracted.collections.length) fail("legacy export incomplete");
+    if (await page.evaluate(() => sessionStorage.getItem("__xml")) !== legacyXml) fail("export changed document");
+    await page.click("#copy-remove");
+    await page.waitForSelector("#copy-remove:has-text('Evet')");
+    if (await page.evaluate(() => sessionStorage.getItem("__xml")) !== legacyXml) fail("backup removed without confirmation");
+    await page.click("#copy-remove");
     await page.waitForSelector("#message:has-text('Kütüphane yedeği belgeden kaldırıldı')");
-    if ((await page.evaluate(() => sessionStorage.getItem("__xml"))).includes("/library")) fail("backup stayed after turning it off");
-    await page.check("#keep-library");
-    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
+    if ((await page.evaluate(() => sessionStorage.getItem("__xml"))).includes("/library")) fail("backup stayed after removal");
+    await page.click("#tab-kutuphane");
+    await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
+    await page.click("#tab-belge");
+    await page.waitForSelector("#copy-remove", { state: "attached" });
     const scope = await page.textContent("#unlink-scope");
     if (!scope.includes("kütüphane yedeği silinir") || !scope.includes("Kütüphaneniz")) fail(`cleanup scope: ${scope}`);
   }

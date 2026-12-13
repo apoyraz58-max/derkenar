@@ -1,5 +1,12 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Belgedeki eserleri sınırlama
+
+Node 24.22.3, yapay veri, 11 çalıştırma. Eski belge durumunda 41.000
+basit eser, tek atıf ve ayrıca kaynakçaya eklenmiş tek eserle
+`JSON.stringify(documentState(s))` ortancası 18,3 ms. Çıktı iki eser
+ve 430 ASCII karakter içerdi. Word kaydetme süresi ölçülmedi.
+
 ### 2026-12-13 — Beta 3.9, atıf inceleme
 
 Sistem Chromium'u ile taklit Word'de tek koşu 3.637 ms. 1.500 dipnot,

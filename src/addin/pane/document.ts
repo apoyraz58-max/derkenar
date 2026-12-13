@@ -18,7 +18,7 @@ import { BUILTIN_STYLES } from "../../core/styles.js";
 import { abbreviationList, usedAbbreviations } from "../../core/abbreviations.js";
 import { type Item, creatorLine, now, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, removeLibraryCopy, renderSummary, run, saveCustomStyles, saveLibraryCopy, serial, setMessage, styleTitle } from "./core.js";
+import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, renderSummary, run, saveCustomStyles, serial, setMessage, styleTitle } from "./core.js";
 import { cleanupAfterUnlink, renderDocData } from "./docdata.js";
 import { clock as perfClock, measure, record } from "../perf.js";
 
@@ -467,7 +467,6 @@ function renderPrefs(): void {
   $<HTMLInputElement>("auto").checked = d.auto !== false;
   $<HTMLSelectElement>("update-mode").value = d.updateMode === "hizli" ? "hizli" : "akilli";
   showPending();
-  $<HTMLInputElement>("keep-library").checked = d.keepLibrary === true;
   $<HTMLInputElement>("bib-title").value = d.bibTitle ?? "Kaynakça";
   $<HTMLInputElement>("bib-sections").checked = d.bibSections === true;
   $<HTMLSelectElement>("title-form").value = d.plainTitles ? "plain" : "transcribed";
@@ -630,17 +629,6 @@ export function wireDocument(): void {
       doc().notes = $<HTMLSelectElement>("notes-kind").value as "footnote" | "endnote";
       await word.saveState(doc());
       setMessage(doc().notes === "endnote" ? "Yeni atıflar sonnota eklenecek." : "Yeni atıflar dipnota eklenecek.", "success");
-    });
-  $<HTMLInputElement>("keep-library").onchange = () =>
-    void run("Kaydediliyor", async () => {
-      const on = $<HTMLInputElement>("keep-library").checked;
-      doc().keepLibrary = on;
-      await word.saveState(doc());
-      // Off: the copy already in the document goes too (AC-E1.03-2); citations are not affected.
-      if (on) await saveLibraryCopy(true);
-      else await removeLibraryCopy();
-      void renderDocData();
-      setMessage(on ? "Bütün kütüphanenizin yedeği bu belgede saklanıyor; belgeyi paylaşırsanız kütüphaneniz de paylaşılır." : "Kütüphane yedeği belgeden kaldırıldı; atıflar çalışmaya devam eder.", "success");
     });
   $<HTMLInputElement>("auto").onchange = () =>
     void run("Kaydediliyor", async () => {
