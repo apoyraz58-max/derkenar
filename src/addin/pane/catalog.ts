@@ -9,6 +9,7 @@
 import { gunzipSync, strFromU8 } from "fflate";
 import { type Catalog, type CatalogEntry, SHAMELA, catalogItem, searchCatalog } from "../../core/shamela.js";
 import { getMeta, setMeta } from "../store.js";
+import { dictionaryCategory } from "../../core/isnadmodes.js";
 import { $, run, setMessage } from "./core.js";
 
 /** A catalog file imported on this computer; when there is one it is used instead of the built-in one. */
@@ -73,5 +74,9 @@ export function catalogHits(q: string, limit = 5): { entry: CatalogEntry; item: 
   const c = catalog ?? builtin;
   if (!c || q.trim().length < 3) return [];
   const name = c.name;
-  return searchCatalog(q, c, limit).map((entry) => ({ entry, item: () => catalogItem(entry, name), catalog: name }));
+  return searchCatalog(q, c, limit).map((entry) => ({ entry, catalog: name, item: () => {
+    const item = catalogItem(entry, name);
+    if (item.itemType === "book" && typeof entry.category === "string" && dictionaryCategory(entry.category)) item.citeMode = "sozluk";
+    return item;
+  } }));
 }

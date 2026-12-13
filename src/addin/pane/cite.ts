@@ -411,7 +411,7 @@ export function renderBasket(): void {
   S.basket.forEach((ref, i) => {
     const w = work(ref.id);
     // Journals and encyclopedias: the record's Cilt is the container's, printed by the style ("13/490").
-    const mode = citeMode(w);
+    const mode = ref.dictionary ? "sozluk" : citeMode(w);
     const recordVolume = w?.fields.volume?.trim();
     const showVolume = !(recordVolume && OWN_VOLUME.has(w!.itemType));
     const set = (field: keyof CiteRef, value: string | boolean) => {
@@ -450,11 +450,24 @@ export function renderBasket(): void {
         ),
         locatorRow(ref, mode, { label, vol, loc, showVolume, set, enter }),
         mode === "sozluk" ? h("button", { type: "button", class: "link", onclick: () => {
-          S.basket.push({ id: ref.id, madde: "" });
+          S.basket.push({ id: ref.id, madde: "", ...(ref.dictionary && { dictionary: true }) });
           S.basketDirty = true;
           renderBasket();
           $("basket").querySelector<HTMLInputElement>('li:last-child [data-f="madde"]')?.focus();
         } }, "+ Aynı sözlükten madde ekle") : null,
+        w?.itemType === "book" && (mode === "normal" || ref.dictionary) ?
+          h("button", { type: "button", class: "link", onclick: () => {
+            if (ref.dictionary) {
+              delete ref.dictionary;
+              delete ref.madde;
+            } else {
+              ref.dictionary = true;
+              ref.madde = "";
+            }
+            S.basketDirty = true;
+            renderBasket();
+            if (ref.dictionary) ol.children[i]?.querySelector<HTMLInputElement>('[data-f="madde"]')?.focus();
+          } }, ref.dictionary ? "Kitap atfına dön" : "Sözlük maddesi ekle") : null,
         recordIssues(w),
         recordVolume && showVolume && mode === "normal" ? h("p", { class: "muted small" }, ref.volume ? `Atıftaki cilt (${ref.volume}) kullanılır; kayıttaki cilt (${recordVolume}) bu eserin atıflarında yazılmaz.` : `Kayıtta Cilt: ${recordVolume}. Cilt kutusu boş kalırsa atıfta "${recordVolume}/sayfa" yazılır.`) : null,
         h(
@@ -614,7 +627,7 @@ export async function insert(): Promise<void> {
   }
   const missing = S.basket.findIndex((ref) => {
     const item = work(ref.id);
-    return isDictionary(item) && !(ref.madde ?? defaultHeadword(ref)).trim();
+    return (ref.dictionary || isDictionary(item)) && !(ref.madde ?? defaultHeadword(ref)).trim();
   });
   if (missing >= 0) {
     setMessage("Sözlük atfı için madde adını girin.", "warning");

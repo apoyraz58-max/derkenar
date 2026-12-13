@@ -96,6 +96,34 @@ try {
     await field.waitFor();
     if (await field.inputValue() || !(await d.textContent("#basket")).includes("1414/1993")) fail("catalog dictionary field");
     console.log("Lisânü’l-ʿArab 1414/1993: Madde adı, katalog ve kayıtlı kitap");
+    await d.click("#clear-basket");
+    await d.fill("#q", "Muʿcemü meḳāyîsi’l-luġa");
+    await d.locator("#outside-offer button").filter({ hasText: "1392/1972" }).filter({ hasText: "Muʿcemü meḳāyîsi’l-luġa" }).first().click();
+    await field.waitFor();
+    if (await field.inputValue() || !(await d.textContent("#basket")).includes("İbn Fâris")) fail("İbn Fâris dictionary");
+    await field.fill("Deneme");
+    await d.waitForSelector("#preview:has-text('“Deneme”')");
+    console.log("İbn Fâris 1392/1972: Madde adı ve önizleme");
+    await d.click("#clear-basket");
+    await d.click("#tab-kutuphane");
+    await d.selectOption("#lib-new", "book");
+    await d.fill('[data-field="title"]', "Deneme Kitabı");
+    await d.click("#ed-back");
+    await d.click("#tab-atif");
+    await d.fill("#q", "Deneme Kitabı");
+    await d.click("#results .r-title:has-text('Deneme Kitabı')");
+    await d.click("#basket button:has-text('Sözlük maddesi ekle')");
+    await d.click("#insert");
+    await d.waitForSelector('#basket [data-f="madde"]:focus');
+    await d.click("#basket button:has-text('Kitap atfına dön')");
+    if (await field.count()) fail("dictionary override did not reset");
+    await d.click("#basket button:has-text('Sözlük maddesi ekle')");
+    await field.fill("Deneme");
+    await d.click("#insert");
+    await d.waitForFunction(() => window.__notes().length === 1 && document.querySelector("#basket-section").hidden);
+    await d.evaluate(() => window.__select(window.__doc.flow.find((x) => x.fn).fn.controls[0]));
+    await d.waitForSelector("#edit-bar:not([hidden])");
+    if (await field.inputValue() !== "Deneme") fail("dictionary override lost on edit");
     await d.close();
   }
 

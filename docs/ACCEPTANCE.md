@@ -22,6 +22,9 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 - AC-SOZ-3. Önceki atıflar ve kütüphane kaydı değişmez. Kitap olarak kaydedilen sözlükte de sözlük biçimi seçilebilir.
 - AC-SOZ-4. Kitap kayıtlarında Lisânü’l-Arab (Arap harfleri dâhil) ve Fıkıh ve Hukuk Terimleri Sözlüğü otomatik tanınır. Boş maddeyle ekleme engellenir. Elle seçilen biçim, inceleme kitapları ve maddesiz eski atıflar korunur.
 - AC-SOZ-5. Yerleşik 1687 numaralı Lisânü’l-ʿArab (1414/1993) ilk eklemede ve kütüphaneden yeniden seçildiğinde Madde adı kutusunu gösterir.
+- AC-SOZ-6. İbn Fâris (21710, 1392/1972), Arap harfli ve çevriyazılı dil ve terim sözlükleri ile çok dilli başlıklar tanınır. Hadis muʿcemleri ve sözlük incelemeleri olağan kitap kalır.
+- AC-SOZ-7. Tanınmayan bir kitapta kullanıcı sepetten madde alanını açıp kapatabilir. Seçim kütüphaneyi değiştirmez. Madde zorunludur ve kaydedilen madde tekrar düzenlenebilir.
+- AC-SOZ-8. Şâmile kategorisi mevcutsa sözlük bölümleri olumlu kanıttır. Salt dil, hadis ve biyografi bölümleri yeterli sayılmaz. Bölümsüz kayıtlarda özgün başlık da değerlendirilir.
 
 ## Bitişik atıflar
 

@@ -305,7 +305,7 @@ export function plainTitles(csl: CslItem): CslItem {
 /** Old book citations without a headword keep their original rendering. */
 export function citationMap(items: Record<string, Item>, refs: readonly CiteRef[], isnad: boolean, lang: string, plain: boolean): Record<string, CslItem> {
   const dictionaries = new Set<string>();
-  for (const ref of refs) if (ref.madde?.trim()) dictionaries.add(ref.id);
+  for (const ref of refs) if (ref.madde?.trim() && !dictionaries.has(ref.id) && (ref.dictionary || isDictionary(items[ref.id]))) dictionaries.add(ref.id);
   return cslMap(items, volumesCited(refs), isnad, lang, plain, dictionaries);
 }
 
@@ -316,7 +316,7 @@ export function cslMap(items: Record<string, Item>, citedWithVolume: ReadonlySet
     const v = english && englishNames ? { ...v0, creators: v0.creators.map(englishNames) } : v0;
     const csl: CslItem = { ...toCsl(v), id: k };
     // A book used as a dictionary keeps its library type and key.
-    if (isnad && v.itemType === "book" && (v.citeMode === "sozluk" || (dictionaries?.has(k) && isDictionary(v)))) {
+    if (isnad && v.itemType === "book" && (v.citeMode === "sozluk" || dictionaries?.has(k))) {
       csl.type = "entry-dictionary";
       csl["container-title"] = csl.title;
       delete csl.title;
