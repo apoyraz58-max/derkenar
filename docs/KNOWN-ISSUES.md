@@ -141,5 +141,6 @@ akademik doğruluk, güvenilirlik ya da performans sorunu · **P2** orta · **P3
 | KI-135 | P2 | işlev | Tarih eklendikten sonra panelin yeni adı izlememesi. Bildirimsiz geçiş taklit Word'de geçti. Windows Word'de doğrulanmalı. | `vefeyat/scripts/smoke.mjs` | 5b7bce9 | Vefeyât | Açık |
 | KI-134 | P1 | işlev | Beta 3.2 Windows Word 16.0.20729.20032 üzerinde seçim sonucu kayboluyor ve tarih yazılamıyor. Son eşitlemede sonuç aktarımıyla hata tekrarlandı. Düzeltme taklit Word’de geçti. Windows Word’de seçim, tarih ve tekrar kontrolü bekliyor. | `test/word-perf.test.ts`, `vefeyat/scripts/smoke.mjs` | e03ec66 | Künye ve Vefeyât | Açık |
 | KI-133 | P3 | atıf | Yerleşik Şâmile ve OpenITI verisinde kategori yok. Başlıktan tanınmayan kitaplar için sepette Sözlük maddesi ekle, kalıcı tercih için İSNAD atıf biçimi kullanılabilir. Aynı eserin maddesiz eski ve maddeli yeni atıflarının bir arada kullanımı gerçek Word’de denenecek. | `test/isnad-guide.test.ts`, `scripts/smoke.mjs` | 45baea7 | Künye | Açık |
+| KI-132 | P2 | işlev | İkinci eser eklenirken ilk eser kısa biçimde yinelenebiliyor. Sepetteki tekrar, dipnot sınırı ve çift tıklama taklit Word’de sınandı. Windows Word’de alan yapısı ve geri alma doğrulanmalı. | `scripts/smoke.mjs` | 8396015 | Adım 12 | Açık |
 
 KI-027 ve KI-028 boş bırakıldı; kimlikler yeniden kullanılmaz.

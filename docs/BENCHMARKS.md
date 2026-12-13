@@ -1,5 +1,26 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Adım 12, önizleme ve iki kaynağı birleştirme
+
+`770887f` ile Node 24'te `thesis({citations: n})` üzerinde aynı 24 eser
+sırayla, tek kaynak ve 45. sayfa için iki yöntemle önizlendi. İlk üç
+çalıştırma ısınma, kalan 21 ölçümün ortancası aşağıda. Eski yol belge
+eserlerini çoğaltıp citationMap ve setItems ile hazırlıyor. Yeni yol
+previewMap ve previewWithItems kullanıyor. İki süre de biçimlemeyi kapsar.
+Toplam 72 HTML çıktısı birebir eşleşti. Word, DOM ve 60 ms bekleme hariç.
+
+| Atıf | Eser | Önce (ms) | Sonra (ms) |
+|---:|---:|---:|---:|
+| 1.000 | 187 | 7,9 | 3,5 |
+| 5.000 | 953 | 34,3 | 6,8 |
+| 10.000 | 1.918 | 49,1 | 5,1 |
+
+Yeni yolun ölçümü `bench/core.ts` içinde sepet hazırlığı ve biçimleme olarak
+ayrıca izlenir. Diğer atıfların cilt ve madde bağlamını okumak hâlâ belge
+boyutuna bağlıdır. Taklit Word’de tek dipnotta iki kaynak denemesi 36 ms
+(çift tıklamadan sepet kapanıp not okunana kadar, tek ölçüm).
+Gerçek Word süresi ölçülmedi.
+
 ### 2026-12-13 — Sözlük tanıma (507cc52)
 
 Node 24, 11 tur ortancası, dosya okuma ve kayıt dönüşümü hariç. Şâmile ve

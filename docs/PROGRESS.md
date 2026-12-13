@@ -69,6 +69,19 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Adım 12, Word atıf bütünlüğü ve önizleme
+
+AC-ATIF-4 ve AC-ATIF-5, `8396015` ve `770887f`. Aynı kaynak ve konumun
+yinelenmesini önleme, dipnot sınırında alan bulma ve çift tıklama koruması
+güncel sözlük işlevleriyle birlikte sınandı. Önizleme yalnız seçilen eserleri
+dönüştürüyor ve belge motorunun verilerini değiştirmiyor. İki eserin ilk
+atıf olarak birleştirilmesinde önizleme ve yazılan metin eşleşti. İlk ve
+sonraki kullanımların nihai biçimi belgedeki sıraya göre yenileniyor.
+Mevcut ayrı alanlar otomatik silinmez. Tip denetimi, derleme, 1265 birim
+testi, dokuz İSNAD rapor testi, taklit Word Künye ve gömülü Vefeyât
+(202/202) geçti. Gerçek Word doğrulaması bekliyor (KI-132).
+Ölçümler BENCHMARKS.md içinde. Canlı sürüm değişmedi.
+
 ### 2026-12-13 — Beta 3.6 sözlük tanıma ve elle madde ekleme
 
 AC-SOZ-6–8, `507cc52`. Kararlı etiket `v0.5.0-beta.3.6` (`2964ceb`),
