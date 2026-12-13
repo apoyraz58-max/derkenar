@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.10 — Word belgesinde yalnız gereken künyeler
+
+- Ana kütüphane bilgisayarda kalır. Eski yedekleme ayarı açık olsa bile
+  Word'e tam kütüphane yazılmaz. Atıfların ve kaynakçaya ayrıca eklenen
+  eserlerin künyeleri belgeyle taşınır.
+- Eski yedekler kendiliğinden silinmez. Belge → Belgedeki Künye verisi
+  bölümünden yedeği indirip ayrı bir kopyada kaldırabilirsiniz.
+- Eski bir kütüphane yedeği varsa atıf dönüşümü yedeği yeni dosyaya
+  taşımamak için durur. Gerçek Word'de doğrulama bekleniyor.
+
 ## 0.5.0-beta.3.9 — Karma belgede atıf inceleme
 
 - Mevcut Künye atıfları yerinde korunur. Aynı kayda bağlı eksik künye,
