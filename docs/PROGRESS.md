@@ -69,6 +69,18 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Adım 12, eser kullanım haritası
+
+AC-ATIF-13 ve AC-ATIF-14, `aa03f61`. Belge → Eser kullanım haritası
+açıldığında etkin Künye alanları okunur. Eser adına basınca o alanda
+kaydedilmiş konumlar görünür. Satıra basınca ilgili atıf seçilir.
+Yazar, başlık, madde veya cilt/sayfa ile süzülen listenin tamamı
+kopyalanabilir. Değişikliklerden sonra Haritayı yenile kullanılır.
+Tip denetimi, derleme, 1284 birim testi, 9 İSNAD rapor testi, taklit
+Word Künye ve gömülü Vefeyât (202/202) geçti. Ek taklit Word senaryosunda
+32 eser, 67 dipnot ile sayfalama, pano, gezinme ve silme sonrası yenileme
+sınandı. Gerçek Word doğrulaması bekliyor (KI-139).
+
 ### 2026-12-13 — Adım 12, Word atıf asistanı
 
 AC-ATIF-11 ve AC-ATIF-12, `15f17f9`. Boş aramada son kullanılan iki

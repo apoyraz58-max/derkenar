@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Adım 12, eser kullanım haritası
+
+`aa03f61` için Node 24'te 500 yapay kitap sırayla 5.000 alana dağıtıldı.
+Her alanda tek eser, cilt 1 ve sayfa olarak alan sıra numarası kullanıldı.
+5 ısınma ve 31 ölçümün ortancası ile gruplama 18,90 ms, ilk konum araması
+(1/4521) 36,05 ms, arama metinleri hazırken ikinci arama (1/4522) 1,02 ms.
+Ölçüm bellek içi işlemleri kapsar. Word okuması ve panel çizimi dahil
+değildir. Ayrı yüklenen harita dosyası 3.955 bayt (ortak modüller hariç).
+Eserler ve açılan eserlerin konumları otuzar satır gösterilir.
+
 ### 2026-12-13 — Adım 12, boş aramada eser önerileri
 
 `15f17f9`, Node 24.22.3. 20.000 yapay kitap için eklenme zamanı
