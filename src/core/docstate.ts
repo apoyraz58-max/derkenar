@@ -115,6 +115,8 @@ export function putCitation(state: DocState, id: string, items: CiteRef[], works
 
 /** A citation control found in the document. */
 export interface FoundCitation {
+  /** Local endnote ordinal, independent of the combined rendering order. */
+  readonly endnoteIndex?: number;
   readonly id: string;
   readonly noteIndex: number;
   readonly text: string;

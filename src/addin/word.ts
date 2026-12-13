@@ -278,7 +278,7 @@ async function locate(context: Word.RequestContext, withText = true): Promise<{ 
       if (!id) continue;
       places.add(i < footnoteCount ? "dipnot" : "sonnot");
       inNotes.add(cc.id);
-      citations.push({ found: { id, noteIndex: i + 1, text: withText ? cc.text : "" }, control: cc });
+      citations.push({ found: { id, noteIndex: i + 1, ...(i >= footnoteCount && { endnoteIndex: i - footnoteCount + 1 }), text: withText ? cc.text : "" }, control: cc });
     }
   });
   const bibliography: Word.ContentControl[] = [];
@@ -639,13 +639,13 @@ export async function convertPlacement(toNotes: boolean, merge?: (ids: string[])
   });
 }
 
-/** Selects the n-th citation with this id (used by the document list). */
+/** Select only a unique live control, even if the list predates a paste. */
 export async function selectCitation(id: string): Promise<boolean> {
   return Word.run(async (context) => {
-    const { citations } = await locate(context);
-    const c = citations.find((x) => x.found.id === id);
-    if (!c) return false;
-    c.control.select("Select");
+    const { citations } = await locate(context, false);
+    const matches = citations.filter(x => x.found.id === id);
+    if (matches.length !== 1) return false;
+    matches[0]!.control.select("Select");
     await context.sync();
     return true;
   });

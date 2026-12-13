@@ -622,6 +622,13 @@ function unlink(): void {
 }
 
 export function wireDocument(): void {
+  const map = $<HTMLDetailsElement>("work-map");
+  const refreshMap = () => void run("Eserler taranıyor", async () => {
+    const module = await import("./work-map.js");
+    if (map.open) await module.readMap();
+  });
+  map.ontoggle = () => { if (map.open) refreshMap(); };
+  $("work-refresh").onclick = refreshMap;
   renderPrefs();
   $<HTMLSelectElement>("style").onchange = () => void run("Stil uygulanıyor", async () => {
     await changeStyle($<HTMLSelectElement>("style").value);

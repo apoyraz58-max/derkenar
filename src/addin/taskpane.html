@@ -313,6 +313,17 @@
         <button id="abbreviations" type="button" title="Atıflarda ve metinde geçen İSNAD kısaltmalarının listesini imlecin olduğu yere koyar">Kısaltmalar listesi</button>
       </div>
       <p id="refresh-stat" class="muted small"></p>
+      <details id="work-map" class="section-like">
+        <summary>Eser kullanım haritası</summary>
+        <p class="small muted">Künye atıflarında kayıtlı yerler gösterilir. Belgeyi değiştirdiğinizde haritayı yenileyin.</p>
+        <input id="work-query" type="search" autocomplete="off" aria-label="Eser kullanım haritasında ara" placeholder="Yazar, eser, madde veya 1/45…" />
+        <div class="actions">
+          <button id="work-refresh" type="button">Haritayı yenile</button>
+          <button id="work-copy" class="link" type="button" hidden>Sonuçları kopyala</button>
+        </div>
+        <p class="muted small" id="work-summary" role="status"></p>
+        <div id="work-list"></div>
+      </details>
       <details id="bib-edit" class="section-like">
         <summary>Kaynakçayı düzenle</summary>
         <p class="muted small">İşareti kaldırılan eser kaynakçada yer almaz. Atıf yapılmayan ama yararlanılan bir eseri kaynakçaya eklemek için arayın.</p>

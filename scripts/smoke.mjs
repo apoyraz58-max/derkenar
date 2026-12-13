@@ -452,6 +452,22 @@ try {
   await page.waitForTimeout(2200);
   n = await notes();
   if (!n[0].startsWith("Ahmet Yılmaz") || !n[1].startsWith("Ebû Hâmid")) fail(`after move: ${JSON.stringify(n)}`);
+  // Usage map uses the new note order after the move, without rewriting the notes.
+  await page.click("#tab-belge");
+  await page.click("#work-map > summary");
+  await page.waitForSelector("#work-summary:has-text('3 / 3 eser')");
+  await page.fill("#work-query", "gazzali");
+  await page.click("#work-list summary");
+  await page.waitForSelector("#work-list details[open] button");
+  const locations = await page.locator("#work-list button").allTextContents();
+  if (locations.join("|") !== "Dipnot 2 — 1/45|Dipnot 3 — 2/10") fail("usage order: " + locations);
+  await page.fill("#work-query", "gazzali 2/10");
+  await page.click("#work-list summary");
+  await page.click('#work-list button:has-text("Dipnot 3")');
+  await page.waitForFunction(() => window.__doc.selected === window.__doc.flow.filter(x => x.fn)[2].fn.controls[0]);
+  if (JSON.stringify(await notes()) !== JSON.stringify(n)) fail("usage map modified the notes");
+  await page.evaluate(() => { window.__doc.selected = null; });
+  await page.click("#work-map > summary");
   // Hızlı yazım: the citation goes in at once with a provisional text, told in the banner and
   // kept in the document's state; "Şimdi kesinleştir" puts the document in order.
   await page.click("#tab-belge");
