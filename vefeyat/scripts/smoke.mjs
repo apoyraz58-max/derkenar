@@ -228,7 +228,7 @@ const FAKE_OFFICE = String.raw`
           const data = doc.docx || [];
           const size = options.sliceSize;
           doc.fileReads = (doc.fileReads || 0) + 1;
-          cb({ status: "succeeded", value: { sliceCount: Math.max(1, Math.ceil(data.length / size)), getSliceAsync: (i, done) => done({ status: "succeeded", value: { data: data.slice(i * size, (i + 1) * size) } }), closeAsync: (done) => done && done({ status: "succeeded" }) } });
+          cb({ status: "succeeded", value: { size: data.length, sliceCount: Math.max(1, Math.ceil(data.length / size)), getSliceAsync: (i, done) => done({ status: "succeeded", value: { data: data.slice(i * size, (i + 1) * size) } }), closeAsync: (done) => done && done({ status: "succeeded" }) } });
         },
       },
     },

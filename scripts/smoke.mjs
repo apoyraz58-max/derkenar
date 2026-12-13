@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
+import { smokeForeign } from "./foreign-smoke.mjs";
 import { FAKE } from "./fakeword.mjs";
 
 const require = createRequire(import.meta.url);
@@ -72,6 +73,7 @@ const cite = async (q, vol, loc) => {
 };
 
 try {
+  await smokeForeign(browser, base, fail);
   await page.goto(`${base}taskpane.html?action=insert`);
   await page.waitForSelector("#summary:has-text('kaynak')");
   if (!(await page.isVisible("#empty-library"))) fail("empty library notice missing");
@@ -1030,20 +1032,6 @@ try {
   await page.click('[data-bulk="merge"]');
   await page.waitForSelector("#message:has-text('birleştirilen kayda bağlandı')");
 
-  // 9d. A document of another citation program: its fields become Künye citations.
-  await page.evaluate(() => {
-    const field = (loc) => ({ code: 'ADDIN ZOTERO_ITEM CSL_CITATION {"citationID":"z' + loc + '","properties":{"plainCitation":"Eski metin ' + loc + '","noteIndex":1},"citationItems":[{"id":1,"uris":["http://zotero.org/users/1/items/ZOTKEY01"],"itemData":{"id":1,"type":"book","title":"Zoteroda Eklenmiş Kitap","author":[{"family":"Ekinci","given":"Selim"}],"issued":{"date-parts":[["2011"]]},"publisher":"Dergâh Yayınları","publisher-place":"İstanbul"},"locator":"' + loc + '","label":"page"}]}', text: "Eski metin " + loc });
-    const at = window.__doc.flow.findIndex((x) => x.cc && x.cc.kind === "block");
-    window.__doc.flow.splice(at, 0, { fn: { controls: [], text: "", fields: [field("10")] } }, { fn: { controls: [], text: "", fields: [field("11")] } });
-  });
-  await page.click("#tab-kutuphane");
-  await page.click("#tab-belge");
-  await page.waitForSelector("#foreign-box:not([hidden])");
-  await page.click("#foreign-convert");
-  await page.locator("#message", { hasText: "alan Künye" }).waitFor();
-  const converted = (await notes()).filter((n) => n.includes("Zoteroda Eklenmiş Kitap"));
-  if (converted.length !== 2 || !converted[0].startsWith("Selim Ekinci, Zoteroda Eklenmiş Kitap (İstanbul: Dergâh Yayınları, 2011), 10.") || converted[1] !== "Ekinci, Zoteroda Eklenmiş Kitap, 11.") fail(`converted fields: ${JSON.stringify(converted)}`);
-
   // 9d2. Editor: live İSNAD preview; a new article of the same journal issue.
   await page.click("#tab-kutuphane");
   await page.selectOption("#lib-view", "all");
@@ -1116,7 +1104,7 @@ try {
   if (brokenKey < 1) fail("restore point not listed");
   await page.click("#tab-kutuphane");
   await page.selectOption("#lib-view", "all");
-  await page.locator("#lib-list li.item-row", { hasText: "Zoteroda Eklenmiş Kitap" }).first().click();
+  await page.locator("#lib-list li.item-row", { hasText: "Kelâm ilminin doğuşu" }).first().click();
   await page.fill('[data-field="title"]', "Bozulmuş başlık");
   await page.waitForTimeout(800);
   await page.click("#go-info");
@@ -1125,7 +1113,7 @@ try {
   await page.locator("#snap-list li", { hasText: "elle" }).first().locator("button", { hasText: "Emin misiniz" }).click();
   await page.waitForSelector("#message:has-text('hâline döndü')");
   await page.click("#tab-kutuphane");
-  if (!(await page.locator("#lib-list li.item-row", { hasText: "Zoteroda Eklenmiş Kitap" }).count())) fail("restore did not bring the title back");
+  if (!(await page.locator("#lib-list li.item-row", { hasText: "Kelâm ilminin doğuşu" }).count())) fail("restore did not bring the title back");
 
   // 9z. Footnotes typed by hand: read, shown, then turned into citations in place.
   await page.evaluate(() => {
