@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Adım 12, teslim öncesi atıf denetimi
+
+`453a161` ile Node 24.22.3 üzerinde `checkCitations` tek başına ölçüldü.
+100 yapay kitap sırayla tekrarlandı. Her beş atıftan biri sayfasız,
+geri kalanı 27. sayfada. İlk 5 çalışmadan sonraki 31 ölçümün ortancası
+1.000 alanda 1,19 ms (200 bulgu), 5.000 alanda 2,45 ms (1.000 bulgu).
+Word'den alan ve metin okuma, eser denetimi ve panel çizimi hariç.
+Taklit Word'de 45 kopuk bağlantıdan ilk 40'ı gösterildi. Kopyalanan
+raporda 45. dipnot da vardı. Gerçek Word gecikmesi ölçülmedi.
+
 ### 2026-12-13 — Adım 12, silme ve geri alma
 
 `1e05f4d` için `test/atif-birlestir.test.ts` içinde aynı etiketi taşıyan

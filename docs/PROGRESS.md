@@ -69,6 +69,20 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 
 ## Günlük
 
+### 2026-12-13 — Adım 12, teslim öncesi belge denetimi
+
+AC-ATIF-9 ve AC-ATIF-10, `453a161`. Word'de **Belgeyi Denetle** ile
+güncel alanları tarayın. Atıf bulgularını türüne göre süzün ve **Atıfa git**
+ile konumu seçin. Paylaşılan kimlikte yanlış alana gitmemek için önce
+belgeyi güncelleyin. Süzgeç ekrandaki listeye uygulanır. **Sonucu panoya
+kopyala** rapora tüm atıf bulgularını alır. Elle yapılan metin değişiklikleri
+için son güncellemenin verisi kullanılır (KI-137).
+
+Tip denetimi, derleme, 1274 birim testi, 9 İSNAD rapor testi, taklit Word
+Künye ve gömülü Vefeyât (202/202) geçti. Ayrıca taklit Word'de 45 kopuk
+atıfla listeyi genişletme, kopyalama, son dipnota gitme ve silme sonrası
+yeniden denetleme sınandı. Gerçek Word doğrulaması bekliyor.
+
 ### 2026-12-13 — Adım 12, Word'de dipnot silme, taşıma ve geri alma
 
 AC-ATIF-6, AC-ATIF-7 ve AC-ATIF-8, `1e05f4d`. Word doğru biçimi geri
