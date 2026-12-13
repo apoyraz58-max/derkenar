@@ -44,6 +44,8 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-12 | Z | Son kullanım başarılı işlemden sonra oturum içinde tutulur. Silinen alanlar güncellemede düşer. Hızlı yazım, klavye ve metin arama sırası korunur. Öneriler Word çağrısı yapmaz. |
 | AC-ATIF-13 | Z | Belge sekmesinde istek üzerine okunan harita, etkin atıfları eser anahtarına göre gruplar. Aynı alandaki farklı yerler birlikte görünür. Dipnot, sonnot ve metin konumu ayrılır. |
 | AC-ATIF-14 | Z | Yazar, eser ve atıf yeri aranır. Konuma geçişte kayıp veya yinelenen kimlik seçilmez. Arama, liste genişletme ve kopyalama Word’e yazmaz. |
+| AC-ATIF-15 | Z | Elle yazılan kısa künyede eşit adaylar arasından kayıt seçilmez. Kullanıcı her parça için baskıyı önizlemede seçebilir. Seçim tek başına belgeyi değiştirmez. |
+| AC-ATIF-16 | Z | Noktalı virgüller tırnak ve ayraç içinde korunur. Arapça ayraçlar ve rakamlarla yazılan konumlar okunur. Açıklama, atlanan alan veya çözülemeyen dipnot üzerinden adsız gönderme yapılmaz. |
 
 AC-ATIF-1, AC-ATIF-2 ve AC-ATIF-3 taklit Word'de karşılandı. `test/atif-birlestir.test.ts`
 konum ve elle düzenleme denetimlerini, `scripts/smoke.mjs` 5b aynı grupta

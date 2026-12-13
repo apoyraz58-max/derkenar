@@ -773,7 +773,7 @@ export async function handNotes(): Promise<{ index: number; text: string }[]> {
       return { n, ccs };
     });
     await context.sync();
-    return parts.map((p, index) => ({ index, text: p.n.body.text, mine: p.ccs.items.some((cc) => citationIdFromTag(cc.tag)) })).filter((x) => !x.mine).map(({ index, text }) => ({ index, text }));
+    return parts.map((p, index) => ({ index, text: p.n.body.text, protected: p.ccs.items.length > 0 })).filter((x) => !x.protected).map(({ index, text }) => ({ index, text }));
   });
 }
 
@@ -799,13 +799,13 @@ export async function replaceNotes(writes: readonly { index: number; id: string;
     });
     await context.sync();
     const written: string[] = [];
-    const skipped: string[] = [];
     const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
-    for (const { w, n, ccs } of checks) {
-      if (!n || !ccs || !same(n.body.text, w.expect) || ccs.items.some((cc) => citationIdFromTag(cc.tag))) {
-        skipped.push(w.id);
-        continue;
-      }
+    // A later reference may depend on a changed earlier note. Validate the entire batch first.
+    if (checks.some(({ w, n, ccs }) => !n || !ccs || !same(n.body.text, w.expect) || ccs.items.length > 0)) {
+      return { written: [], skipped: writes.map(w => w.id) };
+    }
+    for (const { w, n } of checks) {
+      if (!n) continue;
       const range = n.body.getRange("Content").insertText(w.segments.map((s) => s.text).join("") || "…", "Replace");
       const cc = range.insertContentControl();
       setupControl(cc, w.id);
@@ -813,7 +813,7 @@ export async function replaceNotes(writes: readonly { index: number; id: string;
       written.push(w.id);
     }
     await context.sync();
-    return { written, skipped };
+    return { written, skipped: [] };
   });
 }
 

@@ -3,10 +3,10 @@
  * citations in place (the note, its number and its place stay). First a
  * look at what would change; then the change, which Word's Undo takes back.
  */
-import { type HandInText, type HandNote, SHORT_UNKNOWN, unkeptWords, bibliographyLines, sectionHeadings, checkBibliography, checkInTextBibliography, inTextAuthorYears, readHandNotes, readInText } from "../../core/handnotes.js";
+import { type HandInText, type HandNote, candidateKey, SHORT_UNKNOWN, unkeptWords, bibliographyLines, sectionHeadings, checkBibliography, checkInTextBibliography, inTextAuthorYears, readHandNotes, readInText } from "../../core/handnotes.js";
 import { newCitationId, putCitation } from "../../core/docstate.js";
 import type { CiteRef } from "../../core/types.js";
-import { type Item, creatorLine, titleOf } from "../../core/zotero.js";
+import { type Item, creatorLine, titleOf, yearOf } from "../../core/zotero.js";
 import * as word from "../word.js";
 import { $, S, copyText, doc, getRenderer, h, putItems, run, serial, setMessage } from "./core.js";
 import { refresh } from "./document.js";
@@ -15,46 +15,75 @@ import { copyFinder } from "../../core/library.js";
 import { parseReference } from "../../core/freetext.js";
 
 /** Scanned notes with the text read at scan time (checked again before writing). */
-let plan: (HandNote & { original: string })[] = [];
+type Planned = HandNote & { original: string };
 
 const short = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 function describe(n: HandNote): string {
-  return n.refs!.map((r) => `${r.prefix ? `${r.prefix} ` : ""}${creatorLine(r.item) || "—"}, ${short(titleOf(r.item), 50)}${r.madde ? `, “${r.madde}”` : ""}${r.kitab ? `, “${r.kitab}”${r.bab ? `, ${r.bab}` : ""}${r.hadisNo ? ` (no. ${r.hadisNo})` : ""}` : ""}${r.sure ? `, ${r.sure}/${r.ayet}` : ""}${r.volume ? `, c. ${r.volume}` : ""}${r.locator ? `, ${r.label === "sub verbo" ? "md." : "s."} ${r.locator}` : ""}${r.isNew ? " (yeni)" : ""}${r.unsure?.length ? ` — ${r.unsure.join(", ")}: kütüphanede ekleyin` : ""}`).join("; ");
+  return n.refs!.map((r) => `${r.prefix ? `${r.prefix} ` : ""}${creatorLine(r.item) || "—"}, ${short(titleOf(r.item), 50)}${r.madde ? `, “${r.madde}”` : ""}${r.kitab ? `, “${r.kitab}”${r.bab ? `, ${r.bab}` : ""}${r.hadisNo ? ` (no. ${r.hadisNo})` : ""}` : ""}${r.sure ? `, ${r.sure}/${r.ayet}` : ""}${r.volume ? `, c. ${r.volume}` : ""}${r.locator ? `, ${r.label === "sub verbo" ? "md." : "s."} ${r.locator}` : ""}${yearOf(r.item) ? ` (${yearOf(r.item)})` : ""}${r.isNew ? " (yeni)" : ""}${r.unsure?.length ? ` — ${r.unsure.join(", ")}: kütüphanede ekleyin` : ""}`).join("; ");
 }
 
 async function scan(): Promise<void> {
   if (!word.footnotesSupported()) throw new Error("Bu Word sürümü dipnotları okumaya izin vermiyor (WordApi 1.5 gerekir).");
+  $("hand-result").replaceChildren();
   const notes = await serial(() => word.handNotes());
   if (!notes.length) {
-    $("hand-result").replaceChildren(h("p", { class: "muted small" }, "Elle yazılmış dipnot yok; bütün dipnotlar zaten Künye atıfı ya da belge dipnotsuz."));
+    $("hand-result").replaceChildren(h("p", { class: "muted small" }, "Dönüştürülebilecek düz metin dipnotu bulunamadı. İçerik denetimi bulunan dipnotlar atlandı."));
     return;
   }
-  // The notes are read in order, so "a.g.e." and short forms find the work cited before them.
-  const read = readHandNotes(notes.map((n) => n.text), S.items);
-  plan = read.map((r, i) => ({ ...r, index: notes[i]!.index, original: notes[i]!.text }));
-  const ok = plan.filter((p) => p.refs);
-  const kept = plan.filter((p) => !p.refs && p.text);
-  const fresh = new Set(ok.flatMap((p) => p.refs!.filter((r) => r.isNew).map((r) => r.item)));
+  previewNotes(notes, new Map());
+}
+
+function previewNotes(notes: { index: number; text: string }[], choices: Map<string, string>, limit = 100) {
+  const indices = notes.map(n => n.index);
+  const read = readHandNotes(notes.map(n => n.text), S.items, { indices, choices });
+  const plan = read.map((r, i) => ({ ...r, index: indices[i]!, original: notes[i]!.text }));
+  const ok = plan.filter(p => p.refs);
+  const visible = plan.filter(p => p.text);
+  const ambiguous = visible.filter(p => p.ambiguity);
+  const fresh = new Set(ok.flatMap(p => p.refs!.filter(r => r.isNew).map(r => r.item)));
+  const list = h("ol", { class: "hand-list small" });
+  const more = h("button", { type: "button", class: "link" });
+  function append(start: number) {
+    for (const p of visible.slice(start, limit)) {
+      const row = h("li", { value: String(p.index + 1), class: p.refs ? "" : "muted" },
+        h("div", { class: "hand-src" }, p.ambiguity ? p.text : short(p.text, 140)),
+        h("div", { class: p.refs ? "hand-to" : "hand-keep" }, p.refs ? `→ ${describe(p)}` : `kalır: ${p.reason}`));
+      const match = p.ambiguity;
+      if (match) {
+        const select = h("select", { "aria-label": `Dipnot ${p.index + 1} için eser seçin` },
+          h("option", { value: "" }, "Olduğu gibi bırak"),
+          ...match.candidates.map((it, i) => h("option", { value: String(i) },
+            [creatorLine(it), titleOf(it), it.fields.edition, it.fields.publisher, yearOf(it)].filter(Boolean).join(" · "))));
+        select.onchange = () => {
+          if (!select.value) return;
+          choices.set(match.slot, candidateKey(match.candidates[Number(select.value)]!));
+          const offset = list.scrollTop;
+          previewNotes(notes, choices, limit);
+          $("hand-result").querySelector("ol")!.scrollTop = offset;
+        };
+        row.append(h("label", {}, match.part, select));
+      }
+      list.append(row);
+    }
+    more.hidden = limit >= visible.length;
+    more.textContent = `Sonraki dipnotları göster (${Math.max(0, visible.length - limit)} kaldı)`;
+  }
+  more.onclick = () => { limit += 100; append(limit - 100); };
+  append(0);
   $("hand-result").replaceChildren(
-    h("p", { class: "small" }, `${notes.length} dipnottan ${ok.length} tanesi atıfa çevrilebilir${fresh.size ? `; ${fresh.size} eser kütüphanede yok, eklenecek` : ""}. ${kept.length ? `${kept.length} dipnot (açıklama ya da okunamayan) olduğu gibi kalır.` : ""}`),
-    h(
-      "ol",
-      { class: "hand-list small" },
-      ...plan.filter((p) => p.text).slice(0, 200).map((p) =>
-        h("li", { value: String(p.index + 1), class: p.refs ? "" : "muted" }, h("div", { class: "hand-src" }, short(p.text, 140)), h("div", { class: p.refs ? "hand-to" : "hand-keep" }, p.refs ? `→ ${describe(p)}` : `kalır: ${p.reason}`)),
-      ),
-    ),
-    ...(plan.filter((p) => p.text).length > 200 ? [h("p", { class: "muted small" }, `Listede ilk 200 dipnot gösteriliyor; çeviri ${ok.length} dipnotun hepsine uygulanır. Önce bir kopya belgede deneyin.`)] : []),
+    h("p", { class: "small" }, `${notes.length} dipnottan ${ok.length} tanesi atıfa çevrilebilir${fresh.size ? `. ${fresh.size} yeni eser eklenecek` : ""}. ${visible.length - ok.length} dipnot olduğu gibi kalır.`),
+    ...(ambiguous.length ? [h("p", { class: "notice small" }, `${ambiguous.length} dipnotta birden fazla eşleşme var. Seçim yapmadığınız dipnotlar değişmez.`)] : []),
+    ...(choices.size ? [h("button", { type: "button", class: "link", onclick: () => previewNotes(notes, new Map(), limit) }, "Eser seçimlerini sıfırla")] : []),
+    list, more,
     ...(plan.filter((p) => p.reason === SHORT_UNKNOWN).length
       ? [h("p", { class: "notice small" }, `${plan.filter((p) => p.reason === SHORT_UNKNOWN).length} dipnot kısa künyeyle anılan ama tam künyesi dipnotlarda olmayan eserlere gidiyor (ör. "Buhârî, “Îmân”, 2"). Önce aşağıda kaynakçayı seçip "Seçili kaynakçayı oku"ya basın; eserler kütüphaneye girince yeniden tarayın, bu dipnotlar da bağlanır.`)]
       : []),
-    ok.length ? h("button", { type: "button", class: "primary", onclick: () => void run("Dipnotlar çevriliyor", convert) }, `${ok.length} dipnotu atıfa çevir`) : h("p", { class: "muted small" }, "Çevrilecek dipnot yok."),
+    ok.length ? h("button", { type: "button", class: "primary", onclick: () => void run("Dipnotlar çevriliyor", () => convert(ok)) }, `${ok.length} dipnotu atıfa çevir`) : h("p", { class: "muted small" }, "Çevrilecek dipnot yok."),
   );
 }
 
-async function convert(): Promise<void> {
-  const ok = plan.filter((p) => p.refs);
+async function convert(ok: Planned[]): Promise<void> {
   if (!ok.length) return;
   const d = doc();
   // New works: İSNAD fixes as for any added record, then into the library.
@@ -62,30 +91,30 @@ async function convert(): Promise<void> {
   const fixed = [...fresh];
   const fixedNote = isnadFix(fixed);
   const byKey = new Map<string, Item>(fixed.map((i) => [i.key, i]));
-  if (fixed.length) await putItems(fixed);
-  const writes: { index: number; id: string; expect: string; segments: { text: string }[] }[] = [];
-  for (const p of ok) {
+
+  const writes = ok.map(p => {
     const refs: CiteRef[] = p.refs!.map((r) => ({ id: r.item.key, ...(r.volume ? { volume: r.volume } : {}), ...(r.locator ? { locator: r.locator } : {}), ...(r.label ? { label: r.label } : {}), ...(r.kitap ? { kitap: r.kitap, bab: r.bab, cumle: r.cumle } : {}), ...(r.kitab ? { kitab: r.kitab, ...(r.bab ? { bab: r.bab } : {}), ...(r.hadisNo ? { hadisNo: r.hadisNo } : {}) } : {}), ...(r.sure ? { sure: r.sure, ayet: r.ayet } : {}), ...(r.madde ? { madde: r.madde } : {}), ...(r.prefix ? { prefix: r.prefix } : {}) }));
     const works = Object.fromEntries(refs.map((r) => [r.id, byKey.get(r.id) ?? S.byKey.get(r.id) ?? d.items[r.id]!]));
     const id = newCitationId();
-    putCitation(d, id, refs, works);
-    writes.push({ index: p.index, id, expect: p.original, segments: [{ text: p.text }] });
-  }
+    if (refs.some(r => !works[r.id] || works[r.id]?.deleted)) throw new Error("Kaynak kaydı değişti. Dipnotları yeniden tarayın.");
+    return { index: p.index, id, refs, works, expect: p.original, segments: [{ text: p.text }] };
+  });
   const { written, skipped } = await serial(() => word.replaceNotes(writes));
-  // Notes that changed since the scan were not touched: their citations are dropped again.
-  for (const id of skipped) delete d.citations[id];
-  const done = written.length;
-  await word.saveState(d);
-  // İSNAD's first full, then short references (never a.g.e.) are written by the refresh.
-  await refresh(false, true);
-  plan = [];
-  $("hand-result").replaceChildren();
   if (skipped.length) {
-    setMessage(`${done} dipnot çevrildi. ${skipped.length} dipnot taramadan sonra değiştiği (dipnot eklendi, silindi ya da düzeltildi) için hiç dokunulmadı; yeniden Tara ile sırayı tazeleyip tekrar çevirin.`, "warning");
+    $("hand-result").replaceChildren();
+    setMessage("Tarama sonrasında dipnotlar değişti. Dipnotlara hiç dokunulmadı. Yeniden tarayın.", "warning");
     return;
   }
+  for (const w of writes) putCitation(d, w.id, w.refs, w.works);
+  const done = written.length;
+  await word.saveState(d);
+  if (fixed.length) await putItems(fixed);
+  // İSNAD's first full, then short references (never a.g.e.) are written by the refresh.
+  await refresh(false, true);
+
+  $("hand-result").replaceChildren();
   const others = ok.flatMap((p) => p.refs!.filter((r) => r.unsure?.length)).length;
-  setMessage(`${done} dipnot Künye atıfına çevrildi; ilk geçişler tam, sonrakiler kısa künye oldu (İSNAD gereği a.g.e. kullanılmaz).${fresh.length ? ` ${fresh.length} eser kütüphaneye eklendi.` : ""}${fixedNote} ${others ? ` ${others} eser "vd." ile anılmıştı: diğer yazarlarını kütüphanede ekleyin, yoksa atıfta "vd." çıkmaz.` : ""} Eski elle yazılmış kaynakçayı silip Kaynakça ekle ile Künye'ninkini koyabilirsiniz.`, others ? "warning" : "success");
+  setMessage(`${done} dipnot Künye atıfına çevrildi; ilk geçişler tam, sonrakiler kısa künye oldu.${fresh.length ? ` ${fresh.length} eser kütüphaneye eklendi.` : ""}${fixedNote} ${others ? ` ${others} eser "vd." ile anılmıştı: diğer yazarlarını kütüphanede ekleyin, yoksa atıfta "vd." çıkmaz.` : ""} Eski elle yazılmış kaynakçayı silip Kaynakça ekle ile Künye'ninkini koyabilirsiniz.`, others ? "warning" : "success");
 }
 
 // ---------------------------------------------------------------- a bibliography typed by hand
@@ -262,7 +291,7 @@ async function checkAgainstBibliography(): Promise<void> {
     );
     return;
   }
-  const r = checkBibliography(notes.map((n) => n.text), lines, S.items, derkenar);
+  const r = checkBibliography(notes.map((n) => n.text), lines, S.items, derkenar, notes.map(n => n.index));
   const noteNo = (i: number) => (notes[i - 1] ? notes[i - 1]!.index + 1 : i);
   $("hand-check-result").replaceChildren(
     h("p", { class: "small" }, `Dipnotlarda ${r.citedCount} eser, kaynakçada ${r.listedCount} künye okundu.${!r.missing.length && !r.uncited.length ? " Kaynakça uyumlu: her anılan eser kaynakçada, kaynakçadaki her eser anılmış." : ""}`),

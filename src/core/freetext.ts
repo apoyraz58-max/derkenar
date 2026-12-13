@@ -275,7 +275,13 @@ function isnadNote(s: string): ParsedReference | null {
   if (art && !/:/.test(art[3]!)) {
     item.itemType = "journalArticle";
     // A text published in an article (İSNAD 14.3): "Müellif, Eserin Adı, “Makale”, nşr. X, Dergi …"; the work's name is kept apart.
+    // A critical edition may separate the original author and work by a period.
+    // Require an editorial role and a work title repeated in the article title.
     const lead = topSplit(art[1]!, ",");
+    if (lead.length === 1 && /^(?:thk|nşr)\.\s/i.test(art[3]!)) {
+      const pair = /^(.+\p{L}{2,})\.\s+(.+)$/u.exec(lead[0]!);
+      if (pair && looksLikeName(pair[1]!) && art[2]!.includes(pair[2]!)) lead.splice(0, 1, pair[1]!, pair[2]!);
+    }
     if (lead.length >= 2 && looksLikeName(lead[0]!) && !lead.slice(1).some((x) => ROLE_RE.test(x.trim()))) {
       item.fields.seriesText = lead.slice(1).join(", ").trim();
       art[1] = lead[0]!;

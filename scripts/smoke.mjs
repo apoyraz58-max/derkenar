@@ -127,6 +127,49 @@ try {
     await d.close();
   }
 
+  // Two editions of the same short title: preview, explicit choice, conversion.
+  {
+    const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html?action=insert");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    for (const date of ["2001", "2010"]) {
+      await d.click("#tab-kutuphane");
+      await d.selectOption("#lib-new", "book");
+      await d.fill('[data-field="title"]', "Usûl Dersleri");
+      await d.fill('[data-field="date"]', date);
+      await d.click("#ed-fields button:has-text('+ Kişi ekle')");
+      await d.locator("#ed-fields .creator input").first().fill("Kara");
+      await d.click("#ed-back");
+    }
+    await d.evaluate(() => {
+      for (const text of ["Kara، Usûl، ٢/٤٥.", "Ibid., 46."]) window.__doc.flow.push({ fn: { controls: [], text } });
+    });
+    await d.click("#tab-belge");
+    await d.click("#hand-box summary");
+    await d.click("#hand-scan");
+    const choice = d.locator("#hand-result select");
+    await choice.waitFor({ timeout: 6000 });
+    if (await d.locator("#hand-result button.primary").count()) fail("ambiguous notes ready to convert");
+    const date = await choice.locator("option", { hasText: "2010" }).getAttribute("value");
+    await choice.selectOption(date);
+    await d.waitForSelector("#hand-result:has-text('2 tanesi atıfa çevrilebilir')");
+    if (await d.evaluate(() => window.__doc.flow.some(x => x.fn?.controls.length))) fail("preview wrote to Word");
+    // Only the first note changes. Its dependent second note must also stay untouched.
+    await d.evaluate(() => { window.__doc.flow.find(x => x.fn).fn.text = "Başka bir eser."; });
+    await d.click("#hand-result button.primary");
+    await d.waitForSelector("#message:has-text('hiç dokunulmadı')");
+    if (await d.evaluate(() => window.__doc.flow.some(x => x.fn?.controls.length))) fail("stale dependent note converted");
+    await d.evaluate(() => { window.__doc.flow.find(x => x.fn).fn.text = "Kara، Usûl، ٢/٤٥."; });
+    await d.click("#hand-scan");
+    await choice.selectOption(await choice.locator("option", { hasText: "2010" }).getAttribute("value"));
+    await d.click("#hand-result button.primary");
+    await d.waitForSelector("#message:has-text('2 dipnot Künye')");
+    const converted = await d.evaluate(() => window.__notes());
+    if (!converted[0].includes("2010") || !converted[0].includes("2/45") || !converted[1].includes("46")) fail("edition choice: " + converted);
+    await d.close();
+  }
+
   // One dictionary record, two headwords in one note. Separate library and document.
   {
     const d = await browser.newPage({ viewport: { width: 380, height: 900 } });

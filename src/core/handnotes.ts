@@ -15,7 +15,7 @@ import { expandSameAuthor, parseReference, splitReferences } from "./freetext.js
 import { citeMode } from "./isnadmodes.js";
 import { foldText } from "./isnadstyle.js";
 import { copyFinder, existingCopy } from "./library.js";
-import { type Item, titleOf } from "./zotero.js";
+import { type Item, isNoteItem, titleOf } from "./zotero.js";
 
 export interface HandRef {
   readonly item: Item;
@@ -67,6 +67,7 @@ export interface HandNote {
   /** The citation the note becomes; null: kept as it is (`reason` says why). */
   readonly refs: HandRef[] | null;
   readonly reason?: string;
+  readonly ambiguity?: { slot: string; part: string; candidates: Item[] };
 }
 
 /** The ordinary first words of a reference's prefix, which may be lower-cased. */
@@ -86,14 +87,15 @@ const MADDE = /,\s*[“"]([^”"]{1,60})[”"]\s*$/;
 export function splitNote(text: string): string[] {
   const out: string[] = [];
   let depth = 0;
-  let quote = false;
+  let quote = "";
   let cur = "";
   for (const ch of text) {
-    if (ch === "(" || ch === "[") depth++;
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === "“" || ch === "«" || ch === '"') quote = ch === "“" ? "”" : ch === "«" ? "»" : ch;
+    else if (ch === "(" || ch === "[") depth++;
     else if ((ch === ")" || ch === "]") && depth) depth--;
-    else if (ch === "“") quote = true;
-    else if (ch === "”") quote = false;
-    if (ch === ";" && !depth && !quote) {
+    if ((ch === ";" || ch === "؛") && !depth && !quote) {
       out.push(cur);
       cur = "";
     } else cur += ch;
@@ -147,7 +149,14 @@ function cutPlace(s: string): { body: string } & Place {
   return { body: s.slice(0, m.index).trim(), ...(volume ? { volume } : {}), locator };
 }
 
-const fold = (s: string) => foldText(s).replace(/^(el|al|er|es|en|et|ed|ez|eş|es)\s/, "");
+// Keep Arabic words distinct. The general Latin comparison drops them entirely.
+function noteWords(s: string): string {
+  if (!/\p{Script=Arabic}/u.test(s)) return foldText(s);
+  return s.normalize("NFC").replace(/[\u0640\u064b-\u065f\u0670]/g, "")
+    .split(/(\p{Script=Arabic}+)/u).map((part, i) => i % 2 ? part : foldText(part)).filter(Boolean).join(" ");
+}
+
+const fold = (s: string) => noteWords(s).replace(/^(el|al|er|es|en|et|ed|ez|eş|es)\s/, "");
 
 /** Folded surnames and titles, worked out once per record (a thesis cites the same works hundreds of times). */
 const folded = new WeakMap<Item, { surnames: string[]; title: string; short: string; work: string; container: string; given: string[] }>();
@@ -205,14 +214,14 @@ function firstComma(s: string): number {
   return -1;
 }
 
-function findShort(body0: string, pool: readonly Item[]): Item | null {
+function findShort(body0: string, pool: readonly Item[]): Item | Item[] | null {
   // An art work or a document keeps its number: "Halı Seccade, No. 420", "Şefik Direnoğlu, Alparslan Portresi, No. 000511".
   const numbered = /,\s*No\.?(?:\s*\S.*)?$/u.exec(body0);
   const body = numbered ? body0.slice(0, numbered.index) : body0;
   if (numbered && !body.includes(",")) {
     const t = fold(body.replace(/[“”"«»]/g, ""));
-    const hits = [...new Set(pool)].filter((it) => keysOf(it).title === t);
-    if (hits.length === 1) return hits[0]!;
+    const hits = pool.filter((it) => keysOf(it).title === t);
+    if (hits.length) return hits.length === 1 ? hits[0]! : hits;
   }
   const comma = firstComma(body);
   // "Nakleden: Kara, …": words of the writer's own before the name are not part of it (nothing may be lost).
@@ -222,8 +231,13 @@ function findShort(body0: string, pool: readonly Item[]): Item | null {
   const raw = (comma > 0 ? body.slice(comma + 1) : body).replace(/\s*\([^()]*\)\s*$/, "").trim();
   const title = fold(raw.replace(/[“”"«»]/g, ""));
   if (!title) return null;
-  const mine = [...new Set(pool)].filter((it) => byAuthor(it, author));
-  const pick = (hits: Item[]) => (hits.length === 1 ? hits[0]! : (hits.find((h) => keysOf(h).short === title) ?? null));
+  const mine = pool.filter((it) => byAuthor(it, author));
+  const pick = (hits: Item[]) => {
+    if (hits.length === 1) return hits[0]!;
+    const exact = hits.filter(h => keysOf(h).short === title || keysOf(h).title === title);
+    const best = exact.length ? exact : hits;
+    return best.length === 1 ? best[0]! : best;
+  };
   const starts = mine.filter((it) => {
     // A court decision is named by its number: "Yargıtay, K. 2019/1204".
     if (it.fields.docketNumber && title === fold(`K. ${it.fields.docketNumber}`)) return true;
@@ -237,7 +251,7 @@ function findShort(body0: string, pool: readonly Item[]): Item | null {
   if (!author) return null;
   // A short title taken from inside the title ("Suça Teşebbüsten Vazgeçme"), or its initials ("GAS").
   const inside = mine.filter((it) => keysOf(it).title.includes(title) || (/^[\p{Lu}]{2,6}$/u.test(raw) && initials(titleOf(it)) === raw.toLowerCase()));
-  if (inside.length === 1) return inside[0]!;
+  if (inside.length) return pick(inside);
   // A short title of the author's own making ("MAK, Cinsel İstismar Olaylarının Önlenmesi … Raporu"): the author's only work, if most of its words are in the title.
   if (mine.length === 1) {
     const words = title.split(" ").filter((w) => w.length > 3);
@@ -248,11 +262,11 @@ function findShort(body0: string, pool: readonly Item[]): Item | null {
 }
 
 /** "Tehânevî, “delîl”, 1/797": a madde of the dictionary by that author met before. */
-function findDictionary(body: string, pool: readonly Item[]): { item: Item; madde: string } | null {
+function findDictionary(body: string, pool: readonly Item[], dictionaries: ReadonlySet<Item>): { item: Item; madde: string } | null {
   const m = /^([^,“"]{2,60}),\s*[“"]([^”"]{1,60})[”"]$/.exec(body.trim());
   if (!m) return null;
   const author = authorKey(m[1]!);
-  const works = [...new Set(pool)].filter((it) => byAuthor(it, author) && !/Article|journal|magazine|newspaper/i.test(it.itemType));
+  const works = pool.filter((it) => byAuthor(it, author) && (dictionaries.has(it) || /^(sozluk|hadis-bab|hadis-no)$/.test(citeMode(it))));
   return works.length === 1 ? { item: works[0]!, madde: m[2]! } : null;
 }
 
@@ -275,7 +289,7 @@ function findHadith(body: string, pool: readonly Item[]): { item: Item; kitab: s
   const m = /^([^,“"]{2,40}),\s*([^,“”"()]{2,40})$/.exec(body.trim());
   if (!m) return null;
   const author = authorKey(m[1]!);
-  const works = [...new Set(pool)].filter((it) => byAuthor(it, author) && /^hadis-(bab|no)$/.test(citeMode(it)));
+  const works = pool.filter((it) => byAuthor(it, author) && /^hadis-(bab|no)$/.test(citeMode(it)));
   return works.length === 1 ? { item: works[0]!, kitab: m[2]!.trim() } : null;
 }
 
@@ -299,7 +313,7 @@ export function unkeptWords(text: string, refs: readonly HandRef[]): string[] {
   const num = (w: string) => (/^\d+$/.test(w) ? String(Number(w)) : w);
   const kept = new Set<string>();
   const add = (v: unknown) => {
-    if (typeof v === "string") for (const w of foldText(v).split(" ")) if (w) kept.add(num(w));
+    if (typeof v === "string") for (const w of noteWords(v).split(" ")) if (w) kept.add(num(w));
   };
   for (const r of refs) {
     for (const v of Object.values(r.item.fields)) add(v);
@@ -316,7 +330,7 @@ export function unkeptWords(text: string, refs: readonly HandRef[]): string[] {
   // its own short title in its place, so those words are not lost. (What comes before the name is: "Nakleden: …".)
   if (refs.length === 1 && refs[0]!.form === "short") {
     const seg = /^[^,]+,(.*?)(?:,[^,]*)?$/u.exec(text.replace(/\.$/, ""));
-    if (seg) add(seg[1]);
+    if (seg && !/\p{Script=Arabic}/u.test(seg[1]!)) add(seg[1]);
   }
   // A sûre's name before its number ("el-Bakara 2/14"): the number is kept, the name is written from it.
   const sureNames = new Set<string>();
@@ -327,29 +341,55 @@ export function unkeptWords(text: string, refs: readonly HandRef[]): string[] {
   const covered = (w: string) => kept.has(num(w)) || sureNames.has(w) || initials.has(w) || (w.length >= 4 && words.some((k) => k.startsWith(w)));
   // An address is the record's url or DOI (copied from a PDF it may be broken by spaces): not compared word by word.
   const typed = refs.some((r) => r.item.fields.url || r.item.fields.DOI) ? text.replace(/(?:https?:\/\/|www\.).*$/su, "") : text;
-  const lost = foldText(typed)
+  const lost = noteWords(typed)
     .split(" ")
     .filter((w) => w.length > 1 && !DROPPABLE.has(w) && !MONTH.test(w) && !/^[ivxlc]+$/.test(w) && !covered(w));
   return [...new Set(lost)];
 }
 
-export function readHandNotes(notes: readonly string[], library: readonly Item[]): HandNote[] {
+export interface HandOptions {
+  indices?: readonly number[];
+  choices?: ReadonlyMap<string, string>;
+}
+
+/** Newly parsed records get fresh keys on each preview. Distinguish them by their imprint. */
+export function candidateKey(item: Item): string {
+  return item.source === "dipnot" ? JSON.stringify([item.creators, item.fields]) : item.key;
+}
+
+export function readHandNotes(notes: readonly string[], items: readonly Item[], options: HandOptions = {}): HandNote[] {
+  const library = [...new Set(items.filter(it => !it.deleted && !isNoteItem(it)))];
+  const dictionaries = new Set<Item>();
+  const verseSources = new Set<Item>();
+  const shortCache = new Map<string, Item | Item[] | null>();
   const created: Item[] = [];
   const copies = copyFinder(library);
   const unsureOf = new Map<Item, string[]>();
-  const seen: Item[] = [];
+  let history: Item[] = [];
   let previous: HandRef | null = null;
   const out: HandNote[] = [];
   for (const [index, raw] of notes.entries()) {
     // (A stray comma at the end, "…, 14,", is the note's end all the same.)
     const text = raw.replace(/[\u0002​]/g, "").replace(/\s+/g, " ").trim().replace(/\s*,$/, ".");
+    if (options.indices && index && options.indices[index]! !== options.indices[index - 1]! + 1) previous = null;
     if (!text) {
+      previous = null;
       out.push({ index, text, refs: null, reason: "boş" });
       continue;
     }
     const refs: HandRef[] = [];
     let reason = "";
-    for (const part of withComments(splitNote(text))) {
+    let ambiguity: HandNote["ambiguity"];
+    const seen = history.slice();
+    // Normalize only the parsing copy. Word's original text remains the write guard.
+    // Some right-to-left exports move the closing quote and access-date
+    // parenthesis before an Arabic headword inside explicit bidi controls.
+    const normalized = text
+      .replace(/“[\u202b\u202e](\(\s*)?”([\p{Script=Arabic}\p{M} ]+)\u202c/gu,
+        (_, paren: string | undefined, word: string) => `“${word.trim()}”${paren ? " (" : ""}`)
+      .replace(/[٠-٩۰-۹]/g, ch => String(ch.charCodeAt(0) & 15))
+      .replace(/،/g, ",").replace(/«/g, "“").replace(/»/g, "”");
+    for (const [partIndex, part] of withComments(splitNote(normalized)).entries()) {
       const pm = PREFIX.exec(part);
       // "Bk." → "bk." (the note's first letter is set when it is written); a name ("Kara bu görüşü …") keeps its capital.
       const prefix = pm ? pm[1]!.replace(/^\p{Lu}(?=\p{Ll}*\.?(?:\s|$|:))/u, (c, i, all: string) => (PREFIX_WORD.test(all) ? c.toLocaleLowerCase("tr") : c)).replace(/\s+/g, " ") : undefined;
@@ -378,10 +418,10 @@ export function readHandNotes(notes: readonly string[], library: readonly Item[]
         // "a.g.m." names an article: after a book, the article cited last ("Kutlu, …; Kara, …; a.g.m., 5" is Kutlu's).
         if (prev && /^(a\.?\s?g\.?\s?m\.?|agm\.?|aynı\s+makale)$/i.test(sm[1]!.trim()) && !ARTICLE.test(prev.item.itemType)) {
           const art = [...seen].reverse().find((it) => ARTICLE.test(it.itemType));
-          if (art) prev = { item: art, isNew: created.includes(art), form: "age" };
+          prev = art ? { item: art, isNew: created.includes(art), form: "age" } : null;
         }
         if (!prev) {
-          reason = "a.g.e. önceki bir eseri göstermiyor";
+          reason = "Önceki eser güvenle belirlenemedi.";
           break;
         }
         const tail = rest.slice(sm[0].length).trim();
@@ -419,7 +459,7 @@ export function readHandNotes(notes: readonly string[], library: readonly Item[]
       }
       // "el-Bakara 2/14." alone: the Kur’ân meâl cited before.
       if (!body && c.sure) {
-        const q = [...seen].reverse().find(isQuran);
+        const q = [...seen].reverse().find(it => verseSources.has(it) || isQuran(it));
         if (!q) {
           reason = "âyet atfı önceki bir meâli göstermiyor";
           break;
@@ -429,9 +469,27 @@ export function readHandNotes(notes: readonly string[], library: readonly Item[]
       }
       // A short form of a work already met (in these notes, then in the library).
       const shortable = body.length < 160 && !/\(.*:\s*.*\d{3,4}.*\)/.test(body);
-      let item: Item | null = shortable ? (findShort(body, seen) ?? findShort(body, library)) : null;
+      let item: Item | null = null;
+      if (shortable) {
+        // A short citation chosen earlier does not disambiguate another edition.
+        const known = findShort(body, seen);
+        if (!shortCache.has(body)) shortCache.set(body, findShort(body, library));
+        const local = shortCache.get(body);
+        const match = Array.isArray(local) ? local : known ?? local;
+        if (Array.isArray(match)) {
+          const slot = `${index}/${partIndex}`;
+          const choice = options.choices?.get(slot);
+          const chosen = choice ? match.filter(it => candidateKey(it) === choice) : [];
+          if (chosen.length !== 1) {
+            ambiguity = { slot, part, candidates: match };
+            reason = "Birden fazla kayıt eşleşiyor. Kullanılan eseri veya baskıyı seçin.";
+            break;
+          }
+          item = chosen[0]!;
+        } else item = match ?? null;
+      }
       if (!item && shortable) {
-        const d = findDictionary(body, seen) ?? findDictionary(body, library);
+        const d = findDictionary(body, seen, dictionaries) ?? findDictionary(body, library, dictionaries);
         if (d) {
           item = d.item;
           where = { ...where, madde: d.madde };
@@ -490,16 +548,23 @@ export function readHandNotes(notes: readonly string[], library: readonly Item[]
       refs.push(ref);
     }
     if (reason || !refs.length) {
-      out.push({ index, text, refs: null, reason: reason || "künye yok" });
+      previous = null;
+      out.push({ index, text, refs: null, reason: reason || "künye yok", ...(ambiguity && { ambiguity }) });
       continue;
     }
-    previous = refs[refs.length - 1]!;
     // Nothing the writer typed may be lost: a note whose words the citation would not keep stays as it is.
-    const lost = unkeptWords(text, refs);
+    const lost = unkeptWords(normalized, refs);
     if (lost.length) {
+      previous = null;
       out.push({ index, text, refs: null, reason: `atıfta kalmayacak kelimeler var (${lost.slice(0, 4).join(", ")}); dipnot olduğu gibi bırakıldı` });
       continue;
     }
+    for (const ref of refs) {
+      if (ref.madde) dictionaries.add(ref.item);
+      if (ref.sure && ref.ayet) verseSources.add(ref.item);
+    }
+    history = seen;
+    previous = refs[refs.length - 1]!;
     out.push({ index, text, refs });
   }
   return out;
@@ -627,7 +692,7 @@ const sameWork = (a: Item, b: Item): boolean => {
  * jury checks first.) `notes` are the footnotes in order; `bibliography` the
  * reference lines of the bibliography (headings already left out).
  */
-export function checkBibliography(notes: readonly string[], bibliography: readonly string[], library: readonly Item[] = [], alsoCited: readonly Item[] = []): BibCheck {
+export function checkBibliography(notes: readonly string[], bibliography: readonly string[], library: readonly Item[] = [], alsoCited: readonly Item[] = [], indices?: readonly number[]): BibCheck {
   const listed: { line: string; item: Item }[] = [];
   const unreadLines: string[] = [];
   for (const line of bibliography) {
@@ -636,7 +701,9 @@ export function checkBibliography(notes: readonly string[], bibliography: readon
     else unreadLines.push(line);
   }
   // Short references ("Buhârî, “Îmân”, 2") may have their full form only in the bibliography.
-  const read = readHandNotes(notes, [...library, ...listed.map((l) => l.item)]);
+  const existing = copyFinder(library);
+  const extra = listed.map(l => l.item).filter(it => !existing.find(it));
+  const read = readHandNotes(notes, [...library, ...extra], { indices });
   const cited = new Map<Item, number[]>(alsoCited.map((it) => [it, []]));
   for (const n of read) for (const r of n.refs ?? []) cited.set(r.item, [...(cited.get(r.item) ?? []), n.index + 1]);
   const missing = [...cited].filter(([it]) => !listed.some((l) => sameWork(it, l.item))).map(([item, ns]) => ({ item, notes: [...new Set(ns)] }));
