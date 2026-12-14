@@ -707,3 +707,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kalite: ISAM sorumluluk cümlelerinde yabancı dildeki rol yazımları sayıldı ve tanındı: herausgegeben von (≈135), hrsg., herausgeber, editors (53), general/volume editor(s), translated / translation / translator(s) (≈64), traduction / traduit par (≈70), übersetzt von / übersetzung, ta'rîb (69). Sonuç: çevirmen 11.933 → 12.334, editör 7.415 → 8.050. Dizi/yardımcı/danışman editörler kitabın editörü sayılmaz; "translated and annotated by" gibi çift roller tahmin edilmez. Ad listelerinde "and/und" ayırıcı. 859 test.
 - Kurulum: sayılar değişmedi (222.067 baskı, 203.052 eser, ilahiyat 39.376; ISAM 27.587 baskı, 4.908 eşleşme, 5.552 inceleme; geçersiz ISBN 999) — roller yazar anahtarını etkilemiyor, künye içeriği zenginleşti.
 - Sıradaki: kalite işleri (incelemedeki ISAM başlık farkları; "red.", "tashih", "şerh" gibi belirsiz roller için kullanıcı kararı) ve izinli açık kaynaklar.
+
+## 14 Aralık 2026 23:20 (TR) — zamanlanmış çalıştırma
+- ISAM: onaylı kapsam tamam; toplayıcı boşta. din.jsonl 108.929 satır.
+- Kalite: `isnad:name-caps` uyarılarının 9.193'ü Crossref'ten (üyeler adları büyük harfle bildiriyor: "FİLİZ KİBAR"). `personCase`: ad tamamen büyük harfse İSNAD ad biçimine (isnadName) çevrilir; I harfi içeren ad yalnız Türkçeye özgü büyük harf (Ç, Ğ, Ş, İ) varsa çevrilir (I → ı), aksi hâlde Işık/Isık belirsizliği yüzünden bildirildiği gibi kalır. 860 test.
+- Kurulum: name-caps 9.269 → 850; baskı/eser/ilahiyat değişmedi (222.067 / 203.052 / 39.376; yazar anahtarı büyük-küçük harf duyarsız). ISAM 5.552 inceleme; geçersiz ISBN 999.
+- builtin-export: 219.110 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+- Sıradaki: kalite işleri; ISAM'da yeni sorgu kullanıcı kararıyla.
