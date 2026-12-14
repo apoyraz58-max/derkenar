@@ -150,10 +150,15 @@ const ROLE: [RegExp, string][] = [
   [/^(?:sadeleştiren|sad\.|sdl\.)\s*:?\s+/iu, "sadelestiren"],
   [/^(?:yay\.\s*lar|yayı[nm]a\s+hazırlayan(?:lar)?|baskıya\s+hazırlayan(?:lar)?|(?:(?:yay|bask?)\.\s*)?haz(?:ırlayan|ırlayanlar|\.\s*lar|\.)?)\s*:?\s+/iu, "hazirlayan"],
   [/^(?:ed(?:itör|itörler|it\.|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
+  // Foreign-language cards: "herausgegeben von", "general editor", "traduit par", "übersetzt von", Arabic "ta'rîb"
+  // (translation into Arabic). Series, associate and consulting editors are not editors of the book; a phrase that
+  // goes on with a second role ("translated and annotated by") is not guessed.
+  [/^(?:editors|general\s+editors?|volume\s+editors?|herausgegeben(?:\s+von)?|herausgeber|hrsg\.)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "editor"],
+  [/^(?:translated|translations?\s+by|translation|translators?|traduction(?:\s+(?:française\s+)?(?:de|par))?|traduit(?:\s+par)?|übersetzt\s+von|übersetzung|übersetzer|ta['ʿ’]r[iî]b)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "translator"],
 ];
-const UNSURE = /^(?:\S+\s+ve\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
+const UNSURE = /^(?:\S+\s+(?:ve|and|und|et)\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
 
-const namesOf = (s: string) => s.replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\bve\b|&)\s*/)
+const namesOf = (s: string) => s.replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\b(?:ve|and|und)\b|&)\s*/)
   .map(n => n.replace(/\bvd\.?$/g, "").trim())
   // A name has a capital letter: "metin", "geniş izah", "tahkik" are role words left over from "X, metin, notlar ve çev.: Y".
   .filter(n => /^\p{L}[\p{L}.'’\- ]{2,}$/u.test(n) && n.split(/\s+/).length <= 5 && /\p{Lu}/u.test(n));

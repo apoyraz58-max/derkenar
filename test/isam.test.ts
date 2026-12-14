@@ -65,6 +65,18 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(roles("Kitab / Ebû Bekir; çeviri: Ali Kaya; mütercimi: Veli Can; edit.: Ayşe Ak; haz.lar: Ömer Er")).toEqual([["translator", "Kaya"], ["translator", "Can"], ["editor", "Ak"], ["hazirlayan", "Er"]]);
   });
 
+  it("yabancı dildeki editör ve çevirmen yazımlarını tanır; dizi editörünü ve çift rolü tahmin etmez", () => {
+    const roles = (statement: string) => isamRecord(isamCards(card("8", statement, "", "Leiden : Brill, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
+      .creators.map(x => [x.creator.creatorType, x.creator.lastName]);
+    expect(roles("Kitab / herausgegeben von: Fritz Meier")).toEqual([["editor", "Meier"]]);
+    expect(roles("Kitab / editors: John Smith and Ann Lee")).toEqual([["editor", "Smith"], ["editor", "Lee"]]);
+    expect(roles("Kitab / general editor: Ali Kaya")).toEqual([["editor", "Kaya"]]);
+    expect(roles("Kitab / traduit par: Jean Dupont; ta'rib: Ahmed Emin")).toEqual([["translator", "Dupont"], ["translator", "Emin"]]);
+    expect(roles("Kitab / Hans Küng, übersetzt von: Karl Weber")).toEqual([["translator", "Weber"]]);
+    expect(roles("Kitab / series editors: John Smith")).toEqual([]);
+    expect(roles("Kitab / translated and annotated by: John Smith")).toEqual([]);
+  });
+
   it("virgülle bağlı rol cümlelerini ayırır, ortak yazarı yalnız ana girişle birlikte alır, belirsiz rolü tahmin etmez", () => {
     const rec = (statement: string, heading: string) =>
       isamRecord(isamCards(card("9", statement, heading, "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
