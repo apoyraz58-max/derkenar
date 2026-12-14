@@ -701,3 +701,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Sonuç: ISAM'da 2xx tamamı, 3xx (islam + 7 kelime) ve 1xx (islam, kelam, tasavvuf) toplandı; onaylı kapsamda yeni sorgu kalmadı. Kurulum yok (yeni kart yok).
 - Katalog (son kurulum): 222.067 baskı, ilahiyat 39.376, ISAM 5.552 inceleme, geçersiz ISBN 999.
 - Sıradaki: ISAM toplayıcısı kullanıcı yeni sorgu verene dek boşta. Çalıştırmalar kalite işlerine (inceleme kuyruğu, İSNAD sorunları) ve izinli açık kaynaklara (K10plus, DNB, Crossref, Open Library) ağırlık verir.
+
+## 14 Aralık 2026 11:30 (TR) — zamanlanmış çalıştırma
+- ISAM: onaylı kapsam tamam; toplayıcı boşta (yeni sorgu yok). din.jsonl 108.929 satır.
+- Kalite: ISAM sorumluluk cümlelerinde yabancı dildeki rol yazımları sayıldı ve tanındı: herausgegeben von (≈135), hrsg., herausgeber, editors (53), general/volume editor(s), translated / translation / translator(s) (≈64), traduction / traduit par (≈70), übersetzt von / übersetzung, ta'rîb (69). Sonuç: çevirmen 11.933 → 12.334, editör 7.415 → 8.050. Dizi/yardımcı/danışman editörler kitabın editörü sayılmaz; "translated and annotated by" gibi çift roller tahmin edilmez. Ad listelerinde "and/und" ayırıcı. 859 test.
+- Kurulum: sayılar değişmedi (222.067 baskı, 203.052 eser, ilahiyat 39.376; ISAM 27.587 baskı, 4.908 eşleşme, 5.552 inceleme; geçersiz ISBN 999) — roller yazar anahtarını etkilemiyor, künye içeriği zenginleşti.
+- Sıradaki: kalite işleri (incelemedeki ISAM başlık farkları; "red.", "tashih", "şerh" gibi belirsiz roller için kullanıcı kararı) ve izinli açık kaynaklar.
