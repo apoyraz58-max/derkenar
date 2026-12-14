@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { turkeyPlace, type Attribution, type Claim, type PartInput, type RecordInput } from "../model.js";
 import { lines } from "./files.js";
+import { isAllCaps } from "../../core/isnad.js";
+import { isnadName } from "../../core/isnadstyle.js";
 
 const API = "https://api.crossref.org";
 const BOOK_TYPES = ["book", "monograph", "edited-book", "reference-book"];
@@ -101,12 +103,22 @@ function bookNames(work: CrossrefWork): Attribution[] {
     ...names(work.translator, "translator", "translator")];
 }
 
+// Some members deposit names in capitals ("FİLİZ KİBAR"). İSNAD writes them in title case. A capital only Turkish
+// uses (Ç, Ğ, Ş, İ; not Ö or Ü, which German shares) shows Turkish capitals, so a bare "I" is "ı"; a bare "I" without
+// that evidence ("ISIK": Işık or Isık?) is left as deposited.
+export function personCase(family: string, given: string): [string, string] {
+  const full = `${given} ${family}`;
+  if (!isAllCaps(full) || (/I/.test(full) && !/[ÇĞŞİ]/.test(full))) return [family, given];
+  return [isnadName(family), given && isnadName(given)];
+}
+
 function names(list: CrossrefName[] | undefined, role: "author" | "editor" | "translator" | "contributor", path: string): Attribution[] {
   const sorted = [...(list ?? [])].map((n, i) => ({ n, i }))
     .sort((a, b) => Number(b.n.sequence === "first") - Number(a.n.sequence === "first") || a.i - b.i);
   return sorted.flatMap(({ n, i }): Attribution[] => {
     if (n.family?.trim()) {
-      return [{ creator: { creatorType: role, lastName: n.family.trim(), ...(n.given?.trim() ? { firstName: n.given.trim() } : {}) },
+      const [family, given] = personCase(n.family.trim(), n.given?.trim() ?? "");
+      return [{ creator: { creatorType: role, lastName: family, ...(given ? { firstName: given } : {}) },
         path: `${path}[${i}]`, kind: "person" }];
     }
     const name = (n.name ?? n.given ?? "").trim();

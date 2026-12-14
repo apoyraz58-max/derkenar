@@ -8,7 +8,7 @@ import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
 import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
-import { collectCrossref, crossrefFile, crossrefParts, publisherClaims } from "../src/catalog/sources/crossref.js";
+import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
 import { ozgurKbart } from "../src/catalog/sources/kbart.js";
 import { marcFile, statementOrder } from "../src/catalog/sources/marc.js";
@@ -544,6 +544,17 @@ describe("bibliyografik katalog", () => {
     expect(pick(publisherClaims({ publisher: "İstanbul University–Cerrahpaşa Press Serial Number: 88" }))).toMatchObject({ publisher: ["İstanbul University–Cerrahpaşa Press Serial Number: 88", "publisher"] });
     expect(pick(publisherClaims({ publisher: "Studies: A Press" }))).toMatchObject({ publisher: ["Studies: A Press", "publisher"], place: ["", "publisher-location"] });
     expect(pick(publisherClaims({ publisher: "https://www.pegem.net/kitabevi/1-kitabi.aspx" }))).toMatchObject({ publisher: ["", "publisher"] });
+  });
+
+  it("Crossref'te büyük harfle yazılmış kişi adını İSNAD biçimine çevirir; belirsiz I harfine dokunmaz", () => {
+    expect(personCase("KİBAR", "FİLİZ")).toEqual(["Kibar", "Filiz"]);
+    expect(personCase("ARIK", "ÇAĞDAŞ")).toEqual(["Arık", "Çağdaş"]);
+    expect(personCase("GÜRÇKAYA", "SILA NUR")).toEqual(["Gürçkaya", "Sıla Nur"]);
+    expect(personCase("MÜLLER", "INGRID")).toEqual(["MÜLLER", "INGRID"]);
+    expect(personCase("ISIK", "ALI")).toEqual(["ISIK", "ALI"]);
+    expect(personCase("BROWN", "ANNA")).toEqual(["Brown", "Anna"]);
+    expect(personCase("Kaya", "Ali")).toEqual(["Kaya", "Ali"]);
+    expect(personCase("YILMAZ", "")).toEqual(["YILMAZ", ""]);
   });
 
   it("Crossref derleme kitabında bölüm yazarlarını kitap yazarı saymaz; editörle atıf yapılır", async () => {
