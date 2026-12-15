@@ -720,3 +720,14 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kalite: eşleşen baskıda yayınevi seçimi yalnız kaynak önceliğine bakıyordu; 470 baskıda tam ad başka kaynakta dururken kısa ya da Türkçe harfsiz yazım seçiliyordu ("Timaş" / "Timaş Yayınları", "Yapi Kredi Yayinlari" / "Yapı Kredi Yayınları"). `fullerPublisher`: aynı yayınevinin iki yazımından Türkçe harfli/büyük harfli ya da genel eki (Yayınları, Yayınevi, Neşriyat, Kitabevi, Matbaası…) taşıyanı seçilir; ad uydurulmaz, kaynaklardaki yazımlardan biri seçilir. 861 test.
 - Kurulum: publisher-known 9.591 → 9.166, publisher-short 37.152 → 36.975, turkish-letters 4.213 → 4.171, publisher-case 6.836 → 6.767. Baskı/ilahiyat değişmedi (222.067 / 39.376); ISAM inceleme 5.552; geçersiz ISBN 999.
 - builtin-export: 219.110 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
+
+## 15 Aralık 2026 23:20 (TR) — zamanlanmış çalıştırma
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Kalite işi: aynı baskı numarasını farklı yazan baskı ifadeleri ("1" / "1. Aufl.", "3. bs", "2. basılış") artık alan çakışması sayılmıyor; baskı sözcüğü kalıbına "bs." ve "basılış" eklendi.
+- Yeniden kurulum: baskı 222.067 → 222.080, ilahiyat 39.376 → 39.377.
+  field-conflict 3.058 → 2.642 (baskı çakışması kalan 52), possible-duplicate 7.642 → 7.633,
+  identifier-conflict 9.936 → 9.934, shared-identifier 4.810 → 4.818, geçersiz ISBN 999.
+  K10plus inceleme 13.453 → 13.444; ISAM inceleme 5.552, eşleşen 4.908 (değişmedi).
+- Yerleşik kitap verisi dalda 219.254 kayıt; main hâlâ 216.832 (yayın kullanıcı onayı bekliyor).
+- typecheck, test (861) ve build geçti.
