@@ -46,7 +46,7 @@ describe("bibliyografik katalog", () => {
       ["II. basım", "2"], ["IV. Baskı", "4"], ["ikinci baskı", "2"], ["Üçüncü Basım", "3"], ["3. Aufl.", "3"], ["2nd ed.", undefined],
       ["2. ed.", "2"], ["1. tab'ı", undefined], ["Çapa ewil", undefined], ["Genişletilmiş baskı", undefined], ["2 Editör", undefined],
       ["1. basımevi", undefined], ["", undefined], ["7. bas", "7"], ["1. bas.", "1"], ["1. Auf", "1"], ["1. Auflage", "1"],
-      ["4. Basim", "4"], ["2 bastı", undefined], ["10. bası", "10"], ["11. Bası", "11"]];
+      ["4. Basim", "4"], ["2 bastı", undefined], ["10. bası", "10"], ["11. Bası", "11"], ["3. bs", "3"], ["1. bs.", "1"], ["2. basılış", "2"], ["3 bsk", undefined]];
     for (const [value, expected] of cases) expect(parseEditionNumber(value), value).toBe(expected);
   });
 
@@ -178,8 +178,8 @@ describe("bibliyografik katalog", () => {
     const make = (id: string, extra: Record<string, string>): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`, creators: [],
       fields: Object.entries({ title: "Fetvalar", ISBN: "9789751604439", place: "Ankara", ...extra }).map(([field, value]) => ({ field, value, path: field })) });
     db.job("k10plus", "f", "f");
-    db.batch("k10plus", "f", 0, [make("a", { publisher: "Fecr Yayınları", date: "Mayıs 2016", numPages: "100" }),
-      make("b", { publisher: "Fecr", date: "2016", numPages: "105" })], true);
+    db.batch("k10plus", "f", 0, [make("a", { publisher: "Fecr Yayınları", date: "Mayıs 2016", numPages: "100", edition: "1" }),
+      make("b", { publisher: "Fecr", date: "2016", numPages: "105", edition: "1. Aufl." })], true);
     const issues = (db.details(1)?.validation ?? []) as { code: string; detail: string }[];
     expect(issues.filter(i => i.code === "field-conflict").map(i => i.detail)).toEqual(["numPages"]);
   });

@@ -478,7 +478,11 @@ export class Catalog {
       if (current && field !== "url" && different(fresh.value, current.value) &&
         (field !== "format" || diffFormat(fresh.value, current.value)) &&
         (field !== "publisher" || !samePublisher(fresh.value, current.value)) &&
-        (field !== "date" || comparableDate(fresh.value, current.value))) this.issue(raw, edition, "field-conflict", field);
+        (field !== "date" || comparableDate(fresh.value, current.value)) &&
+        // "1" / "1. Aufl." / "1. bs." state the same edition number in other words.
+        (field !== "edition" || !editionNumber(fresh.value) || editionNumber(fresh.value) !== editionNumber(current.value))) {
+        this.issue(raw, edition, "field-conflict", field);
+      }
       // Of two spellings of one publisher, the fuller one wins whatever the source priority: Turkish letters and
       // capitals ("Yapı Kredi Yayınları" over "Yapi Kredi Yayinlari", "Türk Dil Kurumu Yayınları" over "... yayınları")
       // and the generic word İSNAD writes ("Timaş Yayınları" over "Timaş").

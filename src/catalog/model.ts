@@ -219,7 +219,7 @@ function turkeyPlaceText(place: string): boolean {
 const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
 const ORDINAL_WORDS: Record<string, number> = { birinci: 1, ilk: 1, ikinci: 2, ucuncu: 3, dorduncu: 4, besinci: 5, altinci: 6,
   yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
-const EDITION_WORD = "(?:bas(?:[ıi]m|k[ıi]|[ıi])?\\.?|tab[ıi]|auf(?:l(?:age)?)?\\.?|ed(?:ition|ition\\.|\\.)?|[çc]ap)(?![\\p{L}])";
+const EDITION_WORD = "(?:bas(?:[ıi]m|k[ıi]|[ıi]l[ıi][şs]|[ıi])?\\.?|bs\\.?|tab[ıi]|auf(?:l(?:age)?)?\\.?|ed(?:ition|ition\\.|\\.)?|[çc]ap)(?![\\p{L}])";
 
 /**
  * Edition number stated in a source's edition statement: "2", "2. baskı",
