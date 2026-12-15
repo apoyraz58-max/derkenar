@@ -714,3 +714,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kurulum: name-caps 9.269 → 850; baskı/eser/ilahiyat değişmedi (222.067 / 203.052 / 39.376; yazar anahtarı büyük-küçük harf duyarsız). ISAM 5.552 inceleme; geçersiz ISBN 999.
 - builtin-export: 219.110 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
 - Sıradaki: kalite işleri; ISAM'da yeni sorgu kullanıcı kararıyla.
+
+## 15 Aralık 2026 11:30 (TR) — zamanlanmış çalıştırma
+- ISAM: onaylı kapsam tamam; toplayıcı boşta. din.jsonl 108.929 satır.
+- Kalite: eşleşen baskıda yayınevi seçimi yalnız kaynak önceliğine bakıyordu; 470 baskıda tam ad başka kaynakta dururken kısa ya da Türkçe harfsiz yazım seçiliyordu ("Timaş" / "Timaş Yayınları", "Yapi Kredi Yayinlari" / "Yapı Kredi Yayınları"). `fullerPublisher`: aynı yayınevinin iki yazımından Türkçe harfli/büyük harfli ya da genel eki (Yayınları, Yayınevi, Neşriyat, Kitabevi, Matbaası…) taşıyanı seçilir; ad uydurulmaz, kaynaklardaki yazımlardan biri seçilir. 861 test.
+- Kurulum: publisher-known 9.591 → 9.166, publisher-short 37.152 → 36.975, turkish-letters 4.213 → 4.171, publisher-case 6.836 → 6.767. Baskı/ilahiyat değişmedi (222.067 / 39.376); ISAM inceleme 5.552; geçersiz ISBN 999.
+- builtin-export: 219.110 kitap (dalda; main'de 216.832, alınması kullanıcı onayı bekliyor).
