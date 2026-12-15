@@ -12,7 +12,7 @@ import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClai
 import { itemRecord } from "../src/catalog/sources/files.js";
 import { ozgurKbart } from "../src/catalog/sources/kbart.js";
 import { marcFile, statementOrder } from "../src/catalog/sources/marc.js";
-import { Catalog } from "../src/catalog/store.js";
+import { Catalog, fullerPublisher } from "../src/catalog/store.js";
 import { cslJson, formatAs } from "../src/core/exporters.js";
 import { parseFile } from "../src/core/importers.js";
 import { parseZoteroRdf } from "../src/core/rdf.js";
@@ -152,6 +152,25 @@ describe("bibliyografik katalog", () => {
     const review = db.review(0, 10) as { external_id: string; code: string }[];
     expect(review.filter(r => r.external_id === "b")).toEqual([]);
     expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "possible-duplicate" }));
+  });
+
+  it("aynı yayınevinin iki yazımından tam ve Türkçe harfli olanı kaynak önceliğinden bağımsız seçer", () => {
+    expect(fullerPublisher("Yapı Kredi Yayınları", "Yapi Kredi Yayinlari")).toBe(1);
+    expect(fullerPublisher("Türk Dil Kurumu yayınları", "Türk Dil Kurumu Yayınları")).toBe(-1);
+    expect(fullerPublisher("Timaş Yayınları", "Timaş")).toBe(1);
+    expect(fullerPublisher("Timaş", "Timaş Neşriyat")).toBe(-1);
+    expect(fullerPublisher("Fecr", "Fecr Yayınevi")).toBe(-1);
+    expect(fullerPublisher("Akçağ", "Akçağ Basım Yayım Pazarlama")).toBe(0);
+    expect(fullerPublisher("İz", "İz")).toBe(0);
+    const db = catalog();
+    const make = (id: string, publisher: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`, creators: [],
+      fields: Object.entries({ title: "Metis Kitabı", ISBN: "9789751604439", place: "İstanbul", date: "2016", publisher }).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("isam", "p", "p");
+    db.batch("isam", "p", 0, [make("a", "Metis Yayınları")], true);
+    db.job("k10plus", "p", "p");
+    db.batch("k10plus", "p", 0, [make("b", "Metis")], true);
+    expect(db.stats().counts.editions).toBe(1);
+    expect(db.item(1)?.fields.publisher).toBe("Metis Yayınları");
   });
 
   it("eşleşen baskıda yayınevi ve tarih yazım varyantlarını alan çakışması saymaz", () => {

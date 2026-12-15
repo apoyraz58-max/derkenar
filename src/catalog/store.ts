@@ -102,6 +102,17 @@ const different = (a?: string, b?: string) => Boolean(a && b && equivalent(a) !=
 const diffFormat = (a?: string, b?: string) => different(a, b) &&
   !((a === "Basılı" || b === "Basılı") && print.has(a!) && print.has(b!)) &&
   !((a === "Elektronik" || b === "Elektronik") && ["Elektronik", "Epub", "PDF"].includes(a!) && ["Elektronik", "Epub", "PDF"].includes(b!));
+// 1 when the first spelling of a publisher is fuller than the second, -1 when it is poorer, 0 when neither is.
+const GENERIC_PUBLISHER = /^(?:yay[ıi]n(?:lar[ıi])?|yay[ıi]nevi|yay[ıi]nc[ıi]l[ıi]k|ne[şs]riyat[ıi]?|kitabevi|matbaas[ıi]|bas[ıi]mevi)$/iu;
+export function fullerPublisher(a: string, b: string): number {
+  const ea = equivalent(a), eb = equivalent(b);
+  if (ea === eb) {
+    const score = (s: string) => (s.match(/[çğıöşüâîûÇĞİÖŞÜÂÎÛ]/gu)?.length ?? 0) + (s.match(/(?<![\p{L}])\p{Lu}/gu)?.length ?? 0);
+    return Math.sign(score(a) - score(b));
+  }
+  const rest = (long: string, short: string) => long.startsWith(`${short} `) && GENERIC_PUBLISHER.test(long.slice(short.length + 1));
+  return rest(ea, eb) ? 1 : rest(eb, ea) ? -1 : 0;
+}
 const comparableDate = (a?: string, b?: string) => different(rank(a ?? ""), rank(b ?? ""));
 const doiKey = (value: string) => /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[^\s]+)$/i.exec(value)?.[1]?.toLowerCase() ?? null;
 
@@ -468,7 +479,13 @@ export class Catalog {
         (field !== "format" || diffFormat(fresh.value, current.value)) &&
         (field !== "publisher" || !samePublisher(fresh.value, current.value)) &&
         (field !== "date" || comparableDate(fresh.value, current.value))) this.issue(raw, edition, "field-conflict", field);
-      if (!current || (!keepSelected &&
+      // Of two spellings of one publisher, the fuller one wins whatever the source priority: Turkish letters and
+      // capitals ("Yapı Kredi Yayınları" over "Yapi Kredi Yayinlari", "Türk Dil Kurumu Yayınları" over "... yayınları")
+      // and the generic word İSNAD writes ("Timaş Yayınları" over "Timaş").
+      const fuller = field === "publisher" && current && samePublisher(fresh.value, current.value) ? fullerPublisher(fresh.value, current.value) : 0;
+      if (fuller) {
+        if (fuller > 0 && !keepSelected) this.put("INSERT OR REPLACE INTO edition_fields VALUES (?,?,?)", edition, field, fresh.id);
+      } else if (!current || (!keepSelected &&
         ((field === "format" && ["Basılı", "Elektronik"].includes(current.value) && !diffFormat(fresh.value, current.value)) ||
         (fresh.priority > current.priority && !(field === "format" && ["Basılı", "Elektronik"].includes(fresh.value) && !diffFormat(fresh.value, current.value)))))) {
         this.put("INSERT OR REPLACE INTO edition_fields VALUES (?,?,?)", edition, field, fresh.id);
