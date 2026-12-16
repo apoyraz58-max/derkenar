@@ -107,6 +107,8 @@ describe("bibliyografik katalog", () => {
     const review = db.review(0, 10);
     expect(review).not.toContainEqual(expect.objectContaining({ external_id: "i1" }));
     expect(review).toContainEqual(expect.objectContaining({ external_id: "i2", code: "identifier-conflict" }));
+    // The volume written in the title on one side and in its own field on the other is no title conflict.
+    expect(db.details(1)?.validation).not.toContainEqual(expect.objectContaining({ code: "field-conflict" }));
   });
 
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {

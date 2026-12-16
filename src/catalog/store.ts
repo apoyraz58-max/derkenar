@@ -144,6 +144,13 @@ function readClaims(claims: readonly ClaimRow[]) {
   return { fields, authors: authorKey([...creators].map(value => JSON.parse(value) as Creator)) };
 }
 
+/** Two titles that differ only by a plain volume number one of them keeps in a separate field. */
+function volumeInTitle(a: string, aVolume: string | undefined, b: string, bVolume: string | undefined): boolean {
+  const number = (v?: string) => v && /^\d{1,3}$/.test(v.trim()) ? String(Number(v)) : undefined;
+  const x = equivalent(a), y = equivalent(b), va = number(aVolume), vb = number(bVolume);
+  return (!!va && `${x} ${va}` === y) || (!!vb && `${y} ${vb}` === x);
+}
+
 function imprintConflict(fresh: Scalar, known: Scalar) {
   return different(fresh.place, known.place) || different(fresh.country, known.country) || comparableDate(fresh.date, known.date) ||
     different(editionNumber(fresh.edition), editionNumber(known.edition)) || diffFormat(fresh.format, known.format) ||
@@ -467,6 +474,7 @@ export class Catalog {
   private attach(raw: number, edition: number, claims: readonly ClaimRow[], identities: ReadonlyMap<string, Identity>,
     state: "matched" | "accepted", keepSelected = false) {
     this.put("UPDATE raw_records SET state=?, edition_id=? WHERE id=?", state, edition, raw);
+    const knownVolume = this.fields(edition).volume;
     for (const field of CHOICES) {
       const fresh = claims.find(c => c.field === field);
       if (!fresh) continue;
@@ -480,7 +488,9 @@ export class Catalog {
         (field !== "publisher" || !samePublisher(fresh.value, current.value)) &&
         (field !== "date" || comparableDate(fresh.value, current.value)) &&
         // "1" / "1. Aufl." / "1. bs." state the same edition number in other words.
-        (field !== "edition" || !editionNumber(fresh.value) || editionNumber(fresh.value) !== editionNumber(current.value))) {
+        (field !== "edition" || !editionNumber(fresh.value) || editionNumber(fresh.value) !== editionNumber(current.value)) &&
+        // "Sefine-i Evliya" with volume 2 / "Sefîne-i Evliyâ. 2": the same title, the volume written elsewhere.
+        (field !== "title" || !volumeInTitle(fresh.value, claims.find(c => c.field === "volume")?.value, current.value, knownVolume))) {
         this.issue(raw, edition, "field-conflict", field);
       }
       // Of two spellings of one publisher, the fuller one wins whatever the source priority: Turkish letters and
