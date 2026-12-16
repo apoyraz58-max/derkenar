@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, sameVolumeTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -84,6 +84,29 @@ describe("bibliyografik katalog", () => {
     db.batch("k10plus", "v", 0, [make("a", "Takım. Cilt 1"), make("b", "Takım. Cilt 2"), make("c", "Takım. Cilt 2")], true);
     expect(db.stats().counts.editions).toBe(2);
     expect(db.review(0, 10)).not.toContainEqual(expect.objectContaining({ code: "identifier-conflict" }));
+  });
+
+  it("cildi ayrı alanda yazan kaydı cildi başlığa ekleyen aynı ISBN'li baskıya bağlar", () => {
+    expect(sameVolumeTitle("sefine i evliya", "2", "sefine i evliya 2", undefined)).toBe(true);
+    expect(sameVolumeTitle("sefine i evliya", "02", "sefine i evliya 2", undefined)).toBe(true);
+    expect(sameVolumeTitle("laik duzende dini yasamak", "3", "laik duzende dini yasamak 3 butun eserleri dizisi", undefined)).toBe(true);
+    expect(sameVolumeTitle("sefine i evliya", "3", "sefine i evliya 2", undefined)).toBe(false);
+    expect(sameVolumeTitle("sefine i evliya", undefined, "sefine i evliya 2", undefined)).toBe(false);
+    expect(sameVolumeTitle("islam tarihi", "2", "islam tarihi cilt 2", undefined)).toBe(false);
+    expect(sameVolumeTitle("sefine i evliya", "II", "sefine i evliya 2", undefined)).toBe(false);
+    const db = catalog();
+    const make = (id: string, title: string, volume = ""): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Vassaf", firstName: "Hüseyin" }, path: "100" }],
+      fields: Object.entries({ title, volume, ISBN: "9789751604439", place: "İstanbul", publisher: "Kitabevi", date: "2006" })
+        .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("k1", "Sefîne-i Evliyâ. 2")], true);
+    db.job("isam", "i", "i");
+    db.batch("isam", "i", 0, [make("i1", "Sefine-i Evliya", "2"), make("i2", "Sefine-i Evliya", "3")], true);
+    expect(db.stats().counts.editions).toBe(1);
+    const review = db.review(0, 10);
+    expect(review).not.toContainEqual(expect.objectContaining({ external_id: "i1" }));
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "i2", code: "identifier-conflict" }));
   });
 
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {

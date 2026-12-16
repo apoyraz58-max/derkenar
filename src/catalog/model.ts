@@ -264,6 +264,18 @@ export function sameMainTitle(a: string, b: string): boolean {
   return !/^(?:\d|[ivxlc]+\b|cilt\b|c\b|kitap\b|sayi\b|bolum\b|kisim\b|part\b|vol\b|volume\b|band\b|cuz\b)/.test(rest);
 }
 
+/**
+ * The same title when one source records the volume in its own field and the other appends it to the title
+ * ("Sefine-i Evliya" with volume 2 / "Sefîne-i Evliyâ. 2"). Only plain numeric volumes count; the records must
+ * already share an identifier, and a differing volume field is still an imprint conflict.
+ */
+export function sameVolumeTitle(a: string, aVolume: string | undefined, b: string, bVolume: string | undefined): boolean {
+  const number = (v?: string) => v && /^\d{1,3}$/.test(v.trim()) ? String(Number(v)) : undefined;
+  const va = number(aVolume), vb = number(bVolume);
+  const as = va ? [a, `${a} ${va}`] : [a], bs = vb ? [b, `${b} ${vb}`] : [b];
+  return as.some(x => bs.some(y => sameMainTitle(x, y)));
+}
+
 export function otherVolume(a: string, b: string): boolean {
   const x = VOLUME_SUFFIX.exec(a.trim()), y = VOLUME_SUFFIX.exec(b.trim());
   if (!x || !y) return false;
