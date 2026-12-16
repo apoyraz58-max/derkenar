@@ -4,9 +4,42 @@
 Statü değişikliği kanıtıyla (commit, test, ölçüm) yazılır; en yeni girdi günlükte en üstte.
 
 **Statüler:** Başlanmadı · Planlandı · Geliştiriliyor · Kodlandı · Otomatik testleri başarılı ·
-Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlandı · Engellendi
+Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlandı · Engellendi ·
+Askıya alındı (son statü notta korunur; tamamlanmış sayılmaz)
 
-## İş paketleri
+**Strateji (2026-12-16, ADR-0007):** Word öncelikli. Aktif iş paketleri W1–W6 (aşağıda ilk
+tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur. Eski → yeni eşleme
+`docs/ROADMAP.md` "Eski kimliklerin eşlemesi".
+
+## Word iş paketleri (W1–W6)
+
+| Kimlik | İş paketi | Statü | Kanıt / not |
+| --- | --- | --- | --- |
+| W1.01 | Gerçek Word doğrulama turu | Planlandı | E1.08'den devralındı. `docs/GERCEK-WORD-KONTROL.md`'de kayıtlı gerçek sonuç olan satır yok. Kullanıcı katılımı gerekir. Kriterler AC-W1.01 |
+| W1.02 | Gerçek Word performansı (700/1.000/1.500 sayfa) | Gerçek ortam doğrulaması bekliyor | E2.02, E2.07: araç ve paket hazır (`npm run paket:gercek-word`), Windows'ta hiç çalıştırılmadı (KI-063). KI-006 açık |
+| W1.03 | Büyük belgede pencere tepkisi ve ≈100 ms önizleme | Geliştiriliyor | E2.06: önizleme çekirdekte 2,2 ms; arama tarafı KI-055; donma KI-051, KI-052 |
+| W1.04 | Atıf biçimi doğruluğu | Otomatik testleri başarılı | E1.05'in kanıtları; AC-E1.05-2 eşiği karşılanmadı (KI-011), metin içi gerekçe kaydı eksik (KI-045) |
+| W1.05 | Atıf yaşam döngüsü ve belge bütünlüğü | Gerçek ortam doğrulaması bekliyor | AC-ATIF-1…22, AC-SOZ-1…8 taklit Word'de (Beta 3.4–3.11); KI-141…145 gerçek Word bekliyor |
+| W1.06 | Vefeyât'ın Word güvenilirliği | Gerçek ortam doğrulaması bekliyor | KI-124…126, 131 giderildi (taklit Word); kullanıcı Beta 3.3'te seçim akışının düzeldiğini bildirdi. KI-128 kısmen, KI-130, KI-134 açık |
+| W1.07 | Office.js destek matrisi | Planlandı | Yeni. KI-019, KI-049, KI-127 bu pakette |
+| W1.08 | Güvenlik, mahremiyet, veri bütünlüğü kapanışı | Gerçek ortam doğrulaması bekliyor | E1.03, E1.04, E1.10, E1.11 kanıtları; CSP ve IndexedDB WebView2/WKWebView'de denenmedi |
+| W1.09 | Yayın ve kurulum güvenilirliği | Geliştiriliyor | E1.06, E1.07: iki kanal Pages'te çalışıyor (kararlı `v0.5.0-beta.3.11`); kurulum betikleri Windows/Mac'te sistemli denenmedi (KI-009). Etiket disiplini kuralı yazılacak |
+| W2.01 | Künye Komut | Başlanmadı | E1.09'dan devralındı |
+| W2.02 | Dipnot hafızası | Başlanmadı | Temel: atıf asistanı (AC-ATIF-11/12) |
+| W2.03 | Atıf pusulası | Başlanmadı | Temel: eser kullanım haritası (AC-ATIF-13/14); kapsam başlarken kesinleşir |
+| W2.04 | Akıllı iç atıflar | Başlanmadı | E5.04 |
+| W2.05 | Kaynaklandırma görevleri | Başlanmadı | |
+| W3.01 | Katalog kökeni ve hata bildirimi | Başlanmadı | E4.01; KI-030 (lisans) beta'yı engeller |
+| W3.02 | Üç katmanlı arama | Başlanmadı | E4.02 |
+| W3.03 | Vefeyât şahıs otoritesi Word'de | Geliştiriliyor | E4.04, E4.07, E4.08 kanıtları (Şahıslarım, şahıs kartı, alfabeler arası arama taklit Word'de) |
+| W3.04 | Künye ID Word yüzeyi | Geliştiriliyor | E4.05, E4.06 çekirdekte; Word yüzeyi yok |
+| W3.05 | Istılah: terim ve transkripsiyon denetimi | Başlanmadı | |
+| W3.06 | Kaynak doğrulama | Başlanmadı | E4.03 (bibliyografik kısım) |
+| W4.01–W4.05 | Fiş, Pasaj, Şâmile, Meclis, Radar | Başlanmadı | Meclis ve Radar kapsamı kullanıcıyla kesinleşecek |
+| W5.01–W5.05 | Köprü, Tahkik, baskı eşleştirme, nakil zinciri, Mizan | Başlanmadı | E5.07 çekirdeği var (W5.04). Köprü ve Mizan kapsamı kullanıcıyla kesinleşecek |
+| W6.01–W6.06 | Editör, dergi profilleri, kaynakça çapraz denetimi, revizyon raporu, teslim sihirbazı, beta | Başlanmadı | W6.03/W6.05 temeli: belge denetimi, teslim temizliği |
+
+## Önceki iş paketleri (E0–E6, K)
 
 | Kimlik | İş paketi | Statü | Kanıt / not |
 | --- | --- | --- | --- |
@@ -29,13 +62,13 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E2.05 | Çalışma kipleri | Gerçek ortam doğrulaması bekliyor | c9c1219: Akıllı güncelleme, Hızlı yazım (bekleyenler belgede saklanır, bildirilir), Nihai denetim (fark sayısıyla). AC-E2.05-1…3 taklit Word smoke ile |
 | E2.06 | Arama ve önizleme ≈100 ms | Geliştiriliyor | Önizleme ayrı motorda: 5.000 atıfta 645 ms → 2,2 ms (çekirdek; AC-E2.06-2). Arama tarafı değişmedi (KI-055); yerleşik aramada gecikmeli arama: 2460949 |
 | E2.07 | Zotero karşılaştırması | Gerçek ortam doğrulaması bekliyor | Yöntem ve boş sonuç tabloları `docs/BENCHMARKS.md` "Gerçek Word"; aynı belge iki programa aynı içerikle verilir, ertelenmiş kipler ayrı tabloda. Ölçüm yok |
-| E3.01 | Ortak çekirdek | Geliştiriliyor | Adım 7 (dal `claude/adim-7-masaustu-mimari`): yeniden kullanım ölçümü (çekirdek %48,6, ihlal 0), sınır denetimi `test/core-boundary.test.ts`, prototip çekirdeği değiştirmeden kullanıyor (çıktı özeti üç ortamda aynı). AC-E3.01-1…4 karşılandı; -5 (Vefeyât mantık modüllerinin taşınması) onay bekliyor. ADR-0001 kabul edildi |
-| E3.02 | Fizibilite: kabuk, SQLite, eşitleme, yerel iletişim | Gerçek ortam doğrulaması bekliyor | Adım 7: `desktop/prototip/`, ADR-0002…0005 (kabul edildi 2026-12-10, kabuk Electron), `docs/MASAUSTU-MIMARI.md`. 42 prototip testi; Linux, Windows ve macOS kabuk ölçümleri (son ikisi GitHub sanal makinesinde); gerçek Chromium origin denemesi. AC-E3.02-3…7, -9 karşılandı; -1 kısmen (üç platform ölçüldü, kullanıcının bilgisayarında değil), -2 karşılandı (Electron onaylandı); -8 gerçek Word'de denenmedi (KI-066) |
-| E3.03 | Yerel veri tabanı katmanı | Otomatik testleri başarılı | Adım 8 (dal `claude/adim-8-kunye-desktop`): `desktop/veri/` üretim konumunda, şema 2 (liste dizinleri) ve v1'den geçiş (geçiş öncesi kopya); `test/prototip`, `test/masaustu`. Eklenti masaüstü olmadan çalışır |
-| E3.04 | Künye Masaüstü | Gerçek ortam doğrulaması bekliyor | Adım 8: `desktop/app` (Electron), `desktop/kutuphane`; `docs/RAPOR-ADIM-8.md`. AC-E3.04-1…8, -10, -11 otomatik testlerle (Linux kabı + CI); AC-E3.04-9 CI Windows sanal makinesinde 9/9, paketli uçtan uca 27/27 (çalıştırma 48652779141). Kullanıcının bilgisayarında denenmedi; imza yok (KI-073), macOS/Linux doğrulanmadı (KI-074) |
-| E3.05 | Word ↔ Masaüstü eşitlemesi | Geliştiriliyor | Dosya paketi yolu kodlandı ve testli (AC-E3.05-1…3; gerçek Word'de denenmedi). Canlı eşitleme (yerel API) KI-066 denemesini bekliyor (KI-076) |
-| E3.06 | PDF araştırma merkezi | Gerçek ortam doğrulaması bekliyor | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). AC-E3.06-15 Windows CI 48905943128. Kullanıcının bilgisayarında gerçek taranmış kitaplarla denenmedi |
-| E3.07 | Künye Connector (tarayıcı eklentisi) | Gerçek ortam doğrulaması bekliyor | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
+| E3.01 | Ortak çekirdek | Askıya alındı (son: Geliştiriliyor) | Adım 7 (dal `claude/adim-7-masaustu-mimari`): yeniden kullanım ölçümü (çekirdek %48,6, ihlal 0), sınır denetimi `test/core-boundary.test.ts`, prototip çekirdeği değiştirmeden kullanıyor (çıktı özeti üç ortamda aynı). AC-E3.01-1…4 karşılandı; -5 (Vefeyât mantık modüllerinin taşınması) onay bekliyor. ADR-0001 kabul edildi |
+| E3.02 | Fizibilite: kabuk, SQLite, eşitleme, yerel iletişim | Askıya alındı (son: Gerçek ortam doğrulaması bekliyor) | Adım 7: `desktop/prototip/`, ADR-0002…0005 (kabul edildi 2026-12-10, kabuk Electron), `docs/MASAUSTU-MIMARI.md`. 42 prototip testi; Linux, Windows ve macOS kabuk ölçümleri (son ikisi GitHub sanal makinesinde); gerçek Chromium origin denemesi. AC-E3.02-3…7, -9 karşılandı; -1 kısmen (üç platform ölçüldü, kullanıcının bilgisayarında değil), -2 karşılandı (Electron onaylandı); -8 gerçek Word'de denenmedi (KI-066) |
+| E3.03 | Yerel veri tabanı katmanı | Askıya alındı (son: Otomatik testleri başarılı) | Adım 8 (dal `claude/adim-8-kunye-desktop`): `desktop/veri/` üretim konumunda, şema 2 (liste dizinleri) ve v1'den geçiş (geçiş öncesi kopya); `test/prototip`, `test/masaustu`. Eklenti masaüstü olmadan çalışır |
+| E3.04 | Künye Masaüstü | Askıya alındı (son: Gerçek ortam doğrulaması bekliyor) | Adım 8: `desktop/app` (Electron), `desktop/kutuphane`; `docs/RAPOR-ADIM-8.md`. AC-E3.04-1…8, -10, -11 otomatik testlerle (Linux kabı + CI); AC-E3.04-9 CI Windows sanal makinesinde 9/9, paketli uçtan uca 27/27 (çalıştırma 48652779141). Kullanıcının bilgisayarında denenmedi; imza yok (KI-073), macOS/Linux doğrulanmadı (KI-074) |
+| E3.05 | Word ↔ Masaüstü eşitlemesi | Askıya alındı (son: Geliştiriliyor) | Dosya paketi yolu kodlandı ve testli (AC-E3.05-1…3; gerçek Word'de denenmedi). Canlı eşitleme (yerel API) KI-066 denemesini bekliyor (KI-076) |
+| E3.06 | PDF araştırma merkezi | Askıya alındı (son: Gerçek ortam doğrulaması bekliyor) | Adım 9A (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `desktop/app/src/arayuz/okuyucu.ts`, metin işçisi, `src/core/pagemap.ts`, OCR; `docs/RAPOR-ADIM-9A.md`. AC-E3.06-1…14 Linux kabında (uçtan uca 38/38). AC-E3.06-15 Windows CI 48905943128. Kullanıcının bilgisayarında gerçek taranmış kitaplarla denenmedi |
+| E3.07 | Künye Connector (tarayıcı eklentisi) | Askıya alındı (son: Gerçek ortam doğrulaması bekliyor) | Adım 9B (`main` c4ee02c; kapanış `docs/RAPOR-ADIM-9.md`, elle deneme `docs/ADIM-9-DENEME.md`): `connector/`, `src/core/sayfa-kunye.ts`, `desktop/kutuphane/connector.ts`; `docs/RAPOR-ADIM-9B.md`. Birim testleri ve uçtan uca 25/25 (Linux, Playwright Chromium + Electron). Chrome/Edge kurulu sürümlerinde, Windows'ta ve Firefox'ta denenmedi (KI-091) |
 | E4.01–E4.03 | Akademik veri altyapısı | Başlanmadı | |
 | E4.04 | Vefeyât şahıs otoritesi (Adım 11A, 11B) | Geliştiriliyor | İlk uygulama main üzerinde, devamı `claude/adim-11-kimlik` dalında. `src/core/otorite/` (kimlik, tarih, kaynak, ad, sahis, teshis, dizin), ADR-0006 (önerildi). AC-11A-1…9, AC-11B-1 çekirdekte karşılandı; AC-11B-2 kısmen. AC-11B-3 istekle paragraf ve dipnot karşılaştırması (KI-114). Arayüz: Vefeyât'ın Katalog penceresinde **Şahıslarım** (Şahıslar tablosu + Kendi şahıslarım tek listede, aynı kişi / farklı kişiler kararları), AC-11U-1…5 taklit Word'de; gerçek Word'de denenmedi. Masaüstü şahıs deposu ve eşitleme çekirdeği testli (AC-11M), eklenti eklerinin aktarımı tasarlandı (KI-099) |
 | E4.05 | Künye ID: eser, versiyon, baskı, nüsha, pasaj (Adım 11C) | Geliştiriliyor | `src/core/otorite/eser.ts` (LRM/BIBFRAME). AC-11C-1…3 çekirdekte karşılandı. SQLite eser deposu, onaylı taşıma ve geri dönüş testli (AC-11M) |
@@ -44,9 +77,9 @@ Bağımsız denetim bekliyor · Gerçek ortam doğrulaması bekliyor · Tamamlan
 | E4.08 | Uluslararası yazım ve eşleştirme (Adım 11H) | Geliştiriliyor | `claude/adim-11-uluslararasi`: üç düzeyli alfabeler arası arama (`ad-ara.ts`), Arap harfli metinde ad bulma pilotu, Şahıslarım araması ve kartta kaynaklı yazımlar (taklit Word). AC-11H-3, -4, -5, -6, -9 karşılandı; -2, -7, -8 kısmen. Dış kaynak lisansları doğrulanamadı (`docs/DIS-KAYNAKLAR-11H.md`). Gerçek Word'de denenmedi |
 | E5.01–E5.06 | Özgün araştırma araçları | Başlanmadı | |
 | E5.07 | Vefeyât ileri: ilişkiler, kronoloji (Adım 11E) | Geliştiriliyor | `src/core/otorite/iliski.ts`: kaynaksız ilişki reddedilir, çağdaşlık kanıt sayılmaz; AC-11E-1, -2 çekirdekte. AC-11E-3 yerel ilişki ekranı taklit IPC ile sınandı (KI-113) |
-| E5.08 | Tabakat motoru pilotu (Adım 11F) | Gerçek ortam doğrulaması bekliyor | AC-11F-2…4 yapay PDF ve metinle sınandı. AC-11F-1 kısmen. KI-097, KI-111, KI-112 |
-| E5.09 | Vefeyât Atlası (Adım 11G) | Gerçek ortam doğrulaması bekliyor | AC-11G-1…4, `93ceb65`, `d3667ae`, `a593612`. Chromium ve taklit IPC. KI-115, KI-116 |
-| E6.01–E6.06 | Akademik ekosistem | Başlanmadı | |
+| E5.08 | Tabakat motoru pilotu (Adım 11F) | Askıya alındı (son: Gerçek ortam doğrulaması bekliyor) | AC-11F-2…4 yapay PDF ve metinle sınandı. AC-11F-1 kısmen. KI-097, KI-111, KI-112 |
+| E5.09 | Vefeyât Atlası (Adım 11G) | Askıya alındı (son: Gerçek ortam doğrulaması bekliyor) | AC-11G-1…4, `93ceb65`, `d3667ae`, `a593612`. Chromium ve taklit IPC. KI-115, KI-116 |
+| E6.01–E6.06 | Akademik ekosistem | Başlanmadı | E6.04 askıda (masaüstü veri tabanına bağlı, ADR-0007) |
 | K.01 | Kitap kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
 | K.02 | Makale kataloğu | Geliştiriliyor | `docs/KATALOG-ILERLEME.md` |
 | K.03–K.07 | Diğer katalog hatları | Başlanmadı | |
@@ -68,6 +101,16 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-16 — Word öncelikli stratejiye geçiş (ADR-0007)
+
+Kullanıcı kararıyla masaüstü geliştirmesi askıya alındı; aktif hedef Word eklentisi. Yalnız
+belgeler değişti, kod değişmedi. ADR-0007 yazıldı. `docs/ROADMAP.md` W1–W6 evreleri ve kalıcı
+W kimlikleriyle yeniden düzenlendi; eski E0–E6 ve K tanımları aynen korundu, eski → yeni eşleme
+tablosu eklendi. Bu dosyaya "Askıya alındı" statüsü ve W tablosu eklendi; E3.01–E3.07, E5.08,
+E5.09 askıya alındı (son statüleri notta). Masaüstü bileşenlerinin Word'de yeniden kullanımı
+`docs/WORD-YENIDEN-KULLANIM.md`. Evre 1 kabul kriterleri `docs/ACCEPTANCE.md` "Evre 1 (W1)".
+Masaüstüne bağlı sorunlar `docs/KNOWN-ISSUES.md` "Masaüstü askısı". Hiçbir dosya silinmedi.
 
 ### 2026-12-13 — Beta 3.11 hazırlığı, eski yedeğin otomatik kaldırılması
 
