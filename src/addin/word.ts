@@ -103,8 +103,12 @@ async function cursorBody(): Promise<string | null> {
 
 export const UNTRACKED_PLACE = "Atıf buraya eklenmedi: imleç metin kutusunda, üstbilgide, altbilgide ya da açıklamada. Künye oradaki atıfları okuyup güncelleyemez; imleci ana metne ya da bir dipnota alın.";
 
-export async function insertCitation(id: string, segments: readonly Segment[], want: Placement): Promise<Placement> {
-  const place = await cursorBody();
+/**
+ * `place`: the body type insertionPoint read a moment ago (spares a round trip);
+ * without it the cursor's place is read here.
+ */
+export async function insertCitation(id: string, segments: readonly Segment[], want: Placement, place?: string | null): Promise<Placement> {
+  if (place === undefined) place = await cursorBody();
   if (place && !TRACKED_BODIES.has(place)) throw new Error(UNTRACKED_PLACE);
   if (want === "text") return insertCitationAt(id, segments, "text");
   try {
@@ -149,6 +153,8 @@ export function enableAutoOpen(): void {
 export interface InsertionPoint {
   /** The cursor is in a footnote or endnote: insert in place, never a new note (Word refuses one there). */
   readonly inNote: boolean;
+  /** The body type Word reported for the cursor (MainDoc, Footnote …), when read. */
+  readonly place?: string;
   readonly joinWith: string | null;
   readonly citationText?: string;
   readonly separator?: string;
@@ -168,10 +174,11 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
     sel.load("isEmpty");
     await context.sync();
     const inNote = NOTE_BODIES.has(body.type);
-    const none = { inNote, joinWith: null };
+    const place = String(body.type);
+    const none = { inNote, place, joinWith: null };
     if (!sel.isEmpty) return none;
     const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
-    if (insideId) return { inNote, joinWith: insideId, citationText: inside.text };
+    if (insideId) return { inNote, place, joinWith: insideId, citationText: inside.text };
     if (!inNote && body.type !== "MainDoc") return none;
 
     const cursor = sel.getRange("Start");
@@ -224,7 +231,7 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
       target.gap.delete();
       await context.sync();
     }
-    return { inNote, joinWith, citationText: target.cc.text, separator };
+    return { inNote, place, joinWith, citationText: target.cc.text, separator };
   });
   return r && typeof r === "object" ? r : { inNote: false, joinWith: null };
 }
@@ -327,10 +334,16 @@ export interface RefreshWrite {
  * Reads the citations, lets `plan` decide what changes, writes only that.
  * Two to three round trips whatever the length of the document.
  */
-export async function refreshDocument(plan: (found: FoundCitation[]) => RefreshWrite | Promise<RefreshWrite>): Promise<{ citations: number; written: number; bibliography: boolean }> {
+/** What the document holds besides the citations: lists Künye keeps up to date. */
+export interface DocumentLists {
+  readonly bibliography: boolean;
+  readonly abbreviations: boolean;
+}
+
+export async function refreshDocument(plan: (found: FoundCitation[], lists: DocumentLists) => RefreshWrite | Promise<RefreshWrite>): Promise<{ citations: number; written: number; bibliography: boolean }> {
   return Word.run(async (context) => {
     const { citations, bibliography, abbreviations } = await locate(context);
-    const write = await plan(citations.map((c) => c.found));
+    const write = await plan(citations.map((c) => c.found), { bibliography: bibliography.length > 0, abbreviations: abbreviations.length > 0 });
     let written = 0;
     citations.forEach((c, i) => {
       const fresh = write.retag?.get(i);

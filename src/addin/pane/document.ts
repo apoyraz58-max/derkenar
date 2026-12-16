@@ -110,7 +110,7 @@ export async function refresh(force = false, quiet = false): Promise<void> {
     let nextOrder: FoundCitation[] = [];
     let nextOrphans: string[] = [];
     let nextSignature = "";
-    const result = await word.refreshDocument((found) => {
+    const result = await word.refreshDocument((found, lists) => {
       const planStart = performance.now();
       readMs = planStart - started;
       const retag = new Map<number, string>();
@@ -130,7 +130,8 @@ export async function refresh(force = false, quiet = false): Promise<void> {
         retag.set(i, fresh);
         return { ...f, id: fresh };
       });
-      const plan = planRefresh(draft, list, r, force, timings);
+      // No bibliography and no abbreviations list in the document: the bibliography is not made.
+      const plan = planRefresh(draft, list, r, force, timings, lists.bibliography || lists.abbreviations);
       // Nihai denetim: how many citations the incremental updates had left different from a fresh run.
       if (force) for (const [id, html] of plan.updates) if (d.rendered[id] !== undefined && d.rendered[id] !== html) differed++;
       commitPlan(draft, plan);
@@ -142,7 +143,7 @@ export async function refresh(force = false, quiet = false): Promise<void> {
       const bib = entries ? entries.map((e) => (e.heading ? [{ text: e.html, bold: true }] : htmlToSegments(e.html))) : null;
       const bibliographyHeadings = new Set((entries ?? []).flatMap((e, i) => (e.heading ? [i] : [])));
       // Kısaltmalar listesi: from the citations, the bibliography and the last scan of the text.
-      const abbreviations = abbreviationsFor(draft, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.restored.size > 0 || plan.bibliographyChanged || nextSignature !== lastSignature);
+      const abbreviations = lists.abbreviations ? abbreviationsFor(draft, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.restored.size > 0 || plan.bibliographyChanged || nextSignature !== lastSignature) : (draft.abbrSig = undefined, null);
       planMs = performance.now() - planStart;
       return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyHeadings, abbreviations, retag };
     });

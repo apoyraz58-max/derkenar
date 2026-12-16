@@ -138,6 +138,12 @@ export interface RefreshPlan {
   readonly duplicates: string[];
   readonly bibliography: Bibliography | null;
   readonly bibliographyChanged: boolean;
+  /**
+   * The document has neither a bibliography nor an abbreviations list: the
+   * bibliography was not made (a work cited for the first time would remake it
+   * for nothing). The next refresh with a bibliography writes it.
+   */
+  readonly bibliographySkipped?: boolean;
   /** Works stored in the document that no citation in the text cites. */
   readonly unused: string[];
   /** Citations whose text was changed by hand in Word (id → that text): left as they are. */
@@ -195,7 +201,7 @@ export function renderInput(state: DocState, found: readonly FoundCitation[], re
   return { ordered, uncited, orphans, duplicates };
 }
 
-export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings): RefreshPlan {
+export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings, withBibliography = true): RefreshPlan {
   const clock = timings ? () => performance.now() : () => 0;
   let t = clock();
   const lap = (k: keyof PlanTimings) => {
@@ -233,6 +239,10 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   const cited = new Set([...ordered.flatMap((c) => c.items.map((r) => r.id)), ...uncited]);
   const unused = Object.keys(state.items).filter((k) => !cited.has(k));
   lap("compare");
+  if (!withBibliography) {
+    lap("bibliography");
+    return { updates, restored, orphans, duplicates, bibliography: null, bibliographyChanged: false, bibliographySkipped: true, unused, edited };
+  }
   const excluded = new Set(state.bibExcluded ?? []);
   const all = renderer.bibliography();
   const raw = all && excluded.size ? { ...all, entries: all.entries.filter((e) => !e.ids.length || !e.ids.every((id) => excluded.has(id))) } : all;
@@ -247,6 +257,10 @@ export function commitPlan(state: DocState, plan: RefreshPlan): void {
   for (const [id, html] of plan.restored) state.rendered[id] = html;
   for (const [id, html] of plan.updates) state.rendered[id] = html;
   state.edited = Object.fromEntries(plan.edited);
+  if (plan.bibliographySkipped) {
+    state.bibliographyHtml = undefined;
+    return;
+  }
   state.bibliographyHtml = plan.bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
 }
 

@@ -732,7 +732,7 @@ async function insertOnce(): Promise<void> {
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";
       // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
-      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want)), (w) => ({ yer: w }));
+      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want, typeof point?.place === "string" ? point.place : undefined)), (w) => ({ yer: w }));
       word.enableAutoOpen();
       // Hızlı yazım, or a long document still being prepared in the background: the citation
       // stays provisional (told in the banner, kept in the document) and is put in order later.
