@@ -90,11 +90,35 @@ Sağ tık → **Künye** → Atıf ekle, Ölüm tarihi ekle, İsim yazımı, Dİ
 ## 4. Eski bir çalışmayı taşımak
 
 - **Başka atıf programıyla yazılmış belge:** Belge sekmesinde "Başka programla eklenmiş atıflar"
-  → **Künye atıflarına çevir**.
+  → **İncele ve karşılaştır**. Önce özgün .docx dosyanızı kaydedin. Eski ve yeni atıfları,
+  kaynak kullanım sayılarını ve kaynakçayı karşılaştırın. Bir uyarı çıkarsa sorunlu kayıtları
+  özgün programla ayrı bir çalışma kopyasında inceleyin. Alan bağlantılarını kaldırmayın.
+  **Künye kopyasını indir** ile ayrı dosyayı alın. Özgün dosyanın üzerine kaydetmeyin.
+  Kopyayı Word'de açıp Künye'nin atıfları tanıdığını, dipnot sırasını, cilt ve sayfaları,
+  elle düzenlediğiniz metinleri ve kaynakçayı kontrol edin. Kaydedip kapatın, tekrar açıp
+  aynı kontrolleri yapın. İsterseniz kopyada **Belgedeki kaynakları kütüphaneye al** ile
+  yerel kütüphaneye aktarın. Dönüşümün kendisi kütüphaneye yazmaz.
+  Önceki programa dönmek için özgün dosyayı açın. İki dosya bağımsızdır.
+  Sonradan eklenen metinleri karşılaştırmak için Word’ün **Gözden Geçir → Karşılaştır**
+  özelliğini kullanabilirsiniz. Kopyadaki yeni atıflar kendiliğinden eski programa geçmez.
+- **Karma belge** için kopyada önceki Künye atıflarının aynı kaldığını ve düzenlenebildiğini
+  denetleyin. Eksik künye başka bir atıftan tamamlandıysa önizlemede işaretlenir.
+  Belgedeki aynı kayda ait bilgiler çelişiyorsa veya başka içeriği korumak gerekiyorsa
+  dönüşümü zorlamayın. Önceki programın alanlarını düz metne çevirmeyin.
+- **Eksik künye** çıkarsa **Word’de alana git** ile atfı bulun. Birden fazla
+  aynı alan varsa otomatik seçim yapılmaz. İlgili kaynağın numarasını kontrol
+  edin, arama kutusundan doğru baskıyı seçin ve **Seçimleri uygula ve yeniden
+  incele** düğmesine basın. Başlık, cilt, sayfa ve ekleri önizlemede doğrulayın.
+- **İnceleme raporunu indir** yerel metin dosyası oluşturur. Bu dosyada atıf
+  metinleri ve bazı dipnotlardan alıntılar bulunabilir.
+- **Çözülemeyen alanları koru → Kısmi kopyayı önizle** yalnız uygun belgelerde
+  sunulur. Çözülemeyen çoklu atıf bir bütün olarak kalır. Önceki programın
+  kaynakçasını yenilemeyin. Birleşik kaynakça için eksik alanları özgün belgenin
+  ayrı bir kopyasında çözün ve tam dönüşüm yapın. Kısmi kopyayı doğrudan teslim etmeyin.
 - **Atıf programı olmadan yazılmış tez:** Belge → **Dipnotları tara** (önce liste gösterilir,
   sonra **… dipnotu atıfa çevir**); kaynakçayı seçip **Seçili kaynakçayı oku**; metin içi
   stillerde **Metin içi atıfları tara**.
-- Her zaman önce belgenin bir kopyasında deneyin; Word'de Geri Al çalışır.
+- Her zaman önce belgenin bir kopyasında deneyin. Word’de Geri Al geçmişini yedek olarak kullanmayın.
 
 ## 5. Gerçek Word'de denenmesi gerekenler
 
@@ -120,10 +144,20 @@ sonucu bildirirseniz çok işe yarar:
    yok). İSNAD metin içine geçince metinde tek atıf "(…; …)" olmalı; dipnotluya dönünce tek dipnot.
 8. **Pencere açılıyor mu (CSP):** Windows, Mac ve Word Online'da Künye ve Vefeyât sekmeleri
    açılmalı, katalog araması ve DOI sorgusu çalışmalı. Açılmazsa hata metnini bildirin.
-9. **Belge verisi ve teslim temizliği:** Belge sekmesinde "Belgede saklanan veriler" listesini
-   açın; "Kütüphane yedeği"ni açıp kapatın (kapatınca yedek silinmeli). Bir kopyada "Düz Metne
-   Çevir" sonrası belgede Künye ayarı ve yedeği kalmamalı (Dosya > Bilgi > Özellikler ya da
-   .docx içindeki `customXml` klasörü).
+9. **Eski yedeğin otomatik kaldırılması.** Ayrı bir kopyada yerel kayıtların
+   ve bugünkü geri yükleme noktasının eski yedeği eksiksiz içerdiğini doğrulayın.
+   Künye panelini açık bırakın. Eski kütüphane yedeği kendiliğinden kalkmalı.
+   Kaydedip yeniden açın. Onarım uyarısı olmamalı. Özgün belgeyle metni,
+   dipnotları, atıfları, diğer özel XML parçalarını ve Vefeyât alanlarını karşılaştırın.
+   Başka kopyalarda bir kaydı eksiltip, değişiklik izlemeyi açıp ve salt okunur
+   durumda ayrı ayrı deneyin. Her örnekte yedek korunmalı.
+
+   **Elle kaldırma ve teslim temizliği.** Eski yedek içeren bir belgenin kopyasında
+   Belge → Belgedeki Künye verisi bölümünden JSON yedeğini indirin. İlk kaldırma
+   tıklamasında yedek durmalı. Onaylayıp kaydedin, yeniden açın, atıfları güncelleyin.
+   Kütüphaneye yeni kaynaklar ekleyip tekrar kaydedin. Künye kütüphane yedeği geri
+   gelmemeli. Diğer özel XML bölümleri korunmalı. Düz metne çevirme işlemini yalnızca
+   başka bir kopyada, Künye verisini kaldır seçeneğiyle sınayın.
 10. **Başkasının belgesi:** yedekli bir belgeyi başka bir bilgisayarda açın; kayıtlar
     kendiliğinden eklenmemeli, yalnız bir bildirim ve seçim listesi çıkmalı.
 11. **Metin kutusu:** imleç metin kutusundayken atıf eklemek reddedilmeli.

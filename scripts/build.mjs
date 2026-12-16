@@ -5,7 +5,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { CSP_META } from "./csp.mjs";
+import { cspMeta } from "./csp.mjs";
 
 const root = new URL("../", import.meta.url);
 const out = new URL("dist/addin/", root);
@@ -39,8 +39,9 @@ await rm(out, { recursive: true, force: true });
 await mkdir(new URL("assets/", out), { recursive: true });
 
 // ES modules with code splitting: the BibTeX/RIS parser loads only when a file is imported.
-for (const entry of ["taskpane", "commands"]) {
-  await build({
+for (const entry of ["taskpane", "commands", "legacy-check"]) {
+  const { metafile } = await build({
+    metafile: true,
     entryPoints: [new URL(`src/addin/${entry}.ts`, root).pathname],
     outdir: out.pathname,
     entryNames: "[name]",
@@ -57,6 +58,24 @@ for (const entry of ["taskpane", "commands"]) {
     loader: { ".html": "text" },
     logLevel: "warning",
   });
+  // AC-11P-1. Ortak parçalar üzerinden gelen dolaylı bağımlılıkları da denetle.
+  const seen = new Set();
+  function checkStartup(file) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const chunk = metafile.outputs[file];
+    for (const [name, input] of Object.entries(chunk.inputs)) {
+      if (input.bytesInOutput && /(?:^|\/)src\/core\/otorite\//.test(name)) {
+        throw new Error(`${name} açılışta yükleniyor (${entry}). Otorite kodunu istek üzerine yükleyin.`);
+      }
+    }
+    for (const dep of chunk.imports) {
+      if (!dep.external && dep.kind !== "dynamic-import") checkStartup(dep.path);
+    }
+  }
+  const main = Object.keys(metafile.outputs).find((path) => path.endsWith("/" + entry + ".js"));
+  if (!main) throw new Error("Derleme giriş dosyası bulunamadı: " + entry);
+  checkStartup(main);
 }
 
 await cp(new URL("src/addin/taskpane.css", root), new URL("taskpane.css", out));
@@ -65,7 +84,7 @@ for (const file of ["taskpane.html", "commands.html"]) {
     // Logos and icons too: a new version is a new address, so Word cannot show a cached old picture.
     .replace(/(src|href|srcset)="(assets\/[^"?]+)"/g, `$1="$2?v=${version}"`)
     // Content Security Policy (scripts/csp.mjs), first thing after the charset.
-    .replace(/(<meta charset="utf-8" \/>)/, `$1\n    ${CSP_META}`);
+    .replace(/(<meta charset="utf-8" \/>)/, `$1\n    ${cspMeta(channel)}`);
   if (!html.includes("Content-Security-Policy")) throw new Error(`${file}: CSP eklenemedi`);
   await writeFile(new URL(file, out), html);
 }

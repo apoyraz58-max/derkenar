@@ -37,7 +37,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.url.startsWith("/catalogs/deneme.csv")) {
       res.writeHead(200, { "content-type": "text/csv; charset=utf-8" });
-      return res.end(["Kısa Ad;Tam Ad;Orijinal Ad;Vefat Tarihi;Tanıtım;Kaynak Link", "Émile Durkheim;---;---;(1858-1917);Fransız sosyolog;https://www.wikidata.org/wiki/Q15948", "Gazzâlî;---;---;(ö. 505/1111);Wikidata kopyası;https://www.wikidata.org/wiki/Q9546", "Ahmed Kemal;---;---;(1840-1900);Türk şair;https://www.wikidata.org/wiki/Q900", "Ahmed Kemal;---;---;(1847-1905);Türk tarihçi;https://www.wikidata.org/wiki/Q901", "Ahmed Kemal;---;---;(1854-1910);Türk iktisatçı;https://www.wikidata.org/wiki/Q902", "Ahmed Kemal;---;---;(1861-1915);Türk hukukçu;https://www.wikidata.org/wiki/Q903", "Ahmed Kemal;---;---;(1868-1920);Türk ressam;https://www.wikidata.org/wiki/Q904", "Ahmed Kemal;---;---;(1875-1925);Türk besteci;https://www.wikidata.org/wiki/Q905", "Ahmed Kemal;---;---;(1882-1930);Türk gazeteci;https://www.wikidata.org/wiki/Q906", "Ahmed Kemal;---;---;(1889-1935);Türk subay;https://www.wikidata.org/wiki/Q907", "Ahmed Kemal;---;---;(1896-1940);Türk hekim;https://www.wikidata.org/wiki/Q908"].join("\r\n"));
+      return res.end(["Kısa Ad;Tam Ad;Orijinal Ad;Vefat Tarihi;Tanıtım;Kaynak Link", "Émile Durkheim;---;---;(1858-1917);Fransız sosyolog;https://www.wikidata.org/wiki/Q15948", "Gazzâlî;---;---;(ö. 505/1111);Wikidata kopyası;https://www.wikidata.org/wiki/Q9546", "Ahmed Kemal;Yapay Ahmed Kemal;---;(1840-1900);Türk şair;https://www.wikidata.org/wiki/Q900", "Ahmed Kemal;---;---;(1847-1905);Türk tarihçi;https://www.wikidata.org/wiki/Q901", "Ahmed Kemal;---;---;(1854-1910);Türk iktisatçı;https://www.wikidata.org/wiki/Q902", "Ahmed Kemal;---;---;(1861-1915);Türk hukukçu;https://www.wikidata.org/wiki/Q903", "Ahmed Kemal;---;---;(1868-1920);Türk ressam;https://www.wikidata.org/wiki/Q904", "Ahmed Kemal;---;---;(1875-1925);Türk besteci;https://www.wikidata.org/wiki/Q905", "Ahmed Kemal;---;---;(1882-1930);Türk gazeteci;https://www.wikidata.org/wiki/Q906", "Ahmed Kemal;---;---;(1889-1935);Türk subay;https://www.wikidata.org/wiki/Q907", "Ahmed Kemal;---;---;(1896-1940);Türk hekim;https://www.wikidata.org/wiki/Q908"].join("\r\n"));
     }
     if (req.url.startsWith("/catalog.csv")) {
       if (!serveCatalog) return res.writeHead(404).end();
@@ -92,7 +92,7 @@ const FAKE_OFFICE = String.raw`
       const whole = () => new R(start, end < 0 ? t.length : end, this.st);
       return { getLast: whole, getFirst: whole };
     }
-    get footnotes() { return this.st === doc ? notesIn("foot", paraOf(this.s), paraOf(this.e)) : { items: [], load() { return this; } }; }
+    get footnotes() { doc.rangeReads = (doc.rangeReads || 0) + 1; return this.st === doc ? notesIn("foot", paraOf(this.s), paraOf(this.e)) : { items: [], load() { return this; } }; }
     get endnotes() { return this.st === doc ? notesIn("end", paraOf(this.s), paraOf(this.e)) : { items: [], load() { return this; } }; }
     get parentBody() { return bodyOf(this.st); }
     getRange(loc) {
@@ -100,7 +100,7 @@ const FAKE_OFFICE = String.raw`
       if (loc === "Start" || loc === "Before") return new R(this.s, this.s, this.st);
       return new R(this.s, this.e, this.st);
     }
-    expandTo(r) { return new R(Math.min(this.s, r.s), Math.max(this.e, r.e), this.st); }
+    expandTo(r) { if (doc.expandFails) doc.pendingFailure = true; return new R(Math.min(this.s, r.s), Math.max(this.e, r.e), this.st); }
     insertText(t, loc) {
       const st = this.st;
       if (loc === "After") { st.text = st.text.slice(0, this.e) + t + st.text.slice(this.e); shift(st, this.e, t.length); return new R(this.e, this.e + t.length, st); }
@@ -128,6 +128,8 @@ const FAKE_OFFICE = String.raw`
     delete() { const st = this.st; st.text = st.text.slice(0, this.s) + st.text.slice(this.e); shift(st, this.e, -(this.e - this.s)); st.controls.forEach((c) => { if (c.range.s >= this.s && c.range.e <= this.e) { c.range.s = c.range.e = -1; } }); }
     select(mode) { doc.sel = mode === "Start" ? [this.s, this.s] : [this.s, this.e]; doc.selStory = this.st; }
     search(needle) {
+      // Real Word: at most 255 characters, else the sync fails.
+      if (needle.length > 255) throw new Error("SearchStringInvalidOrTooLong");
       const items = [];
       const n = needle.replace(/\^\^/g, "^");
       const hay = this.st.text.slice(this.s, this.e);
@@ -164,8 +166,22 @@ const FAKE_OFFICE = String.raw`
       }, load() { return this; } };
       doc.handlers = doc.handlers || { changed: [], added: [], deleted: [] };
       const events = (kind) => ({ add: (h) => { doc.handlers[kind].push(h); } });
-      return fn({ document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
-        getParagraphByUniqueLocalId: (id) => items[Number(id.slice(1))], getSelection: () => new R(doc.sel[0], doc.sel[1], doc.selStory || doc), body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async () => {} });
+      // Real Word (seen in a long thesis): a request Word refuses fails at sync, and once a
+      // sync of the batch has failed, Word.run comes back with nothing even if the batch caught it.
+      let failed = false;
+      const context = { document: { sections, onParagraphChanged: events("changed"), onParagraphAdded: events("added"), onParagraphDeleted: events("deleted"),
+        getParagraphByUniqueLocalId: (id) => items[Number(id.slice(1))], getSelection: () => {
+          // A Word that cannot read the selection (seen in a long thesis): the batch fails with a TypeError.
+          if (doc.emptyRange) return new R(doc.sel[0], doc.sel[0]);
+          if (doc.selectionFails) throw new TypeError("Cannot read properties of undefined (reading 'text')");
+          return new R(doc.sel[0], doc.sel[1], doc.selStory || doc);
+        }, body: { search, paragraphs, fields, get footnotes() { return notesIn("foot", 0, 1e9); }, get endnotes() { return notesIn("end", 0, 1e9); }, get contentControls() { if (doc.citationsFail) doc.pendingFailure = true; return { items: doc.controls.filter((c) => c.range.s >= 0), load() { return this; } }; } } }, sync: async (value) => {
+        if (doc.pendingFailure) { doc.pendingFailure = false; failed = true; throw new Error("InvalidArgument"); }
+        return value;
+      } };
+      // Like Office.js, pass the batch result through the instrumented sync.
+      const result = await fn(context);
+      return failed ? undefined : context.sync(result);
     },
   };
   window.Office = {
@@ -178,7 +194,8 @@ const FAKE_OFFICE = String.raw`
       replaceShortcuts: async (m) => { window.__keys = { ...(window.__keys || {}), ...m }; },
     } : undefined,
     EventType: { DocumentSelectionChanged: "selection" },
-    AsyncResultStatus: { Succeeded: "succeeded" },
+    CoercionType: { Text: "text" },
+    AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     onReady: (cb) => setTimeout(() => cb({ host: "Word" }), 0),
     context: {
       requirements: { isSetSupported: (name, version) => doc.api.includes(name + " " + version) },
@@ -190,13 +207,28 @@ const FAKE_OFFICE = String.raw`
           saveAsync: (cb) => { try { sessionStorage.setItem("__fakeSettings", JSON.stringify(doc.settings)); } catch {} cb({ status: "succeeded" }); },
           refreshAsync: (cb) => cb({ status: "succeeded" }),
         },
-        addHandlerAsync: (_type, handler) => { window.__select = (s, e) => { doc.sel = [s, e]; handler(); }; window.__fireSelection = () => handler(); },
+        // Real Office: several handlers only with different function names; a duplicate name is refused.
+        addHandlerAsync: (_type, handler, cb) => {
+          const list = (window.__selHandlers = window.__selHandlers || []);
+          const ok = !list.some((h) => h.name === handler.name);
+          if (ok) list.push(handler);
+          window.__select = (s, e) => { doc.sel = [s, e]; list.forEach((h) => h()); };
+          window.__fireSelection = () => list.forEach((h) => h());
+          cb?.({ status: ok ? "succeeded" : "failed", error: ok ? undefined : { message: "duplicate handler" } });
+        },
+        // The older interface: the selected text only.
+        getSelectedDataAsync: (_type, cb) => {
+          doc.plainReads = (doc.plainReads || 0) + 1;
+          const value = doc.text.slice(doc.sel[0], doc.sel[1]);
+          if (doc.deferPlain) doc.reply = () => cb({ status: "succeeded", value });
+          else cb({ status: "succeeded", value });
+        },
         // The document as a .docx (File API): doc.docx holds its bytes (Künye's import of old Vefeyât data).
         getFileAsync: (_type, options, cb) => {
           const data = doc.docx || [];
           const size = options.sliceSize;
           doc.fileReads = (doc.fileReads || 0) + 1;
-          cb({ status: "succeeded", value: { sliceCount: Math.max(1, Math.ceil(data.length / size)), getSliceAsync: (i, done) => done({ status: "succeeded", value: { data: data.slice(i * size, (i + 1) * size) } }), closeAsync: (done) => done && done({ status: "succeeded" }) } });
+          cb({ status: "succeeded", value: { size: data.length, sliceCount: Math.max(1, Math.ceil(data.length / size)), getSliceAsync: (i, done) => done({ status: "succeeded", value: { data: data.slice(i * size, (i + 1) * size) } }), closeAsync: (done) => done && done({ status: "succeeded" }) } });
         },
       },
     },
@@ -254,8 +286,16 @@ try {
       api: options.api ?? [],
       docx: options.docx ?? null,
       initControls: options.controls ?? [],
+      expandFails: options.expandFails ?? false,
+      selectionFails: options.selectionFails ?? false,
+      emptyRange: options.emptyRange ?? false,
+      citationsFail: options.citationsFail ?? false,
     });
     // In Künye a Vefeyât ribbon button opens taskpane.html?vefeyat=1&<query>: the pane shows the Vefeyât tab itself.
+    if (options.zerkesi) {
+      const rows = (await readFile(new URL("../data/catalog.csv", import.meta.url), "utf8")).split(/\r?\n/).filter(row => row.startsWith("Zerkeşî,"));
+      await tab.route("**/catalog.csv*", r => r.fulfill({ contentType: "text/csv; charset=utf-8", body: [CSV, ...rows].join("\r\n") }));
+    }
     const embedQuery = EMBED && query ? `?vefeyat=1&${query.slice(1)}` : query;
     await tab.goto(`${base}${options.page ?? "taskpane.html"}${embedQuery}`);
     await tab.waitForTimeout(600);
@@ -286,7 +326,16 @@ try {
   check("joined lakap + nisba is found and the right bearer chosen", lakap.includes("Ebü’l-Usr") && lakap.includes("482/1089") && !(await lakapTab.isDisabled("#insert")), lakap.slice(0, 300));
   await lakapTab.close();
   // Many bearers of one name: five shown, the rest behind a link, with a search box.
-  const manyTab = await open("", "Ahmed Kemal bu yazıyı yazdı.", "Ahmed Kemal");
+  const manyTab = await open("", "Ahmed Kemal bu yazıyı yazdı.", "Ahmed Kemal", { api: ["WordApi 1.5"],
+    notes: [{ kind: "foot", para: 0, text: "Yapay Ahmed Kemal" }, { kind: "end", para: 0, text: "Baskı 2020" }] });
+  if (EMBED) {
+    const before = await docText(manyTab);
+    check("no automatic paragraph note reads", await manyTab.evaluate(() => !window.__doc.rangeReads));
+    await manyTab.click("#candidates button:has-text('Paragraf ve dipnotlarla')");
+    await manyTab.waitForSelector("#candidates [role=status] p");
+    const evidence = await manyTab.textContent("#candidates [role=status]");
+    check("on demand only: selected paragraph and attached notes", evidence.includes("2 dipnot/sonnot") && evidence.includes("tam adı metinde") && before === await docText(manyTab), evidence);
+  }
   const firstFive = (await manyTab.$$("#candidates .candidate")).length;
   check("long candidate list shortened to five", firstFive === 5 && (await manyTab.textContent("#candidates .more-candidates")).includes("Daha fazla göster (4)"), String(firstFive));
   await manyTab.click("#candidates .more-candidates");
@@ -319,6 +368,12 @@ try {
   check("its date goes into the text", (await docText(wdTab)).includes("Hasan et-Türâbî (1932-2016)"), await docText(wdTab));
   await wdTab.close();
   const keyTab = await open("", "Ahmed Kemal bu yazıyı yazdı.", "Ahmed Kemal");
+  if (EMBED) {
+    await keyTab.click("#candidates button:has-text('Paragraf ve dipnotlarla')");
+    await keyTab.waitForSelector("#candidates [role=status] p");
+    check("paragraph only without WordApi 1.5", (await keyTab.textContent("#candidates [role=status]")).includes("Yalnız paragraf")
+      && await keyTab.evaluate(() => !window.__doc.rangeReads));
+  }
   await keyTab.focus("#candidate-0");
   await keyTab.keyboard.press("ArrowDown");
   await keyTab.keyboard.press("ArrowDown");
@@ -328,6 +383,53 @@ try {
   await keyTab.waitForTimeout(200);
   check("Enter on a candidate adds the date", (await docText(keyTab)).includes("Ahmed Kemal (ö. 1854-1910)") || (await docText(keyTab)).includes("Ahmed Kemal (1854-1910)"), await docText(keyTab));
   await keyTab.close();
+  // Real Word refuses the ranges around some selections: the name is still read, and the ribbon's quick insert still works.
+  const refusedTab = await open("?action=insert", "Gazzâlî bu görüşü savunur.", "Gazzâlî", { expandFails: true });
+  check("name is read when Word refuses the text around the selection (ribbon quick insert)", (await docText(refusedTab)).includes("Gazzâlî (ö. 505/1111)"), `${await docText(refusedTab)} | ${await refusedTab.textContent("#message")}`);
+  await refusedTab.close();
+  // Word cannot read the selection at all: the plain selected text still finds the person.
+  const plainTab = await open("?action=insert", "Gazzâlî bu görüşü savunur.", "Gazzâlî", { selectionFails: true });
+  const plain = (await plainTab.textContent("#view-secili")).replace(/\s+/g, " ");
+  check("person found from the plain selected text when Word refuses the selection", plain.includes("505/1111") && !plain.includes("Metinde bir şahıs adı seçin"), `${plain.slice(0, 200)} | ${await plainTab.textContent("#message")}`);
+  await plainTab.close();
+  {
+    const tab = await open("", "Zerkeşî burada.", "Zerkeşî", { zerkesi: true });
+    await tab.check("#candidate-0");
+    await tab.click("#insert");
+    await tab.waitForFunction(() => window.__doc.text.includes("(ö."));
+    const text = await docText(tab);
+    check("validated selection survives final sync and Ekle writes once at the selected name",
+      text === "Zerkeşî (ö. 794/1392) burada.", text);
+    await tab.close();
+  }
+  // Word can return an empty Range without throwing even when a name is highlighted.
+  {
+    const sample = "Zerkeşî, bazı usûlcülerin görüşünü aktarır. Gazzâlî";
+    const empty = await open("?action=insert", sample, "Zerkeşî", { emptyRange: true, zerkesi: true });
+    const candidates = await empty.textContent("#candidates");
+    check("empty Range still lists both Zerkeşî candidates without writing", (await empty.textContent("#selected-name")) === "Zerkeşî" && candidates.includes("Bedreddin") && candidates.includes("Şemseddin") && (await docText(empty)) === sample, candidates);
+    await empty.evaluate(() => window.__select(0, 0));
+    await empty.waitForTimeout(400);
+    await empty.click("#search-by-name");
+    await empty.fill("#search-query", "Zerkeşî");
+    await empty.press("#search-query", "Enter");
+    check("manual search works with no selection", (await empty.textContent("#search-results")).includes("Bedreddin"));
+    await empty.click("#back");
+    await empty.waitForTimeout(300);
+    await empty.evaluate(() => { window.__doc.sel = [0, 7]; });
+    await empty.click("#read-again");
+    await empty.waitForSelector("#candidate-0");
+    check("retry reads a selection even without a change event", (await empty.textContent("#selected-name")) === "Zerkeşî");
+    await empty.evaluate(() => { window.__doc.deferPlain = true; window.__doc.sel = [0, 0]; });
+    await empty.click("#read-again");
+    await empty.waitForFunction(() => !!window.__doc.reply);
+    const calls = await empty.evaluate(() => { window.__doc.emptyRange = false; return window.__doc.plainReads; });
+    await select(empty, "Gazzâlî");
+    await empty.evaluate(() => window.__doc.reply());
+    await empty.waitForTimeout(100);
+    check("late empty reply cannot erase a newer selection and normal reads skip fallback", (await empty.textContent("#selected-name")) === "Gazzâlî" && (await empty.evaluate(() => window.__doc.plainReads)) === calls);
+    await empty.close();
+  }
   // İsim yazımı with a double-click selection (the name and the space after it).
   const spellTab = await open("", "Bu konuda Gazali'nin eseri önemlidir.", "Gazali'nin ");
   await spellTab.check("#candidate-0");
@@ -437,7 +539,24 @@ try {
   await tab.fill("#local-description", "Tarihçi");
   await tab.click("#local-add");
   await tab.waitForFunction(() => (window.__doc.settings["vefeyat.persons"] || "").includes("Asım Köksal"));
-  check("own person added from the selected-name window", prefilled === "Asım Köksal" && (await tab.textContent("#locals-list")).includes("(1913-1998)"));
+  // Inside Künye the own records are in the single list "Şahıslarım" (drawn by Künye once the window is open).
+  if (EMBED) await tab.waitForSelector("#own-list li:has-text('Asım Köksal')", { timeout: 5000 }).catch(() => {});
+  const ownList = await tab.textContent(EMBED ? "#own-persons" : "#locals-list");
+  check("own person added from the selected-name window", prefilled === "Asım Köksal" && ownList.includes("(1913-1998)") && (!EMBED || ownList.includes("kendi kaydı")), ownList);
+  const ownSelector = EMBED ? "#own-list li" : "#locals-list li";
+  const ownRow = tab.locator(ownSelector).filter({ hasText: "Asım Köksal" }).first();
+  const oldKP = await ownRow.getAttribute("data-id");
+  const seed = () => tab.evaluate(() => JSON.parse(window.__doc.settings["vefeyat.persons"])[0].identity);
+  const oldSeed = await seed();
+  await ownRow.getByText("Düzenle", { exact: true }).click();
+  await tab.fill("#local-date", "1912-1998");
+  await tab.click("#local-add");
+  await ownRow.filter({ hasText: "1912-1998" }).waitFor();
+  check("local date correction keeps the original identity", !!oldSeed && oldSeed === await seed() && (!EMBED || (oldKP?.startsWith("KP-") && oldKP === await ownRow.getAttribute("data-id"))));
+  await ownRow.getByText("Düzenle", { exact: true }).click();
+  await tab.fill("#local-date", "1913-1998");
+  await tab.click("#local-add");
+  await ownRow.filter({ hasText: "1913-1998" }).waitFor();
   await tab.evaluate(() => history.replaceState(null, "", "?action=insert"));
   await tab.reload();
   await tab.waitForFunction(() => window.__doc.text.includes("1998"), null, { timeout: 5000 }).catch(() => {});
@@ -447,6 +566,34 @@ try {
   tab = await open("?action=insert", "İlk kez Gazzâlî burada.", "Gazzâlî");
   check("ribbon insert writes at once when unambiguous", (await docText(tab)) === "İlk kez Gazzâlî (ö. 505/1111) burada.", await docText(tab));
   await tab.close();
+  // The first click dates Gazzâlî. Word then omits the change event entirely.
+  {
+    const follow = await open("?action=insert", "Gazzâlî burada. Zerkeşî ve Pezdevî.", "Gazzâlî", { zerkesi: true });
+    const dated = await docText(follow);
+    const silentSelect = async (name) => follow.evaluate((name) => {
+      const at = window.__doc.text.indexOf(name);
+      window.__doc.sel = [at, at + name.length];
+    }, name);
+    const started = Date.now();
+    await silentSelect("Zerkeşî");
+    await follow.waitForFunction(() => document.getElementById("selected-name")?.textContent === "Zerkeşî", null, { timeout: 4500 });
+    console.log("    Bildirimsiz seçim (ms)", Date.now() - started);
+    const names = await follow.textContent("#candidates");
+    check("after a date, the open pane follows a silent selection without another ribbon command",
+      dated.includes("505/1111") && names.includes("Bedreddin") && names.includes("Şemseddin") && (await docText(follow)) === dated);
+    await follow.check("#candidate-1");
+    await follow.waitForTimeout(1200);
+    check("unchanged selection keeps the chosen person", await follow.isChecked("#candidate-1"));
+    await select(follow, "Pezdevî");
+    check("next normal selection still updates the pane without writing", (await follow.textContent("#selected-name")) === "Pezdevî" && (await docText(follow)) === dated);
+    if (EMBED) await follow.raw.click("#tab-atif");
+    else await follow.click("#search-by-name");
+    await silentSelect("Zerkeşî");
+    const reads = await follow.evaluate(() => window.__doc.plainReads);
+    await follow.waitForTimeout(1500);
+    check("no background selection reads outside the selected-name view", (await follow.evaluate(() => window.__doc.plainReads)) === reads);
+    await follow.close();
+  }
   // Keyboard-shortcut manifest: buttons and the shortcut are functions in the open pane.
   tab = await open("", "Giriş. İlk kez Gazzâlî burada.");
   await select(tab, "Gazzâlî");
@@ -514,6 +661,11 @@ try {
   check("Tarihi buraya taşı: one date, at the first mention", (await docText(tab)) === "Önce Gazzâlî (ö. 505/1111) der.\rSonra Gazzâlî yazar.", await docText(tab));
   await tab.close();
   // Şahıs dökümü süzgeci and name search.
+  // Word refuses reading the citations: the inventory is still made (the names in citations are not told apart then).
+  tab = await open("?view=dokum", "Gazzâlî der.\rSonra Gazali'nin eseri.\rFahreddin er-Râzî (ö. 606/1210) de.", "", { citationsFail: true });
+  const refusedRows = await tab.waitForFunction(() => document.querySelectorAll("#inventory-list li").length === 3, null, { timeout: 5000 }).then(() => true, () => false);
+  check("Şahıs dökümü is made when Word refuses reading the citations", refusedRows, await tab.textContent("#message"));
+  await tab.close();
   tab = await open("?view=dokum", "Gazzâlî der.\rSonra Gazali'nin eseri.\rFahreddin er-Râzî (ö. 606/1210) de.");
   await tab.waitForFunction(() => document.querySelectorAll("#inventory-list li").length === 3);
   const filterLabels = await tab.$$eval("#inventory-filter option", (o) => o.map((x) => x.textContent));
@@ -715,6 +867,7 @@ try {
   await tab.evaluate(() => { history.replaceState(null, "", "?view=gecmis"); });
   await tab.reload();
   await tab.waitForSelector("#view-gecmis:not([hidden])");
+  await tab.locator("#history-list").getByText("Gazzâlî (ö. 505/1111)", { exact: false }).first().waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
   check("İşlem geçmişi lists the change after reopening", ((await tab.textContent("#history-list")) ?? "").includes("Gazzâlî (ö. 505/1111)"));
   await tab.close();
   // Toplu düzeltme offers a wrong written date unchecked and corrects it once checked.
@@ -1076,6 +1229,172 @@ try {
     const after = await vf.textContent("#candidates");
     check("Künye's Şahıslar table gives the Vefeyât tab its persons and dates", !before.includes("600/1203") && after.includes("(ö. 600/1203)") && after.includes("Şahıslar tablosu"), `${before} | ${after}`);
     await vf.raw.close();
+  }
+
+  // Künye: Şahıslarım, the Şahıslar table and the document's own records in one list (Adım 11).
+  if (EMBED) {
+    const vf = await open("?view=katalog", "Gazzâlî der.", "Gazzâlî");
+    const csv = 'Kısa Ad (DİA),Tam Ad (DİA),Vefat,EI3 Transliterasyonu (Kısa Ad),Grup,Bağlantı\nGazzâlî,,(ö. 505/1111),al-Ghazālī,Arap,\n"Örnekî, Ebû Deneme",Ebû Deneme Örnekî,(ö. 600/1203),Örnekī,Arap,\nFahreddin er-Râzî,,(ö. 605/1209),Fakhr al-Dīn al-Rāzī,Arap,https://islamansiklopedisi.org.tr/fahreddin-er-razi\n';
+    await vf.raw.setInputFiles("#persons-file", { name: "sahislar.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await vf.waitForSelector("#own-list li:has-text('Örnekî')", { timeout: 8000 }).catch(() => {});
+    const entry = (name) => vf.locator("#own-list li", { hasText: name }).first();
+    const gazzali = await entry("Gazzâlî").textContent().catch(() => "");
+    const razi = await entry("Fahreddin").textContent().catch(() => "");
+    check("Şahıslarım: table and own records in one list, each with a Künye ID", (await vf.textContent("#own-list")).includes("Örnekî") && /KP-[0-9A-Z]{12}[0-9A-Z*~$=]/.test(gazzali), await vf.textContent("#own-persons"));
+    check("Şahıslarım: a same-named catalog person is offered, not merged", gazzali.includes("Aynı kişi olabilir: Gazzâlî") && !gazzali.includes("DİA maddesi"), gazzali);
+    if (process.env.OWN_SHOT) await vf.raw.screenshot({ path: process.env.OWN_SHOT, fullPage: true });
+    check("Şahıslarım: a linked row joins its DİA entry and a different date is shown as disputed", razi.includes("DİA") && razi.includes("İhtilaflı ölüm tarihi") && razi.includes("605/1209") && razi.includes("606/1210"), razi);
+    await entry("Gazzâlî").locator("button", { hasText: "Aynı kişi" }).click();
+    await vf.waitForSelector("#own-list li:has-text('Birleştirmeyi geri al')", { timeout: 5000 }).catch(() => {});
+    const merged = await entry("Gazzâlî").textContent();
+    check("Şahıslarım: 'Aynı kişi' merges into the DİA entry, undoably", merged.includes("DİA maddesi") && merged.includes("al-Ghazālī") && !merged.includes("Aynı kişi olabilir"), merged);
+    await vf.raw.reload();
+    await vf.waitForTimeout(1200);
+    const again = await open("?view=katalog");
+    await again.waitForSelector("#own-list li:has-text('Birleştirmeyi geri al')", { timeout: 8000 }).catch(() => {});
+    check("Şahıslarım: the decision is kept on this computer", (await again.locator("#own-list li", { hasText: "Gazzâlî" }).first().textContent().catch(() => "")).includes("Birleştirmeyi geri al"));
+    await again.locator("#own-list li", { hasText: "Gazzâlî" }).first().locator("button", { hasText: "Birleştirmeyi geri al" }).click();
+    await again.waitForSelector("#own-list li:has-text('Aynı kişi olabilir: Gazzâlî')", { timeout: 5000 }).catch(() => {});
+    const g = () => again.locator("#own-list li", { hasText: "Gazzâlî" }).first();
+    check("Şahıslarım: undoing the merge brings the suggestion back", (await g().textContent()).includes("Aynı kişi olabilir"));
+    await g().locator("button", { hasText: "Farklı kişiler" }).click();
+    await again.waitForSelector("#own-list li:has-text('farklı kişi (geri al)')", { timeout: 5000 }).catch(() => {});
+    check("Şahıslarım: 'Farklı kişiler' silences the suggestion", !(await g().textContent()).includes("Aynı kişi olabilir"), await g().textContent());
+    // Vefeyât now offers the table's Gazzâlî next to the catalog's: the user said they are two persons.
+    await again.raw.close();
+    const pick = await open("", "Gazzâlî der.", "Gazzâlî");
+    await pick.waitForTimeout(600);
+    check("Vefeyât offers both persons once they are kept apart", (await pick.textContent("#candidates")).includes("Şahıslar tablosu"), await pick.textContent("#candidates"));
+    const undo = await open("?view=katalog");
+    await undo.waitForSelector("#own-list li:has-text('farklı kişi (geri al)')", { timeout: 8000 }).catch(() => {});
+    await undo.locator("#own-list li", { hasText: "Gazzâlî" }).first().locator("button", { hasText: "farklı kişi (geri al)" }).click();
+    await undo.waitForSelector("#own-list li:has-text('Aynı kişi olabilir: Gazzâlî')", { timeout: 5000 }).catch(() => {});
+    check("Şahıslarım: 'farklı kişiler' can be undone", (await undo.locator("#own-list li", { hasText: "Gazzâlî" }).first().textContent()).includes("Aynı kişi olabilir"));
+    // 11H: cross-script search. Latin transcription variants and Arabic script find the same person; the level is shown.
+    await undo.fill("#own-search", "Gazali"); // al-Ghazālī would be the same spelling minus diacritics
+    await undo.waitForTimeout(300);
+    const latin = await undo.textContent("#own-list").catch(() => "");
+    check("Şahıslarım: 'Gazali' finds Gazzâlî with the level shown", latin.includes("Gazzâlî") && latin.includes("yazım farkıyla"), latin.slice(0, 300));
+    await undo.fill("#own-search", "الغزالي");
+    await undo.waitForTimeout(300);
+    const arabic = await undo.textContent("#own-list").catch(() => "");
+    check("Şahıslarım: Arabic-script query finds Gazzâlî only as a candidate", arabic.includes("Gazzâlî") && arabic.includes("aday, doğrulayın") && !arabic.includes("Fahreddin"), arabic.slice(0, 300));
+    await undo.fill("#own-search", "");
+    await undo.waitForTimeout(300);
+    // Sourced information on a person: a rivayet rejected (not deleted), a madhhab only with a source, an external id checked.
+    const razi2 = () => undo.locator("#own-list li", { hasText: "Fahreddin" }).first();
+    await razi2().locator("button", { hasText: "Ayrıntı" }).click();
+    await razi2().locator(".own-details").waitFor({ timeout: 5000 }).catch(() => {});
+    await razi2().locator("button", { hasText: "Bu rivayeti reddet" }).last().click();
+    await undo.waitForSelector("#own-list li:has-text('reddedildi')", { timeout: 5000 }).catch(() => {});
+    const rejected = await razi2().textContent();
+    check("Şahıslarım: a rejected rivayet stays, marked, and the dispute goes", rejected.includes("605/1209 (Şahıslar tablosu) · reddedildi") && !rejected.includes("İhtilaflı ölüm tarihi"), rejected);
+    const form = () => razi2().locator("form.own-add");
+    await form().locator("select[name=field]").selectOption("madhhab");
+    await form().locator("input[name=value]").fill("Şâfiî");
+    await form().locator("button[type=submit]").click();
+    await undo.waitForTimeout(300);
+    check("Şahıslarım: a madhhab without a source is refused", (await undo.raw.textContent("#message")).includes("kaynaksız eklenemez") && !(await razi2().textContent()).includes("Mezhep: Şâfiî"), await undo.raw.textContent("#message"));
+    await form().locator("input[name=source]").fill("Yapay Tabakat");
+    await form().locator("input[name=volume]").fill("II");
+    await form().locator("input[name=page]").fill("45");
+    await form().locator("button[type=submit]").click();
+    await undo.waitForSelector("#own-list li:has-text('Mezhep: Şâfiî')", { timeout: 5000 }).catch(() => {});
+    if (process.env.OWN_SHOT2) await razi2().screenshot({ path: process.env.OWN_SHOT2 });
+    check("Şahıslarım: a sourced madhhab is added with its volume and page", (await razi2().textContent()).includes("Mezhep: Şâfiî (kaynak: Yapay Tabakat, II, 45 · kuvvetli)"), await razi2().textContent());
+    await form().locator("select[name=field]").selectOption("external");
+    await form().locator("select[name=role]").selectOption("wikidata");
+    await form().locator("input[name=value]").fill("Q-bozuk");
+    await form().locator("input[name=source]").fill("");
+    await form().locator("input[name=volume]").fill("");
+    await form().locator("input[name=page]").fill("");
+    await form().locator("button[type=submit]").click();
+    await undo.waitForTimeout(300);
+    check("Şahıslarım: an invalid external id is refused", (await undo.raw.textContent("#message")).includes("Geçersiz WIKIDATA"), await undo.raw.textContent("#message"));
+    await undo.raw.reload();
+    await undo.waitForTimeout(1200);
+    const kept = await open("?view=katalog");
+    await kept.waitForSelector("#own-list li:has-text('Fahreddin')", { timeout: 8000 }).catch(() => {});
+    const r3 = () => kept.locator("#own-list li", { hasText: "Fahreddin" }).first();
+    await r3().locator("button", { hasText: "Ayrıntı" }).click();
+    await r3().locator(".own-details").waitFor({ timeout: 5000 }).catch(() => {});
+    check("Şahıslarım: added information and the rejection are kept on this computer", (await r3().textContent()).includes("Mezhep: Şâfiî") && (await r3().textContent()).includes("reddedildi"), await r3().textContent());
+    await r3().locator(".own-facts li", { hasText: "Şâfiî" }).locator("button", { hasText: "Kaldır" }).click();
+    await kept.waitForTimeout(500);
+    await r3().locator("button", { hasText: "Reddi geri al" }).click();
+    await kept.waitForTimeout(500);
+    const back = await r3().textContent();
+    check("Şahıslarım: one's own information can be removed and a rejection undone", !back.includes("Mezhep: Şâfiî") && back.includes("İhtilaflı ölüm tarihi"), back);
+    await kept.raw.close();
+    await pick.raw.close();
+    // Künye: the person card in the selected-name window (11D): identity, sourced information, own works.
+    const card = await open("", "Bu konuda Fahreddin er-Râzî der.", "Fahreddin er-Râzî");
+    const bib = "@book{a,title={Mefâtîhu'l-gayb},author={Râzî, Fahreddin},year={1981}}\n@article{b,title={Fahreddin er-Râzî'de nübüvvet},author={Deneme, Yapay},year={2010},journal={Yapay Dergi}}\n@book{c,title={Başka bir kitap},author={Örnek, Yazar},year={2000}}\n@book{d,title={Yapay eser},author={Râzî, Fahreddin},year={2001},publisher={Bir}}\n@book{e,title={Yapay eser},author={Râzî, Fahreddin},year={2002},publisher={İki}}\n";
+    const noteBook = { key: "NOT00001", itemType: "book", fields: { title: "Notlu kitap" },
+      creators: [{ creatorType: "author", firstName: "Fahreddin", lastName: "Râzî" }],
+      notes: [{ key: "NOT00002", note: "<p>Yapay kart notu</p>", dateModified: "2026-01-01" }] };
+    await card.raw.setInputFiles("#file", [
+      { name: "kutuphane.bib", mimeType: "application/x-bibtex", buffer: Buffer.from(bib) },
+      { name: "not.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ derkenar: 1, items: [noteBook], collections: [] })) },
+    ]);
+    await card.raw.waitForTimeout(1200);
+    await openTab(card.raw);
+    await card.waitForSelector("#person-card:not([hidden]) details.person-card", { timeout: 5000 }).catch(() => {});
+    check("person card: offered closed in the selected-name window", (await card.isVisible("#person-card details.person-card")) && !(await card.evaluate(() => document.querySelector("#person-card details").open)));
+    await card.click("#person-card summary");
+    await card.waitForSelector("#person-card .own-details", { timeout: 5000 }).catch(() => {});
+    const cardText = (await card.textContent("#person-card")) ?? "";
+    if (process.env.CARD_SHOT) await card.locator("#person-card").screenshot({ path: process.env.CARD_SHOT });
+    check("person card: Künye ID, origins and the rivayet list", /KP-[0-9A-Z]{12}[0-9A-Z*~$=]/.test(cardText) && cardText.includes("DİA") && cardText.includes("605/1209"), cardText);
+    check("person card: the person's own work and a work naming them in its title, kept apart", /eserleri.*Mefâtîhu'l-gayb.*Başlığında adı geçen.*nübüvvet/s.test(cardText) && !cardText.includes("Başka bir kitap"), cardText);
+    await card.locator("#person-card li", { hasText: "Mefâtîhu" }).locator("button", { hasText: "Sepete ekle" }).click();
+    await card.raw.waitForTimeout(300);
+    check("person card: a work goes into the basket", ((await card.raw.textContent("#message")) ?? "").includes("sepete eklendi") || ((await card.raw.textContent("body")) ?? "").includes("sepete eklendi"), await card.raw.textContent("#message"));
+    const part = (selector) => card.locator("#person-card " + selector);
+    check("person card: suggestion only, notes still deferred", await part(".card-suggestion").count() === 1 && !cardText.includes("Yapay kart notu"));
+    await part(".card-suggestion button").click({ timeout: 5000 });
+    await part(".card-editions").waitFor();
+    check("person card: separate editions after approval", await part(".card-editions li").count() === 2);
+    await part(".card-editions > button").click();
+    await part(".card-suggestion").waitFor();
+    check("person card: grouping undone", await part(".card-editions").count() === 0);
+    await part(".card-notes summary").click();
+    await part(".card-notes p").first().waitFor({ timeout: 3000 }).catch(() => {});
+    check("person card: related note on demand", (await part(".card-notes").textContent()).includes("Yapay kart notu"));
+    const kp = cardText.match(/KP-[0-9A-Z]{12}[0-9A-Z*~$=]/)[0];
+    const loaded = () => card.raw.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes("/kart-verisi-")));
+    check("person card: file reader still unloaded", !(await loaded()));
+    const file = { format: "kunye-sahis-karti", version: 1,
+      claims: [{ person: kp, work: "KE-0000000000000", title: "Yapay nispet", certainty: "ihtilafli", sources: ["Yapay kaynak"], editions: [] }],
+      slips: [{ persons: [kp], item: { key: "TEST0001", title: "Yapay kitap" }, quote: "<b>Fiş</b>", page: "34", volume: "II" }] };
+    for (let i = 2; i <= 31; i++) file.slips.push({ ...file.slips[0], quote: "Yapay fiş " + i });
+    await part(".card-desktop input").setInputFiles({ name: "kart.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+    await part(".card-claims summary").click({ timeout: 5000 });
+    await part(".card-slips summary").click();
+    await part(".card-slips p").first().waitFor();
+    check("person card: file reader loaded on demand and only first page rendered", await loaded() && await part(".card-slips p").count() === 30);
+    await part(".card-slips button").click();
+    check("person card: next page without duplicates", await part(".card-slips p").count() === 31 && (await part(".card-slips").textContent()).includes("Yapay fiş 31"));
+    check("person card: sourced and disputed", /Yapay nispet.*ihtilaflı.*Yapay kaynak/s.test(await part(".card-claims").textContent()));
+    check("person card: slip as literal text", /c. II, s. 34.*<b>Fiş<\/b>/s.test(await part(".card-slips").textContent()));
+    await part(".card-desktop button").filter({ hasText: "Dosyayı kapat" }).click();
+    await part(".card-notes").waitFor();
+    check("person card: session closed", await part(".card-slips").count() === 0);
+    const cf = () => card.locator("#person-card form.own-add");
+    await cf().locator("select[name=field]").selectOption("madhhab");
+    await cf().locator("input[name=value]").fill("Şâfiî");
+    await cf().locator("input[name=source]").fill("Yapay Tabakat");
+    await cf().locator("button[type=submit]").click();
+    await card.waitForSelector("#person-card :text('Mezhep: Şâfiî')", { timeout: 5000 }).catch(() => {});
+    check("person card: sourced information can be added from the card", ((await card.textContent("#person-card")) ?? "").includes("Mezhep: Şâfiî (kaynak: Yapay Tabakat"), await card.textContent("#person-card"));
+    await select(card, "Bu konuda");
+    await select(card, "Fahreddin er-Râzî");
+    await card.raw.waitForTimeout(400);
+    check("person card: stays open for the next selection", await card.evaluate(() => document.querySelector("#person-card details")?.open === true));
+    await card.locator("#person-card button", { hasText: "Yerleşik katalogda" }).click();
+    await card.raw.waitForTimeout(300);
+    check("person card: searching the built-in catalog opens the Atıf tab with the name", (await card.raw.inputValue("#q")) === "Fahreddin er-Râzî" && (await card.raw.isVisible("#q")), await card.raw.inputValue("#q"));
+    await card.raw.close();
   }
 
   // Künye: one Veri bilgisi and one Kullanım kılavuzu for the whole add-in; both lead into the Vefeyât tab.

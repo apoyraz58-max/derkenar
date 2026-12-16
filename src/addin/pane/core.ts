@@ -14,7 +14,7 @@ import type { Snapshot } from "../../core/snapshots.js";
 import type { LibraryCopy } from "../../core/librarycopy.js";
 import * as store from "../store.js";
 import * as word from "../word.js";
-import { measure, record } from "../perf.js";
+import { measure } from "../perf.js";
 
 export const S = {
   items: [] as Item[],
@@ -140,15 +140,10 @@ export function libraryChanged(): void {
   S.byKey = new Map(S.items.map((i) => [i.key, i]));
   S.index.reset(S.items.filter((i) => !i.deleted));
   for (const fn of changeListeners) fn();
-  scheduleCopy();
 }
 
 // ---------------------------------------------------------------- library copy in the document
 
-let copyTimer = 0;
-let copyReady = false;
-/** Content of the copy last written or found in this document: equal → no write. */
-let copyWritten = "";
 /** The library could not be read: nothing is written from the (empty) memory. */
 let storageFailed = false;
 export const storageBroken = (): boolean => storageFailed;
@@ -157,55 +152,9 @@ export const storageBroken = (): boolean => storageFailed;
 let libraryId: string | undefined;
 let tombstones: Record<string, string> = {};
 
-/**
- * The full-library backup is written only into documents where the user
- * turned it on (`keepLibrary === true`); before 0.3 it was on by default.
- */
-export const copyEnabled = (): boolean => doc().keepLibrary === true;
-
-/** A few seconds after the last change, the document's library copy is refreshed. */
-function scheduleCopy(): void {
-  if (!copyReady || storageFailed || !copyEnabled()) return;
-  window.clearTimeout(copyTimer);
-  copyTimer = window.setTimeout(() => void saveLibraryCopy(), 4000);
-}
-
-/** Above this the copy is rewritten into the .docx on every change; on OneDrive that is felt. */
-export const LARGE_COPY = 2 * 1024 * 1024;
-let largeCopyTold = false;
-
-function copyData() {
-  return { items: S.items, collections: S.collections, searches: S.searches, tagColors: S.tagColors, owner: libraryId, deleted: Object.keys(tombstones) };
-}
-
-export async function saveLibraryCopy(force = false): Promise<void> {
-  if (storageFailed) return;
-  try {
-    const { packLibrary, copyContent } = await import("../../core/librarycopy.js");
-    const data = copyData();
-    const content = copyContent(data);
-    if (!force && content === copyWritten) return;
-    const t0 = performance.now();
-    const xml = packLibrary(data);
-    const packed = performance.now();
-    await word.writeLibraryCopy(xml);
-    record({ name: "CustomXML kütüphane kopyası yazma", at: Math.round(t0), ms: performance.now() - t0, wordMs: performance.now() - packed, syncs: 0, detail: { kayıt: data.items.length, binKarakter: Math.round(xml.length / 100) / 10, paketleme: Math.round((packed - t0) * 10) / 10 } });
-    copyWritten = content;
-    if (xml.length > LARGE_COPY && !largeCopyTold) {
-      largeCopyTold = true;
-      setMessage(`Belgedeki kütüphane yedeği büyüdü (${(xml.length / 1048576).toFixed(1)} MB); her değişiklikte belgeye yeniden yazılır ve OneDrive eşitlemesini yavaşlatabilir. Gerekmiyorsa Belge sekmesinde kapatın; o zaman düzenli Künye yedeği alın.`, "info");
-    }
-  } catch (e) {
-    console.warn("Kütüphane belgeye yazılamadı", e);
-    setMessage(`Kütüphane yedeği belgeye yazılamadı: ${e instanceof Error ? e.message : String(e)}`, "warning");
-  }
-}
-
 /** Removes the library copy from this document; citations keep working (their works are in the citation state). */
 export async function removeLibraryCopy(): Promise<number> {
-  window.clearTimeout(copyTimer);
   const n = await word.deleteLibraryCopy();
-  copyWritten = "";
   S.copyOffer = null;
   return n;
 }
@@ -226,19 +175,19 @@ export async function forget(keys: readonly string[]): Promise<void> {
  * its library) is only offered: nothing is added without the user's choice
  * (KI-022). Returns a message or "".
  */
-async function restoreFromDocument(): Promise<string> {
+async function restoreFromDocument(onCopy: (xml: string, copy: LibraryCopy) => void): Promise<string> {
   const xml = await word.readLibraryCopy().catch(() => null);
   if (!xml) return "";
-  const { unpackLibrary, mergeLibrary, copyOwner, copyContent } = await import("../../core/librarycopy.js");
+  const { unpackLibrary, mergeLibrary, copyOwner } = await import("../../core/librarycopy.js");
   const copy = unpackLibrary(xml);
   if (!copy) return "";
+  onCopy(xml, copy);
   if (copyOwner(copy, libraryId) === "foreign") {
     const have = new Set(S.items.map((i) => i.key));
     const fresh = copy.items.filter((i) => !i.deleted && !have.has(i.key) && !tombstones[i.key]);
     S.copyOffer = { copy, fresh: fresh.length, empty: S.items.length === 0, saved: copy.saved };
     return "";
   }
-  copyWritten = copyContent({ items: copy.items, collections: copy.collections, searches: copy.searches, tagColors: copy.tagColors, owner: copy.owner, deleted: copy.deleted ?? [] });
   const merged = mergeLibrary({ items: S.items, collections: S.collections, searches: S.searches }, copy, tombstones);
   if (!merged.added && !merged.updated && merged.collections.length === S.collections.length && merged.searches.length === S.searches.length) return "";
   const wasEmpty = S.items.length === 0;
@@ -313,13 +262,27 @@ export async function loadLibrary(): Promise<void> {
     libraryChanged();
     return;
   }
-  const restored = await restoreFromDocument().catch((e) => (console.warn(e), ""));
-  copyReady = true;
+  let cleanup: (() => Promise<void>) | undefined;
+  const owner = libraryId;
+  const restored = await restoreFromDocument((xml, copy) => {
+    if (owner && (copy.owner === undefined || copy.owner === owner)) {
+      cleanup = () => import("./legacycleanup.js").then(({ cleanLegacy }) => cleanLegacy(xml, copy, owner));
+    }
+  }).catch((e) => {
+    cleanup = undefined;
+    console.warn(e);
+    return "";
+  });
   libraryChanged();
   if (restored) setMessage(restored, "success");
   else if (S.copyOffer) showCopyOffer();
   // A restore point a day (kept a week): Veri bilgisi → Geri yükleme noktaları.
-  window.setTimeout(() => void takeSnapshot("daily").catch(() => undefined), 3000);
+  window.setTimeout(() => {
+    void takeSnapshot("daily").then(() => {
+      const task = cleanup;
+      if (task) window.setTimeout(() => void task().catch(() => undefined), 5000);
+    }).catch(() => undefined);
+  }, 3000);
   // Ask the browser not to evict the add-in's storage under disk pressure.
   void navigator.storage?.persist?.().catch(() => undefined);
 }

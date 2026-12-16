@@ -24,6 +24,7 @@ export function documentFile(): Promise<Uint8Array | null> {
       const next = (i: number): void => {
         if (i >= file.sliceCount) {
           const total = parts.reduce((n, p) => n + p.length, 0);
+          if (!total || total !== file.size) return done(null);
           const out = new Uint8Array(total);
           let at = 0;
           for (const p of parts) (out.set(p, at), (at += p.length));

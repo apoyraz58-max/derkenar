@@ -188,3 +188,10 @@ describe("Seçili metni EI3'e çevirme: adaşlar", () => {
     ]);
   });
 });
+
+it("isteğe bağlı Kayıt ID sütununu doğrular ve tekrarlanan kimliği reddeder", () => {
+  const header = ["Kısa Ad (DİA)", "EI3 Kısa", "Kayıt ID"];
+  const row = ["Adaş", "Adash", "deneme-1"];
+  expect(personsFromRows([header, row])[0]?.recordId).toBe("deneme-1");
+  expect(() => personsFromRows([header, row, row])).toThrow(/Kayıt ID/);
+});

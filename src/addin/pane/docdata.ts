@@ -6,7 +6,7 @@
  */
 import { creatorLine, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { $, S, adoptCopy, copyEnabled, dismissCopyOffer, doc, h, removeLibraryCopy, run, setMessage, showView } from "./core.js";
+import { $, S, adoptCopy, dismissCopyOffer, doc, download, h, removeLibraryCopy, run, setMessage, showView } from "./core.js";
 
 const kb = (n: number): string => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
@@ -34,22 +34,38 @@ export async function renderDocData(): Promise<void> {
   const copy = await copyFacts();
   const rows: [string, string][] = [
     ["Atıf durumu", state ? `${Object.keys(d.citations).length} atıf, ${Object.keys(d.items).length} eserin künyesi (not, etiket, koleksiyon yok) · ${kb(state.size)}` : "Yok"],
-    ["Kütüphane yedeği", copy.present ? `${copy.items} kaynak · ${kb(copy.size)} · ${copy.own ? "bu kütüphanenin" : "başka bir kütüphanenin ya da eski sürümün"}${copyEnabled() ? " · güncel tutuluyor" : ""}` : copyEnabled() ? "Açık, ilk değişiklikte yazılır" : "Yok"],
+    ["Kütüphane yedeği", copy.present ? `${copy.items} kaynak · ${kb(copy.size)} · ${copy.own ? "bu kütüphanenin" : "başka bir kütüphanenin ya da eski sürümün"}` : "Yok"],
     ["Vefeyât verisi", vef.length ? `${vef.map((v) => v.key.replace("vefeyat.", "")).join(", ")} · ${kb(vef.reduce((a, v) => a + v.size, 0))}` : "Yok"],
   ];
   $("doc-data-list").replaceChildren(...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
   const actions: HTMLElement[] = [];
+  let confirmRemoval = false;
   if (copy.present)
     actions.push(
+      h("button", {
+        type: "button",
+        id: "copy-export",
+        onclick: () =>
+          void run("Yedek hazırlanıyor", async () => {
+            const xml = await word.readLibraryCopy();
+            const { unpackLibrary } = await import("../../core/librarycopy.js");
+            const data = xml && unpackLibrary(xml);
+            if (!data) throw new Error("Yedek okunamadı. Özgün belgeyi saklayın.");
+            const { backup } = await import("../../core/exporters.js");
+            download("kunye-belge-yedegi.json", backup(data.items, data.collections, { searches: data.searches, tagColors: data.tagColors }));
+            setMessage("İndirdiğiniz dosyayı kontrol edin. Belgedeki yedek hâlâ duruyor.", "success");
+          }),
+      }, "Belgedeki yedeği indir"),
       h("button", {
         type: "button",
         id: "copy-remove",
         onclick: () =>
           void run("Yedek kaldırılıyor", async () => {
-            if (copyEnabled()) {
-              doc().keepLibrary = false;
-              await word.saveState(doc());
-              $<HTMLInputElement>("keep-library").checked = false;
+            if (!confirmRemoval) {
+              confirmRemoval = true;
+              $("copy-remove").textContent = "Evet, bu belgedeki tüm kütüphane yedeklerini kaldır";
+              setMessage("Özgün belgeyi ve yedeği ayrı kaydettiğinizden emin olun. Atıflar korunur.", "warning");
+              return;
             }
             const n = await removeLibraryCopy();
             await renderDocData();

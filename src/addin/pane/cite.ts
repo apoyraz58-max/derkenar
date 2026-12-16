@@ -6,26 +6,34 @@ import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource } from "../../core/shamela.js";
-import { newCitationId, putCitation } from "../../core/docstate.js";
+import { canExtend, citationAdditions, newCitationId, previewMap, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
 import { type Item, containerOf, creatorLine, isNoteItem, itemTypeLabel, titleOf, yearOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { choosing, citedKeys, refresh } from "./document.js";
+import { choosing, currentOrder, onOrderChange, deferRefresh, isWarming, markPending, refresh } from "./document.js";
 import { picker } from "./picker.js";
-import { citeMode } from "../../core/isnadmodes.js";
+import { citeMode, isDictionary } from "../../core/isnadmodes.js";
 import { BIBLE_BOOKS, SURES } from "../../core/scripture.js";
 import { parseQuick } from "../../core/search.js";
-import { $, S, doc, getRenderer, h, putItems, run, serial, setMessage, showView, touched, work } from "./core.js";
+import { $, S, doc, getRenderer, h, onShow, putItems, run, serial, setMessage, showView, touched, work } from "./core.js";
 import { getMeta, setMeta } from "../store.js";
 import { cleanDoi, cleanIsbn } from "../../core/importers.js";
 import { checkItem } from "../../core/isnad.js";
 import { openEditor } from "./editor.js";
 import { personIssues } from "./persons.js";
 import { measure, record } from "../perf.js";
+import { citationUsage, newestWorks, rememberWorks, suggestWorks, type Suggestion } from "../../core/citation-suggestions.js";
 
 let results: Item[] = [];
+let suggestions: Suggestion[] = [];
+let recentKeys: string[] = [];
+let library: readonly Item[] | undefined;
+let newest: Item[] = [];
+let rankedOrder: ReturnType<typeof currentOrder> | undefined;
+let rankedPending: string[] | undefined;
+let usage = new Map<string, number>();
 let cursor = 0;
 onBuiltinReady(() => renderResults());
 
@@ -64,15 +72,25 @@ export function search(): void {
   const found = performance.now();
   cursor = 0;
   renderResults();
+  $("results").scrollTop = 0;
   record({ name: "kaynak arama", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { arama: Math.round((found - t0) * 100) / 100, liste: Math.round((performance.now() - found) * 100) / 100, sonuç: results.length, kütüphane: S.index.size } });
 }
 
-/** Without a query: works cited in this document first, then the newest additions. */
+/** Reuse the last Word refresh. A typed query never runs this path. */
 function recent(): Item[] {
-  const cited = [...citedKeys()].map((k) => S.byKey.get(k)).filter((x): x is Item => Boolean(x && !x.deleted));
-  const seen = new Set(cited.map((c) => c.key));
-  const newest = [...S.items].filter((i) => !i.deleted && !isNoteItem(i) && !seen.has(i.key)).sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)).slice(0, 30);
-  return [...cited, ...newest].slice(0, 40);
+  if (library !== S.items) {
+    library = S.items;
+    newest = newestWorks(library);
+  }
+  const d = doc();
+  if (rankedOrder !== currentOrder() || rankedPending !== d.pending) {
+    rankedOrder = currentOrder();
+    rankedPending = d.pending;
+    usage = citationUsage(rankedOrder, d);
+    recentKeys = recentKeys.filter(key => usage.has(key));
+  }
+  suggestions = suggestWorks(usage, recentKeys, work, newest);
+  return suggestions.map(row => row.item);
 }
 
 /** Zotero kayıtları için yerleşik katalogdan bulunan bağlantı (Zotero kaydı değiştirilmez, yalnız gösterilir). */
@@ -89,12 +107,12 @@ export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTML
   let link = itemOpenLink(item);
   if (!link?.pdf) link = foundLinks.get(item.key) ?? link;
   const opener = link ? openerFor(link) : null;
-  const more = h("div", { class: "r-more" }, [containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
+  const more = h("div", { class: "r-more" }, [item.itemType === "dictionaryEntry" && !item.fields.title?.trim() ? "" : containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
   // Eski kayıtlar: PDF'i yoksa yerleşik makale kataloğundaki karşılığının bağlantıları getirilir.
   const li = h(
     "li",
     extra,
-    h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, itemTypeLabel(item.itemType))),
+    h("div", { class: "r-author" }, [creatorLine(item), yearOf(item)].filter(Boolean).join(" · ") || "—", h("span", { class: "r-type" }, isDictionary(item) ? "Sözlük" : itemTypeLabel(item.itemType))),
     h("div", { class: "r-title" }, titleOf(item) || "(başlıksız)"),
     more,
   );
@@ -335,18 +353,21 @@ function renderResults(): void {
   const rows = (el: HTMLElement[]) => el.filter((x) => !x.classList.contains("r-more")).length;
   const section = (title: string, el: HTMLElement[]) => (rows(el) ? [groupHead(`${title} · kütüphanede yok`, rows(el), "div"), ...el] : []);
   $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia));
-  // The library's results under their kinds (a search; the recent list stays one list).
+  // Keep headings outside the selectable options for keyboard navigation.
   const grouped = Boolean($<HTMLInputElement>("q").value.trim());
   const count = new Map<string, number>();
-  for (const it of results) count.set(kindOf(it.itemType), (count.get(kindOf(it.itemType)) ?? 0) + 1);
+  const groups = results.map((item, i) => (!grouped && suggestions[i]?.group) || kindOf(item.itemType));
+  for (const group of groups) count.set(group, (count.get(group) ?? 0) + 1);
   const out: HTMLElement[] = [];
   results.forEach((item, i) => {
-    const kind = kindOf(item.itemType);
-    if (grouped && (i === 0 || kindOf(results[i - 1]!.itemType) !== kind)) out.push(groupHead(kind, count.get(kind)!));
+    const kind = groups[i]!;
+    if (groups[i - 1] !== kind) out.push(groupHead(kind, count.get(kind)!));
     const li = resultRow(item, { role: "option", "aria-selected": String(i === cursor), class: inBasket.has(item.key) ? "in-basket" : "" });
+    const uses = !grouped && suggestions[i]?.count;
+    if (uses) li.querySelector(".r-author")?.append(` · ${uses} atıf`);
     li.onclick = (e) => {
       cursor = i;
-      addToBasket(item);
+      addSearchResult(item);
       if (e.detail === 2) void insert();
     };
     out.push(li);
@@ -363,8 +384,34 @@ function moveCursor(by: number): void {
   rows[cursor]?.scrollIntoView({ block: "nearest" });
 }
 
+function newRef(item: Item): CiteRef {
+  const name = item.itemType === "dictionaryEntry" && citeMode(item) === "sozluk" ? item.fields.title?.trim() : "";
+  return { id: item.key, ...(name && { madde: name }) };
+}
+
 export function addToBasket(item: Item): void {
-  if (!S.basket.some((b) => b.id === item.key)) S.basket.push({ id: item.key });
+  if (!S.basket.some((b) => b.id === item.key)) S.basket.push(newRef(item));
+  S.basketDirty = true;
+  renderBasket();
+  renderResults();
+}
+
+/** A new page from the same work must not replace the page already in Word. */
+function addSearchResult(item: Item): void {
+  const { locator, volume, label } = parseQuick($<HTMLInputElement>("q").value);
+  if (!locator) return addToBasket(item);
+  const existing = S.editing ? doc().citations[S.editing]?.items ?? [] : [];
+  const ref = S.basket.find((b) => b.id === item.key);
+  if (ref && existing.some((b) => b.id === item.key)) {
+    if (S.basket.some((b) => b.id === item.key && b.locator === locator && b.volume === volume && b.label === label)) return;
+    S.basket.push({ ...newRef(item), locator, ...(volume && { volume }), ...(label && { label }) });
+  } else {
+    const next = ref ?? newRef(item);
+    next.locator = locator;
+    if (volume) next.volume = volume;
+    if (label) next.label = label;
+    if (!ref) S.basket.push(next);
+  }
   S.basketDirty = true;
   renderBasket();
   renderResults();
@@ -374,7 +421,8 @@ export function renderBasket(): void {
   // Editing: the section stays when every work is removed, so the citation can be deleted.
   $("basket-section").hidden = S.basket.length === 0 && !S.editing;
   const deleting = Boolean(S.editing) && S.basket.length === 0;
-  $("insert").textContent = deleting ? "Atıfı sil" : S.editing ? "Atıfı güncelle" : "Atıf ekle";
+  const extending = S.editing && S.basket.length > (doc().citations[S.editing]?.items.length ?? 0);
+  $("insert").textContent = deleting ? "Atıfı sil" : extending ? "Atfa ekle" : S.editing ? "Atıfı güncelle" : "Atıf ekle";
   $("insert").classList.toggle("danger", deleting);
   $("insert").classList.toggle("primary", !deleting);
   $("preview").textContent = deleting ? "Atıf metinden silinecek. Dipnotta başka yazı yoksa dipnot da silinir." : $("preview").textContent;
@@ -384,11 +432,12 @@ export function renderBasket(): void {
   S.basket.forEach((ref, i) => {
     const w = work(ref.id);
     // Journals and encyclopedias: the record's Cilt is the container's, printed by the style ("13/490").
+    const mode = ref.dictionary ? "sozluk" : citeMode(w);
     const recordVolume = w?.fields.volume?.trim();
     const showVolume = !(recordVolume && OWN_VOLUME.has(w!.itemType));
     const set = (field: keyof CiteRef, value: string | boolean) => {
       const r = ref as unknown as Record<string, unknown>;
-      if (value) r[field] = value;
+      if (value || field === "madde") r[field] = value;
       else delete r[field];
       S.basketDirty = true;
       schedulePreview();
@@ -400,7 +449,7 @@ export function renderBasket(): void {
       }
     };
     const label = picker(LOCATOR_LABELS.map(([value, label]) => ({ value, label })), ref.label ?? "page", (v) => set("label", v === "page" ? "" : v), { label: "Yer türü", filter: false });
-    const vol = h("input", { placeholder: recordVolume ?? "Cilt", value: ref.volume ?? "", class: "vol", "aria-label": "Cilt", oninput: () => set("volume", vol.value.trim()), onkeydown: enter });
+    const vol = h("input", { placeholder: mode === "sozluk" ? "Cilt" : recordVolume ?? "Cilt", value: ref.volume ?? "", class: "vol", "aria-label": "Cilt", oninput: () => set("volume", vol.value.trim()), onkeydown: enter });
     const loc = h("input", { placeholder: "Sayfa, ör. 45 veya 45-47", value: ref.locator ?? "", "aria-label": "Sayfa", "data-f": "locator", oninput: () => set("locator", loc.value.trim()), onkeydown: enter });
     const prefix = h("input", { placeholder: "Ön ek (ör. bk.)", value: ref.prefix ?? "", oninput: () => set("prefix", prefix.value) });
     const suffix = h("input", { placeholder: "Arka ek", value: ref.suffix ?? "", oninput: () => set("suffix", suffix.value) });
@@ -412,7 +461,7 @@ export function renderBasket(): void {
         h(
           "div",
           { class: "b-head" },
-          h("span", { class: "b-title" }, w ? `${creatorLine(w) || "—"}, ${titleOf(w)} (${yearOf(w) || "ts."})` : `${ref.id} (kütüphanede yok)`),
+          h("span", { class: "b-title" }, w ? `${creatorLine(w) || "—"}, ${w.fields.dictionaryTitle || titleOf(w)} (${yearOf(w) || "ts."})` : `${ref.id} (kütüphanede yok)`),
           h(
             "span",
             {},
@@ -420,9 +469,28 @@ export function renderBasket(): void {
             h("button", { type: "button", class: "icon-btn", title: "Çıkar", onclick: () => (S.basket.splice(i, 1), (S.basketDirty = true), renderBasket(), renderResults()) }, "✕"),
           ),
         ),
-        locatorRow(ref, citeMode(w), { label, vol, loc, showVolume, set, enter }),
+        locatorRow(ref, mode, { label, vol, loc, showVolume, set, enter }),
+        mode === "sozluk" ? h("button", { type: "button", class: "link", onclick: () => {
+          S.basket.push({ id: ref.id, madde: "", ...(ref.dictionary && { dictionary: true }) });
+          S.basketDirty = true;
+          renderBasket();
+          $("basket").querySelector<HTMLInputElement>('li:last-child [data-f="madde"]')?.focus();
+        } }, "+ Aynı sözlükten madde ekle") : null,
+        w?.itemType === "book" && (mode === "normal" || ref.dictionary) ?
+          h("button", { type: "button", class: "link", onclick: () => {
+            if (ref.dictionary) {
+              delete ref.dictionary;
+              delete ref.madde;
+            } else {
+              ref.dictionary = true;
+              ref.madde = "";
+            }
+            S.basketDirty = true;
+            renderBasket();
+            if (ref.dictionary) ol.children[i]?.querySelector<HTMLInputElement>('[data-f="madde"]')?.focus();
+          } }, ref.dictionary ? "Kitap atfına dön" : "Sözlük maddesi ekle") : null,
         recordIssues(w),
-        recordVolume && showVolume && citeMode(w) === "normal" ? h("p", { class: "muted small" }, ref.volume ? `Atıftaki cilt (${ref.volume}) kullanılır; kayıttaki cilt (${recordVolume}) bu eserin atıflarında yazılmaz.` : `Kayıtta Cilt: ${recordVolume}. Cilt kutusu boş kalırsa atıfta "${recordVolume}/sayfa" yazılır.`) : null,
+        recordVolume && showVolume && mode === "normal" ? h("p", { class: "muted small" }, ref.volume ? `Atıftaki cilt (${ref.volume}) kullanılır; kayıttaki cilt (${recordVolume}) bu eserin atıflarında yazılmaz.` : `Kayıtta Cilt: ${recordVolume}. Cilt kutusu boş kalırsa atıfta "${recordVolume}/sayfa" yazılır.`) : null,
         h(
           "div",
           { class: "chips prefix-chips" },
@@ -503,38 +571,49 @@ function locatorRow(
       );
       return h("div", {}, h("div", { class: "b-loc three-even" }, sel, box("bab", "Bab"), box("cumle", "Cümle (ör. 10-12)")), hint("İSNAD: Kitap kısaltması Bab:Cümle (Yar.1:12). Sonraki atıflarda yalnız bu yazılır."));
     }
-    case "sozluk":
-      return h("div", {}, h("div", { class: "b-loc three-even" }, box("madde", "Madde (ör. delîl)"), p.vol, p.loc), hint("İSNAD: “Madde”, cilt/sayfa. Sonraki atıflarda sözlüğün adı yazılmaz; kaynakçada madde adı yer almaz."));
+    case "sozluk": {
+      const name = box("madde", "Ör. delîl");
+      name.setAttribute("aria-label", "Madde adı");
+      name.dir = "auto";
+      name.value = ref.madde ?? defaultHeadword(ref);
+      return h("div", {}, h("label", { class: "field" }, "Madde adı", name),
+        h("div", { class: "b-loc" }, p.vol, p.loc),
+        hint("İlk atıfta tam künye, sonrakilerde yazar, “madde”, cilt/sayfa yazılır."));
+    }
     default:
       return h("div", { class: p.showVolume ? "b-loc three" : "b-loc" }, p.label, p.showVolume ? p.vol : null, p.loc);
   }
 }
 
 let previewTimer = 0;
+let previewVersion = 0;
 function schedulePreview(): void {
   window.clearTimeout(previewTimer);
-  previewTimer = window.setTimeout(() => void preview(), 60);
+  const version = ++previewVersion;
+  if (S.basket.length) previewTimer = window.setTimeout(() => void preview(version), 60);
 }
 
-async function preview(): Promise<void> {
+async function preview(version: number): Promise<void> {
   if (!S.basket.length) return;
   try {
     const r = await getRenderer();
+    if (version !== previewVersion || !S.basket.length) return;
     const t0 = performance.now();
-    const items = { ...doc().items };
-    for (const b of S.basket) {
-      const w = work(b.id);
-      if (w) items[b.id] = w;
+    const refs = citationAdditions([], S.basket);
+    const items: Record<string, Item> = {};
+    for (const { id } of refs) {
+      const w = work(id);
+      if (w) items[id] = w;
     }
-    const { cslMap, volumesCited } = await import("../../core/docstate.js");
-    r.setItems(cslMap(items, volumesCited([...S.basket, ...Object.values(doc().citations).flatMap((c) => c.items)]), r.meta.isnad, r.language, doc().plainTitles === true));
+    const cited = previewMap(doc(), items, refs, S.editing, r.meta.isnad, r.language);
     const p = $("preview");
     const t1 = performance.now();
-    const html = r.preview(S.basket);
+    const html = r.previewWithItems(cited, refs);
     const t2 = performance.now();
     record({ name: "atıf önizleme", at: Math.round(t0), ms: t2 - t0, wordMs: 0, syncs: 0, detail: { kaynak: S.basket.length, eserler: t1 - t0, biçimleme: t2 - t1 } });
     p.replaceChildren(...htmlToSegments(html).map((seg) => h(seg.italic ? "i" : "span", { style: seg.bold ? "font-weight:bold" : undefined }, seg.text)));
   } catch (e) {
+    if (version !== previewVersion) return;
     $("preview").textContent = e instanceof Error ? e.message : String(e);
   }
 }
@@ -559,35 +638,87 @@ export async function deleteEditing(): Promise<void> {
   });
 }
 
+function defaultHeadword(ref: CiteRef): string {
+  const item = work(ref.id);
+  return item?.itemType === "dictionaryEntry" ? item.fields.title?.trim() ?? "" : "";
+}
+
+let inserting = false;
+
 export async function insert(): Promise<void> {
+  if (inserting) return;
+  inserting = true;
+  try {
+    await insertOnce();
+  } finally {
+    inserting = false;
+  }
+}
+
+async function insertOnce(): Promise<void> {
   if (S.editing && !S.basket.length) return deleteEditing();
   if (!S.basket.length) {
     const top = results[cursor];
     if (!top) return;
-    addToBasket(top);
+    addSearchResult(top);
+  }
+  const missing = S.basket.findIndex((ref) => {
+    const item = work(ref.id);
+    return (ref.dictionary || isDictionary(item)) && !(ref.madde ?? defaultHeadword(ref)).trim();
+  });
+  if (missing >= 0) {
+    setMessage("Sözlük atfı için madde adını girin.", "warning");
+    $("basket").children[missing]?.querySelector<HTMLInputElement>('[data-f="madde"]')?.focus();
+    return;
   }
   await run(S.editing ? "Atıf güncelleniyor" : "Atıf ekleniyor", async () => {
     const r = await getRenderer();
     const d = doc();
-    const refs = S.basket.map((b) => ({ ...b }));
+    const refs = citationAdditions([], S.basket).map((b) => ({ ...b }));
     const works: Record<string, Item> = {};
     for (const b of refs) {
       const w = work(b.id);
       if (w) works[b.id] = w;
     }
     if (S.editing) {
-      putCitation(d, S.editing, refs, works);
+      const id = S.editing;
+      if (refs.length > (d.citations[id]?.items.length ?? 0)) {
+        const point = await serial(() => word.insertionPoint());
+        if (point.joinWith !== id || !canExtend(d, id, point.citationText ?? "")) {
+          setMessage("Atıf veya imleç konumu değişti. Eklemeden önce ilgili atfı kontrol edin.", "warning");
+          return;
+        }
+      }
+      putCitation(d, id, refs, works);
       await refresh(false, true);
       setMessage("Atıf güncellendi.", "success");
     } else {
-      // In a footnote next to a citation: the new works join it ("…; …"), as İSNAD separates works in one note.
-      const point = await serial(() => word.insertionPoint()).catch(() => ({ inNote: false, joinWith: null }));
-      const target = point.joinWith && d.citations[point.joinWith] ? point.joinWith : null;
-      if (target) {
+      // Keep the existing citation id so the selected style formats the combined group.
+      // Konum okunamazsa (Word hata verir ya da bazı Word sürümlerinde sonuç boş döner) atıf her
+      // zamanki gibi yeni dipnot olur; birleştirme yalnız konum kesin bilindiğinde yapılır.
+      const point = await serial(() => word.insertionPoint()).catch(() => null);
+      const joinWith = point && typeof point.joinWith === "string" ? point.joinWith : null;
+      const target = joinWith && d.citations[joinWith] ? joinWith : null;
+      const inNote = point?.inNote === true;
+      if (target && point) {
+        if (!canExtend(d, target, point.citationText ?? "")) {
+          setMessage("Önceki atıf elle değiştirilmiş. Birleştirmeden önce atfı kontrol edin.", "warning");
+          return;
+        }
         const existing = d.citations[target]!.items;
-        putCitation(d, target, [...existing, ...refs.filter((x) => !existing.some((e) => e.id === x.id && !x.locator && !x.kitab && !x.madde))], { ...works });
+        const additions = citationAdditions(existing, refs);
+        if (!additions.length) {
+          setMessage("Bu kaynak zaten atıfta bulunuyor. Farklı bir sayfa ekleyebilirsiniz.", "info");
+          return;
+        }
+        putCitation(d, target, [...existing, ...additions], works);
         await refresh(false, true);
-        setMessage("Atıf aynı dipnottaki atıfa eklendi (; ile).", "success");
+        const typed = /[;,]/.test(point.separator ?? "");
+        const cleaned = !typed || await serial(() => word.insertionPoint(point)).then(
+          (p) => p.joinWith === target && p.separator === point.separator, () => false);
+        if (cleaned) setMessage("Yeni kaynak önceki atfa eklendi.", "success");
+        else setMessage("Kaynak eklendi. Elle yazdığınız ayıracı kontrol edin.", "warning");
+        recentKeys = rememberWorks(recentKeys, additions);
         clearBasket();
         $<HTMLInputElement>("q").value = "";
         search();
@@ -595,18 +726,28 @@ export async function insert(): Promise<void> {
         return;
       }
       const id = newCitationId();
+      const cited = previewMap(d, works, refs, null, r.meta.isnad, r.language);
+      const segments = htmlToSegments(r.previewWithItems(cited, refs));
       putCitation(d, id, refs, works);
-      const { cslMap, volumesCited } = await import("../../core/docstate.js");
-      r.setItems(cslMap(d.items, volumesCited(Object.values(d.citations).flatMap((c) => c.items)), r.meta.isnad, r.language, d.plainTitles === true));
       // Inside a note Word allows no new note: the citation is written in place.
-      const want = r.meta.note && !point.inNote ? (d.notes ?? "footnote") : "text";
-      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, htmlToSegments(r.preview(refs)), want)), (w) => ({ yer: w }));
+      const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";
+      // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
+      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want)), (w) => ({ yer: w }));
       word.enableAutoOpen();
-      await measure("atıf ekleme: ardından güncelleme", () => refresh(false, true));
-      if (point.inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
+      // Hızlı yazım, or a long document still being prepared in the background: the citation
+      // stays provisional (told in the banner, kept in the document) and is put in order later.
+      const provisional = d.updateMode === "hizli" || isWarming();
+      if (provisional) {
+        await markPending(id);
+        if (d.updateMode === "hizli") deferRefresh();
+        else void refresh(false, true).catch(() => undefined);
+      } else await measure("atıf ekleme: ardından güncelleme", () => refresh(false, true));
+      if (provisional) setMessage("Atıf eklendi; biçimi geçici (üstteki bildirime bakın).", "info");
+      else if (inNote) setMessage("Atıf imlecin bulunduğu dipnota eklendi.", "success");
       else if (want !== "text" && where === "text") setMessage("Bu Word sürümü dipnot eklemeye izin vermiyor; atıf metne eklendi.", "warning");
       else setMessage("", "info");
     }
+    recentKeys = rememberWorks(recentKeys, refs);
     clearBasket();
     $<HTMLInputElement>("q").value = "";
     search();
@@ -626,7 +767,9 @@ export async function onSelection(open = false): Promise<void> {
   if (!open && $("view-atif").hidden) return;
   const d = doc();
   if (id && d.citations[id]) {
-    if (S.editing === id) return;
+    // If a new source was chosen first, insert() resolves the target at commit
+    // time. A delayed selection event must not discard the pending basket.
+    if (S.editing === id || (!S.editing && S.basketDirty && S.basket.length)) return;
     S.editing = id;
     S.basket = d.citations[id]!.items.map((r) => ({ ...r }));
     S.basketDirty = false;
@@ -676,7 +819,7 @@ function renderTemplates(): void {
           title: names.join("; "),
           onclick: () => {
             const missing = t.refs.filter((r) => !work(r.id)).length;
-            for (const r of t.refs) if (work(r.id) && !S.basket.some((b) => b.id === r.id && (b.locator ?? "") === (r.locator ?? ""))) S.basket.push({ ...r });
+            for (const r of t.refs) if (work(r.id) && !S.basket.some((b) => b.id === r.id && b.madde === r.madde && b.volume === r.volume && (b.locator ?? "") === (r.locator ?? ""))) S.basket.push({ ...r });
             S.basketDirty = true;
             renderBasket();
             renderResults();
@@ -727,25 +870,37 @@ function wireTemplates(): void {
 export function wireCite(): void {
   wireTemplates();
   const q = $<HTMLInputElement>("q");
+  const updateSuggestions = () => {
+    if (!library || $("view-atif").hidden || q.value.trim() || (rankedOrder === currentOrder() && library === S.items)) return;
+    const previous = suggestions;
+    const next = recent();
+    if (previous.length === suggestions.length && previous.every((row, i) => {
+      const other = suggestions[i]!;
+      return row.item === other.item && row.group === other.group && row.count === other.count;
+    })) return;
+    const selected = cursor > 0 ? results[cursor]?.key : undefined;
+    results = next;
+    cursor = selected ? Math.max(0, next.findIndex(item => item.key === selected)) : 0;
+    renderResults();
+  };
+  onOrderChange(updateSuggestions);
+  onShow("atif", updateSuggestions);
   q.oninput = search;
   q.onkeydown = (e) => {
     if (e.key === "ArrowDown") (e.preventDefault(), moveCursor(1));
     else if (e.key === "ArrowUp") (e.preventDefault(), moveCursor(-1));
-    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) (e.preventDefault(), void insert());
-    else if (e.key === "Enter") {
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (S.editing && !S.basketDirty && q.value.trim()) {
+        const item = results[cursor];
+        if (!item) return;
+        addSearchResult(item);
+      }
+      void insert();
+    } else if (e.key === "Enter") {
       e.preventDefault();
       const item = results[cursor];
-      if (item) {
-        addToBasket(item);
-        const quick = parseQuick(q.value);
-        const ref = S.basket.find((b) => b.id === item.key);
-        if (ref && quick.locator) {
-          ref.locator = quick.locator;
-          if (quick.volume) ref.volume = quick.volume;
-          if (quick.label) ref.label = quick.label;
-          renderBasket();
-        }
-      }
+      if (item) addSearchResult(item);
       q.select();
     } else if (e.key === "Escape") {
       q.value = "";

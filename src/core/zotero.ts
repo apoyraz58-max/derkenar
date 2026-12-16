@@ -591,6 +591,7 @@ export function creatorLine(item: Item, max = 3): string {
 
 export function titleOf(item: Item): string {
   if (item.itemType === NOTE_TYPE) return noteText(item.notes[0]?.note ?? "").split("\n")[0]!.slice(0, 120) || "(boş not)";
+  if (item.itemType === "dictionaryEntry" && !item.fields.title?.trim()) return item.fields.dictionaryTitle ?? "";
   return item.fields.title ?? item.fields.caseName ?? item.fields.nameOfAct ?? item.fields.subject ?? "";
 }
 

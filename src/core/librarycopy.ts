@@ -1,8 +1,6 @@
 /**
- * An optional full-library backup inside a Word document: a compressed copy
- * in a custom XML part. Off unless the user turns it on for a document
- * (sharing the document shares the copy). The works a document cites travel
- * in its citation state anyway (`documentState`), without personal data.
+ * Local IndexedDB snapshots and legacy document backups. Never write a
+ * library into Word. Its citation state carries the required works.
  *
  * A copy names the library it came from (`owner`), so a copy from someone
  * else's document is never merged without the user's choice, and it carries

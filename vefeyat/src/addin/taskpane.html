@@ -51,6 +51,10 @@
       <section aria-labelledby="selection-heading">
         <h2 id="selection-heading">Seçili ad</h2>
         <p id="selected-name" class="selected">Metinde bir şahıs adı seçin.</p>
+        <div class="row">
+          <button type="button" class="link" id="read-again">Seçimi yeniden oku</button>
+          <button type="button" class="link" id="search-by-name">Şahıs ara</button>
+        </div>
         <div id="candidates" role="radiogroup" aria-label="Katalogdaki adaylar"></div>
         <button id="apply-all" type="button" hidden>Bu yazımın bütün belirsiz geçişlerine uygula</button>
         <p id="excluded-note" class="muted" hidden>Bu ifade bu belgede "Şahıs değil" olarak işaretli; dökümde ve denetimde atlanır.</p>
@@ -68,6 +72,7 @@
           <dd id="detail-date"></dd>
         </dl>
         <a id="detail-link" href="#" target="_blank" rel="noopener noreferrer">DİA maddesini aç</a>
+        <div id="person-card" hidden></div>
 
         <div class="actions">
           <button id="insert" type="button" class="primary" disabled>Ölüm tarihi ekle</button>
@@ -322,9 +327,10 @@
         <div id="extras-list" class="checks"></div>
       </section>
       <section id="locals">
-        <h2>Kendi şahıslarım</h2>
+        <h2 id="locals-title">Kendi şahıslarım</h2>
         <p id="locals-summary" class="muted"></p>
         <ol id="locals-list" class="inventory" aria-label="Kendi şahıslarım"></ol>
+        <div id="own-persons" hidden></div>
         <label for="local-short">Kısa ad (metinde nasıl geçiyorsa)</label>
         <input id="local-short" type="text" class="field" placeholder="Asım Köksal">
         <label for="local-date">Ölüm tarihi</label>
@@ -333,7 +339,7 @@
         <input id="local-full" type="text" class="field">
         <label for="local-description">Açıklama (isteğe bağlı)</label>
         <input id="local-description" type="text" class="field" placeholder="Tarihçi, Ankara Üniversitesi">
-        <div class="actions"><button id="local-add" type="button" class="primary">Ekle / güncelle</button></div>
+        <div class="actions"><button id="local-add" type="button" class="primary">Ekle / güncelle</button><button id="local-cancel" type="button" hidden>Vazgeç</button></div>
       </section>
     </div>
 
@@ -379,7 +385,7 @@
         <ul class="guide">
           <li>Sağ tık menüsü kırmızı çizgili kelimede çıkmaz: <strong><span class="vf-own">Ayarlar</span><span class="vf-kunye">Tercihler → Diğer ayarlar</span> → Şahıs adlarını yazım denetiminden çıkar</strong>.</li>
           <li>Sosyal bilimler: <strong>Veri bilgisi → <span class="vf-own">Ek kataloglar</span><span class="vf-kunye">Ölüm tarihi kataloğu</span></strong> (sosyoloji-felsefe, Osmanlı-Türk tarihi, edebiyat, iktisat-siyaset; Wikidata). Çakışmada DİA esas alınır. Tarih biçimi: <strong>Tercihler → Tarih biçimi</strong>.</li>
-          <li>Katalogda olmayan kişiler: <strong>Veri bilgisi → <span class="vf-own">Kendi şahıslarım</span><span class="vf-kunye">Ölüm tarihi kataloğu</span></strong><span class="vf-kunye"> ya da Künye'nin Şahıslar tablosu (Aktar sekmesi)</span>.</li>
+          <li>Katalogda olmayan kişiler: <strong>Veri bilgisi → <span class="vf-own">Kendi şahıslarım</span><span class="vf-kunye">Ölüm tarihi kataloğu</span></strong><span class="vf-kunye"> ya da Künye'nin Şahıslar tablosu (Aktar sekmesi). İkisi aynı pencerede <strong>Şahıslarım</strong> adıyla tek listededir; her kişinin değişmez bir Künye ID'si vardır. Katalogda aynı adlı biri varsa kendiliğinden birleştirilmez: <strong>Aynı kişi</strong> ya da <strong>Farklı kişiler</strong> diye siz seçersiniz, karar geri alınabilir</span>.</li>
           <li>Yanlış yazılmış bir adın bütün geçişleri: <strong>İsim yazımı → Tümünü değiştir</strong> (dipnotlar dahil; <span class="vf-own">elle yazılmış atıf ve kaynakça da</span><span class="vf-kunye">Künye'nin atıfları ve kaynakçası değişmez</span>).</li>
           <li>Uzun dökümde <strong>süzgeç</strong> ve ada göre arama; Excel'e aktar ve Panoya kopyala görünen satırları verir.</li>
           <li>Eş adlılarda seçiminizi bir kez yapın: <strong>Bu yazımın bütün belirsiz geçişlerine uygula</strong>.</li>

@@ -416,7 +416,10 @@
       <else-if type="entry-dictionary">
         <choose>
           <if variable="author editor" match="none">
-            <text variable="title" text-case="title" quotes="true"/>
+            <choose>
+              <if locator="sub-verbo"><text variable="locator"/></if>
+              <else><text variable="title" text-case="title" quotes="true"/></else>
+            </choose>
           </if>
         </choose>
       </else-if>
@@ -585,7 +588,10 @@
       <else-if type="entry-dictionary">
         <choose>
           <if variable="author editor" match="none">
-            <text variable="title" text-case="title" quotes="true"/>
+            <choose>
+              <if locator="sub-verbo"><text variable="locator"/></if>
+              <else><text variable="title" text-case="title" quotes="true"/></else>
+            </choose>
           </if>
         </choose>
       </else-if>
@@ -1019,6 +1025,7 @@
       <if type="entry-dictionary">
         <choose>
           <if variable="author editor" match="none"/>
+          <else-if locator="sub-verbo"><text variable="locator"/></else-if>
           <else-if variable="title" match="all">
             <group delimiter=", ">
               <text variable="title" text-case="title" quotes="true"/>

@@ -1,5 +1,153 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-13 — Eski belge yedeğinin denetlenmesi
+
+Chromium'da yerel, geçici IndexedDB ile tek deneme. 40 binin üzerinde kayıt
+içeren bir yedeği yerel kayıtlarla ve geri yükleme noktasıyla karşılaştırma,
+ardından DOCX paketini denetleme arka planda toplam 4,82 saniye sürdü.
+Yerel depodan tek eser eksiltildiğinde denetim olumsuz sonuçlandı.
+Ölçüme Office dosya okuması, XML kaldırma ve Word'ün kaydetmesi dahil değil.
+
+
+### 2026-12-13 — Belgedeki eserleri sınırlama
+
+Node 24.22.3, yapay veri, 11 çalıştırma. Eski belge durumunda 41.000
+basit eser, tek atıf ve ayrıca kaynakçaya eklenmiş tek eserle
+`JSON.stringify(documentState(s))` ortancası 18,3 ms. Çıktı iki eser
+ve 430 ASCII karakter içerdi. Word kaydetme süresi ölçülmedi.
+
+### 2026-12-13 — Beta 3.9, atıf inceleme
+
+Sistem Chromium'u ile taklit Word'de tek koşu 3.637 ms. 1.500 dipnot,
+1.501 kullanım ve iki yapay eser. Süre paketlemeden indirilen dosyanın
+denetimine kadar ölçüldü. Ayrı örneklerde alana gitme, kısmi kopya,
+metin raporu ve elle kaynak seçimi denetlendi. Gerçek Word süresi ölçülmedi.
+
+### 2026-12-13 — Karma belge desteğiyle ayrı kopya
+
+Taklit Word, Chromium, tek koşu. 1.500 dipnot, 1.501 kullanım ve iki yapay
+eser içeren önceki örnek 3.183 ms sürdü. Bu ölçümün ardından ayrı bir
+karma belge örneğinde mevcut alanın korunması, künye tamamlama,
+yazım denetimi işaretleri, farklı ayar dosyası adı ve yinelenen kimlik
+sınandı. Karma örneğin süresi ölçülmedi. Gerçek Word süresi bilinmiyor.
+
+### 2026-12-13 — Adım 12, eser kullanım haritası
+
+`aa03f61` için Node 24'te 500 yapay kitap sırayla 5.000 alana dağıtıldı.
+Her alanda tek eser, cilt 1 ve sayfa olarak alan sıra numarası kullanıldı.
+5 ısınma ve 31 ölçümün ortancası ile gruplama 18,90 ms, ilk konum araması
+(1/4521) 36,05 ms, arama metinleri hazırken ikinci arama (1/4522) 1,02 ms.
+Ölçüm bellek içi işlemleri kapsar. Word okuması ve panel çizimi dahil
+değildir. Ayrı yüklenen harita dosyası 3.955 bayt (ortak modüller hariç).
+Eserler ve açılan eserlerin konumları otuzar satır gösterilir.
+
+### 2026-12-13 — Adım 12, boş aramada eser önerileri
+
+`15f17f9`, Node 24.22.3. 20.000 yapay kitap için eklenme zamanı
+saniye sırası (i × 811) mod 20.000. 500 ayrı eser sırayla 5.000 tek
+kaynaklı alanda kullanıldı. 40 öneri için ilk 5 çalıştırmadan sonraki
+31 sürenin ortancası aşağıdadır.
+
+| Durum | ms |
+| --- | ---: |
+| Önceki boş arama, tüm kütüphaneyi sıralama | 22,00 |
+| Yeni liste, ilk hesaplama | 1,70 |
+| Belge sırası değişmiş, yeni kayıt listesi hazır | 0,74 |
+| Kullanım sayıları ve yeni kayıt listesi hazır | 0,04 |
+
+Yalnız bellek içi sayım ve sıralama ölçüldü. Word okuması ve panel
+çizimi hariçtir. Öneriler Word'e ek çağrı yapmaz. Eski ve yeni sonuçlar
+farklı sıralama kuralları kullanır.
+
+### 2026-12-13 — Adım 12, teslim öncesi atıf denetimi
+
+`453a161` ile Node 24.22.3 üzerinde `checkCitations` tek başına ölçüldü.
+100 yapay kitap sırayla tekrarlandı. Her beş atıftan biri sayfasız,
+geri kalanı 27. sayfada. İlk 5 çalışmadan sonraki 31 ölçümün ortancası
+1.000 alanda 1,19 ms (200 bulgu), 5.000 alanda 2,45 ms (1.000 bulgu).
+Word'den alan ve metin okuma, eser denetimi ve panel çizimi hariç.
+Taklit Word'de 45 kopuk bağlantıdan ilk 40'ı gösterildi. Kopyalanan
+raporda 45. dipnot da vardı. Gerçek Word gecikmesi ölçülmedi.
+
+### 2026-12-13 — Adım 12, silme ve geri alma
+
+`1e05f4d` için `test/atif-birlestir.test.ts` içinde aynı etiketi taşıyan
+iki ayrı dipnotta silme 2 Word sync çağrısında durdu. Tek eşleşmede
+açıklamayı koruyarak alanı silme toplam 3 çağrı aldı. Kimlikler mevcut
+okumalara eklendi. `test/core.test.ts` içinde geri alınan kısa biçim
+Word'de zaten doğruyken yeniden yazılacak alan sayısı 0 oldu.
+Son derlemede iki kaynağı tek dipnota ekleme taklit Word'de 117 ms
+sürdü (tek ölçüm, eşzamanlı İSNAD testi). Gerçek Word süresi ölçülmedi.
+
+### 2026-12-13 — Adım 12, önizleme ve iki kaynağı birleştirme
+
+`770887f` ile Node 24'te `thesis({citations: n})` üzerinde aynı 24 eser
+sırayla, tek kaynak ve 45. sayfa için iki yöntemle önizlendi. İlk üç
+çalıştırma ısınma, kalan 21 ölçümün ortancası aşağıda. Eski yol belge
+eserlerini çoğaltıp citationMap ve setItems ile hazırlıyor. Yeni yol
+previewMap ve previewWithItems kullanıyor. İki süre de biçimlemeyi kapsar.
+Toplam 72 HTML çıktısı birebir eşleşti. Word, DOM ve 60 ms bekleme hariç.
+
+| Atıf | Eser | Önce (ms) | Sonra (ms) |
+|---:|---:|---:|---:|
+| 1.000 | 187 | 7,9 | 3,5 |
+| 5.000 | 953 | 34,3 | 6,8 |
+| 10.000 | 1.918 | 49,1 | 5,1 |
+
+Yeni yolun ölçümü `bench/core.ts` içinde sepet hazırlığı ve biçimleme olarak
+ayrıca izlenir. Diğer atıfların cilt ve madde bağlamını okumak hâlâ belge
+boyutuna bağlıdır. Taklit Word’de tek dipnotta iki kaynak denemesi 36 ms
+(çift tıklamadan sepet kapanıp not okunana kadar, tek ölçüm).
+Gerçek Word süresi ölçülmedi.
+
+### 2026-12-13 — Sözlük tanıma (507cc52)
+
+Node 24, 11 tur ortancası, dosya okuma ve kayıt dönüşümü hariç. Şâmile ve
+OpenITI kataloğunda 11.361 kayıtta 49 eşleşme için 193,5 ms, ilk yerleşik
+kitap parçasının 10.000 kaydında 46 eşleşme için 95,4 ms ölçüldü. Bunlar
+çevrimdışı tarama ölçümleridir. Atıf paneli kataloğu baştan taramıyor,
+yalnız gösterilen sonuçları ve atıftaki kayıtları sınıflandırıyor.
+Kararlı paket taklit Word denemesinde aynı eserden iki madde eklemek
+(tıklamadan sepetin kapanmasına) 123 ms sürdü. Gerçek Word süresi ölçülmedi.
+
+### 2026-12-12 — Word eşitleme sonucunun korunması
+
+`e03ec66`, `test/word-perf.test.ts` ile iki kez etkinleştirilen ölçümde
+üç çağrı için taklit Word’de üç sync çağrısı ve sayaçta üç artış ölçüldü.
+Seçim nesnesi, denetim numarası ve hata aynen iletildi. Düzeltme ek Word
+çağrısı yapmıyor. Windows Word gecikmesi ölçülmedi.
+
+### 2026-12-12 — Vefeyât seçim takibi
+
+`5b7bce9`. Bildirim olmadan Gazzâlî'den Zerkeşî'ye geçiş tek denemede
+gömülü panelde 92 ms, bağımsız panelde 724 ms sürdü. Taklit Word'deki bu
+süreler bir saniyelik denetim aralığının hangi anında seçim yapıldığına
+bağlıdır. Son bildirimden sonraki ilk saniyede yedek okuma yapılmaz.
+Künye'de Atıf sekmesi açıkken 1,5 saniyede ek düz metin okuması 0.
+Gerçek Word gecikmesi ölçülmedi.
+
+### 2026-12-12 — Kitaplarda sözlük tanıma
+
+`45baea7` ile Node 24 üzerinde yerleşik ilk kitap parçasının ilk 10.000
+başlığını sınıflandırma 11 turda ortanca 65,1 ms sürdü (47 eşleşme).
+Bu ölçümde dosya okuma yok. Panelde tanıma gösterilen satırlarda çalışır.
+Taklit Word’de aynı sözlüğün iki maddesini ekleme, tıklamadan sepetin
+kapanmasına kadar 248 ms sürdü. Gerçek Word süresi ölçülmedi.
+
+### 2026-12-12 — Vefeyât seçim okuma
+
+`192433f` taklit Word denemesinde geçerli bir ad seçildiğinde ek düz metin
+çağrısı sayısı 0. Boş aralıkta paragraf çevresi okunmadan düz metin denenir.
+3000 paragraf dökümü gömülü denemede 542 ms, en uzun donma 186 ms.
+Gerçek Word süresi ölçülmedi.
+
+### 2026-12-12 — Bir sözlükten aynı dipnota iki madde
+
+`e3c2647`, Chromium ve taklit Word, 380 × 900. `npm run smoke` içinde tek
+ölçümde ekleme düğmesine tıklamadan sepetin kapanmasına kadar 76 ms geçti.
+Süre Playwright beklemesini de içerir. Gerçek Word süresi ve önceki sürümle hız
+karşılaştırması ölçülmedi.
+
 Ölçülmemiş hız iddia edilmez. Sonuçlar üç ayrı kategoride yazılır ve birbirine karıştırılmaz:
 
 | Kategori | Ne ölçer | Ne ölçmez | Araç |
@@ -9,6 +157,15 @@
 | **Gerçek Word** | Hepsi, kullanıcının gördüğü gibi | — | `docs/GERCEK-WORD-OLCUM.md` |
 
 Gerçek Word'de **henüz hiçbir ölçüm yok**.
+
+## 12 Aralık 2026 — Tabakat araması
+
+`npx tsx bench/tabakat.ts`, Linux bulut ortamında Node 24.22.3 ve bellekte
+SQLite ile çalıştırıldı. Üç yapay nüsha, her birinde 1.000 sayfa ve on doğru
+başlık vardı. Metin dizini 615,1 ms'de kuruldu. İki yazımla üç nüshayı birlikte
+arama 21 turda ilk 16,7 ms, ortanca 7,9 ms ve en yüksek 18,5 ms sürdü.
+Her turda 30 başlık döndü. Gerçek PDF okuma, SHA-256 dosya denetimi, OCR, IPC
+ve çizim bu süreye girmez. Word yazım hızını ölçmez.
 
 ## Araçlar ve yöntem
 
@@ -69,6 +226,351 @@ Hedef belge: 700–1.500 sayfa, 5.000–20.000 atıf.
 | B-07 | Yazarken arayüz donması | ölçülecek; hedef E2.01 sonunda | taklit + gerçek Word | E2.01 | bir güncellemenin tamamı tek uzun görev |
 | B-08 | Tam güncelleme (zorla) | ölçülecek | çekirdek + gerçek Word | E2.04 | olağan güncellemeyle aynı maliyet |
 | B-09 | Pencere açılışı | ölçülecek | gerçek Word | E2.01 | taklit Word ölçümü aşağıda |
+
+**Adım 5 sonrası (çekirdek ve taklit Word, gerçek Word değil):** B-03 önizleme 5.000 atıfta
+2 ms (çekirdek), 4.900 atıfta 18 ms (taklit Word); B-04 yeni dipnot 5.000 atıfta 0,33 sn
+(çekirdek), 4.900 atıfta 0,44 sn (taklit Word); B-05 düzenleme 0,12 / 0,15 sn; B-06 olağan
+artımlı güncelleme (silme, taşıma) 5.000 atıfta 0,39–1,7 sn; B-07 en uzun donma s700'de
+50 sn'den 1,1 sn'ye; B-08 tam güncelleme (Nihai denetim) eskisiyle aynı mertebede, dilimli.
+Ayrıntı: "Adım 5" bölümleri.
+
+## Şahıs ve eser otoritesi (Adım 11, 2026-12-11)
+
+Ortam: bu Linux kabı (Node 22, tsx). Ortak çekirdeğin Word'den bağımsız hesabı ("Çekirdek
+motor"). Bu ilk ölçüm eklenti bağlantısından önce yapıldı.
+Gerçek Word'de ve kullanıcının bilgisayarında ölçülmedi. Veri: Vefeyât'ın DİA kataloğu
+(`vefeyat/data/catalog.csv`, 7.934 satır).
+
+```bash
+npx tsx bench/otorite.ts
+```
+
+| Ölçüm (2 koşu) | Sonuç |
+| --- | --- |
+| Otoriteyi kurma (7.934 satır → kayıt) | ~185 ms |
+| Yeniden aktarma, değişiklik yok | 389–402 ms (KI-100) |
+| Dilimleme | 25–27 ms; 678 dilim, en büyüğü 866 kayıt |
+| Otorite JSON / en büyük dilim | 10,0 MB / 1.181 KB (KI-096) |
+| Tembel dizin, ilk arama (dilim yükleme dahil) | 0,5–0,7 ms |
+| Ad araması ortanca / en kötü | 0,001–0,002 ms / 2,8–3,9 ms |
+| 500 aramada yüklenen dilim | 7 |
+| Bağlamsal teşhis (`resolveMention`) ortanca / en kötü | 0,024 ms / 4,9–10,2 ms |
+| Kimlik türetme (`deriveId`, SHA-256) | ~8 µs |
+| Ünsüz iskeleti | ~5–6 µs |
+| Süreç belleği (RSS, ölçüm sonunda) | ~300–400 MB (bütün katalog ve ölçüm yapıları bellekte) |
+| Şahıslarım listesi: 1.000 tablo + 50 yerel satır | 55–66 ms |
+| Şahıslarım listesi: 5.000 tablo + 50 yerel satır | 216–218 ms |
+| Şahıslarım listesi: 5.000 satır + 23 karar | 290–299 ms |
+| Aynısı, bilgi ve rivayet gösterimi eklendikten sonra: 1.000 / 5.000 satır / 5.000 + 23 karar | 60 / 231–235 / 307–352 ms |
+| Şahıs kartı (Word, kart açılınca): bir kişi, 5.000 tablo satırı + 5.000 kayıtlık yapay kütüphane | 33–39 ms (iki çalıştırma) |
+
+Şahıs kartı yalnız kart açılınca hesaplanır (kapalı kart, seçim değişince iş yapmaz); ölçüm Node'da,
+tarayıcıda ve gerçek Word'de yapılmadı. Şahıslarım ölçümünde tablo yapaydır: satırların yarısı DİA adlarını taşır, dörtte biri DİA
+bağlantılıdır. Liste yalnız Vefeyât'ın Katalog penceresi açıkken hesaplanır; pencere önce çizilir,
+aynı girdiyle ikinci açılış önbellekten gelir. İlk ölçümde 5.000 satır 313–379 ms sürüyordu:
+girdi başına bütün listeyi tarayan iki döngü eşlemlere çevrilince 216 ms'ye indi. Kalan sürenin
+çoğu kayıt birleştirmede (`unify`; ayrı ölçümde 187–260 ms). Tarayıcıda, taklit Word'de ve gerçek
+Word'de bu liste için ayrıca süre ölçülmedi (KI-104).
+
+Dilim yükleme ölçümü bellekten okumadır; IndexedDB ya da ağdan dilim getirme süresi dahil
+değildir. RSS bütün kataloğu bir arada tutan ölçüm betiğinindir, eklentinin tembel kullanımını
+temsil etmez.
+
+## Künye Connector (Adım 9B, 2026-12-11)
+
+Ortam: bu Linux kabı (Node 22, Electron 45.7.0, Playwright'ın Chromium'u, Xvfb). Kullanıcının
+bilgisayarında, Windows'ta ve kurulu Chrome/Edge'de **ölçülmedi**. Word'le ilgisi yoktur:
+Connector masaüstüne kaydeder, Word eklentisinin yoluna girmez.
+
+```bash
+node connector/test/olc.mjs 100000      # çıkarma + masaüstü denetim/kaydetme (yapay kütüphane)
+node connector/test/uctan-uca.mjs       # uçtan uca süreler (sayfa içinden ölçülür)
+```
+
+| Ölçüm | Sonuç |
+| --- | --- |
+| Çıkarma, gerçek DergiPark makalesi (ortanca, 200 tekrar; 2 koşu) | 0,10–0,17 ms (ilk çağrı 11–12 ms) |
+| Çıkarma, toplama sınırını dolduran sayfa (500 meta, 20 JSON-LD, 100 COinS) | 3,3–5,3 ms |
+| Pencere açılışı → form hazır, eşleşmemiş (4 koşu) | 58–93 ms |
+| Pencere açılışı → form hazır / "zaten var" uyarısı, eşleşmiş | 31–37 ms / 51–68 ms |
+| Kaydet → sonuç (eklenti → köprü → işçi → geri) | 117–160 ms |
+| Mükerrer kaydet → sonuç | 5–8 ms |
+| 100.000 kayıt, ilk denetim (kimlik dizini kurulumu dahil) | 1,43–1,54 sn; RSS +30–35 MB |
+| 100.000 kayıt, denetim: yeni aday / kütüphanede olan (ortanca) | 0,16–0,20 ms / 0,19–0,42 ms |
+| 100.000 kayıt, kaydetme: yeni / mükerrer (ortanca) | 0,10–0,16 ms / 0,06–0,12 ms |
+| Kimlik dizininden önce (aynı ölçüm, tam tarama) | denetim ~0,93 sn, kaydetme ~0,99 sn |
+| Eklenti paketi | 61 KB (`popup.js` 58 KB, küçültülmüş) |
+
+Masaüstü ölçümünde yerleşik katalog boştu; katalog araması bu tablodaki denetim süresine dahil
+değildir (uçtan uca süreler paketlenmiş katalogla). Pencere sınamada arka plan sekmesinde
+durduğundan Playwright'ın bekleme döngüsü yavaşlar; süreler bu yüzden sayfa içinden
+(`MutationObserver`, `performance.now`) ölçüldü.
+
+## PDF araştırma merkezi (Adım 9A, 2026-12-11)
+
+Ortam: Linux kabı, 4 çekirdek Xeon 2,1 GHz, Node 22.23, Electron 45.7.0, Xvfb, yazılım çizimi.
+PDF'ler yapaydır (`test/masaustu/yapay-pdf.ts`, dengeli sayfa ağacı, sayfa başına 40 satır).
+Windows'ta ve kullanıcının bilgisayarında, gerçek taranmış kitaplarla **ölçülmedi**.
+
+```bash
+node desktop/app/test/pdf-olcum.mjs --json sonuc.json   # dizinleme, bellek, arama, açılışta okunan bayt
+node desktop/app/test/pdf-uctan-uca.mjs                 # okuyucu açılışı, kaydırma belleği, OCR (uçtan uca)
+```
+
+| Ölçüm | Sonuç |
+| --- | --- |
+| Metin çıkarma + dizinleme | 300 s: 0,87–0,95 sn · 1.000 s: 2,6–2,9 sn · 3.000 s: 7,4–7,6 sn (≈340–400 sayfa/sn; iki ölçüm) |
+| Dizinleme sırasında en yüksek RSS artışı | iki ölçümde 3.000 sayfa için +3,6 MB ve +40 MB, 1.000 sayfa için +17 MB; çöp toplamaya bağlı dalgalanıyor, sayfa sayısıyla doğrusal büyümüyor (ilk PDF'de pdf.js ısınması +45–48 MB) |
+| Dizin boyutu (4.300 sayfa) | 31,6 MB (ayrı SQLite, türetilmiş veri) |
+| 3.000 sayfalık PDF'yi açma (10,3 MB) | 41 ms; okunan 227 KB; üç uzak sayfanın metniyle 355 KB (%3,4) |
+| Okuyucuda 800 sayfalık PDF'yi açma (2,2 MB) | 186–228 ms; okunan 180 KB (3 Range isteği) |
+| Okuyucuda 60 sayfa kaydırma | çizili sayfa ≤10; arayüz süreci 261 → 316 MB, GPU 157 MB, yardımcı süreçler 404 MB |
+| Tam metin araması, 4.300 sayfa, en kötü durum | ortanca 88–93 ms, p95 169–186 ms; tek PDF içinde ortanca 133–137 ms, p95 198–210 ms (iki ölçüm) |
+| Seyrek sorgu | 3,9 ms |
+| OCR, 2 taranmış sayfa (150 dpi) | 2,8 sn (dil verisi yükleme dahil) |
+
+İyileştirme: en kötü durum araması ilk ölçümde ortanca 675 ms idi (her eşleşen sayfa yeniden
+katlanıyordu); 3+ harfli sözcüklerde trigram eşleşmesi tam alt dize sayılarak doğrulama
+kaldırıldı, sayımlar dizinden alındı → 88 ms. Ayrıntı: `docs/RAPOR-ADIM-9A.md`.
+
+## Künye Masaüstü (Adım 8, 2026-12-10)
+
+Ortam: bu Linux kabı (Node 22, Electron 45.7.0, Xvfb, yazılım çizimi). Kullanıcının
+bilgisayarında ve Windows'ta **ölçülmedi**; mutlak süreler yalnız bu ortam içindir. Word'le
+ilgisi yoktur: masaüstü uygulaması Word'ün dipnot ekleme yoluna girmez (eklenti masaüstüne
+bağımlı değildir), bu yüzden Word gecikmesine katkısı ölçülecek bir şey değildir.
+
+```bash
+node desktop/app/test/olc.mjs 100000                 # işçi tarafı (kütüphane servisi), yapay kaynaklar
+```
+
+```bash
+node desktop/app/test/baslangic.mjs <veri klasörü> 5  # açılıştan ilk liste sayfasına
+```
+
+### Kütüphane servisi, 100.000 yapay kaynak (işçi süreç)
+
+| İşlem | Süre |
+| --- | --- |
+| Toplu yazım (bir kez, taşıma benzeri) | 12,8 sn |
+| Veri tabanını açma | 1,1 ms |
+| Genel bakış (sayılar, koleksiyon ağacı, etiketler) | 74 ms |
+| İlk liste sayfası (200 satır, başlığa göre) | 105 ms |
+| Sonraki sayfa | 1–2 ms |
+| Sıralama değişimi | 68 ms |
+| Koleksiyon görünümü | ≈7 ms |
+| Arama, iki sözcük | 83 ms |
+| Arama, tek yaygın sözcük | 148–173 ms |
+| Tek kaynak okuma / kaydetme | <1 ms / 0,5 ms |
+| Mükerrer taraması (bütün kütüphane) | 1.451 ms (KI-080) |
+| Ölçüm boyunca bellek artışı | +161 MB |
+| Veri tabanı boyutu | 120 MB |
+
+İlk sayfa ve sıralama, satır dizinlerinin (`item_meta`, şema 2) sıralı rowid dizisi olarak
+önbelleğe alınmasıyla bu düzeydedir; liste yalnız görünen sayfaları ister (±6 sayfa tutulur).
+
+### Açılış (5 tekrar, ortanca)
+
+| Kütüphane | Hazır (ilk sayfa çizildi) | İşçi açılışı | Arayüz | Süreç ağacı RSS toplamı |
+| --- | --- | --- | --- | --- |
+| 100.000 kaynak | 416 ms | 191 ms | 167 ms | 721 MB |
+| Boş | 242 ms | — | 14 ms | 674 MB |
+
+RSS toplamı paylaşılan belleği birden çok sayar; gerçek kullanım daha düşüktür ve Windows'ta
+ölçülmedi. Uçtan uca denemede pencere ≈390–410 ms'de açılıyor.
+
+## Masaüstü prototipi (Adım 7, 2026-12-10)
+
+Bu ölçümler masaüstü mimari kararları içindir (ADR-0002, ADR-0003, ADR-0004). Word eklentisinin
+performansını etkilemez. Kullanıcının bilgisayarında değil, bulut ortamında yapıldı: 4 çekirdek,
+15 GB bellek, Ubuntu 24.04; ekran Xvfb, GPU yok (yazılım çizimi).
+
+### Kabuk: Electron 45.7 ve Tauri 2 (Linux)
+
+`node desktop/prototip/olcum/kabuk-olcum.mjs --tekrar=10`. İki kabuk aynı ortak arayüz paketini
+yükler. Paket Künye çekirdeğiyle 300 atıf ve kaynakçayı üretir, 10.000 kayıtta arama dizini
+kurar. Sonuç: `desktop/prototip/olcum/sonuc/kabuk-olcum-linux.md`.
+
+| Ölçüt | Electron 45.7 (Chromium 156) | Tauri 2 (WebKitGTK 2.52) |
+| --- | --- | --- |
+| İlk çalıştırma: hazır | 916 ms | 1.916 ms |
+| Hazır (medyan / p95, 10 çalıştırma) | 1.011 / 1.150 ms | 1.901 / 2.031 ms |
+| Kabuk maliyeti (web görünümü sayfayı çalıştırana kadar) | 166 ms | 710 ms |
+| Çekirdek iş yükü sayfada | 756 ms | 1.119 ms |
+| — 300 atıf + kaynakça | 528 ms | 891 ms |
+| Bellek PSS, süreç ağacı | 342 MB | 240 MB |
+| Bellek RSS toplamı | 684 MB | 377 MB |
+| Süreç sayısı | 6 | 3 |
+| Dağıtılan dosyalar (açılmış) | 274,8 MB | 4,9 MB (+ işletim sisteminin WebKitGTK'si) |
+| Dosya başına gzip -9 / tar.xz | 119,8 / 86,5 MB | 2,1 / 1,6 MB |
+| Çıktı özeti (Node: `d26fcc4c`) | `d26fcc4c` | `d26fcc4c` |
+
+- Electron ana süreci SQLite deposunu ve yerel API'yi de açıyor; Tauri ana süreci yalnız bellek
+  içi bir FTS5 sınaması yapıyor. Electron'un bellek ve açılış sayısı bu yüzden biraz fazladır.
+- Linux'ta Tauri WebKitGTK kullanır (JavaScriptCore). Windows'ta WebView2 (Chromium/V8), macOS'ta
+  WKWebView kullanır. Linux'taki motor ve açılış farkı Windows için geçerli sayılmaz (KI-067).
+
+### Kabuk: Windows ve macOS (GitHub makinesi)
+
+`.github/workflows/masaustu-prototip.yml`, çalıştırma 48606222631 (2026-12-10), 7 tekrar +
+1 ilk çalıştırma, ölçümden önce 3 sn bekleme. GitHub sanal makinesi kullanıcının bilgisayarı
+değildir: mutlak süreler değil, iki kabuğun aynı makinedeki oranı karşılaştırılır.
+
+**Windows (windows-latest, x64; Tauri = WebView2)**
+
+| Ölçüt | Electron 45.7 | Tauri 2 |
+| --- | --- | --- |
+| İlk çalıştırma: hazır | 1.261 ms | 12.024 ms |
+| Hazır (medyan / p95) | 862 / 918 ms | 1.194 / 1.408 ms |
+| Kabuk maliyeti | 188 ms | 433 ms |
+| Çekirdek iş yükü sayfada | 556 ms | 670 ms |
+| — 300 atıf + kaynakça | 376 ms | 420 ms |
+| Bellek: özel bellek, süreç ağacı | 143 MB | 150 MB |
+| Bellek: çalışma kümesi toplamı | 414 MB | 361 MB |
+| Süreç sayısı | 4 | 7 (1 + 6 WebView2) |
+| Dağıtılan dosyalar (açılmış) | 358,2 MB | 4,2 MB (+ işletim sisteminin WebView2'si) |
+| Dosya başına gzip -9 | 154,2 MB | 2,0 MB |
+| Çıktı özeti | `d26fcc4c` | `d26fcc4c` |
+
+**macOS (macos-latest, arm64; Tauri = WKWebView)**
+
+| Ölçüt | Electron 45.7 | Tauri 2 |
+| --- | --- | --- |
+| İlk çalıştırma: hazır | 5.840 ms | 5.095 ms |
+| Hazır (medyan / p95) | 1.752 / 1.867 ms | 3.223 / 3.598 ms |
+| Kabuk maliyeti | 779 ms | 1.859 ms |
+| Çekirdek iş yükü sayfada | 784 ms | 1.003 ms |
+| — 300 atıf + kaynakça | 480 ms | 744 ms |
+| Bellek: RSS toplamı (WebKit süreçleri dahil) | 446 MB | 304 MB |
+| Süreç sayısı | 4 | 3 (1 + 2 WebKit) |
+| Dağıtılan dosyalar (açılmış) | 258,5 MB | 4,5 MB (+ işletim sisteminin WKWebView'i) |
+| Dosya başına gzip -9 | 118,2 MB | 2,0 MB |
+| Çıktı özeti | `d26fcc4c` | `d26fcc4c` |
+
+- **Windows:** Linux'taki motor farkı WebView2'de büyük ölçüde kapandı: atıf işi 376 / 420 ms.
+  Bellekte fark yok (özel bellek 143 / 150 MB). Açılışta Electron hâlâ önde (862 / 1.194 ms).
+  Tauri'nin ilk açılışı 12 sn: WebView2 kullanıcı verisi klasörünü ilk çalıştırmada kuruyor.
+  Bu, kurulumdan sonraki ilk açılışta bir kez yaşanır. Tauri'nin açık üstünlüğü boyut: 2 MB'a
+  karşı 154 MB.
+- **macOS:** Electron açılışta (1,75 / 3,2 sn) ve atıf işinde önde. Tauri bellekte %32 daha az.
+  Tauri'nin bellek sayısına launchd'nin başlattığı WebKit süreçleri eklendi (araç başlatmadan
+  önce var olmayan `com.apple.WebKit.*` süreçlerini toplar).
+- **macOS boyutu:** ilk çalıştırma Electron için 761 MB yazdı. Bu sayı yanlıştır: araç
+  `Electron.app` framework'lerindeki sembolik bağları (`Versions/Current`) izleyip dosyaları
+  çift saymıştı. Araç düzeltildi (`lstat`; Linux ve Windows sayıları değişmez). Tablodaki
+  boyut düzeltilmiş araçla alınan çalıştırmadan (48608845338): 258,5 MB açılmış, 118,2 MB gzip.
+- Önceki çalıştırma (48603247898) Electron'u sessizce atlamıştı: Electron 45 ikili dosyayı
+  `postinstall` ile indirmiyor. İş akışı artık `npx install-electron` çalıştırıyor ve CI'da
+  derlenmemiş kabuk işi başarısız kılıyor.
+
+### Yerel veri tabanı: SQLite + FTS5 (Node 22, SQLite 3.53)
+
+`node desktop/prototip/olcum/calistir.mjs veri`; sonuç `desktop/prototip/olcum/sonuc/veri-olcum.md`.
+12 sorgu, 15 tekrar; ikisi iç-dizgi sorgusu ("turidi", "tazan"). Çekirdek = eklentinin bellek içi
+`SearchIndex`'i.
+
+| Kayıt | Yöntem | Yazma / dizin | Dosya | Arama p50 / p95 | Soğuk açılış + ilk arama | Çekirdekle aynı ilk 20 | Çekirdeğin sonuçlarını bulma |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10.000 | FTS5 unicode61 | 504 ms | 9,0 MB | 1,4 / 8,7 ms | 6 ms | 10/12 | %82,6 |
+| 10.000 | FTS5 trigram | 546 ms | 14,2 MB | 1,7 / 8,9 ms | 5 ms | 12/12 | %100 |
+| 10.000 | Çekirdek | 212 ms | — | 5,0 / 11,7 ms | — | taban | taban |
+| 50.000 | FTS5 unicode61 | 2,2 sn | 45,1 MB | 7,0 / 62,2 ms | 27 ms | 10/12 | %82,5 |
+| 50.000 | FTS5 trigram | 2,9 sn | 67,0 MB | 9,4 / 62,8 ms | 32 ms | 12/12 | %100 |
+| 50.000 | Çekirdek | 661 ms | — | 29,2 / 99,5 ms | — | taban | taban |
+| 200.000 | FTS5 unicode61 | 9,1 sn | 181 MB | 35,5 / 356 ms | 189 ms | 10/12 | %82,4 |
+| 200.000 | FTS5 trigram | 16,4 sn | 267 MB | 71,7 / 349 ms | 175 ms | 12/12 | %100 |
+| 200.000 | Çekirdek | 3,6 sn | — | 121,8 / 430 ms | — | taban | taban |
+
+İlk tasarımda (FTS5 adaylarının JSON'u çözülüp çekirdek dizinine verildi, 5.000 aday sınırı)
+200.000 kayıtta çekirdekle aynı ilk 20: 8/12, bulma %36,2 idi. Çekirdek puanlaması
+normalleştirilmiş sütunlara taşınınca sınır kalktı.
+
+### Eşitleme (süreç içi: IndexedDB taklidi → SQLite)
+
+| Kütüphane | İlk eşitleme (hepsi) | 100 değişiklik | Değişiklik yokken |
+| --- | --- | --- | --- |
+| 10.000 | 982 ms | 25,7 ms | 0,5 ms |
+| 50.000 | 4.886 ms | 48,0 ms | 2,6 ms |
+
+İlk sürüm 50.000 kayıtta 34 sn sürüyordu (bellek deposunda doğrusal anahtar araması, her
+çağrıda yeniden hazırlanan SQL ifadeleri); dizin ve ifade önbelleğiyle 4,9 sn. HTTP ve gerçek
+IndexedDB dahil değil (KI-069).
+
+## Adım 5: artımlı motor, önce/sonra (2026-12-10)
+
+Aynı makinede, aynı gün, aynı betikle (`bench/core.ts`, tohumlu derlem): önce = `1db7a6a`
+(Adım 4, eski motor), sonra = `10b10ef` (artımlı motor). Kapsayıcı yeniden başladıktan sonraki
+makine Adım 4 taban ölçümündekinden ≈%10–25 yavaş olduğu için eski motor yeniden ölçüldü;
+aşağıdaki "önce" sütunları bu yeniden ölçümdür, yukarıdaki taban tablosu değil. Ham sonuçlar:
+`bench/results/core-202612100010-1db7a6a-*.md`, `…-1db7a6a-3000.md`, `…-1db7a6a-5000.md` ve
+`bench/results/core-202612092352-10b10ef-*.md`, `…-10b10ef-3000.md`, `core-*-10b10ef-5000.md`.
+Sonra ölçümünde her tekrar aynı sıcak durumdan başlar (motor, ölçülmeyen kurulumda taban
+belgeye döndürülür); eski motorda durum yoktur.
+
+### Güncelleme (`planRefresh`), P50 ms: önce → sonra
+
+| İşlem | 100 | 1.000 | 3.000 | 5.000 | Motor |
+| --- | ---: | ---: | ---: | ---: | --- |
+| İlk güncelleme (pencere açılışı, hepsi yazılır) | 135 → 148 | 3.020 → 3.059 | 22.279 → 20.649 | 57.726 → 59.592 | tam |
+| Değişiklik yok (izleyici) | 108 → 2,0 | 2.896 → 13 | 22.526 → 43 | 56.945 → 98 | yok |
+| Ortaya yeni dipnot | 94 → 4,0 | 2.921 → 69 | 21.439 → 165 | 58.752 → 329 | artımlı, 1 çağrı |
+| Ortadan dipnot silme | 89 → 2,6 | 3.524 → 100 | 20.318 → 170 | 56.567 → 390 | artımlı, 1 çağrı |
+| Dipnot taşıma (%10 → %90) | 75 → 27 | 3.430 → 422 | 21.835 → 819 | 55.859 → 1.703 | artımlı, 1 çağrı |
+| Dipnot düzenleme (sayfa) | 92 → 2,2 | 2.983 → 27 | 22.570 → 66 | 57.550 → 116 | artımlı, 1 çağrı |
+| Eser düzenleme, yayınevi (en çok atıf yapılan) | — → 29 | — → 208 | — → 591 | — → 941 | artımlı + kaynakça |
+| Eser düzenleme, başlık (en çok atıf yapılan) | 98 → 126 | 3.019 → 3.628 | 23.087 → 22.599 | 59.403 → 64.045 | tam ("kaynak bilgisi") |
+| Atıf önizleme (ayrı motor) | 15 → 2,5 | 145 → 2,3 | 396 → 2,8 | 645 → 2,2 | — |
+
+- Yeni dipnotun Künye maliyeti 5.000 atıfta 59 sn'den 0,33 sn'ye indi (≈180 kat); büyüme artık
+  doğrusala yakın (citeproc bir çağrıda bütün sırayı yeniden değerlendirir).
+- Taşıma en pahalı artımlı işlem: aradaki dipnotların numarası kaydığı için citeproc onları
+  yeniden yazar (3.000 atıfta 1.450 atıf). Taşınan atıfı doğrudan vermek denendi, süre
+  değişmedi; geri alındı.
+- Başlık, ad, tarih ya da tür değişikliği bilinçli olarak tam çalışmadır (KI-058); eski motorla
+  aynı mertebede ya da biraz yavaş (her tam çalışmada yeni citeproc örneği ve önbelleğin
+  doldurulması). Pencerede 150+ atıfta bu iş dilimli ve arka planda yapılır.
+- İlk güncelleme (açılış) değişmedi: citeproc durumu belgeyle saklanmaz (KI-059); pencere bu
+  sırada kullanılabilir (aşağıda taklit Word).
+- Ölçülmeyen: 10.000 ve 20.000 atıf (sonra), APA/Chicago'da artımlı yol kapalı (KI-057).
+
+### Taklit Word, önce/sonra (aynı makine, 2026-12-10)
+
+Chromium + sahte Office.js, Word gecikmesi 0 ms; önce = `1db7a6a`, sonra = `10b10ef`
+(+ c9c1219'daki pencere). Ham sonuçlar: `bench/results/word-202612100058-1db7a6a.md`,
+`bench/results/word-202612100049-10b10ef.md`. Değerler P50 ms (n = 3; açılış ve tam işlemler
+n = 1). "Word" süresi sahte Word'ündür; gerçek Word'ün gidiş-dönüş süresi ayrıca eklenir
+(gidiş-dönüş sayısı değişmedi: ekleme 2 + güncelleme 3).
+
+| İşlem | s100 (700) | s300 (2.100) | s500 (3.500) | s700 (4.900) |
+| --- | ---: | ---: | ---: | ---: |
+| Yeni dipnot: Word'e yazma (önizleme dahil) | 61 → 1,8 | 168 → 2,2 | 326 → 1,8 | 496 → 2,6 |
+| Yeni dipnot: ardından güncelleme | 1.038 → 65 | 6.784 → 176 | 18.947 → 283 | 40.283 → 437 |
+| Dipnot düzenleme (pencereden sayfa) | 1.012 → 21 | 6.729 → 62 | 18.687 → 103 | 38.037 → 145 |
+| Dipnot silme (Word'de) → güncelleme | 1.016 → 51 | 6.764 → 135 | 21.088 → 253 | 41.133 → 334 |
+| Dipnot taşıma (Word'de) → güncelleme | 853 → 170 | 4.653 → 408 | 12.251 → 643 | 27.634 → 1.027 |
+| Atıf önizleme | 59 → 7,9 | 215 → 8,0 | 333 → 14 | 586 → 18 |
+| Kaynakça (düğmeden iletiye) | 892 → 76 | 5.237 → 223 | 12.506 → 424 | 29.397 → 458 |
+| İzleyici okuması (değişiklik yok) | — → 0,6 | — → 1,4 | — → 2,9 | — → 5,6 |
+| Açılış, soğuk: ilk güncelleme (önce: tek parça) | 1.055 | 6.546 | 10.273 | 49.867 |
+| Açılış, soğuk: arka planda dilimli hesap + güncelleme (sonra) | 1.609 + 133 | 6.123 + 320 | 29.926 + 598 | 59.139 + 775 |
+| Açılış, sıcak: güncelleme (önce) | 1.131 | 9.247 | 23.910 | 44.622 |
+| Açılış, sıcak: dilimli hesap + güncelleme (sonra) | 1.303 + 114 | 6.299 + 319 | 13.105 + 552 | 54.260 + 721 |
+| Tam güncelleme / Nihai denetim, ana iş parçacığı CPU | — → 1.015 | — → 4.845 | — → 12.775 | 28.373 (süre) → 24.959 |
+| En uzun donma, s700 (açılış / ekleme / taşıma) | 49.936 / 42.358 / 27.852 | | | 831 / 495 / 1.110 |
+
+- Hedef B-04 (yeni dipnot < 1 sn): taklit Word'de 4.900 atıfta yazma 2,6 ms + güncelleme
+  437 ms. Gerçek Word'de buna 5 gidiş-dönüşün süresi ve yazma eklenir; ölçülmedi (KI-056).
+- Açılış: toplam süre kısalmadı (s700'de 50 sn yerine 60 sn; dilimleme ve aynı anda süren
+  açılış işleri), ama pencere ve Word artık donmuyor: en uzun görev 50 sn yerine 0,8 sn. Bu
+  sürede eklenen atıf geçici yazılır ve hesap bitince düzene girer (KI-059).
+- Nihai denetim kasıtlı olarak tam hesaptır; süresi eski zorla güncellemeyle aynı mertebede,
+  ama dilimli olduğu için pencere donmaz.
+- Taşıma 4.900 atıfta ≈1 sn ve tek uzun görev (citeproc'un tek çağrısı bölünemez).
+- İkinci s700 ölçümü (dilim arası `setTimeout` yerine `MessageChannel`, 40 ms dilim;
+  `word-202612100120-10b10ef-s700`): soğuk açılışta dilimli hesap 51.501 + 738 ms, sıcak açılışta
+  60.667 ms; en uzun görev açılış / ekleme / taşıma 976 / 636 / 1.253 ms; yeni dipnot ardından
+  güncelleme p50 472 ms; düzenleme 302, silme 337, taşıma 1.018 ms. İlk ölçümle fark gürültü
+  sınırında; açılış süresi tek koşuda ±%15 oynuyor.
 
 ## Çekirdek motor: taban ölçüm (2026-12-09)
 
@@ -206,8 +708,75 @@ kötüdür (dizin kurma ve ilk çizim).
 
 ## Gerçek Word
 
-Ölçüm yok. Protokol ve kayıt biçimi: `docs/GERCEK-WORD-OLCUM.md`. Pencerenin Bilgi sekmesindeki
-"Performans kaydı → Panoya kopyala" her işlemin Word ve Künye sürelerini ayrı verir.
+**Ölçüm yok: gerçek ortam doğrulaması bekliyor (Adım 6).** Aşağıdaki tablolar kullanıcı
+ölçümleri gelince doldurulur; boş hücre "ölçülmedi" demektir. Yöntem, deneme belgeleri ve
+Windows ölçüm aracı: `docs/GERCEK-WORD-PERFORMANS.md`; paket `npm run paket:gercek-word`.
+
+### Yöntem (Adım 6)
+
+- Belgeler: `s700-5000` (≈700 sayfa, 5.000 dipnot), `s1500` (10.500), `s1500-yogun` (20.000),
+  alıştırma `s100`. Aynı belge iki programa aynı içerikle verilir: atıflar yaygın kaynak
+  yöneticisi alanları; Künye onları çevirir, Zotero doğrudan kullanır.
+- Her işlemde iki süre: **S1** dipnot eklenip yeniden yazılabilen an, **S2** bütün güncellemelerin
+  bittiği an. Kullanıcının kısayol işaretleriyle (±0,3 sn), tekrarların ortancası. Ölçüm aracı
+  ayrıca Word'ün arayüz iş parçacığının yanıt vermediği her aralığı (≥ 100 ms) kaydeder.
+- Künye'nin kendi kaydı (Bilgi → Performans kaydı) Word payını (`context.sync`) ve Künye'nin
+  hesap payını ayırır.
+- Kipler eşdeğer sayılmaz: Künye Akıllı güncelleme ↔ Zotero otomatik güncelleme açık (ana
+  tablo); Künye Hızlı yazım ↔ Zotero otomatik güncelleme kapalı (ayrı tablo).
+- Doğruluk: her adımdan sonra Künye'nin dipnotları `beklenen-<belge>.md` ile (çekirdek motordan,
+  `bench/lib/realword.ts`); Nihai denetimde fark 0; elle düzenlenen dipnotlar korunmuş.
+- Özet: `node scripts/olcum-ozet.mjs ozet-*.csv olcum-*.csv kunye-perf-*.json dogruluk-formu.csv`.
+
+### s700-5000: tam otomatik güncelleme (ortanca; S1 / S2)
+
+| Adım | Önceki Künye (`1db7a6a` motoru) | Yeni Künye (Akıllı) | Zotero (otomatik) |
+| --- | --- | --- | --- |
+| A1 Soğuk açılış | | | |
+| K0 Çevirme / ilk güncelleme | | | |
+| K1 Başa yeni dipnot | | | |
+| K2 Ortaya yeni dipnot | | | |
+| K3 Sona yeni dipnot | | | |
+| K4 İlk atıftan önce | | | |
+| K5 İlk atfı silme | | | |
+| K6 Dipnotu taşıma | | | |
+| K7 Cilt/sayfa değiştirme | | | |
+| K8 İki kaynaklı dipnot | | | |
+| K11 Kaynakça | | | |
+| K12 Nihai denetim / Refresh | | | |
+| R1 Kapatıp açma | | | |
+| R2 Açılıştan hemen sonra dipnot | | | |
+| Y1 10 dk yazım: ≥ 1 sn donma (eklentisiz: …) | | | |
+
+### s700-5000: ertelenmiş güncelleme (ayrı; eşdeğer sayılmaz)
+
+| Adım | Yeni Künye (Hızlı yazım) | Zotero (otomatik güncelleme kapalı) |
+| --- | --- | --- |
+| K1, K2, K4 (S1) | | |
+| Kesinleştirme / Refresh (S2) | | |
+| Y2 yazım + 5 dipnot | | |
+
+### s1500 ve s1500-yogun (stres)
+
+| Belge · adım | Önceki Künye | Yeni Künye | Zotero |
+| --- | --- | --- | --- |
+| s1500 A1, K0, K2, K4, K6, K12, R1, R2 | | | |
+| s1500-yogun A1, K0, K2, K12 | | | |
+
+### Ortam
+
+| Alan | Değer |
+| --- | --- |
+| Tarih | |
+| Word sürümü, kanal | |
+| Zotero sürümü, stil | |
+| Windows, işlemci, bellek, disk | |
+| Word'e göre sayfa sayısı (s700-5000 / s1500 / s1500-yogun) | |
+
+Deneme belgelerinin geçerliliği (LibreOffice 24, Word değil): `s100` 93, `s300` 276, `s500` 459,
+`s700` 642 sayfa dizildi (tahmin 100/300/500/700). `s700-5000` eksiksiz açıldı (ODT üzerinden 725
+sayfa) ama doğrudan PDF dışa aktarımında LibreOffice çöktü (KI-065). Word'de açıldıkları henüz
+denenmedi.
 
 ## Tespit edilen darboğazlar
 
@@ -291,3 +860,165 @@ WebView2/WKWebView'deki JS hızı.
 | 2026-12-09 | B-08 | `planRefresh`: 1.000 atıf 1.325 ms; 5.000 atıf 16.961 ms; 10.000 atıf 66.873 ms (tek kaynaklı dipnotlar, başka üretici) | birim (Node 22) | `docs/AUDIT-E1.md` §2, §7 |
 | 2026-12-09 | B-07 | Vefeyât şahıs dökümü, 3.000 paragraf: gömülü: döküm 350 ms, en uzun donma 106 ms; tek başına: 383 / 103 ms | taklit Word | `npm run smoke:vefeyat` |
 | 2026-12-09 | — | 20.000 kayıtlık kütüphane yedeği: XML 0,3 MB, paketleme 249 ms, açma 186 ms | birim (Node 22) | `test/privacy.test.ts` |
+
+## Masaüstü otorite deposu (2026-12-11)
+
+Linux x86_64 bulut ortamı, 4 işlemci kotası, Node 24.22.3, SQLite 3.54.1.
+`npx tsx bench/otorite-depo.ts` her turda iki yeni dosya açtı. Beş turda
+1.000 yapay eser için ortanca değerler aşağıdadır. Birim testleri aynı ortamda
+çalışıyordu. Yedekte gerçek kütüphane ve PDF dosyaları yoktu.
+
+| İşlem | Ortanca |
+| --- | ---: |
+| SQLite yedeği, dönüşüm ve toplu yazım | 38,4 ms |
+| İlk eşitleme, aynı süreçte ikinci SQLite dosyası | 122,2 ms |
+
+`npx tsx bench/otorite.ts` ayrı koşuda 7.934 DİA satırından otoriteyi
+190,0 ms ortancayla kurdu. Değişikliksiz aktarım 443,7 ms, ilk tembel arama
+0,55 ms sürdü. 678 dilimde düz JSON 10,0 MB, en büyük dilim 1.181 KB idi.
+Şahıs kartı 5.000 tablo satırı ve 5.000 kütüphane kaydıyla 24,2 ms ortanca
+verdi. Sıkı biçim henüz öneridir. Ağ, gerçek Word ve kullanıcı bilgisayarı ölçülmedi.
+
+## Şahıs kartı ve baskı önerileri (11D, 2026-12-11)
+
+Linux x86_64, Node 24.22.3, aynı bulut makinesi. `bench/otorite.ts` içindeki
+5.000 yapay tablo satırı, 50 yerel kişi ve 5.000 yapay kütüphane kaydı kullanıldı.
+Önceki sürüm `b72ff46`. İki sürümde de kişi kaydı ve bibliyografya, yeni sürümde
+ayrıca baskı önerileri hesaplandı. Seçilen kişinin adları kart başına bir kez çözümleniyor.
+
+| Çekirdek hesabı | Önce | Sonra |
+| --- | ---: | ---: |
+| Ayrı çalıştırmalar, 5 turun ortancası | 43,1 ms | 20,2 ms |
+| Aynı süreçte karşılaştırma, 31 turun ortancası | 46,2 ms | 19,0 ms |
+| Aynı karşılaştırma, 95. yüzdelik | 72,9 ms | 40,0 ms |
+
+İkinci ölçümde aynı girdilerle iki işlevi art arda çağırıp her turda sırayı
+tersine çevirdik. İlk 5 ısınma turunu attık. Sıralı 31 sürenin 16. ve 30.
+değerleri raporlandı. Makinedeki diğer işler süreleri etkileyebilir.
+Dosya okuma, not tarama, ekran çizimi, IndexedDB ve gerçek Word bu ölçümün dışında.
+
+### Taklit Word, önceden açılmış kart
+
+Aynı makinede Chromium ve sahte Office.js ile gömülü kartın altı kütüphane
+kaydı olan sınama verisi kullanıldı. Kartı programla yeniden açma ile
+`.own-details` öğesinin yeniden kurulması arasındaki süre `MutationObserver`
+ile ölçüldü. Her koşulda ilk tur dışarıda bırakıldı. Sonraki 11 turun ortancası
+dosya seçilmeden **3,7 ms**, 5.000 yapay fişlik dosya (1.902.634 bayt, 50 ilgili
+fiş) oturuma yüklendikten sonra **3,2 ms** oldu. Bu küçük fark hızlanma kanıtı
+sayılmaz. Fiş listesi kapalıydı. İlk dosya okuma, dosyanın dizinlenmesi,
+tarayıcının ekranı boyaması ve Word'ün yanıt süresi ölçüme dahil değildir.
+Gömülü arayüz sınaması dosya okuyucu modülünün yalnız seçimde yüklendiğini
+ve ilk 30 fişin ardından kalan fişin istekle gösterildiğini de denetler.
+
+## Masaüstü beta bildirimi (2026-12-12)
+
+0.1.1 bildirimi 632 bayt, Windows x64 paketi 127.311.528 bayt. Kurulu
+0.1.0 bildirimi açılıştan 10 saniye sonra ister. Paket yalnız indirme
+onayından sonra alınır. Kullanıcı bilgisayarında açılış süresi ölçülmedi.
+
+## Masaüstünde eski makaleye PDF bulma (2026-12-12)
+
+Linux, Node 24.22.3. Tek yapay makale, iki yerel dizin parçası, DOI eşleşmesi,
+çevrimiçi katalog kapalı. `CatalogService.articlePdf` ilk çağrı 5,73 ms,
+sonraki 100 çağrının ortancası 0,021 ms, en yavaşı 2,68 ms. İndirilen parça
+sayısı sıfır. Büyük katalog, yayıncı sitesi ve gerçek Windows süreleri ölçülmedi.
+Kayıt açıldığında arama yapılmadığı arayüz testinde ayrıca denetlendi.
+
+## Masaüstü 0.1.2 beta (2026-12-12)
+
+Güncelleme bildirimi 714 bayt, imzasız Windows x64 paketi 127.313.876 bayt.
+Açılışta yalnız bildirim sorgulanır. Kullanıcı bilgisayarında açılış ve
+indirme süreleri ölçülmedi.
+
+## 12 Aralık 2026 — ortak kimlik ve kart
+
+Linux bulut ortamı, Node 24.22.3. Aynı `bench/otorite.ts` ile dört ayrı
+`npx tsx` çalıştırması, sırasıyla 8d5950a, f679bf7, f679bf7, 8d5950a.
+Tablo, her sürümün iki çalıştırmasını ayrı verir. Kartta 5.000 yapay tablo
+satırı ve 5.000 kütüphane kaydı kullanıldı. İlk açılış beş ölçümün ilkidir.
+
+| İşlem | 8d5950a | f679bf7 |
+| --- | --- | --- |
+| Şahıslarım, 5.000 + 50 yerel kayıt, ortanca ms | 191,6 / 230,7 | 150,2 / 173,7 |
+| 5.000 satır, 23 karar, ms | 220,9 / 235,2 | 190,9 / 198,1 |
+| İlk kart, ms | 26,4 / 28,2 | 34,3 / 32,5 |
+| Kart, ortanca ms | 18,5 / 16,3 | 7,6 / 7,9 |
+| Kimlik türetme, µs | 5,6 / 4,1 | 3,5 / 3,9 |
+
+İlk kart iki koşuda da daha yavaştı. Tam dizin kuran ara sürümdeki 61,8 ve
+106,9 ms değerleri nedeniyle sonuçlar son 32 sorguyla sınırlandı. Kartın
+ortanca süresi ve liste süresi düştü. Word yazım hızına ilişkin ölçüm yok.
+Derleme, görev bölmesi ve komut girişlerinde otoritenin statik yüklenmesini
+reddeder. Geçici kopyada başlangıca kimlik kodu bağlanınca bu kontrol durdu.
+
+## 12 Aralık 2026 — isteğe bağlı dipnot bağlamı
+
+Linux x64, Node 24.22.3, `npx tsx bench/otorite.ts`. Dokuz hazır aday ve dokuz
+yapay eser nispetiyle kısa bir paragraf ve notta `noteContext` ve `resolveMention`
+toplamı 500 tekrarda ortanca 0,074 ms sürdü. Mevcut aday puanlama ölçümünde
+ortanca 0,020 ms, en uzun 6,28 ms. 7.934 satırdan otorite kurma ortancası 162,9 ms.
+Bu CPU ölçümü Office çağrısını, adayların hazırlanmasını, disk ve ekran işlemlerini
+kapsamaz. Gerçek Word'de yazma gecikmesi ölçülmedi.
+
+## 12 Aralık 2026 — Vefeyât Atlası
+
+Linux x64, Node 24.22.3. `npx tsx bench/atlas.ts` ile aynı süreç içinde
+11 çalıştırmanın ortancası. Yapay şahıslar ve kaynaklar kullanıldı.
+
+| İşlem | Girdi | Ortanca |
+| --- | --- | ---: |
+| Ağ kurma | 1.001 şahıs, 1.000 ilişki | 6,84 ms |
+| Talebeleri yönlü izleme | 1.000 bağlık zincir | 0,44 ms |
+| Döküm okuma ve kimlikle gruplama | 10.000 satır, 1.000 kimlik | 11,44 ms |
+
+Bu ölçümler SQLite, süreçler arası iletişim ve ekran çizimini kapsamaz.
+Aynı ortamda diğer denetimler de çalışırken `npx tsx bench/otorite.ts`
+dokuz adaylı bağlam puanlamasında 0,075 ms ortanca verdi. Gerçek Word'de
+yazma gecikmesi ölçülmedi. Atlas eklentiye eklenmedi.
+
+## 12 Aralık 2026 — Adım 11 denetimi (önce/sonra)
+
+Linux kabı, Node 22, aynı kapta sırayla. "Önce" `3415697`, "sonra" `claude/adim-11-denetim`.
+Ayrıntı: `docs/AUDIT-ADIM-11.md` §6.
+
+| İşlem | Önce | Sonra |
+| --- | ---: | ---: |
+| Atlas ağı, 1.000 ilişki | 8,38 ms | 5,94 ms |
+| Silsile, 1.000 bağ | 0,72 ms | 0,48 ms |
+| Döküm, 10.000 satır | 16,60 ms | 13,28 ms |
+| Otorite kurma, 7.934 satır | 108,8 ms | 132,6 ms |
+| Şahıslarım, 5.000 satır | 196,3 ms | 143,0 ms |
+| Tabakat araması | 7,78 ms | 7,60 ms |
+
+Farklar ölçüm oynamasıdır; düzeltmeler bu yollara dokunmadı. Eklenti paketi önce ve sonra
+bayt bayt aynı. Gerçek Word'de ölçüm yapılmadı.
+
+## 12 Aralık 2026 — 11H alfabeler arası arama
+
+Linux kabı, Node 22, `npx tsx bench/ad-ara.ts`. DİA kataloğunun ilk 5.000 şahsı (kısa, tam ve
+Arapça adları). 10 sorgu × 11 tur.
+
+| İşlem | Ortanca |
+| --- | ---: |
+| Anahtar hazırlama, 5.000 şahıs (ilk farklı yazımlı aramada bir kez) | 169,8 ms |
+| Bir arama, 5.000 şahıs | 7,59 ms (en kötü 28,69) |
+| Arap harfli metinde ad bulma, ≈30.000 karakter | 12,82 ms |
+
+Ekran çizimi dahil değil. Gerçek Word'de ölçülmedi.
+
+## 12 Aralık 2026 — Bitişik atfı bulma
+
+`test/atif-birlestir.test.ts` içinde taklit Word çağrıları sayıldı.
+Atıf ekleme komutunda, boş paragrafta konumu okumak için iki,
+bitişik atıf ya da not numarasını doğrulamak için üç `context.sync()`
+çağrısı ölçüldü. Önceki ana metin denetimi yalnız imlecin içindeki
+alanı okuyordu. Yeni denetim paragrafın imlece kadarki kısmına da bakıyor.
+Elle yazılmış ayıraçta güncellemeden sonra konum yeniden doğrulanıyor
+ve silme için bir ek çağrı yapılıyor. Biçimleme ve belgeyi güncelleme bu
+sayıların dışında. Yazım ve imleç izleme yoluna çağrı eklenmedi.
+Gerçek Word'de gecikme ölçülmedi.
+
+İmleç atfın içindeyken `test/atif-birlestir.test.ts` hem metin hem dipnot
+içinde konumu bir `context.sync()` çağrısıyla doğruladı. Düzenleme ekranından
+kaynak eklenirken bu kontrol kaydetme anında yapılır. Önceki paragrafı veya
+belgenin kalanını aramaz. Gerçek Word'de süre ölçülmedi.

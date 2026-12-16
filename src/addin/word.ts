@@ -7,6 +7,7 @@ import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, d
 import { LIBRARY_NS } from "../core/librarycopy.js";
 import type { DocState, Segment } from "../core/types.js";
 import { record } from "./perf.js";
+import { onSelectionChanged as hubOnSelectionChanged } from "../../vefeyat/src/addin/selection-hub.js";
 
 const SETTING = "derkenar";
 /** Vefeyât's per-document data (vefeyat/src/addin/word.ts): listed by the cleanup, removed only when chosen. */
@@ -26,15 +27,23 @@ export function loadState(): DocState {
   return parseState(Office.context.document.settings.get(SETTING) as string | null);
 }
 
+/** The settings JSON last saved (or read): an unchanged state is not saved again. */
+let savedJson = "";
+
 export function saveState(state: DocState): Promise<void> {
   const t0 = performance.now();
   // Only what formatting needs goes into the document (no notes, tags, collections …).
   const json = JSON.stringify(documentState(state));
   const built = performance.now();
+  if (json === savedJson && Office.context.document.settings.get(SETTING) === json) {
+    record({ name: "belge ayarı kaydı (değişmedi)", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { binKarakter: Math.round(json.length / 100) / 10 } });
+    return Promise.resolve();
+  }
   Office.context.document.settings.set(SETTING, json);
   return new Promise<void>((resolve, reject) =>
     Office.context.document.settings.saveAsync((r) => (r.status === Office.AsyncResultStatus.Succeeded ? resolve() : reject(new Error(r.error?.message ?? "Belge ayarı kaydedilemedi")))),
   ).then(() => {
+    savedJson = json;
     // Word's share here is the settings save (saveAsync), not a context.sync.
     record({ name: "belge ayarı kaydı", at: Math.round(t0), ms: performance.now() - t0, wordMs: performance.now() - built, syncs: 0, detail: { binKarakter: Math.round(json.length / 100) / 10, json: Math.round((built - t0) * 100) / 100 } });
   });
@@ -140,44 +149,84 @@ export function enableAutoOpen(): void {
 export interface InsertionPoint {
   /** The cursor is in a footnote or endnote: insert in place, never a new note (Word refuses one there). */
   readonly inNote: boolean;
-  /** A citation right before the cursor in the same note (only spaces or ; between): add to it, "…; …". */
   readonly joinWith: string | null;
+  readonly citationText?: string;
+  readonly separator?: string;
 }
 
 const NOTE_BODIES = new Set(["Footnote", "Endnote", "NoteItem"]);
 
-/**
- * Where a new citation goes, decided from the cursor before inserting. Uses
- * only text and ranges (WordApi 1.3), no location comparison: the text from
- * the start of the note to the cursor is read, and if it ends with a citation
- * (only spaces, ";" or "," after it), the new works join that citation.
- */
-export async function insertionPoint(): Promise<InsertionPoint> {
-  return Word.run(async (context) => {
+/** Inspect only the current paragraph at insertion time. A typed separator
+ * can be removed after refresh, but only if the same target and gap remain. */
+export async function insertionPoint(cleanup?: InsertionPoint): Promise<InsertionPoint> {
+  const r = await Word.run(async (context): Promise<InsertionPoint> => {
     const sel = context.document.getSelection();
     const inside = sel.parentContentControlOrNullObject;
-    inside.load("tag");
+    inside.load("tag,text");
     const body = sel.parentBody;
     body.load("type");
+    sel.load("isEmpty");
     await context.sync();
-    const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
     const inNote = NOTE_BODIES.has(body.type);
-    if (insideId) return { inNote, joinWith: insideId };
-    if (!inNote) return { inNote, joinWith: null };
-    const controls = body.contentControls;
+    const none = { inNote, joinWith: null };
+    if (!sel.isEmpty) return none;
+    const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
+    if (insideId) return { inNote, joinWith: insideId, citationText: inside.text };
+    if (!inNote && body.type !== "MainDoc") return none;
+
+    const cursor = sel.getRange("Start");
+    const before = sel.paragraphs.getFirst().getRange("Start").expandTo(cursor);
+    const controls = before.contentControls;
     controls.load("items/tag,items/text");
-    const before = body.getRange("Start").expandTo(sel.getRange("Start"));
-    before.load("text");
+    // At a note boundary Word may omit the control from the paragraph slice.
+    // A unique control in the note still has to pass the same gap check below.
+    const noteControls = inNote ? body.contentControls : undefined;
+    noteControls?.load("items/tag,items/text");
+    const sets = !inNote && footnotesSupported() ? [before.footnotes, before.endnotes] : [];
+    for (const notes of sets) notes.load("items");
     await context.sync();
-    const tail = before.text.replace(/[\s;,\u200b]+$/, "");
-    let joinWith: string | null = null;
-    for (const cc of controls.items) {
-      const id = citationIdFromTag(cc.tag);
-      const text = cc.text.trim();
-      if (id && text && tail.endsWith(text)) joinWith = id;
+
+    // Ranges belong to this paragraph and precede the insertion point. Never
+    // identify a citation by a text suffix (two controls can look identical).
+    const last = controls.items[controls.items.length - 1] ??
+      (noteControls?.items.length === 1 ? noteControls.items[0] : undefined);
+    const inline = last && citationIdFromTag(last.tag) ? last : undefined;
+    const gap = inline?.getRange("After").expandTo(cursor);
+    gap?.load("text");
+    const notes = sets.flatMap((set) => set.items.slice(-1)).map((note) => {
+      const after = note.reference.getRange("End").expandTo(cursor);
+      after.load("text");
+      const fields = note.body.contentControls;
+      fields.load("items/tag,items/text");
+      note.body.load("text");
+      return { after, fields, note };
+    });
+    if (!gap && !notes.length) return none;
+    await context.sync();
+    const candidates: { cc: Word.ContentControl; gap: Word.Range }[] = [];
+    const adjacent = (s: string) => {
+      const mark = s.replace(/[ \t\u00a0\u202f\u200b]/g, "");
+      return !mark || mark === ";" || (inNote && mark === ",");
+    };
+    if (inline && gap && adjacent(gap.text)) candidates.push({ cc: inline, gap });
+    for (const { after, fields, note } of notes) {
+      const cc = fields.items[0];
+      if (!cc || fields.items.length !== 1 || !citationIdFromTag(cc.tag) || !adjacent(after.text)) continue;
+      // A note with commentary or multiple fields is ambiguous from the main text.
+      if (note.body.text.replace(/^[\s\u0002]+/, "").trimEnd() === cc.text.trim()) candidates.push({ cc, gap: after });
     }
-    return { inNote, joinWith };
+    if (candidates.length !== 1) return none;
+    const target = candidates[0]!;
+    const joinWith = citationIdFromTag(target.cc.tag);
+    const separator = target.gap.text;
+    if (cleanup && cleanup.joinWith === joinWith && cleanup.inNote === inNote &&
+        cleanup.separator === separator && /[;,]/.test(separator)) {
+      target.gap.delete();
+      await context.sync();
+    }
+    return { inNote, joinWith, citationText: target.cc.text, separator };
   });
+  return r && typeof r === "object" ? r : { inNote: false, joinWith: null };
 }
 
 /** The citation the cursor is in, if any. */
@@ -229,7 +278,7 @@ async function locate(context: Word.RequestContext, withText = true): Promise<{ 
       if (!id) continue;
       places.add(i < footnoteCount ? "dipnot" : "sonnot");
       inNotes.add(cc.id);
-      citations.push({ found: { id, noteIndex: i + 1, text: withText ? cc.text : "" }, control: cc });
+      citations.push({ found: { id, noteIndex: i + 1, ...(i >= footnoteCount && { endnoteIndex: i - footnoteCount + 1 }), text: withText ? cc.text : "" }, control: cc });
     }
   });
   const bibliography: Word.ContentControl[] = [];
@@ -358,8 +407,6 @@ export function fieldsSupported(): boolean {
   return Office.context.requirements.isSetSupported("WordApi", "1.5");
 }
 
-export type FieldTurn = { kind: "citation"; id: string; segments: Segment[] } | { kind: "bibliography" } | null;
-
 async function allFields(context: Word.RequestContext): Promise<{ field: Word.Field; inNote: boolean }[]> {
   const sets: { coll: Word.FieldCollection; inNote: boolean }[] = [{ coll: context.document.body.fields, inNote: false }];
   const notes: Word.NoteItemCollection[] = [];
@@ -379,46 +426,13 @@ export async function fieldCodes(): Promise<{ code: string; inNote: boolean }[]>
   return Word.run(async (context) => (await allFields(context)).map((f) => ({ code: f.field.code, inNote: f.inNote })));
 }
 
-/**
- * Replaces each field `turn` recognises with a Künye citation (or the
- * bibliography) where it stands: in its footnote or in the text. Last field
- * first, so positions do not move. A field Word refuses to replace is left.
- */
-export async function convertFields(turn: (code: string, inNote: boolean) => FieldTurn): Promise<{ converted: number; failed: number; bibliography: boolean }> {
-  return Word.run(async (context) => {
-    const fields = await allFields(context);
-    let converted = 0;
-    let failed = 0;
-    let bibliography = false;
-    for (const { field, inNote } of fields.reverse()) {
-      const t = turn(field.code, inNote);
-      if (!t) continue;
-      try {
-        field.select("Select");
-        await context.sync();
-        const sel = context.document.getSelection();
-        if (t.kind === "citation") {
-          const range = sel.insertText(t.segments.map((x) => x.text).join("") || "…", "Replace");
-          const cc = range.insertContentControl();
-          setupControl(cc, t.id);
-          writeRuns(cc, t.segments, true);
-        } else {
-          const range = sel.insertText("Kaynakça hazırlanıyor…", "Replace");
-          const p = range.paragraphs.getFirst();
-          p.styleBuiltIn = "Normal" as Word.BuiltInStyleName;
-          const cc = p.insertContentControl();
-          cc.tag = TAG_BIBLIOGRAPHY;
-          cc.title = "Kaynakça";
-          cc.appearance = "BoundingBox";
-          bibliography = true;
-        }
-        await context.sync();
-        converted++;
-      } catch {
-        failed++;
-      }
-    }
-    return { converted, failed, bibliography };
+/** Select only a unique, still matching field. Never replace the selection. */
+export async function goToForeign(code:string, inNote:boolean): Promise<void> {
+  await Word.run(async context=>{
+    const matches=(await allFields(context)).filter(f=>f.inNote===inNote && f.field.code.trim()===code.trim());
+    if(matches.length!==1) throw new Error("Alan taşınmış, değişmiş veya tekrarlanmış olabilir. Yeniden inceleyin.");
+    matches[0]!.field.select("Select");
+    await context.sync();
   });
 }
 
@@ -485,16 +499,21 @@ export async function deleteCitation(id: string): Promise<"note" | "citation" | 
       for (const n of sets) n.load("items");
     }
     const bodyControls = context.document.body.contentControls.getByTag(tag);
-    bodyControls.load("items");
+    bodyControls.load("items/id");
     await context.sync();
     const notes = sets.flatMap((s) => s.items);
     const checks = notes.map((n) => {
       const ccs = n.body.contentControls.getByTag(tag);
-      ccs.load("items/text");
+      ccs.load("items/id,items/text");
       n.body.load("text");
       return { n, ccs };
     });
     if (checks.length) await context.sync();
+    // The body collection can include note controls too. Count Word IDs
+    // once, but never delete the first of two pasted copies sharing a tag.
+    const ids = new Set(bodyControls.items.map((cc) => cc.id));
+    for (const { ccs } of checks) for (const cc of ccs.items) ids.add(cc.id);
+    if (ids.size > 1) throw new Error("Aynı kimlikte birden fazla atıf var. Belgeyi güncelleyip silmek istediğiniz atfı yeniden seçin.");
     for (const { n, ccs } of checks) {
       const cc = ccs.items[0];
       if (!cc) continue;
@@ -585,21 +604,22 @@ export async function convertPlacement(toNotes: boolean, merge?: (ids: string[])
   });
 }
 
-/** Selects the n-th citation with this id (used by the document list). */
+/** Select only a unique live control, even if the list predates a paste. */
 export async function selectCitation(id: string): Promise<boolean> {
   return Word.run(async (context) => {
-    const { citations } = await locate(context);
-    const c = citations.find((x) => x.found.id === id);
-    if (!c) return false;
-    c.control.select("Select");
+    const { citations } = await locate(context, false);
+    const matches = citations.filter(x => x.found.id === id);
+    if (matches.length !== 1) return false;
+    matches[0]!.control.select("Select");
     await context.sync();
     return true;
   });
 }
 
+/** Ortak kayıt (vefeyat/src/addin/selection-hub.ts): gömülü Vefeyât da aynı olayı dinler. */
 export function onSelectionChanged(handler: () => void): void {
   try {
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
+    hubOnSelectionChanged(handler);
   } catch {
     /* older hosts: the pane still works with the Düzenle button */
   }
@@ -637,23 +657,6 @@ export function readLibraryCopy(): Promise<string | null> {
       const found = r.status === Office.AsyncResultStatus.Succeeded ? r.value : [];
       if (!found.length) return resolve(null);
       found[found.length - 1]!.getXmlAsync((x) => resolve(x.status === Office.AsyncResultStatus.Succeeded ? x.value : null));
-    });
-  });
-}
-
-/** Replaces the library copy stored in this document. */
-export function writeLibraryCopy(xml: string): Promise<void> {
-  const p = parts();
-  if (!p) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    p.getByNamespaceAsync(LIBRARY_NS, (r) => {
-      const old = r.status === Office.AsyncResultStatus.Succeeded ? r.value : [];
-      p.addAsync(xml, (added) => {
-        if (added.status !== Office.AsyncResultStatus.Succeeded) return reject(new Error(added.error?.message ?? "Kütüphane belgeye yazılamadı"));
-        let left = old.length;
-        if (!left) return resolve();
-        for (const part of old) part.deleteAsync(() => --left === 0 && resolve());
-      });
     });
   });
 }
@@ -791,10 +794,14 @@ export async function selectionToBibliography(): Promise<boolean> {
   });
 }
 
+const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
+
 /** Where the texts stand in the document's body, outside Künye's own citations (how many times each). */
 async function findInBody(context: Word.RequestContext, texts: readonly string[]): Promise<Map<string, Word.Range[]>> {
-  const found = texts.map((t) => {
-    const r = context.document.body.search(t, { matchCase: true });
+  // Word searches at most 255 characters and fails the whole batch otherwise; "^" starts a special
+  // character. A longer text is not looked for (counted as not found) instead of failing every search.
+  const found = texts.filter((t) => t.length > 0 && wordSearchText(t).length <= 255).map((t) => {
+    const r = context.document.body.search(wordSearchText(t), { matchCase: true });
     r.load("items");
     return { t, r };
   });
@@ -840,7 +847,8 @@ export async function replaceInSelection(pairs: readonly { from: string; to: str
     const sel = context.document.getSelection();
     let n = 0;
     for (const p of [...pairs].sort((a, b) => b.from.length - a.from.length)) {
-      const r = sel.search(p.from, { matchCase: true });
+      if (!p.from || wordSearchText(p.from).length > 255) continue;
+      const r = sel.search(wordSearchText(p.from), { matchCase: true });
       r.load("items");
       await context.sync();
       for (const range of r.items) {

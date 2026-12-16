@@ -1,0 +1,71 @@
+{
+  "name": "kunye-masaustu",
+  "productName": "Künye",
+  "private": true,
+  "version": "0.1.2",
+  "description": "Künye Masaüstü: yerel öncelikli akademik kaynak yönetimi",
+  "author": "Künye",
+  "license": "AGPL-3.0-or-later",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "derle": "node derle.mjs",
+    "basla": "node derle.mjs && electron .",
+    "paketle:win": "node derle.mjs && electron-builder --win nsis --x64 --publish never",
+    "paketle:dir": "node derle.mjs && electron-builder --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "org.derkenar.kunye.masaustu",
+    "productName": "Künye",
+    "executableName": "Kunye",
+    "directories": {
+      "output": "paket"
+    },
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "asar": false,
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Kunye-Masaustu-${version}-Windows-${arch}-kurulum.${ext}",
+      "icon": "kaynak/simge.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Künye",
+      "uninstallDisplayName": "Künye ${version}",
+      "language": "1055",
+      "installerIcon": "kaynak/simge.ico",
+      "uninstallerIcon": "kaynak/simge.ico"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "category": "public.app-category.education",
+      "artifactName": "Kunye-Masaustu-${version}-macOS-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education",
+      "artifactName": "Kunye-Masaustu-${version}-Linux-${arch}.${ext}"
+    },
+    "icon": "kaynak/simge.png"
+  }
+}

@@ -7,6 +7,7 @@ export const FAKE = String.raw`
   // Settings survive a reload only when a test puts them in sessionStorage.__settings (read once).
   const kept = sessionStorage.getItem("__settings");
   sessionStorage.removeItem("__settings");
+  window.__initialSettings = kept ? JSON.parse(kept) : {};
   const doc = (window.__doc = { flow: [], cursor: 0, settings: kept ? JSON.parse(kept) : {}, selected: null, nextId: 1, footnotes: true });
   const font = () => ({});
   const runText = (runs) => runs.map((r) => r.text).join("");
@@ -29,7 +30,7 @@ export const FAKE = String.raw`
           doc.flow.splice(i + 1, 0, { fn });
           return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; fn.controls.push(n); return n; } }; } }; } } };
         },
-        expandTo() { return { text: doc.noteGap ?? "", load() { return this; } }; },
+        expandTo: cursorGap,
       }; },
       select() { doc.selected = cc; },
       clear() { cc.paras = [[]]; cc.runs = []; },
@@ -57,7 +58,9 @@ export const FAKE = String.raw`
   const bodyControls = () => doc.flow.filter((x) => x.cc).map((x) => x.cc);
   function insertAtCursor(entry) { doc.flow.splice(doc.cursor, 0, entry); doc.cursor++; }
   const noteAtCursor = () => (doc.noteCursor == null ? null : doc.flow.filter((x) => x.fn)[doc.noteCursor].fn);
+  const cursorGap = () => ({ text: doc.noteGap ?? "", load() { return this; }, delete() { doc.noteGap = ""; } });
   const selection = {
+    get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
     search(t, o) { return body.search(t, o); },
     load() { return this; },
@@ -106,6 +109,15 @@ export const FAKE = String.raw`
     get paragraphs() {
       const paragraph = () => ({
         styleBuiltIn: "",
+        getRange() { return { expandTo() {
+          const fn = noteAtCursor();
+          const ref = doc.referenceCursor == null ? [] : body.footnotes.items.slice(doc.referenceCursor, doc.referenceCursor + 1);
+          return {
+            contentControls: collection(fn ? (doc.omitParagraphControl ? [] : fn.controls) : doc.inlineCursor == null ? [] : bodyControls().slice(doc.inlineCursor, doc.inlineCursor + 1)),
+            footnotes: collection(doc.endRef ? [] : ref),
+            endnotes: collection(doc.endRef ? ref : []),
+          };
+        } }; },
         insertParagraph(t) {
           const p = paragraph();
           p.text = t;
@@ -116,7 +128,7 @@ export const FAKE = String.raw`
           return p;
         },
       });
-      return { getLast: () => paragraph() };
+      return { getFirst: paragraph, getLast: paragraph };
     },
   };
   // Fields of another citation program: in the text and in footnotes.
@@ -139,13 +151,16 @@ export const FAKE = String.raw`
         return {
           body: { getRange() { return { insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
           delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
-          reference: { insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
+          reference: { getRange() { return { expandTo: cursorGap }; }, insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
         };
       }));
     },
     get endnotes() { return collection([]); },
     // Word's search over the plain text of the body (not inside controls); a range re-finds its occurrence when replaced.
     search(t) {
+      // Real Word: at most 255 characters, else the sync fails; "^^" is a literal "^".
+      if (t.length > 255) throw new Error("SearchStringInvalidOrTooLong");
+      t = t.replace(/\^\^/g, "^");
       const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; let i = 0; while ((i = x.text.indexOf(t, i)) >= 0) { out.push({ x, off: i }); i += t.length; } return out; });
       return collection(occurrences().map((_, n) => ({
         parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } },
@@ -165,16 +180,23 @@ export const FAKE = String.raw`
   // doc.syncDelay (ms) models Word's round trip for the performance laboratory; the smoke test leaves it 0.
   const context = { document: { body, getSelection: () => selection }, sync: async () => { doc.syncs = (doc.syncs ?? 0) + 1; if (doc.syncDelay) await new Promise((r) => setTimeout(r, doc.syncDelay)); } };
   window.Word = { run: async (fn) => fn(context), Style: { heading1: "Heading1", normal: "Normal" } };
-  let selHandler = null;
+  // Real Office: several handlers may be added only if their function names differ; a second
+  // handler with the same name (two anonymous arrows included) is refused with a failed status.
+  const selHandlers = [];
+  const selHandler = () => selHandlers.forEach((h) => h());
   window.Office = {
     onReady: (cb) => Promise.resolve().then(() => cb({ host: "Word" })),
-    AsyncResultStatus: { Succeeded: "succeeded" },
+    AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     EventType: { DocumentSelectionChanged: "sel" },
     context: {
       requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
       document: {
         settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }) },
-        addHandlerAsync: (_t, h) => (selHandler = h),
+        addHandlerAsync: (_t, h, cb) => {
+          const ok = !selHandlers.some((x) => x.name === h.name);
+          if (ok) selHandlers.push(h);
+          cb?.({ status: ok ? "succeeded" : "failed", error: ok ? undefined : { message: "duplicate handler" } });
+        },
       },
     },
   };
@@ -201,13 +223,14 @@ export const FAKE = String.raw`
     addAsync(xml, cb) { const p = xmlParts(); const id = Math.random().toString(36).slice(2); p.push({ id, xml }); saveParts(p); cb({ status: "succeeded", value: {} }); },
     getByNamespaceAsync(ns, cb) {
       const found = xmlParts().filter((x) => x.xml.includes(ns)).map((x) => ({
+        id: x.id, builtIn: false,
         getXmlAsync: (c) => c({ status: "succeeded", value: x.xml }),
         deleteAsync: (c) => { saveParts(xmlParts().filter((y) => y.id !== x.id)); c && c({ status: "succeeded" }); },
       }));
       cb({ status: "succeeded", value: found });
     },
   };
-  window.__select = (cc) => { doc.selected = cc; selHandler && selHandler(); };
+  window.__select = (cc) => { doc.selected = cc; selHandler(); };
   window.__text = () => doc.flow.map((x) => x.cc ? (x.cc.kind === "block" ? "\n[KAYNAKÇA]\n" + x.cc.paras.map(runText).join("\n") + "\n" : "{" + x.cc.text + "}") : x.fn ? "[^" + x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => "<" + f.text + ">").join("") + "]" : x.field ? "<" + x.field.text + ">" : x.text).join("");
   window.__notes = () => doc.flow.filter((x) => x.fn).map((x) => x.fn.controls.map((c) => c.text).join(" | ") + x.fn.text);
 })();

@@ -265,7 +265,7 @@ function fieldInput(field: string): HTMLElement {
     el = h("input", { value, "data-field": field, placeholder: HINTS[field] ?? "", ...(dl ? { list: dl.id, autocomplete: "off" } : {}) });
   }
   el.oninput = onInput(el);
-  return h("label", { class: "field" }, fieldLabel(field), el, field === "extra" || field === "abstractNote" ? h("small", { class: "muted" }, HINTS[field] ?? "") : null, dateHint.textContent ? dateHint : isDateField(item.itemType, field) ? dateHint : null);
+  return h("label", { class: "field" }, item.itemType === "dictionaryEntry" && field === "title" ? "Varsayılan madde adı (isteğe bağlı)" : field === "dictionaryTitle" ? "Sözlük adı" : fieldLabel(field), el, field === "extra" || field === "abstractNote" ? h("small", { class: "muted" }, HINTS[field] ?? "") : null, dateHint.textContent ? dateHint : isDateField(item.itemType, field) ? dateHint : null);
 }
 
 function describeDate(v: string): string {
@@ -282,6 +282,10 @@ function renderFields(): void {
   const box = $("ed-fields");
   box.replaceChildren();
   const fields = fieldsOf(item.itemType);
+  const dictionary = item.itemType === "dictionaryEntry";
+  if (dictionary) {
+    box.append(fieldInput("dictionaryTitle"), h("p", { class: "muted small" }, "Sözlüğü bir kez kaydedin. Madde adını, cildi ve sayfayı her atıfta ayrı girebilirsiniz."));
+  }
   box.append(fieldInput("title"));
   {
     const auto = citeMode({ ...item, citeMode: undefined });
@@ -308,7 +312,7 @@ function renderFields(): void {
     ),
   );
   box.append(renderCreators());
-  for (const f of fields) if (f !== "title" && f !== "extra" && f !== "abstractNote") box.append(fieldInput(f));
+  for (const f of fields) if (!(dictionary && f === "dictionaryTitle") && f !== "title" && f !== "extra" && f !== "abstractNote") box.append(fieldInput(f));
   // Values from another type (kept after a type change) stay visible.
   for (const f of Object.keys(item.fields)) if (!fields.includes(f) && f !== "extra") box.append(fieldInput(f));
   if (fields.includes("abstractNote")) box.append(fieldInput("abstractNote"));

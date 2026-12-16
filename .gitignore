@@ -7,3 +7,13 @@ isnad-en.txt
 work/
 data/catalog/isam/*.son-istek
 othertypes-report.txt
+desktop/prototip/kabuk/tauri/src-tauri/target/
+desktop/prototip/kabuk/tauri/src-tauri/gen/
+desktop/prototip/kabuk/tauri/src-tauri/Cargo.lock
+desktop/prototip/kabuk/electron/paket/
+
+# Künye Masaüstü derleme ve paketleri
+desktop/app/node_modules
+desktop/app/dist/
+desktop/app/paket/
+connector/dist/

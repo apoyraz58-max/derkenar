@@ -7,11 +7,11 @@ import { type Launch, earlierSpellings, parseLaunch, quickInsertBlocker, sourceL
 import { GO_FUNCTIONS, goQuery, register, registerSettingCommands } from "./actions.js";
 import { onParagraphsEdited, watchDocument, canReadPages, selectionPage, writeAuditBookmark, findEarlier, onSelectionChanged, selectMention, writeConfirmations } from "./word.js";
 
-import { chooseCatalog, resetCatalog, restoreCatalog, runSearch, addLocal, renderLocals, loadExtras, showExtras } from "./pane/catalog.js";
+import { fillLocalForm, chooseCatalog, resetCatalog, restoreCatalog, runSearch, addLocal, renderLocals, loadExtras, showExtras } from "./pane/catalog.js";
 import { $, PAGE_SIZE, ensureIndex, clearHistory, history, requestCancel, run, setMessage, showView, state } from "./pane/core.js";
 import { tidyEmptyDates, offerPrefix, convertPrefix, declinePrefix, checkHealth, convertLegacy, fixSpacing, repairHealth, repairSource, showSource } from "./pane/health.js";
 import { advanceAudit, dropFromAudit, stepAudit, setInventoryFilter, visibleRows, actOnRow, gotoAudit, prepareInventory, renderAudit, renderInventory, resumeAudit, startAudit, copyInventory, exportInventory } from "./pane/inventory.js";
-import { previewRespellAll, respellAll, applyToAll, addDate, updateDate, gotoDated, moveDateHere, earlierRow, hideEarlier, preferSelection, refresh, dropExtraDate, renderCandidates, renderDetails, renderSpellingChoice, respell, toggleExclusion } from "./pane/selected.js";
+import { previewRespellAll, respellAll, applyToAll, addDate, updateDate, gotoDated, moveDateHere, earlierRow, hideEarlier, preferSelection, followSelection, refresh, dropExtraDate, renderCandidates, renderDetails, renderSpellingChoice, respell, toggleExclusion } from "./pane/selected.js";
 import { renderShortcuts, resetShortcuts, saveShortcuts } from "./pane/shortcuts.js";
 import { addFound, searchUnknown } from "./pane/wikidata-bulk.js";
 import { copyReport, mailReport, renderReport, watchErrors } from "./pane/report.js";
@@ -63,6 +63,8 @@ export async function launch(request: Launch): Promise<void> {
   if (request.tool === "dizinkaldir") await run(deleteIndexMarks, "Dizin işaretleri kaldırılıyor");
   if (request.tool === "dizinsil") await run(deleteIndex, "Dizin kaldırılıyor");
   if (request.action === "audit") await run(startAudit, "Belge taranıyor");
+  // Keep the read error visible instead of replacing it with a generic prompt.
+  if (!state.alias && $("message").classList.contains("warning") && !$("message").hidden) return;
   if (request.action === "dia") {
     const person = state.chosen;
     if (person && sourceLabel(person.source)) {
@@ -137,6 +139,7 @@ export function initialise(search = window.location.search): void {
     await applyPrefs();
     await offerPrefix();
   }));
+  $("local-cancel").addEventListener("click", () => fillLocalForm({}));
   $("local-add").addEventListener("click", () => void run(addLocal));
   $("frames-toggle").addEventListener("click", () => void run(toggleFrames));
   $("noproof-run").addEventListener("click", () => void run(noProofing, "Şahıs adları işaretleniyor"));
@@ -206,6 +209,20 @@ export function initialise(search = window.location.search): void {
     if (chosen) void chooseCatalog(chosen);
     file.value = "";
   });
+  $("read-again").addEventListener("click", async () => {
+    setMessage("");
+    await refresh();
+    if (!state.alias && $("message").hidden) setMessage("Word seçili bir ad iletmedi. Adı yeniden seçin veya Şahıs ara ile katalogda arayın.");
+  });
+  $("search-by-name").addEventListener("click", () => {
+    setMessage("");
+    showView("ara");
+    const query = $<HTMLInputElement>("search-query");
+    query.value = state.alias ?? "";
+    runSearch();
+    query.select();
+    query.focus();
+  });
   $("back").addEventListener("click", () => {
     showView("secili");
     state.alias = null;
@@ -254,13 +271,22 @@ export function initialise(search = window.location.search): void {
   });
   let timer: number | undefined;
   let upkeepTimer: number | undefined;
+  let lastChange = 0;
+  const readChange = () => {
+    if (!host.visible() || document.hidden) return;
+    // A write can outlast the debounce. Keep only the last selection.
+    if (state.busy) {
+      timer = window.setTimeout(readChange, 250);
+      return;
+    }
+    if (!$("view-kaynak").hidden) void run(showSource);
+    else void refresh();
+  };
   onSelectionChanged(() => {
     if (!host.visible()) return;
+    lastChange = performance.now();
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      if (!$("view-kaynak").hidden) void run(showSource);
-      else void refresh();
-    }, 250);
+    timer = window.setTimeout(readChange, 250);
     // Typing moves the selection: once it rests, look whether a first mention moved.
     window.clearTimeout(upkeepTimer);
     upkeepTimer = window.setTimeout(() => void checkFirstUse().catch(() => {}), 2000);
@@ -314,7 +340,13 @@ export function initialise(search = window.location.search): void {
     .then(() => loadExtras())
     .then(() => refresh())
     .catch(() => undefined);
-  void ready.then(() => launch(request)).then(() => tidyEmptyDates());
+  void ready.then(() => launch(request)).then(() => {
+    window.setInterval(() => {
+      // Normal selection events already refresh the panel, including while typing.
+      if (performance.now() - lastChange >= 1000) void followSelection().catch(() => {});
+    }, 1000);
+    return tidyEmptyDates();
+  });
   // The name index is built in the background as soon as the catalog is ready: the first
   // Ölüm tarihi ekle or Şahıs dökümü then does not wait for it.
   void ready.then(() => ensureIndex()).catch(() => undefined);

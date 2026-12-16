@@ -1,8 +1,450 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.11 — Eski kütüphane yedekleri
+
+- Künye açıldığında, eski bir kütüphane yedeğinin tüm kayıtları hem yerel
+  kütüphanede hem bugünkü geri yükleme noktasında aynıysa yedek denetlenir.
+  Yalnız doğrulanan tek Künye yedek parçası otomatik kaldırılır.
+- Yeni düğme yok. Dosyayı Word kaydeder. İmzalı, korumalı, XML bağlantılı,
+  okunamayan veya belirsiz içerikte temizlik atlanır. Diğer ekler korunur.
+- Gerçek Word'de açma, kaydetme ve tekrar açma henüz sınanmadı.
+
+
+## 0.5.0-beta.3.10 — Word belgesinde yalnız gereken künyeler
+
+- Ana kütüphane bilgisayarda kalır. Eski yedekleme ayarı açık olsa bile
+  Word'e tam kütüphane yazılmaz. Atıfların ve kaynakçaya ayrıca eklenen
+  eserlerin künyeleri belgeyle taşınır.
+- Eski yedekler kendiliğinden silinmez. Belge → Belgedeki Künye verisi
+  bölümünden yedeği indirip ayrı bir kopyada kaldırabilirsiniz.
+- Eski bir kütüphane yedeği varsa atıf dönüşümü yedeği yeni dosyaya
+  taşımamak için durur. Gerçek Word'de doğrulama bekleniyor.
+
+## 0.5.0-beta.3.9 — Karma belgede atıf inceleme
+
+- Mevcut Künye atıfları yerinde korunur. Aynı kayda bağlı eksik künye,
+  çelişkisiz bir tam kayıt bulunursa belgeden tamamlanır.
+- Sorunlu alana gidilebilir. Eksik künyeler tek tek kütüphaneden seçilebilir.
+  İnceleme sonucu yerel metin dosyası olarak indirilebilir.
+- Açık seçimle kısmi çalışma kopyası alınabilir. Bu durumda çözülemeyen
+  alanlar ve eski kaynakça önceki programa bağlı kalır. İki program birbirinin
+  atıflarını saymaz. Bu kopya teslim için ayrıca kontrol gerektirir.
+- Dosya güvenliği, kimlik veya belge ayarı doğrulanamıyorsa kopya engellenir.
+  Windows Word'de yeniden açma ve düzenleme henüz sınanmadı.
+
+## 0.5.0-beta.3.8 — Word'de ayrı kopyaya atıf aktarımı
+
+- Belge sekmesindeki **İncele ve karşılaştır**, önceki ve yeni atıfları
+  gösterir. İndirilen Künye kopyası özgün dosyadan bağımsızdır.
+- Eksik kaynak, değişmiş alan, özel kaynakça veya doğrulanamayan belge
+  yapısı saptanırsa indirme durur. Dönüşüm kütüphaneye yazmaz.
+- Dosyada Künye ayar bölümü bulunmalıdır. Gerçek Word'de yeniden açma
+  ve düzenleme sınanmayı bekliyor. Özgün dosyayı saklayın.
+
+## 0.5.0-beta.3.7 — Word'de atıf ve belge denetimi
+
+- Atıf sekmesinde aramayı boşaltınca son kullanılan iki eser ve belgede sık
+  kullanılan kaynaklar görünür. Önizleme yalnız seçilen eserleri hazırlar.
+- Aynı dipnota kaynak eklerken yinelenen atıflara ve çift tıklamaya karşı
+  koruma eklendi. Silme, taşıma ve geri alma sonrası atıf biçimi ve kaynakça
+  güncellemeleri düzeltildi.
+- Belgeyi Denetle ile eksik bağlantıları, ters sayfa aralıklarını ve eksik
+  sözlük maddelerini süzebilir, ilgili atfa gidebilirsiniz.
+- Belge → Eser kullanım haritası, atıf yapılan sayfaları ve konumları gösterir.
+  Belge değiştiğinde Haritayı yenile düğmesini kullanın.
+- Bilinen sınırlar: Windows ve Mac Word'de doğrulama bekliyor. Bölüm başında
+  yeniden başlayan dipnot numaraları haritadaki sıradan farklı olabilir.
+  Elle değiştirilen atıf uyarıları son belge güncellemesine dayanır.
+
+## 0.5.0-beta.3.2 — Vefeyât seçim düzeltmesi
+
+- Word seçili adı boş döndürürse Vefeyât ikinci bir yöntemle arama yapar.
+  Geciken bir yanıt yeni seçimin üstüne yazılmaz.
+- **Seçimi yeniden oku** ve **Şahıs ara** düğmeleri eklendi.
+  Belgeye yazmak için Word'ün seçimi doğrulaması gerekir.
+- Gerçek Word doğrulaması bekliyor (KI-130).
+
+## 0.5.0-beta.3.1 — Sözlük maddeleri ve Vefeyât
+
+- Sözlüğü bir kez kaydedin. Atıfta madde adını, cildi ve sayfayı girin.
+  Aynı dipnota birden çok madde ekleyebilirsiniz. İSNAD dipnotunda ilk
+  künye uzun, sonraki atıflar kısa yazılır. Kaynakçada sözlük bir kez görünür.
+- Kitap kaydındaki **İSNAD atıf biçimi** alanından **Sözlük** seçilebilir.
+  Ayrı kaydedilmiş eski maddeler otomatik birleştirilmez.
+- Vefeyât, Word seçimi okuyamadığında seçili metni ikinci bir yöntemle almayı dener.
+
+## 0.5.0-beta.2.1 — Bitişik atıflar
+
+- İmleç Künye atfının içindeyken, sonunda veya tek atıflı bir not numarasının
+  hemen arkasındayken **Atıf ekle** yeni kaynağı aynı gruba ekler.
+  İSNAD ayıracı kendisi koyar. Araya açıklama yazarsanız atıflar ayrı kalır.
+- Not numarasından ekleme WordApi 1.5 gerektirir. Gerçek Word'de imleç
+  sınırları ve elle yazılan ayıracın temizlenmesi henüz doğrulanmadı (KI-127).
+
+## Künye Masaüstü 0.1.2 beta — 2026-12-12
+
+Windows x64 için imzasız beta. Windows yayıncıyı doğrulayamayabilir.
+Güncellemeden önce kütüphanenizi yedekleyin.
+
+- Yerleşik katalogda **PDF aç** ile kaynağı eklemeden çevrimiçi PDF'ye
+  ulaşabilirsiniz. Kütüphane kaydında PDF düğmesi ayrıntıların üstündedir.
+  Birden çok dosya varsa listeden cilt seçebilirsiniz.
+- PDF bağlantısı eksik makalelerde **PDF bul** katalogda eşleşme arar.
+  Sonucu açmak isteğe bağlıdır. Kayıt kendiliğinden değiştirilmez.
+
 Biçim: her sürümde Eklenen, Değişen, Düzeltilen, Güvenlik, Bilinen sorunlar başlıkları. Henüz
 etiketli kararlı sürüm yoktur; `main`'e her gönderim `0.3.<CI çalıştırma no>` sürümüyle
 yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş: `git log`.
+
+## Künye Masaüstü 0.1.1 beta — 2026-12-12
+
+Windows x64 için imzasız beta. Şahıs kartına fiş ve kaynaklı nispet aktarımı,
+otorite deposu ve yedekli eser taşıma eklendi. Kurulu 0.1.0 için güncellemeye
+**Yedekler → Güncellemeleri denetle** yolundan ulaşabilirsiniz. İndirme ve
+kurulum ayrı onay gerektirir. Windows yayıncıyı doğrulayamayabilir (KI-073).
+
+## 0.5.0-beta.1 — Adım 9 sonu (2026-12-11; beta; etiket `v0.5.0-beta.1` → `0f300f1`, kararlı kanal)
+
+Yol haritasının 9. adımının bitişi. Beta: geniş deneme içindir, kararlı sürüm ölçütlerini
+(`docs/SURUM.md` §3) karşıladığı iddia edilmez; gerçek Word, gerçek tarayıcı ve kullanıcı
+bilgisayarında yapılmamış denemeler aşağıda yazılıdır. `v0.4.0-rc.2`'ye göre içerdikleri, bu
+başlığın altındaki ve `0.4.0-rc.2`'den aşağıdaki "Yayımlanmamış" bölümlerinde ayrıntılıdır
+(performans laboratuvarı zaten rc.1'deydi).
+
+### Word eklentisi (sitenin kökü)
+
+- Artımlı atıf motoru; Akıllı güncelleme ve Hızlı yazım kipleri; "Nihai denetim" (Adım 5).
+- Transkripsiyonsuz yazımda ayn her durumda yazılır (KI-090).
+- `v0.4.0-rc.2`'deki "joinWith" düzeltmesi korunur.
+- Kütüphane şeması değişmedi (`DB_VERSION` 2): `v0.4.0-rc.2`'ye geri dönüşte kütüphane açılır.
+  Şerit değişmedi: yeniden kurulum gerekmez.
+
+### Künye Masaüstü 0.1.0 (Windows, imzasız) ve Künye Connector 0.1.0
+
+- Masaüstü (Adım 8): kütüphane, içe/dışa aktarma, Word eşitlemesi (dosya paketi), yedekler.
+- PDF araştırma merkezi (Adım 9A): okuyucu, işaretler, fişler, basılı/fiziksel sayfa ve önek,
+  tam metin araması, isteğe bağlı OCR.
+- Künye Connector (Adım 9B): Chrome/Edge eklentisi (Firefox paketi denenmedi); sayfa
+  üstverisinden künye, eşleştirmeyle masaüstüne kaydetme, mükerrer denetimi, güvenli PDF
+  indirme.
+- Paketler GitHub sürüm sayfasına iş akışıyla eklenir (`masaustu-uygulama`): o etiketten
+  yeniden derlenir, Linux ve Windows'ta uçtan uca denenir.
+
+### Bilinen sorunlar ve yapılmamış denemeler
+
+- Gerçek Word'de doğrulama ve ölçüm yok: KI-005, KI-056 (`docs/GERCEK-WORD-KONTROL.md`).
+- Artımlı motor gerçek Word'de ölçülmedi (KI-056); APA/Chicago'da artımlı yol kapalı (KI-057).
+- Masaüstü imzasız (KI-073); yalnız GitHub'ın Windows sanal makinesinde kuruldu (KI-074).
+- Connector gerçek Chrome/Edge/Firefox'ta denenmedi (KI-091); OCR yalnız yapay sayfalarla
+  (KI-083). Elle deneme: `docs/ADIM-9-DENEME.md`.
+- Word eklentisinden masaüstüne canlı bağlantı yok; eşitleme dosya paketiyle (KI-066, KI-076).
+
+## Yayımlanmamış — Adım 11, ortak şahıs ve eser kimliği
+
+### Uluslararası yazımlar
+
+- Şahıslarım'da "Gazali", "Ghazali", "al-Ghazālī" ya da "الغزالي" yazarak aynı şahsı
+  bulabilirsiniz. Eşleşmenin türü yanında yazar; Arap harfli sorgunun Latin harfli adla
+  eşleşmesi yalnız aday sayılır.
+- Şahıs kartında "Yazımlar" bölümü: her yazım standardı (DİA, EI3 …), dili ve kaynağıyla.
+  Kaynaksız yazım öyle işaretlenir. Kopyala yalnız panoya yazar, atıflar değişmez.
+
+### Denetim düzeltmeleri
+
+- İhtilaflı vefat veya doğum rivayetlerinden yalnız birine göre imkânsız görünen ilişki ve
+  eser nispeti artık engellenmez; "şüpheli" uyarısıyla kaydedilir. Bütün rivayetlere göre
+  imkânsızsa engel sürer.
+- Masaüstü eşitlemesinde aynı Künye ID'li iki ayrı kayıt bütün eşitlemeyi durdurmaz:
+  yalnız o kayıt bekletilir ve bildirilir. Öteki kayıtlar eşitlenir.
+- Word'deki Şahıslarım'a kaynaklı eklenen mezhep, disiplin, kurum ve yer bilgisi
+  "Word'den al" ile Vefeyât Atlası süzgeçlerine gelir.
+
+### Vefeyât Atlası
+
+- Masaüstünde bir şahsı merkeze alıp kaynaklı bağlantılarını, hocalarını
+  ve talebelerini izleyin. Yaklaşık tarihler ≈ ile görünür. Yer ve kurum
+  dağılımından ilgili şahıslara geçebilirsiniz.
+- Word’de **Şahıs dökümü → Panoya kopyala** çıktısını Atlas’ta **Word dökümü al**
+  alanına yapıştırın. Atıf alanındaki adlar ve yalnız anılanlar ayrı sayılır.
+  Dökümü kaldırabilir veya Atlas sekmesini kapatabilirsiniz.
+
+### İlmî ilişkiler ve ad benzerliği
+
+- Masaüstü Vefeyât aramasından **İlmî ilişkiler** ile kaynak, cilt, sayfa,
+  yer, tarih ve kesinlik girilebilir. Kayıt iki şahıstan da görülebilir.
+  Veriler bu cihazın SQLite dosyasında tutulur, eşitlemeye girmez.
+- Künye içinde aynı ada birden fazla aday varsa **Paragraf ve dipnotlarla
+  karşılaştır** düğmesi ipuçlarını açıklar. Seçim kullanıcıya aittir.
+  WordApi 1.5 bulunmuyorsa yalnız paragraf değerlendirilir.
+
+### Yerel Tabakat pilotu (`claude/adim-11-tabakat`)
+
+- Masaüstü Vefeyât aramasında bir şahsın yanındaki **Tabakat** düğmesiyle
+  en çok üç yerel PDF'deki başlık adaylarını karşılaştırın. Sayfa düğmesi
+  ilgili PDF'yi açar. Yazım, OCR ve satır düzeni nedeniyle adaylar eksik olabilir.
+- Şahsı ve konumu kontrol edip onayladığınızda pasaj başlangıcı kaynaklı bir
+  fişe dönüşür. **Fişler → Tahkik · pasajı denetle** konumu ve metni yeniden
+  kontrol eder. Bu işlemler Word'de arka planda çalışmaz.
+
+### Kimlik düzeltmeleri (`claude/adim-11-kimlik`)
+
+- Kendi şahıslarım'da kayıt düzenlemek için **Düzenle**'yi kullanın. Ad veya tarih
+  düzeltmesi KP'yi değiştirmez. Bağlantısız Şahıslar satırlarında kalıcı bir
+  **Kayıt ID** sütunu kullanılabilir. Mevcut tabloya sonradan eklenirse eski kararların
+  denetlenmesi gerekir.
+- Farklı DİA kimliklerine sahip adaşlar ayrı tutulur. Belirsiz kart ilk satırı seçmez.
+  Masaüstünde Vefeyât sonuçları KP, katalog kökenli kitaplar KB, PDF okuyucunun eser
+  seçimi varsa KE gösterir. Arama yeni şahıs kaydetmez.
+- Çelişkili baskı bağlantısı reddedilir. Birleşen eserlerde farklı nispetler
+  ihtilaflı gösterilir. Eski metinlerdeki atıf anahtarları değiştirilmez.
+- Ayrı zarflardaki aynı Künye ID eşitlemeden önce bildirilir. Bu durum hâlâ
+  uzlaştırma gerektirir. Kimlik üretimi artık BigInt gerektirmez.
+
+### Önceki paketlerin dağıtım durumu
+
+Aşağıdaki depo ve kart özellikleri `main` üzerinden deneme kanalına geçti.
+Kararlı Word eklentisi `v0.5.0-beta.1` olarak kaldı. Yeni kimlik değişiklikleri bu
+yayınlara dahil değildir.
+
+### Eklenen
+
+- **Künye Masaüstü → Yedekler → Eski eserleri taşı…** ile eski eserlerinize
+  Künye ID verebilirsiniz. Önce ayrı bir veritabanı yedeği alınır. PDF bağları,
+  başlık, müellif ve notlar korunur. Yeni eserler kimliğini ilk kayıtta alır.
+- Masaüstü şahıs ve eser kayıtları için eşitleme desteği eklendi. Çakışmada
+  iki sürüm incelenebilir. Eklenti kararları ve ekleri için aktarım henüz açılmadı.
+- **Şahıslarım** (Vefeyât sekmesi → Katalog): Şahıslar tablosu ve belgedeki kendi kayıtlarınız
+  tek listede.
+  - Her kişinin değişmez bir Künye ID'si, kökeni, ölüm tarihi ve DİA bağlantısı görünür.
+  - Tablo ile DİA'nın farklı tarihleri "ihtilaflı" diye gösterilir.
+  - Katalogda aynı adlı biri varsa kendiliğinden birleştirilmez; "Aynı kişi" ya da "Farklı
+    kişiler" diye siz seçersiniz. Karar geri alınabilir ve tam yedeğe girer.
+  - "Farklı kişiler" dediğiniz tablo kişisi Vefeyât'ta adaşının yanında ayrı seçenek olur.
+- Şahıslarım → **Ayrıntı**: kişiye kaynaklı bilgi eklenir (mezhep, ilmî gelenek, disiplin, şehir,
+  kurum, biyografik kaynak; Wikidata, VIAF, ISNI, ORCID).
+  - Kaynak kütüphanenizden seçilir ya da elle yazılır; cilt/sayfa ve kesinlik girilir.
+  - Mezhep ve gelenek kaynaksız eklenmez.
+  - Tarih rivayetlerinden biri reddedilebilir: silinmez, "reddedildi" diye kalır, geri alınabilir.
+  - Eklenenler tam yedeğe girer.
+- **Şahıs kartı** (Vefeyât sekmesi → seçili ad): metinde bir ad seçince kişinin Künye ID'si,
+  kökenleri, tarih rivayetleri ve kaynaklı bilgileri; kütüphanenizdeki eserleri (neşir, tahkik ve
+  tercümeler ayrı; yalnız soyadıyla eşleşenler "muhtemel" diye işaretli) ve başlığında adı geçen
+  kayıtlar. Karttan kaynak sepete eklenir, kayıt açılır, yerleşik katalogda aranır ve bilgi eklenir.
+  Kart kapalı gelir, açılınca hesaplanır.
+- Kartta aynı eserin baskılarını onayınızla gruplayabilir, grubu ayırabilirsiniz.
+  Her baskının atfı korunur. Gruplama kararları tam yedeğe girer.
+- **İlgili notlar** açıldığında kütüphaneniz taranır. Masaüstünde **Word eşitlemesi**
+  bölümünden aldığınız şahıs kartı dosyasını açarsanız kaynaklı eser nispetlerini,
+  ihtilafları ve ilgili fişleri görebilirsiniz. Bu dosya tüm etkin kaynakların
+  fiş ve yorumlarını içerir. Yerel bir klasörde saklayın. Eklenti dosyayı
+  yalnız açık oturumda kullanır.
+
+- Ortak çekirdekte şahıs ve eser otoritesi (`src/core/otorite/`, ADR-0006): denetim haneli
+  Künye ID (şahıs, eser, versiyon, baskı, nüsha, pasaj), kaynaklı ve ihtilaflı bilgi, hicrî/milâdî
+  tarih aralıkları, DİA kataloğu + Şahıslar tablosu + Kendi şahıslarım bütünleştirmesi, eser
+  ilişkileri (şerh, hâşiye, ihtisar, reddiye, tercüme…), kronolojik tahkik, bağlamsal teşhis,
+  alfabeler arası aday eşleştirme, tembel dilimli ad dizini, yerleşik katalogla bütünleşme.
+- `bench/otorite.ts` ölçüm betiği; birim testleri.
+
+### Düzeltilen
+
+- Tarih okuyucu: takvimi yazılmamış ve hicrî olamayacak kadar büyük yıl (1450'den büyük) milâdî
+  sayılır. Daha küçük yalın yıl eskisi gibi "takvimi belirsiz" kalır.
+
+### Bilinen sorunlar
+
+- KI-096…KI-108.
+
+## Yayımlanmamış — Adım 9 kapanışı (`claude/adim-9-tamamlama` dalı)
+
+### Eklenen
+
+- PDF belge ayarlarında basılı sayfa düzeltmesine "Önek" alanı (A-12, Ek 3 gibi numaralar);
+  numara önekiyle birlikte yazılırsa önek ayrılır (KI-085).
+
+### Güvenlik
+
+- Connector'ın PDF indirmesi bağlantıyı ad çözümünde denetlenen IP adresine sabitler; DNS
+  yeniden bağlamayla denetimden sonra yerel ağa yönelme payı kapandı (KI-094).
+
+## Yayımlanmamış — masaüstü ve Connector simgesi
+
+- Künye Masaüstü (pencere, Windows kurulum paketi ve kısayol simgesi, kenar çubuğu başlığı) ve
+  Künye Connector, Word eklentisinin logosunu kullanır; simgeler aynı SVG'den üretilir
+  (`node scripts/desktop-icons.mjs`).
+
+## Yayımlanmamış — transkripsiyonsuz yazımda ayn (`claude/duzeltme-ayn` dalı)
+
+### Değişen
+
+- Transkripsiyonsuz kitap adlarında ayn artık her durumda, transkripsiyondaki işaretiyle (ʿ)
+  yazılır: "el-Câmiʿu’s-sahîh", "el-ʿİlel", "Mecmaʿu’z-zevâid", "Caʿfer" (önceden ‘ ile ve yalnız
+  bazı konumlarda yazılıyor, kelime başında, uzun ünlüden sonra ve harfi tarifli ekten önce
+  düşüyordu; kullanıcı kararı, KI-090). Hemze kuralı değişmedi ("Fevâid", "Kur’ân"). Kayıtlar
+  değişmez; yalnız "Transkripsiyonsuz" seçili belgelerde, sonraki güncellemede görünür.
+
+## Yayımlanmamış — PDF araştırma merkezi (`claude/adim-9a-pdf` dalı, Adım 9A)
+
+Yalnız Künye Masaüstü; Word eklentisinin davranışı değişmez. Ayrıntı: `docs/RAPOR-ADIM-9A.md`.
+
+### Eklenen
+
+- PDF okuyucu: sekmeler, yan yana iki bölme, küçük resimler, içindekiler, yer imleri, PDF içi
+  arama; metin seçimi, renkli işaretleme, alt çizgi, sayfaya ya da metne bağlı açıklama.
+- Seçili pasajdan kaynaklı fiş (basılı ve fiziksel sayfa ayrı); fiş listesi.
+- Kaynaklar arası tam metin araması (ayrı süreçte metin çıkarma, ayrı FTS5 dizini, Arapça
+  duyarlı katlama).
+- Basılı sayfa ↔ fiziksel sayfa eşlemesi (PDF etiketleri, kullanıcı düzeltmesi önceliklidir);
+  PDF'nin baskı, cilt ve esere bağlanması; çok cilt ayrı dosya.
+- İsteğe bağlı OCR (Türkçe, Arapça, İngilizce; uygulamayla gelen dil verisi, çevrimdışı).
+- İşaretlerin taşınabilir dosyaya aktarımı (`kunye-isaretler` v1, özgün PDF'nin SHA-256'sıyla).
+
+### Güvenlik ve veri bütünlüğü
+
+- Özgün PDF hiç değiştirilmez; işaretler veri tabanında ayrı tutulur.
+- Büyük PDF belleğe tümüyle alınmaz (64 KB'lık Range okuma, en çok 10 çizili sayfa).
+
+### Bilinen sorunlar
+
+- KI-081…088 (`docs/KNOWN-ISSUES.md`); gerçek taranmış kitaplarla ve Windows'ta kullanıcı
+  bilgisayarında denenmedi.
+
+## Yayımlanmamış — Künye Connector (`claude/adim-9b-connector` dalı)
+
+Word eklentisinin davranışı değişmez. Eklenti mağazada yayımlanmadı; geliştirici kipinde yüklenir
+(`connector/README.md`).
+
+### Eklenen
+
+- **Künye Connector** tarayıcı eklentisi (Chrome, Edge; Firefox manifesti): açık sayfanın
+  künyesini sayfanın kendi üstverisinden (citation_*, Dublin Core, JSON-LD, COinS, PRISM) okur,
+  düzenlenebilir formda gösterir, onayınızla Künye Masaüstü'ne kaydeder. Her alanın hangi
+  etiketten geldiği yazılır; sayfada olmayan bilgi yazılmaz. DİA maddesinin künyesi yerleşik
+  DİA kataloğundan gelir.
+- Kütüphanede zaten olan kaynak (DOI, ISBN ya da başlık + yazar + yıl) için uyarı; ikinci
+  kayıtta yeni kayıt açılmaz, sayfa adresi var olan kayda bağlantı olarak eklenir. Yerleşik
+  katalogda doğrulanmış künyesi olan kaynak için öneri.
+- İstenirse PDF: masaüstü indirir, çerez göndermez, yerel ağ adreslerine gitmez, yalnız gerçek
+  PDF'yi kaydeder.
+- Masaüstü yoksa künye dosya olarak indirilir ya da CSL JSON olarak panoya kopyalanır.
+- Masaüstü → Eşitleme: "Connector bağlantısını aç" (varsayılan kapalı), eşleştirme kodu,
+  bağlı eklentiler listesi ve bağlantıyı kaldırma.
+
+### Güvenlik
+
+- Eklenti izinleri: `activeTab`, `scripting`, `storage`; yalnız 127.0.0.1 için isteğe bağlı izin.
+  Arka plan betiği, takip ve analitik yok; masaüstü dışında istek yok (testle denetlenir).
+- Eklenti yalnız künye denetletme ve kaydetme yetkisi alır, kütüphaneyi okuyamaz; jeton
+  eşleştirildiği eklentiye bağlıdır.
+
+### Bilinen sorunlar
+
+- Yalnız Linux'ta Playwright'ın Chromium'unda denendi; kurulu Chrome/Edge, Windows ve Firefox'ta
+  denenmedi (KI-091). Diğerleri: KI-092…095.
+
+## 0.4.0-rc.2 — Word eklentisi yaması (kararlı kanal; `v0.4.0-rc.1` + bu düzeltme)
+
+### Düzeltilen
+
+- Atıf ekle bazı Word sürümlerinde "Cannot read properties of undefined (reading 'joinWith')"
+  hatasıyla duruyordu: Word imleç konumunu boş döndürdüğünde kod sonucun var olduğunu
+  varsayıyordu. Konum okunamazsa atıf artık her zamanki gibi yeni dipnot olarak eklenir;
+  dipnot içi birleştirme yalnız konum kesin bilindiğinde yapılır. Smoke testine bu durumun
+  regresyon denetimi eklendi.
+
+## Yayımlanmamış — Künye Masaüstü ilk sürümü (`claude/adim-8-kunye-desktop` dalı)
+
+Word eklentisinin davranışı değişmez (yalnız parçalı katalog araması `src/core/sharded.ts`'e
+taşındı, aynı davranışla). Masaüstü paketi yayımlanmadı; Windows kurulum paketi yalnız CI yapıtı
+olarak, imzasız üretilir.
+
+### Eklenen
+
+- Künye Masaüstü (`desktop/app`, Electron): üç bölmeli arayüz (kütüphane/koleksiyon/etiket/
+  kayıtlı arama/modüller; sanal liste; ayrıntı ve düzenleme), sekmeler ve ayrı pencereler.
+- Kaynak oluşturma/düzenleme, koleksiyon ve alt koleksiyon, etiket, kayıtlı arama, mükerrer bulma
+  ve birleştirme, çöp; ekler (PDF Künye içinde ya da sistemde), atıf ve kaynakça önizlemesi.
+- Eklenti yedeğinden taşıma ve doğrulama; Zotero RDF, CSL JSON, BibTeX, RIS içe; RDF, CSL JSON,
+  RIS, BibTeX, BibLaTeX, CSV, Künye yedeği dışa.
+- DİA maddeleri ve Vefeyât (çevrimdışı), makale ve kitap kataloğu (parçalı, önbellekli,
+  çevrimiçi katalog kapatılabilir).
+- Word eşitlemesi (dosya paketi): Word yedeğini üç yollu alma, çakışmaların iki değeriyle
+  çözümü, Word'e paket.
+- Günlük otomatik yedek, tam yedek (ekler dahil), geri yükleme; onaylı ve özet doğrulamalı
+  güncelleme denetimi.
+- SQLite şema 2: liste dizinleri (100.000 kaynakta ilk sayfa ≈105 ms, sonraki sayfa 1–2 ms).
+- Windows NSIS kurulum paketi ve CI'da kurulum/güncelleme/kaldırma/yeniden kurma denemesi.
+
+### Güvenlik
+
+- Arayüz sandbox'ta, Node erişimsiz, sıkı CSP; izin listeli IPC ve gönderen denetimi; dosya
+  yolları yalnız işletim sisteminin dosya penceresinden; arayüzden ağ istekleri engelli.
+
+### Bilinen sorunlar
+
+- KI-073 (imza yok), KI-074 (yalnız Windows sanal makinesinde doğrulandı), KI-075…080.
+
+## Yayımlanmamış — masaüstü mimarisi prototipi (`claude/adim-7-masaustu-mimari` dalı)
+
+Kararlı kanalda eklentinin davranışı değişmez; prototip `desktop/` altındadır. Deneme kanalına
+yalnız geçici KI-066 bağlantı denemesi eklenir.
+
+### Eklenen
+
+- Ortak çekirdek sınır denetimi ve yeniden kullanım ölçümü (`npm run check:core`; her
+  `npm test`'te çalışır).
+- Masaüstü mimari prototipi: eşitleme çekirdeği, SQLite + FTS5 deposu, güvenli yerel API,
+  Electron ve Tauri kabukları, ölçümler. Kararlar: `docs/adr/` (kabul edildi; kabuk Electron).
+- Deneme kanalı: Aktar sekmesinde geçici "Masaüstü bağlantısı denemesi" (KI-066); masaüstü
+  deneme uygulaması ve kılavuz (`docs/KI-066-DENEME.md`).
+
+### Güvenlik
+
+- Masaüstü portları (127.0.0.1/localhost 41760–41763) yalnız deneme kanalının CSP'sine eklenir;
+  kararlı kanalın CSP'si değişmez (smoke denetler).
+
+### Değişen
+
+- `src/core/search.ts`: puanlama ve sıralama işlevleri dışa açıldı (davranış aynı).
+
+## Yayımlanmamış — gerçek Word doğrulama paketi (`claude/adim-6-gercek-word` dalı)
+
+### Eklenen
+
+- Gerçek Word'de performans ve doğruluk doğrulaması için kılavuz (`docs/GERCEK-WORD-PERFORMANS.md`)
+  ve paket (`npm run paket:gercek-word`): işaretli senaryo noktaları olan yapay belgeler
+  (700 sayfa/5.000 atıf, 1.500 sayfa/10.500 ve 20.000 atıf), her adımın beklenen dipnot metinleri,
+  Windows ölçüm aracı, formlar. Önceki Künye, yeni Künye ve Zotero karşılaştırması için.
+- Ölçüm kayıtlarının özeti: `scripts/olcum-ozet.mjs`.
+
+### Değişen
+
+- Pencerenin performans kaydı son 2.000 işlemi tutar (önce 300) ve kopyalanan kayıtta saat
+  başlangıcı (`timeOrigin`) bulunur.
+
+## Yayımlanmamış — artımlı atıf motoru (`claude/adim-5-artimli-motor` dalı)
+
+### Eklenen
+- Artımlı atıf motoru: dipnot ekleme, silme, düzenleme ve taşımada yalnız etkilenen atıflar
+  yeniden hesaplanır; sonuç tam güncellemeyle birebir aynıdır (eşdeğerlik testleri).
+- Güncelleme kipi (Belge sekmesi): Akıllı güncelleme (varsayılan) ve Hızlı yazım. Hızlı yazımda
+  dipnot hemen eklenir; biçimi kesinleşmemiş atıflar üstte bildirilir, belgeyle saklanır,
+  yazıma ara verince ya da "Şimdi kesinleştir" ile düzene girer.
+- Uzun belgede tam hesap arka planda, parça parça yapılır; pencere ve Word bu sırada kullanılır.
+
+### Değişen
+- "Belgeyi güncelle" düğmesi "Nihai denetim" oldu: bütün atıflar baştan hesaplanır, önceki
+  güncellemelerden farklı çıkan atıf sayısı bildirilir, kaynakça yazılır.
+- Atıf önizlemesi belgedeki atıf sayısından bağımsız (ayrı motor).
+- Kaynakça, kısaltmalar listesi ve belge ayarı yalnız değiştiklerinde yeniden yazılır.
+
+### Düzeltilen
+- Eser verisi (ör. yazar adı) değişince aynı motorda yapılan güncellemenin kaynakça sırasını
+  eski veriye göre bırakabilmesi (citeproc kayıt defteri); her tam hesap yeni motorla yapılır.
+
+### Bilinen sorunlar
+- KI-057 (APA/Chicago'da artımlı yol kapalı), KI-058 (eser adı/başlığı değişince tam hesap),
+  KI-059 (açılışta bir kez arka planda tam hesap), KI-060. Gerçek Word'de ölçülmedi (KI-056).
 
 ## Yayımlanmamış — performans laboratuvarı (`claude/adim-4-performans` dalı)
 
@@ -18,9 +460,13 @@ yayımlanmıştır. Sürüm politikası: `docs/SURUM.md`. Ayrıntılı geçmiş:
 - KI-051…KI-056 (donma, önizleme, kaynakça düğmesi, büyük kütüphanede arama; gerçek Word ölçümü
   yok). Performans iyileştirmesi bu dalda yapılmadı.
 
-## 0.4.0-rc.1 (aday; etiketlenmedi, yayımlanmadı — `claude/adim-3-akademik` dalı)
+## 0.4.0-rc.1 (2026-12-10; etiket `v0.4.0-rc.1` → `4c908f6`, kararlı kanal)
 
-İlk kararlı sürüm adayı. Etiket ve kökte yayın kullanıcı onayıyla yapılır (`docs/SURUM.md`).
+İlk kararlı sürüm adayı; kullanıcı onayıyla etiketlendi ve sitenin köküne bağlandı
+(`release.json`). Etiket, 2026-12-10'da canlıda olan sürümdür: Adım 3, Adım 4 (performans
+laboratuvarı, aşağıda) ve o güne kadarki katalog güncellemeleri. Artımlı motor (Adım 5) ve gerçek
+Word paketi (Adım 6) bu sürümde **yok**; deneme kanalındadır. Sonraki katalog güncellemeleri yeni
+bir etikete kadar yalnız deneme kanalına çıkar.
 Sürüm, 0.3'te `main`'e birleştirilmiş Adım 2 (güvenlik ve veri bütünlüğü) değişikliklerini de
 içerir.
 

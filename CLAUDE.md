@@ -19,6 +19,12 @@ akademik yazılım ürün tasarımcısı olarak çalışın. Hedef: ilahiyat, İ
 bilimlerde Zotero'dan hızlı, güvenilir ve kapsamlı bir araştırma ekosistemi. Künye kaynakların
 yanında şahısları, eserleri, pasajları, ilmî görüşleri ve aralarındaki ilişkileri yönetecek.
 
+**Strateji (ADR-0007, 2026-12-16):** Aktif hedef Microsoft Word eklentisidir; bütün temel
+özellikler masaüstü uygulaması olmadan çalışır. Masaüstü geliştirmesi (`desktop/`, `connector/`,
+E3.*, E5.08, E5.09) askıdadır: kodu, testleri ve belgeleri silinmez, yeni masaüstü işi ve sürümü
+yapılmaz. Yeni iş paketleri `W<evre>.<sıra>` kimliklidir (`docs/ROADMAP.md`); eski E/K
+kimlikleri korunur. Masaüstü bileşenlerinin yeniden kullanımı `docs/WORD-YENIDEN-KULLANIM.md`.
+
 ## Değişmez ilkeler
 
 - Çalışan özellikleri ve geriye dönük belge/veri uyumluluğunu bozmayın. Belgelerdeki
@@ -33,6 +39,10 @@ yanında şahısları, eserleri, pasajları, ilmî görüşleri ve aralarındaki
 - Kullanıcı verisi izinsiz paylaşılmaz. Veri kaynaklarının lisans ve yeniden dağıtım şartları
   gözetilir (bkz. `docs/BIBLIYOGRAFIK-KATALOG.md`).
 - Zotero ile içe/dışa aktarma uyumluluğu korunur. Arayüzde Zotero adı geçmez.
+- Her yeni Office.js çağrısının gereksinim kümesi ve platform desteği (Word 2016/2019/2021/M365,
+  Mac, Online) denetlenip W1.07 matrisine yazılır; desteklenmeyen ortamda özellik açıklamalı
+  geri çekilir. 700–1.500 sayfalık belgelerde performans gerilemesi kabul edilmez (ölçümle).
+  Büyük işlemler yalnız istendiğinde çalışır.
 - Arayüz gereksiz düğmeyle karmaşıklaştırılmaz. Şerit genişliği derlemede denetlenir
   (`scripts/ribbon-fit.mjs`).
 - Türkçe, Arapça ve İngilizce desteği geliştirilir; İSNAD 2, DİA ve EI3 gözetilir.

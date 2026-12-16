@@ -42,12 +42,26 @@ describe("document state carries no personal data (KI-003)", () => {
     const s = emptyState();
     putCitation(s, "c1", [{ id: "A" }], { A: rich("A") });
     // An old document: works were stored whole.
-    const old = parseState(JSON.stringify({ ...s, items: { B: rich("B") } }));
+    const old = parseState(JSON.stringify({ ...s, items: { A: rich("A"), B: rich("B") } }));
     for (const state of [s, old]) {
       const json = JSON.stringify(documentState(state));
       for (const secret of ["Danışmanım", "okunacak", "özel", "TEZ", "1234567", "tarama.pdf", "OTHER"]) expect(json).not.toContain(secret);
       expect(json).toContain("original-date: 1377");
     }
+  });
+
+  it("drops legacy backup opt-in and unrelated records while retaining bibliography-only works", () => {
+    const s = emptyState();
+    s.keepLibrary = true;
+    putCitation(s, "c1", [{ id: "A" }], { A: rich("A") });
+    s.items.B = rich("B");
+    s.items.C = rich("C");
+    s.bibUncited = ["B"];
+    const saved = documentState(s);
+    expect(Object.keys(saved.items).sort()).toEqual(["A", "B"]);
+    expect(saved.keepLibrary).toBeUndefined();
+    expect(s.keepLibrary).toBe(true);
+    expect(s.items.C).toBeDefined();
   });
 
   it("documentState does not change the state in memory", () => {
@@ -151,6 +165,7 @@ describe("large libraries (20.000 records)", () => {
     const s = emptyState();
     for (const it of many.slice(0, 5000)) s.items[it.key] = it;
     t = performance.now();
+    s.bibUncited = Object.keys(s.items);
     const stateJson = JSON.stringify(documentState(s));
     const state = performance.now() - t;
     console.log(`20k: xml ${(xml.length / 1048576).toFixed(1)} MB, pack ${pack.toFixed(0)} ms, unpack ${unpack.toFixed(0)} ms, no-change check ${check.toFixed(0)} ms, merge ${merge.toFixed(0)} ms; 5k docState ${(stateJson.length / 1048576).toFixed(2)} MB in ${state.toFixed(0)} ms`);

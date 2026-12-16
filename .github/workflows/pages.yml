@@ -28,6 +28,12 @@ env:
   SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
 jobs:
   build:
+    outputs:
+      copy_file: ${{ steps.pane.outputs.copy_file }}
+      copy_sha: ${{ steps.pane.outputs.copy_sha }}
+      worker_sha: ${{ steps.pane.outputs.worker_sha }}
+      pane_sha: ${{ steps.pane.outputs.sha }}
+      manifest_sha: ${{ steps.masaustu.outputs.manifest_sha }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,12 +75,34 @@ jobs:
             (cd ../kararli && npm ci && RELEASE_VERSION="${TAG#v}" BASE_URL="$SITE" npm run build)
             cp -R ../kararli/dist/addin/. dist/site/
           fi
+      - name: Kararlı Word dosyalarının özetini kaydet
+        id: pane
+        run: |
+          cd dist/site
+          if [ -f legacy-check.js ] || grep -Fq 'güvenlik denetiminden sonra otomatik kaldırılır' taskpane.html; then
+            test -s legacy-check.js
+            echo "worker_sha=$(sha256sum legacy-check.js | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -q 'id="foreign-download"' taskpane.html; then
+            grep -Fq 'İncele ve karşılaştır' taskpane.html
+            ! grep -Fq 'Künye atıflarına çevir' taskpane.html || exit 1
+            set -- chunks/foreign-*.js
+            [ "$#" = 1 ] && [ -s "$1" ] || exit 1
+            echo "copy_file=$1" >> "$GITHUB_OUTPUT"
+            echo "copy_sha=$(sha256sum "$1" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha=$(sha256sum version.json taskpane.html taskpane.js | sha256sum | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Deneme kanalı (main)
         run: |
           CHANNEL=deneme SHARED_DATA=../ BASE_URL="${SITE}deneme/" npm run build
           test ! -e dist/addin/data
           mkdir -p dist/site/deneme
           cp -R dist/addin/. dist/site/deneme/
+      - name: Masaüstü güncelleme bildirimi
+        run: |
+          install -Dm644 desktop/app/surum.json dist/site/masaustu/surum.json
+          echo "manifest_sha=$(sha256sum desktop/app/surum.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+        id: masaustu
       - name: Site boyutu
         run: |
           size=$(du -sm dist/site | cut -f1)
@@ -92,3 +120,55 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Yayımlanan bildirimi doğrula
+        env:
+          EXPECTED: ${{ needs.build.outputs.manifest_sha }}
+        run: |
+          for i in {1..12}; do
+            code=$(curl -sS -o surum.json -w '%{http_code}' "${SITE}masaustu/surum.json") || exit 1
+            if [ "$code" = 403 ]; then exit 1; fi
+            if [ "$code" = 200 ] && echo "$EXPECTED  surum.json" | sha256sum -c -; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Canlı Word sürümünü ve panelini doğrula
+        env:
+          EXPECTED: ${{ needs.build.outputs.pane_sha }}
+        run: |
+          for i in {1..12}; do
+            if curl -fsS --max-time 20 "${SITE}version.json?run=${GITHUB_RUN_ID}-$i" -o version.json &&
+               curl -fsS --max-time 20 "${SITE}taskpane.html?run=${GITHUB_RUN_ID}-$i" -o taskpane.html &&
+               curl -fsS --max-time 20 "${SITE}taskpane.js?run=${GITHUB_RUN_ID}-$i" -o taskpane.js &&
+               [ "$(sha256sum version.json taskpane.html taskpane.js | sha256sum | cut -d ' ' -f1)" = "$EXPECTED" ]; then
+              cat version.json
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Canlı DOCX dönüşüm dosyasını doğrula
+        if: needs.build.outputs.copy_file != ''
+        env:
+          FILE: ${{ needs.build.outputs.copy_file }}
+          EXPECTED: ${{ needs.build.outputs.copy_sha }}
+        run: |
+          for i in {1..12}; do
+            if curl -fsS --max-time 20 "${SITE}${FILE}?run=${GITHUB_RUN_ID}-$i" -o foreign.js &&
+               echo "$EXPECTED  foreign.js" | sha256sum -c -; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Canlı kütüphane yedeği denetleyicisini doğrula
+        if: needs.build.outputs.worker_sha != ''
+        env:
+          EXPECTED: ${{ needs.build.outputs.worker_sha }}
+        run: |
+          for i in {1..12}; do
+            if curl -fsS --max-time 20 "${SITE}legacy-check.js?run=${GITHUB_RUN_ID}-$i" -o legacy-check.js &&
+               echo "$EXPECTED  legacy-check.js" | sha256sum -c -; then exit 0; fi
+            sleep 5
+          done
+          exit 1

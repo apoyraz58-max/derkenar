@@ -5,7 +5,7 @@
  * the user's Şahıslar table, and imported once (like the Şahıslar table; it
  * is not bundled). Each entry keeps:
  *   - the title as Şamile names the book, written in DİA's transcription,
- *     and its plain form ("Câmiu’s-sahîh") for documents that want it;
+ *     and its plain form ("Câmiʿu’s-sahîh") for documents that want it;
  *   - the authors with their DİA name where the Şahıslar table knows them;
  *   - where it came from (Şamile and the book's number there), so that
  *     records taken from other programs later are told apart.

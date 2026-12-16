@@ -41,7 +41,12 @@ Sonuçları:
 
 ## 2. Sürüm numaraları
 
-- Biçim: `ANA.ARA.YAMA` ve aday için `-rc.N` (`0.4.0-rc.1`). Etiket `v` ile başlar.
+- Biçim: `ANA.ARA.YAMA`; beta için `-beta.N` (`0.5.0-beta.1`), aday için `-rc.N`
+  (`0.4.0-rc.1`). Etiket `v` ile başlar.
+- **Beta:** bir yol haritası adımının bitişinde, gerçek ortam denemeleri tamamlanmadan geniş
+  denemeye açılan ara sürüm. Kullanıcının onayıyla kökte de yayımlanabilir; kararlı sürüm
+  ölçütlerini (§3) karşıladığı iddia edilmez, sürüm notunda açık sorunlar yazılır. Ölçütler
+  sağlanınca aynı ara sürümün `-rc.N`'i, sonra etiketsiz sürümü gelir.
 - `package.json`'da geliştirilen sürüm `-dev` ekiyle durur (`0.4.0-dev`). Deneme derlemesi
   `0.4.0.<CI no>` gösterir.
 - Kararlı derleme sürümünü etiketten alır (`RELEASE_VERSION`); manifest sürümü
@@ -59,6 +64,9 @@ Sonuçları:
 5. **Kullanıcının onayıyla** etiket konur (`git tag -a v0.4.0-rc.1`) ve `release.json`'daki
    `kararli` bu etikete çevrilir. `main`'e gönderilen bu değişiklik kökü etikete bağlar.
 6. Etiketsiz ya da onaysız hiçbir derleme köke çıkmaz.
+7. GitHub'da sürüm (Release) yayımlanınca `masaustu-uygulama` iş akışı o etiketten Künye
+   Masaüstü Windows kurulum paketini ve Künye Connector paketini derler, dener ve sürüme ekler
+   (imzasız; KI-073).
 
 ### Kararlı sürüm ölçütleri
 

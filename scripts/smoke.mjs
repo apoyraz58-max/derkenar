@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
+import { smokeForeign } from "./foreign-smoke.mjs";
+import { checkCleanup } from "./legacy-cleanup-smoke.mjs";
 import { FAKE } from "./fakeword.mjs";
 
 const require = createRequire(import.meta.url);
@@ -35,7 +37,8 @@ const fail = (m) => {
   throw new Error(m);
 };
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 380, height: 900 }, acceptDownloads: true });
+const context = await browser.newContext({ viewport: { width: 380, height: 900 }, acceptDownloads: true });
+const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -71,9 +74,119 @@ const cite = async (q, vol, loc) => {
 };
 
 try {
+  await smokeForeign(browser, base, fail);
   await page.goto(`${base}taskpane.html?action=insert`);
   await page.waitForSelector("#summary:has-text('kaynak')");
   if (!(await page.isVisible("#empty-library"))) fail("empty library notice missing");
+
+  // The edition from the built-in catalog must also work after reopening the library.
+  {
+    const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html?action=insert");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.waitForFunction(() => document.querySelector("#catalog-status")?.textContent.includes("eser"));
+    await d.fill("#q", "Lisânü’l-ʿArab");
+    await d.locator("#outside-offer button").filter({ hasText: "1414/1993" }).filter({ hasText: "Lisânü’l-ʿArab" }).first().click();
+    const field = d.locator('#basket [aria-label="Madde adı"]');
+    await field.waitFor();
+    await d.click("#clear-basket");
+    await d.reload();
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.waitForFunction(() => document.querySelector("#catalog-status")?.textContent.includes("eser"));
+    await d.fill("#q", "Lisânü’l-ʿArab");
+    await d.click("#results .r-title:has-text('Lisânü’l-ʿArab')");
+    await field.waitFor();
+    if (await field.inputValue() || !(await d.textContent("#basket")).includes("1414/1993")) fail("catalog dictionary field");
+    console.log("Lisânü’l-ʿArab 1414/1993: Madde adı, katalog ve kayıtlı kitap");
+    await d.click("#clear-basket");
+    await d.fill("#q", "Muʿcemü meḳāyîsi’l-luġa");
+    await d.locator("#outside-offer button").filter({ hasText: "1392/1972" }).filter({ hasText: "Muʿcemü meḳāyîsi’l-luġa" }).first().click();
+    await field.waitFor();
+    if (await field.inputValue() || !(await d.textContent("#basket")).includes("İbn Fâris")) fail("İbn Fâris dictionary");
+    await field.fill("Deneme");
+    await d.waitForSelector("#preview:has-text('“Deneme”')");
+    console.log("İbn Fâris 1392/1972: Madde adı ve önizleme");
+    await d.click("#clear-basket");
+    await d.click("#tab-kutuphane");
+    await d.selectOption("#lib-new", "book");
+    await d.fill('[data-field="title"]', "Deneme Kitabı");
+    await d.click("#ed-back");
+    await d.click("#tab-atif");
+    await d.fill("#q", "Deneme Kitabı");
+    await d.click("#results .r-title:has-text('Deneme Kitabı')");
+    await d.click("#basket button:has-text('Sözlük maddesi ekle')");
+    await d.click("#insert");
+    await d.waitForSelector('#basket [data-f="madde"]:focus');
+    await d.click("#basket button:has-text('Kitap atfına dön')");
+    if (await field.count()) fail("dictionary override did not reset");
+    await d.click("#basket button:has-text('Sözlük maddesi ekle')");
+    await field.fill("Deneme");
+    await d.click("#insert");
+    await d.waitForFunction(() => window.__notes().length === 1 && document.querySelector("#basket-section").hidden);
+    await d.evaluate(() => window.__select(window.__doc.flow.find((x) => x.fn).fn.controls[0]));
+    await d.waitForSelector("#edit-bar:not([hidden])");
+    if (await field.inputValue() !== "Deneme") fail("dictionary override lost on edit");
+    await d.close();
+  }
+
+  // One dictionary record, two headwords in one note. Separate library and document.
+  {
+    const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html?action=insert");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    for (const title of ["Lisânü’l-ʿArab", "Fıkıh ve Hukuk Terimleri Sözlüğü"]) {
+      await d.click("#tab-kutuphane");
+      await d.selectOption("#lib-new", "book");
+      await d.fill('[data-field="title"]', title);
+      await d.click("#ed-back");
+      await d.click("#tab-atif");
+      await d.fill("#q", title);
+      const result = d.locator('#results [role="option"]').filter({ hasText: title }).first();
+      await result.locator(".r-type:has-text('Sözlük')").waitFor();
+      await result.click();
+      const headword = d.locator('#basket [data-f="madde"]');
+      if (await headword.inputValue()) fail("book title used as headword");
+      await d.click("#insert");
+      await d.waitForSelector('#basket [data-f="madde"]:focus');
+      await d.click("#clear-basket");
+    }
+    await d.click("#tab-kutuphane");
+    await d.selectOption("#lib-new", "dictionaryEntry");
+    await d.fill('[data-field="dictionaryTitle"]', "Deneme Sözlüğü");
+    await d.click("#ed-fields button:has-text('+ Kişi ekle')");
+    await d.locator("#ed-fields .creator input").first().fill("Örnek");
+    await d.click("#ed-back");
+    await d.click("#tab-atif");
+    await d.fill("#q", "deneme sözlüğü");
+    await d.click("#results .r-title:has-text('Deneme Sözlüğü')");
+    await d.click("#insert");
+    await d.waitForSelector('#basket [data-f="madde"]:focus');
+    const fillEntry = async (name, vol, page) => {
+      const row = d.locator("#basket > li").last();
+      await row.locator('[data-f="madde"]').fill(name);
+      await row.locator(".vol").fill(vol);
+      await row.locator('[data-f="locator"]').fill(page);
+    };
+    await fillEntry("Elma", "1", "42");
+    await d.click("#basket button:has-text('Aynı sözlükten')");
+    await fillEntry("Elma", "1", "42");
+    await d.waitForSelector("#preview:has-text('1/42')");
+    await d.waitForTimeout(150);
+    if ((await d.textContent("#preview")).split("“Elma”").length !== 2) fail("duplicate dictionary preview");
+    await fillEntry("Armut", "2", "53");
+    const started = performance.now();
+    await d.click("#insert");
+    await d.waitForFunction(() => window.__notes().length === 1 && document.querySelector("#basket-section").hidden);
+    console.log("Sözlük, iki madde (taklit Word, tıklamadan sepetin kapanmasına):", Math.round(performance.now() - started), "ms");
+    const note = await d.evaluate(() => window.__notes()[0]);
+    if (!note.includes("“Elma”, 1/42; Örnek, “Armut”, 2/53.") || note.split("Deneme Sözlüğü").length !== 2) fail("dictionary: " + note);
+    await d.evaluate(() => window.__select(window.__doc.flow.find((x) => x.fn).fn.controls[0]));
+    await d.waitForSelector("#edit-bar:not([hidden])");
+    if ((await d.locator('#basket [data-f="madde"]').evaluateAll((els) => els.map(e => e.value))).join() !== "Elma,Armut") fail("dictionary edit");
+    await d.close();
+  }
 
   // 1. Zotero RDF export: items, collections, notes, tags, İSNAD roles.
   await page.click("#tab-aktar");
@@ -83,17 +196,34 @@ try {
   // 1b. Document privacy (E1.03): by default the library is not written into the document.
   await page.waitForTimeout(5000);
   if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("derkenar")) fail("library copy written into the document without being turned on");
-  // Turned on in Belge: the full backup is written.
+  // Simulate a pre-existing backup and legacy opt-in from an older version.
   await page.click("#tab-belge");
-  await page.check("#keep-library");
-  await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("derkenar"), null, { timeout: 10000 });
-  await page.waitForSelector("#doc-data-list dd:has-text('3 kaynak')", { timeout: 5000 }).catch(() => fail("Belgedeki Künye verisi does not list the backup"));
-  // Opening again with nothing changed writes nothing (AC-E1.03-5).
+  if (await page.locator("#keep-library").count()) fail("full library embedding still available");
+  const legacy = await page.evaluate(async () => {
+    const db = await new Promise((resolve) => { const q = indexedDB.open("derkenar"); q.onsuccess = () => resolve(q.result); });
+    const all = (name) => new Promise((resolve) => {
+      const q = db.transaction(name).objectStore(name).getAll();
+      q.onsuccess = () => resolve(q.result);
+    });
+    const data = { v: 1, saved: new Date().toISOString(), items: await all("items"), collections: await all("collections"), searches: [], tagColors: [] };
+    db.close();
+    window.__doc.settings.derkenar = JSON.stringify({ ...JSON.parse(window.__doc.settings.derkenar || "{}"), v: 1, keepLibrary: true });
+    return data;
+  });
+  const compressed = Buffer.from((await import("node:zlib")).gzipSync(JSON.stringify(legacy))).toString("base64");
+  const legacyXml = JSON.stringify([{ id: "legacy", xml: `<derkenar xmlns="https://apoyraz58-max.github.io/derkenar/library" v="1">${compressed}</derkenar>` }]);
+  await checkCleanup(context, base, JSON.parse(legacyXml)[0].xml);
+  await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
+  // Capture the old setting before startup refresh can normalize and save it.
   const partsBefore = await page.evaluate(() => sessionStorage.getItem("__xml"));
   await page.evaluate(() => sessionStorage.setItem("__settings", JSON.stringify(window.__doc.settings)));
   await page.reload();
   await page.waitForSelector("#summary:has-text('3 kaynak')");
-  if (!(await page.evaluate(() => JSON.parse(window.__doc.settings.derkenar || "{}").keepLibrary))) fail("test setup: settings not kept over the reload");
+  if (!(await page.evaluate(() => JSON.parse(window.__initialSettings.derkenar || "{}").keepLibrary))) fail("test setup: settings not kept over the reload");
+  await page.click("#tab-belge");
+  await page.uncheck("#auto");
+  await page.waitForFunction(() => JSON.parse(window.__doc.settings.derkenar).auto === false);
+  if (await page.evaluate(() => "keepLibrary" in JSON.parse(window.__doc.settings.derkenar))) fail("obsolete library setting survived save");
   await page.waitForTimeout(5000);
   if ((await page.evaluate(() => sessionStorage.getItem("__xml"))) !== partsBefore) fail("unchanged library rewritten into the document on open");
   // Office's add-in storage is wiped (cache cleared, add-in re-added): the backup is offered, never merged by itself.
@@ -163,6 +293,102 @@ try {
   await waitNotes(() => window.__notes().length === 1, "first note");
   let n = await notes();
   if (n[0] !== "Ebû Hâmid Muhammed b. Muhammed Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, nşr. Ali Nâşir, thk. Hamza b. Züheyr Hâfız, haz. Veli Hazır (Medine: el-Câmiʿatü’l-İslâmiyye, 1413/1993), 1/45.") fail(`note 1: ${n[0]}`);
+  // Separate document, same library. Put the caret inside an existing control
+  // both before and after choosing an additional source.
+  {
+    const inner = await page.context().newPage();
+    await inner.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await inner.goto(base + "taskpane.html?action=insert");
+    await inner.waitForSelector("#summary:has-text('kaynak')");
+    const choose = async (q, key) => {
+      await inner.fill("#q", q);
+      await inner.waitForSelector("#results .r-title");
+      await inner.press("#q", key);
+    };
+    const inside = () => inner.evaluate(() => window.__select(window.__doc.flow.find((x) => x.fn).fn.controls[0]));
+    const checkGroup = async (pages) => {
+      await inner.waitForSelector("#basket-section[hidden]", { state: "attached", timeout: 8000 });
+      const state = await inner.evaluate(() => ({
+        notes: window.__notes(), groups: Object.values(JSON.parse(window.__doc.settings.derkenar).citations),
+      }));
+      if (state.notes.length !== 1 || state.groups.length !== 1 ||
+          state.groups[0].items.map((r) => r.locator).join(",") !== pages ||
+          state.groups[0].items[0].volume !== "1" || !state.notes[0].includes("1/45; ")) fail("inside citation: " + JSON.stringify(state));
+    };
+    await choose("gazzali mustasfa 1/45", "Enter");
+    await inner.click("#insert");
+    await inner.waitForFunction(() => window.__notes()[0]?.endsWith("1/45."));
+    await inside();
+    await inner.waitForSelector("#edit-bar:not([hidden])");
+    await choose("yilmaz 71", "Control+Enter");
+    await checkGroup("45,71");
+    await inner.evaluate(() => window.__select(null));
+    await choose("kemalpasazade 13b", "Enter");
+    await inside();
+    await inner.waitForTimeout(350);
+    await inner.click("#insert");
+    await checkGroup("45,71,13b");
+    await inside();
+    await inner.waitForSelector("#edit-bar:not([hidden])");
+    await choose("gazzali mustasfa 2/82", "Enter");
+    await inner.getByRole("button", { name: "Atfa ekle", exact: true }).click();
+    await checkGroup("45,71,13b,82");
+    await inner.close();
+  }
+  // First citation already present, then the same pages plus another work in the basket.
+  // Word may omit the control in the paragraph slice at the end of a footnote.
+  {
+    const repeat = await browser.newPage();
+    await repeat.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await repeat.goto(base + "taskpane.html?action=insert");
+    await repeat.waitForSelector("#summary:has-text('kaynak')");
+    await repeat.click("#tab-aktar");
+    const books = RDF.toString().replace(/<bib:Article[\s\S]*$/, `
+      <bib:Book rdf:about="#item_2">
+        <z:itemType>book</z:itemType>
+        <dc:title>İkinci Deneme Kitabı</dc:title>
+        <dc:date>2015</dc:date>
+      </bib:Book>
+    </rdf:RDF>`);
+    await repeat.setInputFiles("#file", { name: "iki-kitap.rdf", mimeType: "application/rdf+xml", buffer: Buffer.from(books) });
+    await repeat.waitForSelector("#message:has-text('2 kaynak eklendi')");
+    await repeat.click("#tab-atif");
+    const choose = async (q) => {
+      await repeat.fill("#q", q);
+      await repeat.waitForSelector("#results .r-title");
+      await repeat.press("#q", "Enter");
+    };
+    await choose("gazzali mustasfa 1/189-190");
+    await repeat.click("#insert");
+    await repeat.waitForSelector("#basket-section[hidden]", { state: "attached" });
+    const first = await repeat.evaluate(() => window.__notes()[0]);
+    if (!first.endsWith("1/189-190.")) fail("first citation: " + first);
+    await repeat.evaluate(() => {
+      window.__doc.noteCursor = 0;
+      window.__doc.omitParagraphControl = true;
+    });
+    await choose("gazzali mustasfa 1/189-190");
+    await choose("ikinci deneme 2/140");
+    await repeat.waitForSelector("#preview:has-text('2/140')");
+    const preview = await repeat.textContent("#preview");
+    const start = Date.now();
+    await repeat.evaluate(() => {
+      const button = document.getElementById("insert");
+      button.click();
+      button.click();
+    });
+    await repeat.waitForSelector("#basket-section[hidden]", { state: "attached", timeout: 8000 });
+    const result = await repeat.evaluate(() => ({
+      notes: window.__notes(), groups: Object.values(JSON.parse(window.__doc.settings.derkenar).citations),
+    }));
+    const joined = result.notes[0];
+    if (joined !== preview) fail("preview mismatch: " + preview + " / " + joined);
+    if (result.notes.length !== 1 || result.groups.length !== 1 || result.groups[0].items.length !== 2 ||
+        !joined.startsWith(first.slice(0, -1) + "; ") || joined.split("1/189-190").length !== 2 ||
+        !joined.endsWith("2/140.") || joined.split("; ").length !== 2) fail("duplicate first citation: " + JSON.stringify(result));
+    console.log("İki kaynak, tek dipnot (ms)", Date.now() - start);
+    await repeat.close();
+  }
   // Quick format: "gazzali 2/10" fills cilt and sayfa.
   await page.fill("#q", "gazzali 2/10");
   await page.press("#q", "Enter");
@@ -189,16 +415,52 @@ try {
   await waitNotes(() => window.__notes().length === 4, "four notes");
   n = await notes();
   if (!n[3].includes("Süleymaniye Ktp.") || !n[3].endsWith(", 12b.") || n[3].includes("vr.")) fail(`manuscript: ${n[3]}`);
+  // Recent use is insertion order, frequency counts distinct citation controls.
+  await page.waitForSelector("#results .group-head:has-text('sık kullanılanlar')");
+  const picks = page.locator('#results [role="option"]');
+  const firstThree = await picks.evaluateAll(rows => rows.slice(0, 3).map(row => row.textContent));
+  if (!firstThree[0].includes("Kemalpaşazâde") || !firstThree[1].includes("Yılmaz") || !firstThree[2].includes("2 atıf") || !firstThree[2].includes("Gazzâlî")) fail("suggestions: " + firstThree);
+  await page.press("#q", "ArrowDown");
+  await page.press("#q", "ArrowDown");
+  if (await picks.nth(2).getAttribute("aria-selected") !== "true") fail("suggestion headings intercepted navigation");
   // Inserted before everything: becomes full, the old first one shortens.
   await page.evaluate(() => (window.__doc.cursor = 0));
   await cite("gazzali", "3", "7");
   await waitNotes(() => window.__notes().length === 5 && window.__notes()[1] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 1/45.", "insert before");
+  await page.waitForSelector('#results [role="option"][aria-selected="true"]:has-text("3 atıf")');
   // The user deletes the first footnote in Word (not through Künye): the next one becomes full by itself.
   await page.evaluate(() => {
     const d = window.__doc;
-    d.flow.splice(d.flow.findIndex((x) => x.fn), 1);
+    const [first, second] = d.flow.filter(x => x.fn);
+    const cc = second.fn.controls[0];
+    d.undoFirst = first;
+    d.undoRuns = cc.runs;
+    d.undoId = cc.tag.slice("DERKENAR:C:".length);
+    d.beforeDelete = JSON.parse(d.settings.derkenar).rendered[d.undoId];
+    d.flow.splice(d.flow.indexOf(first), 1);
+    // Refuse one rewrite. The watcher must retry without a further edit.
+    const insert = cc.insertText;
+    cc.insertText = (...args) => {
+      cc.insertText = insert;
+      d.rejected = true;
+      throw new Error("Simulated Word write rejection");
+    };
   });
-  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid Muhammed b. Muhammed Gazzâlî") && window.__notes()[0].endsWith("1/45."), "automatic after delete");
+  await waitNotes(() => window.__doc.rejected && window.__notes()[0].startsWith("Ebû Hâmid Muhammed b. Muhammed Gazzâlî") && window.__notes()[0].endsWith("1/45."), "retry after delete");
+  // Undo restores both the removed footnote and the earlier short text.
+  await page.evaluate(() => {
+    const d = window.__doc;
+    const cc = d.flow.find(x => x.fn).fn.controls[0];
+    cc.runs = d.undoRuns;
+    d.flow.unshift(d.undoFirst);
+  });
+  await waitNotes(() => {
+    const d = window.__doc;
+    const st = JSON.parse(d.settings.derkenar);
+    return !st.edited?.[d.undoId] && st.rendered[d.undoId] === d.beforeDelete && st.citations[d.undoFirst.fn.controls[0].tag.slice("DERKENAR:C:".length)]?.items[0].locator === "7";
+  }, "undo restores citation and short form");
+  await page.evaluate(() => window.__doc.flow.shift());
+  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid") && window.__notes()[0].endsWith("1/45."), "redo after delete");
   // The user moves (cut/paste) the Yılmaz note to the front: it stays full, Gazzâlî notes keep their order.
   await page.evaluate(() => {
     const d = window.__doc;
@@ -210,6 +472,49 @@ try {
   await page.waitForTimeout(2200);
   n = await notes();
   if (!n[0].startsWith("Ahmet Yılmaz") || !n[1].startsWith("Ebû Hâmid")) fail(`after move: ${JSON.stringify(n)}`);
+  // Usage map uses the new note order after the move, without rewriting the notes.
+  await page.click("#tab-belge");
+  await page.click("#work-map > summary");
+  await page.waitForSelector("#work-summary:has-text('3 / 3 eser')");
+  await page.fill("#work-query", "gazzali");
+  await page.click("#work-list summary");
+  await page.waitForSelector("#work-list details[open] button");
+  const locations = await page.locator("#work-list button").allTextContents();
+  if (locations.join("|") !== "Dipnot 2 — 1/45|Dipnot 3 — 2/10") fail("usage order: " + locations);
+  await page.fill("#work-query", "gazzali 2/10");
+  await page.click("#work-list summary");
+  await page.click('#work-list button:has-text("Dipnot 3")');
+  await page.waitForFunction(() => window.__doc.selected === window.__doc.flow.filter(x => x.fn)[2].fn.controls[0]);
+  if (JSON.stringify(await notes()) !== JSON.stringify(n)) fail("usage map modified the notes");
+  await page.evaluate(() => { window.__doc.selected = null; });
+  await page.click("#work-map > summary");
+  // Hızlı yazım: the citation goes in at once with a provisional text, told in the banner and
+  // kept in the document's state; "Şimdi kesinleştir" puts the document in order.
+  await page.click("#tab-belge");
+  await page.selectOption("#update-mode", "hizli");
+  await page.waitForSelector("#message:has-text('Hızlı yazım')");
+  await page.evaluate(() => (window.__doc.cursor = 0));
+  await cite("gazzali", "4", "8");
+  await waitNotes(() => window.__notes()[0].startsWith("Ebû Hâmid") && window.__notes()[0].endsWith("4/8."), "provisional note");
+  await page.waitForSelector("#pending:not([hidden]):has-text('1 atıf geçici')");
+  if ((await notes())[2] !== n[1]) fail("Hızlı yazım rewrote other notes at once");
+  if ((JSON.parse(await page.evaluate(() => window.__doc.settings.derkenar)).pending ?? []).length !== 1) fail("pending citation not kept in the document");
+  await page.click("#pending-now");
+  await page.waitForSelector("#pending", { state: "hidden" });
+  await waitNotes(() => window.__notes()[2] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 1/45.", "provisional settled");
+  if (JSON.parse(await page.evaluate(() => window.__doc.settings.derkenar)).pending) fail("pending list not cleared");
+  await page.click("#tab-belge");
+  await page.selectOption("#update-mode", "akilli");
+  // Nihai denetim: everything rendered again from the start, compared with the incremental updates.
+  await page.click("#refresh");
+  await page.waitForSelector("#refresh-stat:has-text('Nihai denetim')");
+  if (!(await page.textContent("#refresh-stat")).includes("hepsi aynıydı")) fail(`incremental differs from a full run: ${await page.textContent("#refresh-stat")}`);
+  // Back to the notes as they were (the new one deleted in Word).
+  await page.evaluate(() => {
+    const d = window.__doc;
+    d.flow.splice(d.flow.findIndex((x) => x.fn), 1);
+  });
+  await waitNotes(() => window.__notes()[0].startsWith("Ahmet Yılmaz") && window.__notes()[1].startsWith("Ebû Hâmid"), "provisional removed");
   // Editing a cited work in the library updates its citations.
   await page.click("#tab-kutuphane");
   await page.click("#lib-list li.item-row:has-text('Kelâm')");
@@ -247,6 +552,14 @@ try {
   await cite("kemalpasazade", undefined, "3a");
   await waitNotes(() => window.__notes()[0].includes("; Kemalpaşazâde"), "join with ;");
   if ((await notes()).length !== before) fail("a new footnote was opened inside a footnote");
+  // Main text directly after a footnote marker. No second note or stray separator.
+  const firstGroup = (await notes())[0];
+  await page.evaluate(() => { window.__doc.noteCursor = null; window.__doc.referenceCursor = 0; window.__doc.noteGap = "; "; });
+  await cite("mustasfa", "2", "83");
+  await waitNotes(() => window.__notes()[0].includes("2/83") && !window.__doc.noteGap, "extend from note reference");
+  const extendedNote = (await notes())[0];
+  if ((await notes()).length !== before || !extendedNote.startsWith(firstGroup.slice(0, -1) + "; ") || extendedNote.includes(";;")) fail("lost previous citation: " + extendedNote);
+  await page.evaluate(() => { window.__doc.referenceCursor = null; window.__doc.noteCursor = 0; });
   // After own text in the note ("Ayrıca bk. "): a second citation in the same note.
   await page.evaluate(() => { window.__doc.noteGap = " Ayrıca bk. "; });
   await cite("mustasfa", undefined, "9");
@@ -343,9 +656,23 @@ try {
   const usul = page.locator(".tag-row").nth(usulIndex);
   await usul.locator("select").selectOption({ index: 1 });
   await page.waitForFunction(() => [...document.querySelectorAll(".tag-row select")].some((x) => x.value !== ""));
+  // Yeniden adlandırmadan önce renk kaydının bitmesi beklenir (KI-060, KI-089: bu adım CI'da ara sıra
+  // zaman aşımına uğruyor; sebebi yerelde üretilemedi, aşağıdaki tanı çıktısı bir dahakine gösterecek).
+  await page.waitForSelector("#lib-list .dot");
+  await page.waitForFunction(() => [...document.querySelectorAll(".tag-row")].some((r) => r.querySelector("input")?.value === "usûl" && r.querySelector("select")?.value !== ""));
   await usul.locator("input").fill("usûl-i fıkıh");
   await usul.locator("input").press("Enter");
-  await page.waitForSelector("#message:has-text('usûl-i fıkıh')");
+  try {
+    await page.waitForSelector("#message:has-text('usûl-i fıkıh')");
+  } catch (e) {
+    const state = await page.evaluate(() => ({
+      message: document.querySelector("#message")?.textContent,
+      busy: document.querySelector("#busy-text")?.textContent,
+      rows: [...document.querySelectorAll(".tag-row")].map((r) => [r.querySelector("input")?.value, r.querySelector("select")?.value]),
+    }));
+    console.error("KI-089 tanı:", JSON.stringify(state));
+    throw e;
+  }
   await page.uncheck("#tag-manage");
   if (!(await page.locator("#lib-list .dot").count())) fail("tag color dot missing");
   // Standalone rich note and a link attachment.
@@ -446,6 +773,10 @@ try {
   await page.click("#tab-denetim");
   await page.selectOption("#chk-scope", "document");
   await page.click("#chk-run");
+  await page.selectOption("#chk-kind", "edited-in-word");
+  const manual = page.locator("#chk-citations .issue");
+  if (await manual.count() !== 1 || !(await manual.first().innerText()).includes("Elle yazılmış atıf.")) fail("filtered delivery check");
+  if (!(await notes())[1].startsWith("Elle yazılmış")) fail("delivery check modified a note");
   await page.locator("#chk-list button", { hasText: "metnine dön" }).first().click();
   await page.waitForSelector("#message:has-text('metnine döndü')");
   if ((await notes())[1].startsWith("Elle yazılmış")) fail("revert did not rewrite the citation");
@@ -676,20 +1007,6 @@ try {
   await page.click('[data-bulk="merge"]');
   await page.waitForSelector("#message:has-text('birleştirilen kayda bağlandı')");
 
-  // 9d. A document of another citation program: its fields become Künye citations.
-  await page.evaluate(() => {
-    const field = (loc) => ({ code: 'ADDIN ZOTERO_ITEM CSL_CITATION {"citationID":"z' + loc + '","properties":{"plainCitation":"Eski metin ' + loc + '","noteIndex":1},"citationItems":[{"id":1,"uris":["http://zotero.org/users/1/items/ZOTKEY01"],"itemData":{"id":1,"type":"book","title":"Zoteroda Eklenmiş Kitap","author":[{"family":"Ekinci","given":"Selim"}],"issued":{"date-parts":[["2011"]]},"publisher":"Dergâh Yayınları","publisher-place":"İstanbul"},"locator":"' + loc + '","label":"page"}]}', text: "Eski metin " + loc });
-    const at = window.__doc.flow.findIndex((x) => x.cc && x.cc.kind === "block");
-    window.__doc.flow.splice(at, 0, { fn: { controls: [], text: "", fields: [field("10")] } }, { fn: { controls: [], text: "", fields: [field("11")] } });
-  });
-  await page.click("#tab-kutuphane");
-  await page.click("#tab-belge");
-  await page.waitForSelector("#foreign-box:not([hidden])");
-  await page.click("#foreign-convert");
-  await page.locator("#message", { hasText: "alan Künye" }).waitFor();
-  const converted = (await notes()).filter((n) => n.includes("Zoteroda Eklenmiş Kitap"));
-  if (converted.length !== 2 || !converted[0].startsWith("Selim Ekinci, Zoteroda Eklenmiş Kitap (İstanbul: Dergâh Yayınları, 2011), 10.") || converted[1] !== "Ekinci, Zoteroda Eklenmiş Kitap, 11.") fail(`converted fields: ${JSON.stringify(converted)}`);
-
   // 9d2. Editor: live İSNAD preview; a new article of the same journal issue.
   await page.click("#tab-kutuphane");
   await page.selectOption("#lib-view", "all");
@@ -762,7 +1079,7 @@ try {
   if (brokenKey < 1) fail("restore point not listed");
   await page.click("#tab-kutuphane");
   await page.selectOption("#lib-view", "all");
-  await page.locator("#lib-list li.item-row", { hasText: "Zoteroda Eklenmiş Kitap" }).first().click();
+  await page.locator("#lib-list li.item-row", { hasText: "Kelâm ilminin doğuşu" }).first().click();
   await page.fill('[data-field="title"]', "Bozulmuş başlık");
   await page.waitForTimeout(800);
   await page.click("#go-info");
@@ -771,7 +1088,7 @@ try {
   await page.locator("#snap-list li", { hasText: "elle" }).first().locator("button", { hasText: "Emin misiniz" }).click();
   await page.waitForSelector("#message:has-text('hâline döndü')");
   await page.click("#tab-kutuphane");
-  if (!(await page.locator("#lib-list li.item-row", { hasText: "Zoteroda Eklenmiş Kitap" }).count())) fail("restore did not bring the title back");
+  if (!(await page.locator("#lib-list li.item-row", { hasText: "Kelâm ilminin doğuşu" }).count())) fail("restore did not bring the title back");
 
   // 9z. Footnotes typed by hand: read, shown, then turned into citations in place.
   await page.evaluate(() => {
@@ -942,16 +1259,23 @@ try {
     await offerPage.waitForTimeout(500);
     if (await offerPage.isVisible("#copy-offer")) fail("dismissed offer came back");
     await offerPage.close();
-    // Turning the backup off removes it from the document; citations keep working (AC-E1.03-2).
-    await page.evaluate(() => sessionStorage.setItem("__xml", "[]"));
+    // Explicit legacy removal still works, and unlink can clean a separate old copy.
+    await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
     await page.click("#tab-belge");
-    await page.check("#keep-library");
-    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
-    await page.uncheck("#keep-library");
+    const [exported] = await Promise.all([page.waitForEvent("download"), page.click("#copy-export")]);
+    const extracted = JSON.parse(await readFile(await exported.path(), "utf8"));
+    if (extracted.derkenar !== 1 || extracted.items.length !== 3 || !extracted.collections.length) fail("legacy export incomplete");
+    if (await page.evaluate(() => sessionStorage.getItem("__xml")) !== legacyXml) fail("export changed document");
+    await page.click("#copy-remove");
+    await page.waitForSelector("#copy-remove:has-text('Evet')");
+    if (await page.evaluate(() => sessionStorage.getItem("__xml")) !== legacyXml) fail("backup removed without confirmation");
+    await page.click("#copy-remove");
     await page.waitForSelector("#message:has-text('Kütüphane yedeği belgeden kaldırıldı')");
-    if ((await page.evaluate(() => sessionStorage.getItem("__xml"))).includes("/library")) fail("backup stayed after turning it off");
-    await page.check("#keep-library");
-    await page.waitForFunction(() => (sessionStorage.getItem("__xml") || "").includes("/library"), null, { timeout: 10000 });
+    if ((await page.evaluate(() => sessionStorage.getItem("__xml"))).includes("/library")) fail("backup stayed after removal");
+    await page.click("#tab-kutuphane");
+    await page.evaluate((parts) => sessionStorage.setItem("__xml", parts), legacyXml);
+    await page.click("#tab-belge");
+    await page.waitForSelector("#copy-remove", { state: "attached" });
     const scope = await page.textContent("#unlink-scope");
     if (!scope.includes("kütüphane yedeği silinir") || !scope.includes("Kütüphaneniz")) fail(`cleanup scope: ${scope}`);
   }
@@ -1066,10 +1390,31 @@ try {
       const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? "";
       for (const want of ["object-src 'none'", "base-uri 'none'", "script-src 'self'"]) if (!csp.includes(want)) fail(`${file}: CSP lacks ${want}`);
       if (/script-src[^;]*'unsafe-(inline|eval)'/.test(csp)) fail(`${file}: CSP allows inline script or eval`);
+      // KI-066: the desktop prototype's ports belong to the test channel only.
+      if (/4176[0-3]/.test(csp)) fail(`${file}: stable CSP allows the desktop test ports`);
     }
+    // The KI-066 connection test is test-channel only: hidden in the stable build.
+    if (!(await page.$eval("#desk-test", (e) => e.hidden))) fail("desktop connection test visible in the stable channel");
     // No unsafe address anywhere in the pane after the whole run.
     const unsafe = await page.$$eval("[href],[src],[action],[formaction]", (els) => els.map((e) => e.getAttribute("href") ?? e.getAttribute("src") ?? e.getAttribute("action") ?? e.getAttribute("formaction") ?? "").filter((u) => /^\s*(javascript|vbscript|data:text|file):/i.test(u)));
     if (unsafe.length) fail(`unsafe URLs in the pane: ${unsafe.join(" ")}`);
+  }
+
+  // Kullanıcı bildirimi: bazı Word sürümlerinde imleç konumunu soran Word.run boş sonuç veriyor
+  // ("Cannot read properties of undefined (reading 'joinWith')"). Atıf yine yeni dipnot olmalı.
+  {
+    const before = (await notes()).length;
+    await page.evaluate(() => {
+      const run = window.Word.run;
+      window.__restoreRun = () => (window.Word.run = run);
+      window.Word.run = async (fn) => { const v = await run(fn); return String(fn).includes("parentContentControlOrNullObject") ? undefined : v; };
+      window.__doc.cursor = window.__doc.flow.length;
+    });
+    await cite("yilmaz", undefined, "51");
+    await page.waitForFunction((n) => window.__notes().length === n, before + 1, { timeout: 8000 }).catch(async () => {
+      fail(`citation not added when Word returns no insertion point: ${await page.textContent("#message")}`);
+    });
+    await page.evaluate(() => window.__restoreRun());
   }
 
   console.log("smoke ok");

@@ -11,6 +11,9 @@ export interface ZoteroFieldWork {
   /** Zotero item key (the last part of the item's URI), when there is one. */
   readonly key?: string;
   readonly data: CslItem;
+  readonly uri?: string;
+  readonly recovered?: true;
+  readonly selectedKey?: string;
   readonly ref: Omit<CiteRef, "id">;
 }
 
@@ -26,7 +29,7 @@ export type ZoteroField =
   | { readonly kind: "bibliography" };
 
 export function isZoteroFieldCode(code: string): boolean {
-  return /ADDIN\s+ZOTERO_(ITEM|BIBL)/.test(code);
+  return /^\s*ADDIN\s+ZOTERO_(ITEM|BIBL)\b/i.test(code);
 }
 
 /** The JSON in a field code (from the first "{" to its matching "}"). */
@@ -67,13 +70,127 @@ interface ZCitation {
   properties?: { plainCitation?: string; formattedCitation?: string; noteIndex?: number; dontUpdate?: boolean };
 }
 
-export function parseZoteroField(code: string): ZoteroField | null {
-  if (/ADDIN\s+ZOTERO_BIBL/.test(code)) return { kind: "bibliography" };
-  if (!/ADDIN\s+ZOTERO_ITEM/.test(code)) return null;
+type CitationItem = NonNullable<ZCitation["citationItems"]>[number];
+
+function itemUri(ci: CitationItem): string | undefined {
+  const uris = ci.uris ?? ci.uri;
+  const uri = typeof uris === "string" ? uris : uris?.[0];
+  return typeof uri === "string" &&
+    /^https?:\/\/(?:www\.)?zotero\.org\/(?:users\/(?:local\/)?|groups\/)[^/]+\/items\/[A-Z0-9]{8}$/i.test(uri)
+    ? uri
+    : undefined;
+}
+
+export type FieldSources = Map<string, CslItem | null>;
+
+/** Only complete embedded data from the exact same library and item URI.
+ * Conflicting versions make the URI unusable for recovery. */
+export function fieldSources(codes: readonly string[]): FieldSources {
+  const index: FieldSources = new Map();
+  for (const code of codes) {
+    const field = parseZoteroField(code);
+    if (field?.kind !== "citation") continue;
+    for (const { uri, data } of field.works) {
+      if (!uri) continue;
+      const old = index.get(uri);
+      if (old === undefined) index.set(uri, data);
+      else if (old && JSON.stringify(old) !== JSON.stringify(data)) index.set(uri, null);
+    }
+  }
+  return index;
+}
+
+/** Explain failed fields locally without exposing codes, library paths or identifiers. */
+export function fieldIssue(code: string, sources: FieldSources): string {
   const json = jsonIn(code) as ZCitation | null;
-  if (!json?.citationItems?.length) return null;
-  const works: ZoteroFieldWork[] = json.citationItems.flatMap((ci) => {
-    if (!ci.itemData) return [];
+  if (!Array.isArray(json?.citationItems) || !json.citationItems.length) return "Atıf kodunda kaynak listesi okunamadı.";
+  for (const [i, ci] of json.citationItems.entries()) {
+    const prefix = i + 1 + ". kaynak — ";
+    if (!ci || typeof ci !== "object") return prefix + "kayıt okunamadı.";
+    const uri = itemUri(ci);
+    if (!ci.itemData) {
+      if (!uri) return prefix + "künye ve doğrulanabilir kayıt bağlantısı yok.";
+      if (sources.get(uri) === null) return prefix + "aynı kaydın farklı sürümleri var.";
+      if (!sources.has(uri)) return prefix + "künye eksik, belgede aynı kayda bağlı tam bir atıf bulunamadı.";
+    } else {
+      if (typeof ci.itemData.type !== "string" || !ci.itemData.type.trim()) return prefix + "eser türü eksik.";
+      if (typeof ci.itemData.title !== "string" || !ci.itemData.title.trim()) return prefix + "eser başlığı eksik.";
+    }
+    if ("author-only" in ci && ci["author-only"]) return prefix + "yalnız yazar gösterimi desteklenmiyor.";
+    if (ci.locator != null && !["number", "string"].includes(typeof ci.locator)) return prefix + "sayfa veya konum bilgisi okunamadı.";
+  }
+  return "Atıf biçimi veya alan bilgisi desteklenmiyor.";
+}
+
+/** Only allow replacing missing metadata. Never change a valid reference,
+ * its position in the cluster, or any of the citation-specific attributes. */
+export function missingEntries(code: string, sources: FieldSources): number[] {
+  const json = jsonIn(code) as ZCitation | null;
+  if (!Array.isArray(json?.citationItems)) return [];
+  return json.citationItems.flatMap((ci, i) => {
+    if (!ci || typeof ci !== "object" || Array.isArray(ci)) return [];
+    if (ci.itemData == null && sources.get(itemUri(ci) ?? "")) return [];
+    const data = ci.itemData;
+    return typeof data?.type === "string" && data.type.trim() && typeof data.title === "string" && data.title.trim() ? [] : [i];
+  });
+}
+
+export function parseZoteroField(code: string, sources?: FieldSources, selected?: ReadonlyMap<number, CslItem>): ZoteroField | null {
+  if (!isZoteroFieldCode(code)) return null;
+  if (/^\s*ADDIN\s+ZOTERO_BIBL\b/i.test(code)) {
+    const bib = jsonIn(code);
+    // Omitted, uncited and customised entries must never disappear on refresh.
+    if (
+      !bib ||
+      typeof bib !== "object" ||
+      Array.isArray(bib) ||
+      Object.entries(bib).some(([k, v]) => !["omitted", "uncited", "custom"].includes(k) || !Array.isArray(v) || v.length)
+    )
+      return null;
+    return { kind: "bibliography" };
+  }
+  const json = jsonIn(code) as ZCitation | null;
+  if (
+    !Array.isArray(json?.citationItems) ||
+    !json.citationItems.length ||
+    (json.properties?.plainCitation != null && typeof json.properties.plainCitation !== "string")
+  )
+    return null;
+  // An incomplete cluster must fail as a whole, even when the rest is valid.
+  const recovered = new Set<CitationItem>();
+  const manual = new Map<CitationItem, string>();
+  if (selected?.size) {
+    const missing = missingEntries(code, sources ?? new Map());
+    for (const [i, data] of selected) {
+      const ci = json.citationItems[i];
+      if (!ci || !missing.includes(i) || !data.id) return null;
+      ci.itemData = data;
+      manual.set(ci, data.id);
+    }
+  }
+  for (const ci of json.citationItems) {
+    if (!ci || typeof ci !== "object") return null;
+    if (typeof ci.uri === "string") ci.uri = [ci.uri];
+    if (typeof ci.locator === "number" && Number.isFinite(ci.locator)) ci.locator = String(ci.locator);
+    const uri = itemUri(ci);
+    const donor = uri && sources?.get(uri);
+    if (ci.itemData == null && donor) {
+      ci.itemData = donor;
+      recovered.add(ci);
+    }
+    if (
+      !ci?.itemData ||
+      typeof ci.itemData.type !== "string" ||
+      !ci.itemData.type.trim() ||
+      typeof ci.itemData.title !== "string" ||
+      !ci.itemData.title.trim() ||
+      [ci.locator, ci.label, ci.prefix, ci.suffix].some((v) => v != null && typeof v !== "string") ||
+      [ci.uris, ci.uri].some((v) => v != null && (!Array.isArray(v) || v.some((x) => typeof x !== "string"))) ||
+      ("author-only" in ci && ci["author-only"])
+    )
+      return null;
+  }
+  const works: ZoteroFieldWork[] = json.citationItems.map((ci) => {
     const uri = (ci.uris ?? ci.uri ?? [])[0] ?? "";
     const key = /\/items\/([A-Z0-9]{8})$/i.exec(uri)?.[1];
     const ref: Omit<CiteRef, "id"> & Record<string, unknown> = {};
@@ -89,8 +206,21 @@ export function parseZoteroField(code: string): ZoteroField | null {
     if (ci.prefix) ref.prefix = ci.prefix;
     if (ci.suffix) ref.suffix = ci.suffix;
     if (ci["suppress-author"]) ref["suppress-author"] = true;
-    return [{ ...(key ? { key: key.toUpperCase() } : {}), data: ci.itemData, ref }];
+    return {
+      ...(key ? { key: key.toUpperCase() } : {}),
+      uri: itemUri(ci),
+      ...(manual.has(ci) ? { selectedKey: manual.get(ci) } : {}),
+      ...(recovered.has(ci) ? { recovered: true as const } : {}),
+      data: ci.itemData!,
+      ref,
+    };
   });
   if (!works.length) return null;
-  return { kind: "citation", works, text: json.properties?.plainCitation ?? "", noteIndex: json.properties?.noteIndex ?? 0, ...(json.properties?.dontUpdate ? { edited: true as const } : {}) };
+  return {
+    kind: "citation",
+    works,
+    text: json.properties?.plainCitation ?? "",
+    noteIndex: json.properties?.noteIndex ?? 0,
+    ...(json.properties?.dontUpdate ? { edited: true as const } : {}),
+  };
 }
