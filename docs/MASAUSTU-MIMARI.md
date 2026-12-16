@@ -1,5 +1,9 @@
 # Künye Masaüstü: ortak çekirdek ve masaüstü mimarisi
 
+> **Askıda (2026-12-16, ADR-0007).** Masaüstü geliştirmesi askıya alındı; aktif hedef Word
+> eklentisi. Bu belge ve kod kayıt için korunur, yeni masaüstü sürümü yayımlanmaz. Word'de
+> yeniden kullanılabilecek bileşenler: `docs/WORD-YENIDEN-KULLANIM.md`.
+
 **Statü:** mimari prototip doğrulandı (Linux yerelde; Windows ve macOS GitHub sanal makinesinde ölçüldü). Kararlar
 `docs/adr/`'de; hepsi 2026-12-10'da **kabul edildi**, kabuk Electron. Kapsamlı masaüstü geliştirmesi
 geçiş planının sırasıyla, KI-066 gerçek Word denemesinden sonra başlar. Adım 7, E3.01–E3.02. Rapor: `docs/RAPOR-ADIM-7.md`.

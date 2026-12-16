@@ -1,5 +1,9 @@
 # Künye Masaüstü
 
+> **Askıda (2026-12-16, ADR-0007).** Masaüstü geliştirmesi askıya alındı; aktif hedef Word
+> eklentisi. Bu belge ve kod kayıt için korunur, yeni masaüstü sürümü yayımlanmaz. Word'de
+> yeniden kullanılabilecek bileşenler: `docs/WORD-YENIDEN-KULLANIM.md`.
+
 **Statü: ilk kullanılabilir sürüm geliştiriliyor (Adım 8, E3.03–E3.05); kararlı sürüm yok,
 paket yayımlanmadı.** Word eklentisine bağlı değildir, eklentinin derlemesine ve yayınına girmez;
 eklenti masaüstü kapalıyken ya da kurulu değilken aynen çalışır. Mimari: `docs/MASAUSTU-MIMARI.md`,

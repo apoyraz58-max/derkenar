@@ -7,6 +7,20 @@ sonuç, çözüm önerisi) için "F-" numarasıyla `docs/AUDIT-E1.md`.
 Önem: **P0** kritik güvenlik, veri kaybı ya da temel işlev bozukluğu · **P1** yüksek önemli
 akademik doğruluk, güvenilirlik ya da performans sorunu · **P2** orta · **P3** düşük.
 
+## Masaüstü askısı (2026-12-16, ADR-0007)
+
+Masaüstü geliştirmesi askıda olduğundan aşağıdaki sorunlar Word evrelerinin (W1–W6) kapısını
+engellemez. Satırları ve statüleri değiştirilmedi; masaüstü yeniden başlatılırsa (yeni ADR)
+yeniden değerlendirilir.
+
+- P1: KI-066 (eklentiden yerel API'ye erişim), KI-073 (imzasız Windows paketi), KI-074
+  (kullanıcı bilgisayarında, macOS ve Linux'ta denenmedi).
+- P2: KI-076, KI-091, KI-097, KI-099 (masaüstü depo kısmı), KI-107, KI-117, KI-118.
+- P3: KI-069, KI-070, KI-071, KI-072, KI-075, KI-111, KI-112, KI-115, KI-116.
+
+Word evresine devredilenler bu listede değildir: Word'deki eşitleme, şahıs kartı ve otorite
+sorunları W3.03, W3.04 ile izlenir.
+
 | Kimlik | Önem | Etiket | Sorun | Kanıt | Denetim | İş paketi | Statü |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | KI-001 | P1 | güvenlik | `@xmldom/xmldom` 0.8.10'da yüksek önemli uyarılar (serileştirmede XML enjeksiyonu, özyineleme DoS); RDF içe/dışa aktarmada kullanılıyor | `npm audit --omit=dev` | F-07 | E1.02 | Giderildi (main b3a8e98) (b3f394b: xmldom 0.8.15; XXE/milyar kahkaha testi) |
