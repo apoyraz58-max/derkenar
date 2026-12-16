@@ -731,3 +731,21 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   K10plus inceleme 13.453 → 13.444; ISAM inceleme 5.552, eşleşen 4.908 (değişmedi).
 - Yerleşik kitap verisi dalda 219.254 kayıt; main hâlâ 216.832 (yayın kullanıcı onayı bekliyor).
 - typecheck, test (861) ve build geçti.
+
+## 16 Aralık 2026 (TR) — zamanlanmış çalıştırmalar (sabah 10:48 ve akşam 22:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Kalite işi 1 (sabah): ISAM'ın incelemedeki "identifier-conflict" kayıtlarının bir kısmı cildi ayrı alanda yazıyordu
+  ("Sefine-i Evliya", cilt 2), aynı ISBN'li baskı ise cildi başlığa eklemişti ("Sefîne-i Evliyâ. 2"). Yeni `sameVolumeTitle`
+  kuralı, yalnız düz sayısal cilt için ve yalnız ortak kimlik varken, bu iki yazımı aynı başlık sayar; farklı cilt
+  numarası çakışma olarak kalır, "cilt 2" gibi ek sözcüklü başlıklar ve Roma rakamı kapsam dışıdır.
+- Kalite işi 2 (akşam): bu eşleşmeler yalnız cilt yazımı yüzünden başlık alan çakışması üretiyordu (93 kayıt);
+  başlıklar cilt numarası eklenince aynı oluyorsa artık çakışma sayılmıyor.
+- Yeniden kurulum sonuçları (15 Aralık → bugün): baskı 222.080 (değişmedi), ilahiyat 39.377 → 39.410.
+  ISAM eşleşen 4.908 → 4.991, ISAM inceleme 5.552 → 5.469; identifier-conflict 9.934 → 9.851;
+  field-conflict 2.642 → 2.668 (ara kurulumda 2.741 idi); possible-duplicate 7.633; geçersiz ISBN 999.
+  K10plus inceleme 13.444, eşleşen 3.231 (değişmedi).
+- Yerleşik kitap verisi dalda 219.227 kayıt (birleşen ciltler nedeniyle 27 eksik); main hâlâ 216.832 (yayın kullanıcı onayı bekliyor).
+- typecheck, test (862) ve build geçti.
+- Sıradaki adım: ISAM incelemesinde kalan ~3.600 identifier-conflict kaydının geri kalan nedenleri
+  (yayınevi adı farkları, alt başlık farkları) için güvenli kurallar; field-conflict'teki kalan 26 artışın incelenmesi.
