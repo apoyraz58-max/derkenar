@@ -67,6 +67,56 @@ Ayrı test belgesinde önce imleç veya önce kaynak seçildiğinde aynı atıft
 | AC-ORTAK-5 | Z | Performansı etkileyebilen değişiklikte ölçüm BENCHMARKS'a yazılmıştır |
 | AC-ORTAK-6 |  | Gerçek Word'de doğrulama gerekiyorsa statü "Gerçek ortam doğrulaması bekliyor" olarak kalır |
 
+## Evre 1 (W1) — Word: kusursuz atıf motoru, gerçek Word performansı, güvenlik, doğruluk
+
+2026-12-16'da yazıldı (ADR-0007). Eski kriterler (AC-E…, AC-ATIF, AC-SOZ, AC-VF) geçerlidir ve
+aşağıda adıyla anılır; yenileri `AC-W<paket>-<sıra>` kimliğini taşır. "Gerçek Word" satırı
+yalnız kullanıcının ya da bir denetçinin gerçek Word'de yaptığı ve `docs/GERCEK-WORD-KONTROL.md`'ye
+sürüm, işletim sistemi, Word yapı numarası ve tarihle kaydettiği denemeyle karşılanır. Taklit
+Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
+
+**Evre kapısı (AC-W1-KAPI).** Evre 1 şu koşullar olmadan tamamlanmış sayılmaz:
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W1-KAPI-1 | Z | W1.01–W1.09'un zorunlu kriterleri karşılanmış, kanıtları `docs/PROGRESS.md`'de |
+| AC-W1-KAPI-2 | Z | W1 paketlerine bağlı açık P0 ve P1 sorun yok (`docs/KNOWN-ISSUES.md`; masaüstü askısındakiler hariç) |
+| AC-W1-KAPI-3 | Z | `docs/GERCEK-WORD-KONTROL.md`'nin zorunlu satırları Windows M365'te doldurulmuş; Mac ve Word Online'da en az temel atıf akışı denenmiş |
+| AC-W1-KAPI-4 | Z | 700, 1.000 ve 1.500 sayfalık deneme belgelerinde W1.02 ölçümü yapılmış ve bir önceki kararlı sürüme göre gerileme yok |
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W1.01-1 | Z | AC-E1.08-1 ve AC-E1.08-2 karşılanmış |
+| AC-W1.01-2 | Z | Adım 12 satırları (AC-ATIF-1…22, AC-SOZ-1…8) ve Vefeyât satırları (AC-VF-1…6) için gerçek Word sonucu kayıtlı |
+| AC-W1.01-3 | Z | Bulunan her hata KI kimliğiyle `docs/KNOWN-ISSUES.md`'ye yazılmış; P0/P1 olanlar ilgili W1 paketine bağlanmış |
+| AC-W1.02-1 | Z | AC-E2.02-1, AC-E2.03-1 ve AC-E2.04-1 gerçek Word'de ölçülmüş; Word süresi ve Künye süresi ayrı |
+| AC-W1.02-2 | Z | 700, 1.000 ve 1.500 sayfalık belgede atıf ekleme, cilt/sayfa düzenleme, kaynakça oluşturma ve belge açılışında Künye'nin ilk hazır olma süresi `docs/BENCHMARKS.md`'de; ölçüm yöntemi ve makine yazılı |
+| AC-W1.02-3 | Z | KI-006 kapanmış ya da kalan durumu ölçümle P2'ye indirilmiş |
+| AC-W1.02-4 |  | AC-E2.07 karşılaştırması aynı belgelerle yapılmış |
+| AC-W1.03-1 | Z | AC-E2.06-1 karşılanmış (arama ve önizleme ≈100 ms, ölçümle) |
+| AC-W1.03-2 | Z | 1.500 sayfalık belgede hiçbir Künye işlemi pencereyi 500 ms'den uzun dondurmaz (uzun görev ölçümü); uzun işler ilerleme gösterir ve iptal edilebilir |
+| AC-W1.03-3 | Z | KI-051 ve KI-052 kapanmış |
+| AC-W1.04-1 | Z | AC-E1.05-2 karşılanmış ya da her fark gerekçeli; tahmin edilen numara yok (KI-011) |
+| AC-W1.04-2 | Z | Metin içi farkların hepsi gerekçe kaydına bağlı (KI-045) |
+| AC-W1.04-3 | Z | APA 7 ve Chicago 18 için sabit gerileme kümesi testte; çıktı değişikliği testi kırar |
+| AC-W1.05-1 | Z | AC-ATIF-1…22 ve AC-SOZ-1…8 gerçek Word'de karşılanmış (W1.01 kayıtları) |
+| AC-W1.05-2 | Z | KI-141…145 kapanmış ya da gerçek Word sonucu kayıtlı |
+| AC-W1.05-3 | Z | Atıf silme, taşıma, geri alma ve kes-yapıştır sonrasında belge kaydedilip yeniden açıldığında atıf verisi ve numaralar tutarlı (gerçek Word) |
+| AC-W1.06-1 | Z | AC-VF-1…6 gerçek Word'de karşılanmış |
+| AC-W1.06-2 | Z | Seçilen addan şahıs paneli açılışı gerçek Word'de ölçülmüş; büyük belgede (≥ 700 sayfa) belgeyi taramadan seçim okunur |
+| AC-W1.06-3 | Z | KI-128, KI-130, KI-134 kapanmış ya da P2'ye indirilmiş |
+| AC-W1.07-1 | Z | Her Künye ve Vefeyât özelliği için kullandığı Office.js gereksinim kümesi (WordApi, WordApiDesktop, WordApiHiddenDocument, SharedRuntime vb.) bir tabloda; kaynak Microsoft belgesi |
+| AC-W1.07-2 | Z | Word 2016, 2019, 2021, M365 (Windows), Mac ve Word Online sütunlarında her özellik "çalışır / sınırlı / yok / denenmedi" olarak işaretli; "denenmedi" gerçek deneme olmadan değiştirilmez |
+| AC-W1.07-3 | Z | Desteklenmeyen kümede özellik çalışma anında denetlenir (`isSetSupported`); düğme gizlenir ya da açıklamalı uyarı verir; hata fırlatmaz (taklit Word'de kümeler kapatılarak sınanır) |
+| AC-W1.07-4 | Z | KI-019, KI-049, KI-127 kapanmış ya da matriste sınırlama olarak yazılmış |
+| AC-W1.08-1 | Z | AC-E1.10-4 karşılanmış (CSP gerçek Word'de Windows, Mac, Online) |
+| AC-W1.08-2 | Z | AC-E1.03 CustomXML ve ayar silme, AC-E1.04 IndexedDB yedek ve geri yükleme WebView2 ve WKWebView'de denenmiş |
+| AC-W1.08-3 | Z | AC-E1.11 karışık yerlerde belge sırası hesaplanıyor ya da sınırlama P2 olarak yazılı |
+| AC-W1.08-4 | Z | Kullanıcı verisi izinsiz dışarı gönderilmez: ağ çağrılarının listesi ve her birinin amacı belgeli |
+| AC-W1.09-1 | Z | AC-E1.06-1…3 ve AC-E1.07-1 karşılanmış |
+| AC-W1.09-2 | Z | Etiket ve yayın kuralı yazılı (`docs/SURUM.md`): tek yayın sorumlusu, etiket adı kuralı, bir oturum başka oturumun yayınını değiştirmez; geri dönüş bir kez denenmiş |
+| AC-W1.09-3 |  | Kullanılmayan etiketlerin (`v0.5.0-beta.3`, `v0.5.0-beta.4`) durumu kullanıcı kararıyla kayıtlı |
+
 ## E0.01 — Proje hafızası
 
 | Kimlik | Z | Kriter |
@@ -155,6 +205,8 @@ Ayrı test belgesinde önce imleç veya önce kaynak seçildiğinde aynı atıft
 | AC-E1.01-4 | Z | E1 evresi, P0 ve P1 statülü KI kayıtlarının hepsi "Giderildi" ya da kullanıcı onaylı "Kabul edildi" olmadan tamamlanmış sayılmaz |
 
 ## E3–E6 ve K
+
+E3.* ve E5.08/E5.09 kriterleri 2026-12-16'dan beri askıdadır (ADR-0007); kayıt için korunur.
 
 Kriterler iş paketi "Planlandı" statüsüne geçerken bu dosyaya eklenir. Genel şartlar:
 bibliyografik ve biyografik veri kaynaklandırılır; ihtilaflı bilgi işaretlenir; yapay zekâ isteğe
