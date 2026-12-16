@@ -29,13 +29,23 @@ export interface StyleMeta {
   readonly hasBibliography: boolean;
   /** An İSNAD style: Künye's İSNAD rules (a.mlf., b.y./y.y., output tidying) apply only to these. */
   readonly isnad: boolean;
+  /**
+   * The output depends on note numbers: ibid. ("a.g.e."), near-note or the number of the
+   * first note. Without them (both İSNAD styles) only the order counts, and citeproc is
+   * given one note number for every footnote: deleting or adding a note near the start
+   * then no longer makes it re-evaluate every later citation (docs/BENCHMARKS.md).
+   */
+  readonly noteNumbers: boolean;
 }
+
+/** Positions and variables through which note numbers reach a style's output. */
+const NOTE_NUMBER_USE = /\bposition="[^"]*\b(?:ibid|ibid-with-locator|near-note)\b|first-reference-note-number/;
 
 export function styleMeta(xml: string): StyleMeta {
   const title = /<title>([^<]*)<\/title>/.exec(xml)?.[1]?.trim() ?? "Adsız stil";
   const cls = /<style\b[^>]*\bclass="([^"]+)"/.exec(xml)?.[1];
   const defaultLocale = /<style\b[^>]*\bdefault-locale="([^"]+)"/.exec(xml)?.[1];
-  return { title: decodeXml(title), note: cls === "note", defaultLocale, hasBibliography: /<bibliography\b/.test(xml), isnad: /İSNAD|ISNAD/i.test(title) };
+  return { title: decodeXml(title), note: cls === "note", defaultLocale, hasBibliography: /<bibliography\b/.test(xml), isnad: /İSNAD|ISNAD/i.test(title), noteNumbers: NOTE_NUMBER_USE.test(xml) };
 }
 
 function decodeXml(text: string): string {
@@ -219,9 +229,12 @@ export class Renderer {
   }
 
   private prepare(citations: readonly OrderedCitation[]): Prepared[] {
+    const numbers = this.meta.noteNumbers;
     return citations.map((c) => {
       const citationItems = c.items.map((r, i) => this.citeItem(r, i === 0));
-      return { id: c.id, noteIndex: c.noteIndex, sig: JSON.stringify(citationItems), citation: { citationID: c.id, citationItems, properties: { noteIndex: c.noteIndex } }, itemIds: c.items.map((r) => r.id) };
+      // Notes stay notes (1) and text stays text (0); the number itself only where the style reads it.
+      const noteIndex = numbers || c.noteIndex <= 0 ? c.noteIndex : 1;
+      return { id: c.id, noteIndex, sig: JSON.stringify(citationItems), citation: { citationID: c.id, citationItems, properties: { noteIndex } }, itemIds: c.items.map((r) => r.id) };
     });
   }
 
