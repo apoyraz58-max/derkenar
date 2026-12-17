@@ -25,6 +25,7 @@ import { openEditor } from "./editor.js";
 import { personIssues } from "./persons.js";
 import { measure, record } from "../perf.js";
 import { citationUsage, newestWorks, rememberWorks, suggestWorks, type Suggestion } from "../../core/citation-suggestions.js";
+import { type Hafiza, emptyHafiza, frequentWorks, lastPlace, readHafiza, recentWorks, remember } from "../../core/hafiza.js";
 
 let results: Item[] = [];
 let suggestions: Suggestion[] = [];
@@ -36,6 +37,47 @@ let rankedPending: string[] | undefined;
 let usage = new Map<string, number>();
 let cursor = 0;
 onBuiltinReady(() => renderResults());
+
+// ---------------------------------------------------------------- dipnot hafızası (W2.02)
+
+/** Kept on this computer only (meta "hafiza"); read once when the pane starts. */
+let hafiza: Hafiza = emptyHafiza();
+let hafizaLoaded: Promise<void> | null = null;
+export function loadHafiza(): Promise<void> {
+  hafizaLoaded ??= getMeta<unknown>("hafiza").then((v) => void (hafiza = readHafiza(v)), () => undefined);
+  return hafizaLoaded;
+}
+export const getHafiza = (): Hafiza => hafiza;
+export async function updateHafiza(change: (h: Hafiza) => Hafiza): Promise<void> {
+  await loadHafiza();
+  hafiza = change(hafiza);
+  await setMeta("hafiza", hafiza);
+}
+function rememberCited(refs: readonly CiteRef[]): void {
+  if (!refs.length) return;
+  void updateHafiza((h) => remember(h, refs, Date.now())).catch(() => undefined);
+}
+
+/** The work cited last: this session first, then the memory of earlier sessions. */
+export function lastCitedWork(): Item | null {
+  for (const key of [...recentKeys, ...recentWorks(hafiza, 5)]) {
+    const w = work(key);
+    if (w && !w.deleted) return w;
+  }
+  return null;
+}
+
+/** Belgenin favorileri: on or off for a work; saved with the document. */
+export async function toggleDocFavorite(key: string): Promise<boolean> {
+  const d = doc();
+  const on = !(d.favorites ?? []).includes(key);
+  d.favorites = on ? [...(d.favorites ?? []), key] : (d.favorites ?? []).filter((k) => k !== key);
+  if (!d.favorites.length) delete d.favorites;
+  await serial(() => word.saveState(d));
+  rankedOrder = undefined;
+  if (!$("view-atif").hidden && !$<HTMLInputElement>("q").value.trim()) search();
+  return on;
+}
 
 /** Types whose cilt comes from the record (journal, encyclopedia): no Cilt box. */
 const OWN_VOLUME = new Set(["journalArticle", "magazineArticle", "newspaperArticle", "encyclopediaArticle", "dictionaryEntry"]);
@@ -89,7 +131,7 @@ function recent(): Item[] {
     usage = citationUsage(rankedOrder, d);
     recentKeys = recentKeys.filter(key => usage.has(key));
   }
-  suggestions = suggestWorks(usage, recentKeys, work, newest);
+  suggestions = suggestWorks(usage, recentKeys, work, newest, { favorites: d.favorites, memory: frequentWorks(hafiza, 8) });
   return suggestions.map(row => row.item);
 }
 
@@ -470,6 +512,7 @@ export function renderBasket(): void {
           ),
         ),
         locatorRow(ref, mode, { label, vol, loc, showVolume, set, enter }),
+        lastPlaceHint(ref, mode, showVolume),
         mode === "sozluk" ? h("button", { type: "button", class: "link", onclick: () => {
           S.basket.push({ id: ref.id, madde: "", ...(ref.dictionary && { dictionary: true }) });
           S.basketDirty = true;
@@ -513,6 +556,32 @@ export function renderBasket(): void {
     );
   });
   schedulePreview();
+}
+
+/**
+ * Dipnot hafızası: the place of this work's last citation, offered while the place is empty.
+ * Never filled in by itself: the user sees it and clicks.
+ */
+function lastPlaceHint(ref: CiteRef, mode: string, showVolume: boolean): HTMLElement | null {
+  if (mode !== "normal" || ref.locator || ref.volume) return null;
+  const m = hafiza.works[ref.id];
+  const place = lastPlace(hafiza, ref.id);
+  if (!m || !place) return null;
+  return h("p", { class: "muted small last-place" }, "Bu eserin son atfı: ",
+    h("button", { type: "button", class: "chip", title: "Son atıftaki cilt ve sayfayı bu atfa yaz", onclick: () => {
+      if (m.volume && showVolume) ref.volume = m.volume;
+      if (m.locator) ref.locator = m.locator;
+      if (m.label) ref.label = m.label;
+      S.basketDirty = true;
+      renderBasket();
+      $("basket").querySelector<HTMLInputElement>('[data-f="locator"]')?.select();
+    } }, place),
+    m.volume ? h("button", { type: "button", class: "chip", title: "Yalnız son cildi yaz; sayfayı siz girin", onclick: () => {
+      if (showVolume) ref.volume = m.volume;
+      S.basketDirty = true;
+      renderBasket();
+      $("basket").querySelector<HTMLInputElement>('[data-f="locator"]')?.focus();
+    } }, `yalnız c. ${m.volume}`) : null);
 }
 
 /** What İSNAD finds wrong in the record being cited (missing publisher, title in capitals …): fix it before it goes into the thesis. */
@@ -633,6 +702,27 @@ export function citeLast(): boolean {
   return true;
 }
 
+/** Künye Komut: these works and places become the citation and go into Word at once. */
+export async function citeNow(refs: CiteRef[]): Promise<void> {
+  S.basket = refs.map((r) => ({ ...r }));
+  S.editing = null;
+  S.basketDirty = true;
+  renderBasket();
+  await insert();
+}
+
+/** The citation these works and places would give here (Künye Komut's preview). No Word call. */
+export async function previewText(refs: CiteRef[]): Promise<string> {
+  const r = await getRenderer();
+  const items: Record<string, Item> = {};
+  for (const { id } of refs) {
+    const w = work(id);
+    if (w) items[id] = w;
+  }
+  const cited = previewMap(doc(), items, refs, null, r.meta.isnad, r.language);
+  return htmlToSegments(r.previewWithItems(cited, refs)).map((s) => s.text).join("");
+}
+
 export function clearBasket(): void {
   S.basket = [];
   S.editing = null;
@@ -734,6 +824,7 @@ async function insertOnce(): Promise<void> {
         if (cleaned) setMessage("Yeni kaynak önceki atfa eklendi.", "success");
         else setMessage("Kaynak eklendi. Elle yazdığınız ayıracı kontrol edin.", "warning");
         recentKeys = rememberWorks(recentKeys, additions);
+        rememberCited(additions);
         clearBasket();
         $<HTMLInputElement>("q").value = "";
         search();
@@ -763,6 +854,7 @@ async function insertOnce(): Promise<void> {
       else setMessage("", "info");
     }
     recentKeys = rememberWorks(recentKeys, refs);
+    rememberCited(refs);
     clearBasket();
     $<HTMLInputElement>("q").value = "";
     search();
@@ -884,6 +976,10 @@ function wireTemplates(): void {
 
 export function wireCite(): void {
   wireTemplates();
+  void loadHafiza().then(() => {
+    rankedOrder = undefined;
+    if (!$("view-atif").hidden && !$<HTMLInputElement>("q").value.trim()) search();
+  });
   const q = $<HTMLInputElement>("q");
   const updateSuggestions = () => {
     if (!library || $("view-atif").hidden || q.value.trim() || (rankedOrder === currentOrder() && library === S.items)) return;

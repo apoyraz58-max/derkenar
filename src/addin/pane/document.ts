@@ -18,6 +18,8 @@ import { BUILTIN_STYLES } from "../../core/styles.js";
 import { abbreviationList, usedAbbreviations } from "../../core/abbreviations.js";
 import { type Item, creatorLine, now, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
+import { removeBookmarks } from "../yapi.js";
+import { openTaskReport } from "../../core/gorev.js";
 import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, renderSummary, run, saveCustomStyles, serial, setMessage, styleTitle } from "./core.js";
 import { cleanupAfterUnlink, renderDocData } from "./docdata.js";
 import { clock as perfClock, measure, record } from "../perf.js";
@@ -592,8 +594,12 @@ function unlink(): void {
  * and Vefeyât's Teslim öncesi temizle inside Künye). Returns what was done, for the message.
  */
 export async function unlinkCitations(): Promise<string> {
+  const tasks = doc().tasks ?? [];
+  const report = openTaskReport(tasks);
   const n = await serial(() => word.unlinkAll());
   const removed = await cleanupAfterUnlink();
+  // With the state gone the tasks are gone: their hidden bookmarks go too (the text stays).
+  if (removed.includes("atıf durumu")) await serial(() => removeBookmarks(tasks.flatMap((t) => (t.bookmark ? [t.bookmark] : [])))).catch(() => 0);
   if (removed.includes("atıf durumu")) {
     // Nothing of this document stays in memory either: no later save writes it back.
     S.doc = emptyState(doc().style, doc().locale);
@@ -607,17 +613,19 @@ export async function unlinkCitations(): Promise<string> {
   if (orderListener) window.setTimeout(orderListener, 0);
   renderPrefs();
   void renderDocData();
-  return `${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""}`;
+  return `${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""}${report ? ` Dikkat: ${report}${removed.includes("atıf durumu") ? " Görevler belge verisiyle birlikte silindi." : ""}` : ""}`;
 }
 
 export function wireDocument(): void {
   const map = $<HTMLDetailsElement>("work-map");
   const refreshMap = () => void run("Eserler taranıyor", async () => {
     const module = await import("./work-map.js");
-    if (map.open) await module.readMap();
+    if (map.open) await module.readMap(fresh);
   });
-  map.ontoggle = () => { if (map.open) refreshMap(); };
-  $("work-refresh").onclick = refreshMap;
+  let fresh = false;
+  map.ontoggle = () => { if (map.open) (fresh = false, refreshMap()); };
+  $("work-refresh").onclick = () => ((fresh = true), refreshMap());
+  $("work-sections").onclick = () => void run("Başlıklar okunuyor", async () => (await import("./work-map.js")).readSections());
   renderPrefs();
   $<HTMLSelectElement>("style").onchange = () => void run("Stil uygulanıyor", async () => {
     await changeStyle($<HTMLSelectElement>("style").value);

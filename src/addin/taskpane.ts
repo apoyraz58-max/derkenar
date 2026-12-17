@@ -21,6 +21,9 @@ import { registerSettingCommands } from "../../vefeyat/src/addin/actions.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
 import { wireDesktopTest } from "./pane/masaustu-deneme.js";
+import { openKomut, wireKomut } from "./pane/komut.js";
+import { wireTasks } from "./pane/gorev.js";
+import { wireCrossRefs } from "./pane/icatif.js";
 import { IS_TEST } from "./channel.js";
 import { instrumentWord, mark } from "./perf.js";
 
@@ -140,10 +143,18 @@ async function dispatch(query: string): Promise<void> {
   if (action === "insert") await onSelection(true);
 }
 
+let lastAtif = 0;
+
 async function shortcut(action: ShortcutAction): Promise<void> {
   switch (action) {
-    case "kunye_atif":
+    case "kunye_atif": {
+      // Pressed again within two seconds: Künye Komut (every free Alt+Shift letter is taken by
+      // Word or by Vefeyât, so the palette has no key of its own; in the pane it is Ctrl+K).
+      const again = Date.now() - lastAtif < 2000;
+      lastAtif = Date.now();
+      if (again) return openKomut();
       return dispatch("?action=insert");
+    }
     case "kunye_duzenle":
       showView("atif");
       await onSelection(true);
@@ -196,6 +207,9 @@ Office.onReady(async () => {
   wireInfo();
   wireVefeyat();
   wireDesktopTest();
+  wireKomut(dispatch);
+  wireTasks();
+  wireCrossRefs();
   onShow("atif", () => ($<HTMLInputElement>("q").focus({ preventScroll: true }), void onSelection()));
   // Alt+1 … Alt+6: Atıf, Kütüphane, Belge, Denetim, Aktar, Vefeyât.
   const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button")];

@@ -4,6 +4,7 @@
  * without touching citations, reviewing another library's backup before
  * anything is added, and the scope of "Düz metne çevir".
  */
+import { openTaskReport } from "../../core/gorev.js";
 import { creatorLine, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
 import { $, S, adoptCopy, dismissCopyOffer, doc, download, h, removeLibraryCopy, run, setMessage, showView } from "./core.js";
@@ -124,6 +125,8 @@ function renderUnlinkScope(state: boolean, copy: boolean, vefeyat: boolean): voi
     vefeyat ? "Vefeyât verisi yalnız ikinci kutu işaretliyse silinir; Vefeyât'ın tarih alanları için Vefeyât sekmesinde Teslim öncesi temizle." : "Vefeyât verisi yok.",
     "Kütüphaneniz (bu bilgisayardaki) hiçbir durumda değişmez.",
   ];
+  const tasks = openTaskReport(doc().tasks);
+  if (tasks) items.unshift(`Teslimden önce: ${tasks} Atıf durumu silinirse görevler de silinir (Belge → Kaynaklandırma görevleri).`);
   $("unlink-scope").replaceChildren(...items.map((t) => h("li", {}, t)));
 }
 

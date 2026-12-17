@@ -232,6 +232,141 @@ try {
     await d.close();
   }
 
+  // Evre 2: Künye Komut, dipnot hafızası, atıf pusulası, iç göndermeler, kaynaklandırma görevleri.
+  {
+    const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
+    const errs = [];
+    d.on("pageerror", (e) => errs.push(e.message));
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html?action=insert");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.click("#tab-kutuphane");
+    await d.selectOption("#lib-new", "book");
+    await d.fill('[data-field="title"]', "Tahrîr Deneme Kitabı");
+    await d.click("#ed-back");
+    const dnotes = () => d.evaluate(() => window.__notes());
+    const msg = () => d.textContent("#message");
+    const komut = async (text) => {
+      if (await d.$eval("#komut", (e) => e.hidden)) await d.keyboard.press("Control+k");
+      await d.waitForSelector("#komut:not([hidden])", { timeout: 4000 }).catch(() => fail("Ctrl+K Künye Komut'u açmadı"));
+      await d.fill("#komut-q", text);
+    };
+    // 2.1: eser ve yer yazıp Enter: atıf; önizleme belgeye bir şey yazmadan gösterilir.
+    await d.click("#tab-atif");
+    await komut("tahrir 1/45");
+    await d.waitForSelector('#komut-list [aria-selected="true"]:has-text("Tahrîr Deneme Kitabı — 1/45")');
+    await d.waitForSelector("#komut-preview:has-text('Atıf:')", { timeout: 4000 }).catch(async () => fail("Künye Komut önizlemesi: " + (await d.textContent("#komut-preview"))));
+    if ((await dnotes()).length) fail("Künye Komut önizlemesi belgeye yazdı");
+    await d.press("#komut-q", "Enter");
+    await d.waitForFunction(() => window.__notes().length === 1, null, { timeout: 8000 }).catch(async () => fail(`Künye Komut atıfı: ${await msg()}`));
+    if (!(await d.$eval("#komut", (e) => e.hidden))) fail("atıftan sonra Künye Komut kapanmadı");
+    if (!(await dnotes())[0].includes("1/45")) fail("Künye Komut atıfı: " + (await dnotes())[0]);
+    // 2.2: yalnız yeni sayfa: son eser; önceki cilt yalnız açıkça gösterilerek önerilir.
+    await komut("47");
+    await d.waitForSelector('#komut-list [aria-selected="true"]:has-text("Tahrîr Deneme Kitabı — 1/47")');
+    await d.waitForSelector('#komut-list [aria-selected="true"] .r-more:has-text("son atıftaki cilt 1")');
+    await d.waitForSelector('#komut-list li:has-text("Tahrîr Deneme Kitabı — s. 47")');
+    await d.press("#komut-q", "Enter");
+    await d.waitForFunction(() => window.__notes().length === 2, null, { timeout: 8000 }).catch(async () => fail(`yalnız sayfa ile atıf: ${await msg()}`));
+    if (!(await dnotes())[1].includes("1/47")) fail("yeni sayfa atfı: " + (await dnotes())[1]);
+    // Yapılmamış modül çalışır görünmez; Esc kapatır.
+    await komut("#");
+    await d.waitForSelector('#komut-list li[aria-disabled="true"]:has-text("fiş")');
+    await d.press("#komut-q", "Enter");
+    await d.waitForSelector("#message:has-text('henüz geliştirilmedi')");
+    await d.press("#komut-q", "Escape");
+    // Eser kısayolu (+kisayol) sonra kısayolla atıf.
+    await komut("+kısayol");
+    await d.press("#komut-q", "Enter");
+    await d.waitForSelector("#komut:not([hidden])");
+    await d.fill("#komut-q", "tdk");
+    await d.press("#komut-q", "Enter");
+    await d.waitForSelector("#message:has-text('\"tdk\" artık')", { timeout: 4000 }).catch(async () => fail(`kısayol: ${await msg()}`));
+    await komut("tdk 2/3");
+    await d.waitForSelector('#komut-list [aria-selected="true"]:has-text("Tahrîr Deneme Kitabı — 2/3")');
+    await d.press("#komut-q", "Escape");
+    // 2.3: >pusula: Belge sekmesinde harita; başlıklar istenince okunur.
+    await d.evaluate(() => {
+      const f = window.__doc.flow;
+      const second = f.filter((x) => x.fn)[1];
+      f.unshift({ kind: "text", text: "Giriş", style: "Heading1" });
+      f.splice(f.indexOf(second), 0, { kind: "text", text: "Birinci Bölüm", style: "Heading1" }, { kind: "text", text: "Tartışmalı pasaj metni." });
+      window.__doc.cursor = f.length;
+    });
+    await komut(">pusula");
+    await d.waitForSelector('#komut-list [aria-selected="true"]:has-text("Atıf pusulası")');
+    await d.press("#komut-q", "Enter");
+    await d.waitForSelector("#work-summary:has-text('1 / 1 eser')", { timeout: 8000 }).catch(async () => fail(`pusula: ${await d.textContent("#work-summary")}`));
+    if (!(await d.textContent("#work-list summary")).includes("2 atıf · c. 1 · 2 farklı yer · ilk Dipnot 1 · son Dipnot 2")) fail("pusula satırı: " + (await d.textContent("#work-list summary")));
+    await d.click("#work-sections");
+    await d.waitForSelector("#message:has-text('2 başlık okundu; 2 atıfın bölümü bulundu')", { timeout: 8000 }).catch(async () => fail(`bölümler: ${await msg()}`));
+    await d.click("#work-list summary");
+    await d.waitForSelector("#work-list .pusula:has-text('Bölümler: Giriş • Birinci Bölüm')");
+    await d.click('#work-list button:has-text("Dipnot 2")');
+    await d.waitForFunction(() => window.__doc.selected === window.__doc.flow.filter((x) => x.fn)[1].fn.controls[0]);
+    // >onceki: imleçten önceki dipnotun kaynağı sepete, sayfa boş.
+    await d.evaluate(() => { window.__doc.selected = null; window.__doc.cursor = window.__doc.flow.length; });
+    await komut(">önceki");
+    await d.press("#komut-q", "Enter");
+    await d.waitForSelector("#message:has-text('Dipnot 2 kaynağı sepette')", { timeout: 8000 }).catch(async () => fail(`önceki dipnot: ${await msg()}`));
+    if ((await d.inputValue('#basket [data-f="locator"]')) !== "" || (await d.inputValue("#basket .vol")) !== "1") fail("önceki dipnot: sayfa boş, cilt görünür olmalı");
+    await d.click("#clear-basket");
+    // 2.4: başlığa ve dipnota gönderme; hedef silinince bozuk; elle yazılmış gönderme.
+    await d.click("#tab-belge");
+    await d.click("#xref-box > summary");
+    await d.click("#xref-targets-btn");
+    await d.click('#xref-list button:has-text("Birinci Bölüm")');
+    await d.waitForSelector("#message:has-text('Gönderme eklendi: “Birinci Bölüm”')", { timeout: 8000 }).catch(async () => fail(`iç gönderme: ${await msg()}`));
+    await d.selectOption("#xref-kind", "footnote");
+    await d.click("#xref-targets-btn");
+    await d.click('#xref-list button:has-text("2. dipnot")');
+    await d.waitForSelector("#message:has-text('Gönderme eklendi: “2”')", { timeout: 8000 }).catch(async () => fail(`dipnot göndermesi: ${await msg()}`));
+    await d.click("#xref-update");
+    await d.waitForSelector("#xref-status:has-text('2 gönderme güncellendi; hepsinin hedefi yerinde')", { timeout: 8000 }).catch(async () => fail(`güncelle: ${await d.textContent("#xref-status")}`));
+    await d.evaluate(() => { const f = window.__doc.flow; f.splice(f.findIndex((x) => x.text === "Birinci Bölüm"), 1); });
+    await d.click("#xref-update");
+    await d.waitForSelector("#xref-status:has-text('1 tanesi bozuk')", { timeout: 8000 }).catch(async () => fail(`silinen hedef: ${await d.textContent("#xref-status")}`));
+    await d.waitForSelector("#xref-list .bad:has-text('Hedef silinmiş')");
+    await d.evaluate(() => window.__doc.flow.push({ kind: "text", text: "Bu konu için bk. dn. 9." }));
+    await d.click("#xref-hand");
+    await d.waitForSelector("#xref-status:has-text('1 elle yazılmış gönderme bulundu (1 kesin hatalı)')", { timeout: 8000 }).catch(async () => fail(`elle gönderme: ${await d.textContent("#xref-status")}`));
+    // 2.5: görev imleçteki paragrafa bağlanır, belgeyle saklanır, silinen yere götürmez.
+    await d.evaluate(() => { const f = window.__doc.flow; window.__doc.cursor = f.findIndex((x) => x.text === "Tartışmalı pasaj metni.") + 1; });
+    await d.click("#task-box > summary");
+    await d.selectOption("#task-type", "sayfa");
+    await d.selectOption("#task-prio", "yuksek");
+    await d.fill("#task-note", "Beyrut baskısı");
+    await d.click("#task-add");
+    await d.waitForSelector("#message:has-text('Görev eklendi: Sayfa doğrulanacak: Beyrut baskısı')", { timeout: 8000 }).catch(async () => fail(`görev: ${await msg()}`));
+    const saved = await d.evaluate(() => JSON.parse(window.__doc.settings.derkenar).tasks ?? []);
+    if (saved.length !== 1 || !saved[0].bookmark?.startsWith("_KunyeG_") || saved[0].snippet !== "Tartışmalı pasaj metni.") fail("görev belgeye kaydedilmedi: " + JSON.stringify(saved));
+    await d.click("#task-sections");
+    await d.waitForSelector("#message:has-text('1 / 1 görevin bölümü bulundu')", { timeout: 8000 }).catch(async () => fail(`görev bölümü: ${await msg()}`));
+    await d.selectOption("#task-f-section", "Giriş");
+    await d.waitForSelector("#task-list .task-title:has-text('Beyrut baskısı')");
+    await d.evaluate(() => (window.__doc.cursor = 0));
+    await d.click('#task-list button:has-text("Git")');
+    await d.waitForSelector("#message:has-text('Görevin yeri seçildi')");
+    if (await d.evaluate(() => window.__doc.flow[window.__doc.cursor - 1]?.text) !== "Tartışmalı pasaj metni.") fail("Git görevin yerine gitmedi");
+    await d.click("#tab-aktar");
+    await d.click("#tab-belge");
+    await d.waitForSelector("#unlink-scope:has-text('Teslimden önce: 1 açık kaynaklandırma görevi (1 yüksek öncelikli)')", { timeout: 4000 }).catch(async () => fail(`teslim kapsamı: ${await d.textContent("#unlink-scope")}`));
+    await d.evaluate(() => { const f = window.__doc.flow; f.splice(f.findIndex((x) => x.text === "Tartışmalı pasaj metni."), 1); window.__doc.cursor = 0; });
+    await d.click("#task-verify");
+    await d.waitForSelector("#message:has-text('1 görevin yeri silinmiş')", { timeout: 8000 }).catch(async () => fail(`doğrula: ${await msg()}`));
+    await d.click('#task-list button:has-text("Git")');
+    await d.waitForSelector("#message:has-text('başka yere gidilmedi')");
+    if (await d.evaluate(() => window.__doc.cursor) !== 0) fail("silinmiş görev imleci taşıdı");
+    // Teslimden önce açık görev raporu: Denetim ve düz metin uyarısı.
+    await d.click("#tab-denetim");
+    await d.selectOption("#chk-scope", "document");
+    await d.click("#chk-run").catch(() => undefined);
+    await d.waitForSelector("#chk-summary:has-text('1 açık kaynaklandırma görevi')", { timeout: 8000 }).catch(async () => fail(`denetim görev raporu: ${await d.textContent("#chk-summary")}`));
+    if (errs.length) fail("Evre 2 sayfa hataları: " + errs.join(" | "));
+    console.log("Evre 2: Künye Komut, hafıza, pusula, iç gönderme, görevler");
+    await d.close();
+  }
+
   // 1. Zotero RDF export: items, collections, notes, tags, İSNAD roles.
   await page.click("#tab-aktar");
   await page.setInputFiles("#file", { name: "kutuphane.rdf", mimeType: "application/rdf+xml", buffer: RDF });
@@ -1481,6 +1616,12 @@ try {
     await call("vefeyat_ara").catch((e) => fail(String(e)));
     await page.waitForSelector("#view-vefeyat:not([hidden])", { timeout: 8000 }).catch(() => fail("Şahıs ara kısayolu Vefeyât'ı açmadı"));
     for (const name of ["set_prefix_v", go("?vefeyat=1&action=insert"), go("?action=bib")]) if (!(await page.evaluate((n) => typeof window[n] === "function", name))) fail(`${name} kayıtlı değil`);
+    // Atıf kısayolu iki saniye içinde ikinci kez: Künye Komut.
+    await call("kunye_atif").catch((e) => fail(String(e)));
+    await call("kunye_atif").catch((e) => fail(String(e)));
+    await page.waitForSelector("#komut:not([hidden])", { timeout: 8000 }).catch(() => fail("Atıf kısayolu iki kez: Künye Komut açılmadı"));
+    await page.keyboard.press("Escape");
+    if (!(await page.$eval("#komut", (e) => e.hidden))) fail("Esc Künye Komut'u kapatmadı");
   }
 
   console.log("smoke ok");

@@ -59,6 +59,48 @@ export const FAKE = String.raw`
   function insertAtCursor(entry) { doc.flow.splice(doc.cursor, 0, entry); doc.cursor++; }
   const noteAtCursor = () => (doc.noteCursor == null ? null : doc.flow.filter((x) => x.fn)[doc.noteCursor].fn);
   const cursorGap = () => ({ text: doc.noteGap ?? "", load() { return this; }, delete() { doc.noteGap = ""; } });
+  // Evre 2 (yapi.ts): ranges over flow positions, hidden bookmarks and cross-reference fields.
+  // A flow text entry with "style" is a styled paragraph (Heading1, Caption …). Pages do not exist:
+  // a PAGEREF field shows "1".
+  doc.bookmarks = {};
+  const posOf = (entry) => doc.flow.indexOf(entry);
+  const markPos = (b) => b.fn ? doc.flow.findIndex((x) => x.fn === b.fn) : posOf(b.entry);
+  const noteNo = (fnEntry) => doc.flow.filter((x) => x.fn).indexOf(fnEntry) + 1;
+  function fieldText(f) {
+    const m = /^(\w+)\s+(\S+)/.exec(f.code);
+    const b = m && doc.bookmarks[m[2]];
+    if (!b || markPos(b) < 0) return "Hata! Başvuru kaynağı bulunamadı.";
+    if (m[1] === "PAGEREF") return "1";
+    if (m[1] === "NOTEREF") return String(noteNo(doc.flow[markPos(b)]));
+    return b.fn ? String(noteNo(doc.flow[markPos(b)])) : b.entry.text ?? "";
+  }
+  const refField = (f) => ({ get code() { return f.code; }, result: { get text() { return f.text; }, load() { return this; }, select() { doc.selected = null; } }, updateResult() { f.text = fieldText(f); }, load() { return this; } });
+  function range(start, end, fnEntry) {
+    const r = {
+      start, end, isNullObject: false,
+      get text() { return fnEntry ? "" : doc.flow.slice(start, end).map((x) => (x.cc ? x.cc.text : x.fn ? "" : x.field ? x.field.text : x.text ?? "")).join(""); },
+      load() { return r; },
+      getRange(loc) { return loc === "Start" ? range(start, start) : loc === "End" ? range(end, end) : r; },
+      expandTo(o) { return range(Math.min(start, o.start), Math.max(end, o.end)); },
+      get footnotes() { return collection(doc.flow.slice(start, end).filter((x) => x.fn).map((x) => ({ type: "Footnote" }))); },
+      get endnotes() { return collection([]); },
+      get contentControls() { return collection(doc.flow.slice(start, end).filter((x) => x.cc).map((x) => x.cc)); },
+      getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => { const i = markPos(b); return i >= start && i < Math.max(end, start + 1) && (fnEntry ? b.fn === fnEntry.fn : !b.fn); }).map(([n]) => n) }; },
+      insertBookmark(name) { doc.bookmarks[name] = fnEntry ? { fn: fnEntry.fn } : { entry: doc.flow[start] }; },
+      insertField(_loc, type, text) {
+        const f = { code: String(type).toUpperCase() + " " + text, text: "", ref: true };
+        f.text = fieldText(f);
+        doc.flow.splice(end, 0, { field: f });
+        if (doc.cursor >= end) doc.cursor++;
+        return refField(f);
+      },
+      select() { doc.selected = null; doc.noteCursor = null; doc.cursor = end; },
+      compareLocationWith(o) { return { value: end <= o.start ? (end === o.start ? "AdjacentBefore" : "Before") : start >= o.end ? "After" : "Overlaps" }; },
+    };
+    return r;
+  }
+  const cursorRange = () => range(doc.cursor, doc.cursor);
+  const paraAt = (i) => { const x = doc.flow[i]; return { get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.styleName ?? x.style ?? "Normal"; }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; } }; };
   const selection = {
     get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
@@ -87,8 +129,12 @@ export const FAKE = String.raw`
         getRange() { return { expandTo() { return { text: fn ? fn.controls.map((c) => c.text).join("") + fn.text + (doc.noteGap ?? "") : "", load() { return this; } }; } }; },
       };
     },
-    getRange() {
+    get start() { return doc.cursor; },
+    get end() { return doc.cursor; },
+    getRange(loc) {
       return {
+        start: doc.cursor, end: doc.cursor,
+        insertField(l, type, text) { return cursorRange().insertField(l, type, text); },
         insertText(t) {
           const fn = noteAtCursor();
           if (fn) return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.text += doc.noteGap ?? ""; fn.controls.push(cc); return cc; } };
@@ -109,7 +155,9 @@ export const FAKE = String.raw`
     get paragraphs() {
       const paragraph = () => ({
         styleBuiltIn: "",
-        getRange() { return { expandTo() {
+        get text() { const x = doc.flow[Math.max(0, doc.cursor - 1)]; return x ? (x.cc ? x.cc.text : x.text ?? "") : ""; },
+        load() { return this; },
+        getRange(loc) { if (loc === "Content" || loc === "Whole") return range(Math.max(0, doc.cursor - 1), Math.max(1, doc.cursor)); return { expandTo() {
           const fn = noteAtCursor();
           const ref = doc.referenceCursor == null ? [] : body.footnotes.items.slice(doc.referenceCursor, doc.referenceCursor + 1);
           return {
@@ -134,10 +182,12 @@ export const FAKE = String.raw`
   // Fields of another citation program: in the text and in footnotes.
   const fieldProxy = (code, replace) => ({ code, select() { doc.fieldSel = { replace }; }, load() { return this; } });
   const body = {
+    get paragraphs() { return collection(doc.flow.map((x, i) => (x.kind === "text" || x.style ? i : -1)).filter((i) => i >= 0).map(paraAt)); },
+    getRange(loc) { return loc === "Start" ? range(0, 0) : loc === "End" ? range(doc.flow.length, doc.flow.length) : range(0, doc.flow.length); },
     get text() { return doc.flow.map((x) => (x.cc ? x.cc.text : x.fn ? "" : x.text ?? "")).join(""); },
     load() { return this; },
     get fields() {
-      return collection(doc.flow.filter((x) => x.field).map((x) => fieldProxy(x.field.code, (n) => { const i = doc.flow.indexOf(x); doc.flow[i] = n.block ? { cc: n.cc } : { cc: n.cc }; })));
+      return collection(doc.flow.filter((x) => x.field).map((x) => x.field.ref ? refField(x.field) : fieldProxy(x.field.code, (n) => { const i = doc.flow.indexOf(x); doc.flow[i] = n.block ? { cc: n.cc } : { cc: n.cc }; })));
     },
     get contentControls() {
       const c = collection(bodyControls());
@@ -149,9 +199,10 @@ export const FAKE = String.raw`
         const ccs = collection(x.fn.controls);
         ccs.getByTag = (tag) => collection(x.fn.controls.filter((c) => c.tag === tag));
         return {
-          body: { getRange() { return { insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
+          type: "Footnote",
+          body: { getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
           delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
-          reference: { getRange() { return { expandTo: cursorGap }; }, insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
+          reference: { get start() { return posOf(x); }, get end() { return posOf(x) + 1; }, compareLocationWith(o) { return range(posOf(x), posOf(x) + 1).compareLocationWith(o); }, insertBookmark(name) { doc.bookmarks[name] = { fn: x.fn }; }, getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => b.fn === x.fn).map(([n]) => n) }; }, getRange() { return { expandTo: cursorGap }; }, insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
         };
       }));
     },
@@ -178,7 +229,18 @@ export const FAKE = String.raw`
     },
   };
   // doc.syncDelay (ms) models Word's round trip for the performance laboratory; the smoke test leaves it 0.
-  const context = { document: { body, getSelection: () => selection }, sync: async () => { doc.syncs = (doc.syncs ?? 0) + 1; if (doc.syncDelay) await new Promise((r) => setTimeout(r, doc.syncDelay)); } };
+  const document_ = {
+    body,
+    getSelection: () => selection,
+    getBookmarkRangeOrNullObject(name) {
+      const b = doc.bookmarks[name];
+      const i = b ? markPos(b) : -1;
+      if (i < 0) return { isNullObject: true, load() { return this; } };
+      return range(i, i + 1, b.fn ? doc.flow[i] : undefined);
+    },
+    deleteBookmark(name) { delete doc.bookmarks[name]; },
+  };
+  const context = { document: document_, sync: async () => { doc.syncs = (doc.syncs ?? 0) + 1; if (doc.syncDelay) await new Promise((r) => setTimeout(r, doc.syncDelay)); } };
   window.Word = { run: async (fn) => fn(context), Style: { heading1: "Heading1", normal: "Normal" } };
   // Real Office: several handlers may be added only if their function names differ; a second
   // handler with the same name (two anonymous arrows included) is refused with a failed status.

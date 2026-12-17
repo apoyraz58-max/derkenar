@@ -10,11 +10,12 @@ import * as word from "../word.js";
 import { ageCount, checkCitations, type CitationIssue } from "../../core/citecheck.js";
 import { keepEdited, revertEdited, type FoundCitation } from "../../core/docstate.js";
 import { refresh } from "./document.js";
-import { $, S, copyText, doc, h, putItems, run, serial, setMessage, takeSnapshot } from "./core.js";
+import { $, S, copyText, doc, h, putItems, run, serial, setMessage, showView, takeSnapshot } from "./core.js";
 import { openEditor } from "./editor.js";
 import { inCurrentView } from "./library.js";
 import { personIssues } from "./persons.js";
 import { fieldVariants, unifyField } from "../../core/library.js";
+import { openTaskReport } from "../../core/gorev.js";
 
 /** Fixes applied by "Önerilen düzeltmeleri uygula"; case changes stay manual. */
 /** "Önerilen düzeltmeleri uygula": the mechanical fixes also made when a work is added, and a few more. */
@@ -32,9 +33,33 @@ function scopeItems(order: readonly FoundCitation[]): Item[] {
 }
 
 let generation = 0;
+/** "!denetle-atif" (Künye Komut): only the works of the citation at the cursor, once. */
+let only: string[] | null = null;
+
+export async function checkCitationAtCursor(): Promise<void> {
+  const id = await serial(() => word.citationAtSelection());
+  const refs = id ? doc().citations[id]?.items : undefined;
+  if (!refs?.length) return setMessage("İmleç bir Künye atıfının içinde değil; imleci atıfın üzerine getirip yeniden deneyin.", "info");
+  only = [...new Set(refs.map((r) => r.id))];
+  showView("denetim");
+  runCheck();
+}
 
 export function runCheck(): void {
   const token = ++generation;
+  const focus = only;
+  only = null;
+  if (focus) {
+    $("chk-list").replaceChildren();
+    void run("Denetleniyor", async () => {
+      const withInfo = $<HTMLInputElement>("chk-info").checked;
+      lastItems = focus.map((k) => S.byKey.get(k) ?? doc().items[k]).filter((x): x is Item => Boolean(x));
+      lastIssues = lastItems.flatMap((i) => [...checkItem(i), ...personIssues(i)]).filter((i) => withInfo || i.level !== "info");
+      render([], 0);
+      $("chk-summary").textContent = `İmleçteki atıf: ${$("chk-summary").textContent}`;
+    });
+    return;
+  }
   const scope = $<HTMLSelectElement>("chk-scope").value;
   const withInfo = $<HTMLInputElement>("chk-info").checked;
   $("chk-list").replaceChildren();
@@ -48,7 +73,11 @@ export function runCheck(): void {
       lastIssues = lastItems.flatMap((i) => [...checkItem(i), ...personIssues(i)]).filter((i) => withInfo || i.level !== "info");
       const cites = checkCitations(order, doc()).filter(c => withInfo || c.level !== "info");
       render(cites, order.length);
-      if (scope === "document") void checkAge(order, token);
+      if (scope === "document") {
+        const tasks = openTaskReport(doc().tasks);
+        if (tasks) $("chk-summary").textContent += ` ${tasks}`;
+        void checkAge(order, token);
+      }
     } catch (error) {
       if (token !== generation) return;
       $("chk-summary").textContent = "Denetim tamamlanamadı. Yeniden deneyin.";
