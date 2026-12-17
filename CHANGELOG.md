@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.18 — İç göndermelerde hedefe gitme
 
 - İç göndermeler: hedef listesinde metne basınca belgede o başlığa ya da dipnota gidilir
   (belge değişmez); gönderme yalnız satırdaki **Gönderme koy** ile yazılır. Eskiden
