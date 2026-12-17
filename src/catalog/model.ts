@@ -276,6 +276,33 @@ export function sameVolumeTitle(a: string, aVolume: string | undefined, b: strin
   return as.some(x => bs.some(y => sameMainTitle(x, y)));
 }
 
+/**
+ * One title spelled two ways by two catalogues of the same identifier: the main title and subtitle swapped (the same
+ * words, at least three), or a single typing slip (one letter added, dropped, changed or two letters swapped) in a key of
+ * at least 12 characters. A slip that touches a number or a Roman numeral is never accepted, so "Cilt 1" / "Cilt 2" and
+ * "VI" / "VII" stay apart. Only for records that already share an identifier and agree on the other imprint fields.
+ */
+export function sameTitleSpelling(a: string, b: string): boolean {
+  if (a === b) return true;
+  const wa = a.split(" "), wb = b.split(" ");
+  if (wa.length >= 3 && wa.length === wb.length && [...wa].sort().join(" ") === [...wb].sort().join(" ")) return true;
+  if (Math.min(a.length, b.length) < 12 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  let j = 0;
+  while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j);
+  const slip = (x.length <= 1 && y.length <= 1) || (x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0]);
+  if (!slip) return false;
+  // The words that hold the slip, on both sides.
+  const words = (s: string) => {
+    const start = i ? s.lastIndexOf(" ", i - 1) + 1 : 0, stop = s.indexOf(" ", Math.max(i, s.length - j));
+    return s.slice(start, stop < 0 ? s.length : stop).split(" ");
+  };
+  const touched = [...words(a), ...words(b)];
+  return !touched.some(w => /\d/.test(w) || /^[ivxlc]+$/.test(w));
+}
+
 export function otherVolume(a: string, b: string): boolean {
   const x = VOLUME_SUFFIX.exec(a.trim()), y = VOLUME_SUFFIX.exec(b.trim());
   if (!x || !y) return false;

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameAuthorNames, sameHouse, sameMainTitle, sameVolumeTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameAuthorNames, sameHouse, sameMainTitle, sameTitleSpelling, sameVolumeTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -131,6 +131,32 @@ describe("bibliyografik katalog", () => {
     db.batch("k10plus", "k", 0, [make("k1", "Hakkı", "İzmirli İsmail")], true);
     db.job("isam", "i", "i");
     db.batch("isam", "i", 0, [make("i1", "İzmirli", "İsmail Hakkı"), make("i2", "Erksal", "İsmail")], true);
+    expect(db.stats().counts.editions).toBe(1);
+    const review = db.review(0, 10);
+    expect(review).not.toContainEqual(expect.objectContaining({ external_id: "i1" }));
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "i2", code: "identifier-conflict" }));
+  });
+
+  it("ortak ISBN'li kayıtta yer değiştirmiş alt başlığı ve tek harflik yazım hatasını aynı başlık sayar", () => {
+    expect(sameTitleSpelling("kral tanri allahin kralligi", "allahin kralligi kral tanri")).toBe(true);
+    expect(sameTitleSpelling("musluman aile ve toplum", "musulman aile ve toplum")).toBe(true);
+    expect(sameTitleSpelling("tarihten gunumuze bektasilik", "tahrihten gunumuze bektasilik")).toBe(true);
+    expect(sameTitleSpelling("yeni dini hareketler sosyolojisi", "yeni dini hareketler sosyolojsii")).toBe(true);
+    expect(sameTitleSpelling("islam tarihi cilt 1", "islam tarihi cilt 2")).toBe(false);
+    expect(sameTitleSpelling("toplumbilim yazilari vi", "toplumbilim yazilari vii")).toBe(false);
+    expect(sameTitleSpelling("16 yuzyilda dualar ve vaazlar", "17 yuzyilda dualar ve vaazlar")).toBe(false);
+    expect(sameTitleSpelling("aile", "aila")).toBe(false);
+    expect(sameTitleSpelling("ahlak ve din", "din ve ahlak felsefesi")).toBe(false);
+    expect(sameTitleSpelling("islam hukuk tarihi", "islam hukuku tarihleri")).toBe(false);
+    const db = catalog();
+    const make = (id: string, title: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: Object.entries({ title, ISBN: "9789751604439", place: "Ankara", publisher: "Yayınevi", date: "2004" })
+        .map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("k1", "Allah'ın Krallığı: Kral Tanrı")], true);
+    db.job("isam", "i", "i");
+    db.batch("isam", "i", 0, [make("i1", "Kral Tanrı: Allah'ın Krallığı"), make("i2", "Allah'ın Hükümranlığı: Kral Tanrı")], true);
     expect(db.stats().counts.editions).toBe(1);
     const review = db.review(0, 10);
     expect(review).not.toContainEqual(expect.objectContaining({ external_id: "i1" }));
