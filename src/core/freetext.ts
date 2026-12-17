@@ -125,7 +125,8 @@ function nameInOrder(raw: string, creatorType: string): Creator {
 /** "Gazzâlî, Ebû Hâmid Muhammed el-" (kaynakça order). */
 function nameInverted(raw: string, creatorType: string): Creator {
   const [last, ...first] = raw.split(",");
-  const firstName = first.join(",").trim().replace(/[.]$/, (m) => (/\b\p{Lu}$/u.test(first.join(",").trim().slice(0, -1)) ? m : ""));
+  // "Kelly, John D." ends the sentence: the splitter took the initial's period with the sentence's.
+  const firstName = first.join(",").trim().replace(/[.]$/, (m) => (/\b\p{Lu}$/u.test(first.join(",").trim().slice(0, -1)) ? m : "")).replace(/(?<=\s\p{Lu})$/u, ".");
   return firstName ? { creatorType, lastName: last!.trim(), firstName } : { creatorType, name: last!.trim() };
 }
 

@@ -1015,3 +1015,12 @@ describe("Eksik kaynağı yalnız seçilen sırada eşleştirme", async () => {
     expect(parseZoteroField(code)).toBeNull();
   });
 });
+
+import { parseReference } from "../src/core/freetext.js";
+
+describe("serbest künye: kaynakça biçiminde müellif (KI-011)", () => {
+  const authors = (text: string) => parseReference(text)?.item.creators.filter((c) => c.creatorType === "author").map((c) => [c.firstName, c.lastName]);
+  it("cümleyi bitiren baş harfin noktası korunur", () => {
+    expect(authors("Kelly, John D. “Seeing Red”. Anthropology and Global Counterinsurgency. ed. John D. Kelly vd. 67-83. Chicago: University of Chicago Press, 2010.")).toEqual([["John D.", "Kelly"]]);
+  });
+});
