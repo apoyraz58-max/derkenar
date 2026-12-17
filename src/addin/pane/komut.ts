@@ -219,7 +219,7 @@ function showPreview(): void {
   const row = rows[cursor];
   const p = $("komut-preview");
   if (!row?.refs) {
-    p.textContent = row?.disabled ?? row?.sub ?? "";
+    p.textContent = ""; // the row already shows its own note; repeating it here doubled the text
     return;
   }
   const refs = row.refs;
