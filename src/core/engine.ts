@@ -239,7 +239,9 @@ export class Renderer {
   }
 
   private finish(raw: string): string {
-    return this.meta.isnad ? noRepeatedName(this.tidy(raw)) : this.tidy(raw);
+    if (!this.meta.isnad) return this.tidy(raw);
+    const html = noRepeatedName(this.tidy(raw));
+    return this.meta.note ? html : isnadInTextDates(html);
   }
 
   /**
@@ -530,6 +532,21 @@ function ambiguityKey(item: CslItem): string {
 export function noRepeatedName(html: string): string {
   // The given name ends with the nisba's article ("… b. el-Haccâc"): "İmam Mâlik" after "… el-Asbahî" is a surname of two words, not a repeat.
   return html.replace(/(^|;\s|(?:^|>))((?:[^,;<>]*?\s)?(\p{Lu}[\p{L}’'ʿʾ-]+)(?:\s[^,;<>]*?)?\s(?:b\.|bin|bt\.)\s(?:[^,;<>]*?\s)?\p{Ll}{1,3}-[^\s,;<>]+)\s\3(?=,|<)/gu, "$1$2");
+}
+
+/**
+ * İSNAD metin içi: the date of an in-text citation is what identifies the work, not the
+ * record's full date phrase (guide s. 139-205): a standard's "Kabul 5 Haziran 2012" is
+ * "(TSE, 5 Haziran 2012)", a post's "12 Mart 2019, 20:30" loses the time, a journal's
+ * "Güz 2013" is the year. Only after a comma, only before a year or a day: titles keep
+ * their words. Footnotes and the bibliography keep the record's phrase.
+ */
+export function isnadInTextDates(html: string): string {
+  const sp = "(?:\\s|&#160;)+";
+  return html
+    .replace(new RegExp(`(,${sp})Kabul${sp}(?=\\d{1,2}${sp}\\p{L})`, "gu"), "$1")
+    .replace(new RegExp(`(,${sp})(?:Güz|Bahar|Yaz|Kış|İlkbahar|Sonbahar)${sp}(?=\\d{4}(?:\\)|,|;))`, "gu"), "$1")
+    .replace(new RegExp(`(\\d{4}),${sp}\\d{1,2}:\\d{2}(?=\\)|,|;)`, "gu"), "$1");
 }
 
 export function isnadTidy(html: string): string {
