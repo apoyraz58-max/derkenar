@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthority } from "../src/catalog/authority.js";
 import { renderEdition } from "../src/catalog/citation.js";
 import { ingestFile } from "../src/catalog/ingest.js";
-import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameHouse, sameMainTitle, sameVolumeTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
+import { cleanClaim, equivalent, isbnTypo, isTheologyCode, otherVolume, parseEditionNumber, sameAuthorNames, sameHouse, sameMainTitle, sameVolumeTitle, publicationScope, samePublisher, withoutPlaceholder, type RecordInput, turkeyPlace, turkishIsbn, validIsbn } from "../src/catalog/model.js";
 import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart } from "../src/catalog/sources/collect.js";
 import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
@@ -109,6 +109,32 @@ describe("bibliyografik katalog", () => {
     expect(review).toContainEqual(expect.objectContaining({ external_id: "i2", code: "identifier-conflict" }));
     // The volume written in the title on one side and in its own field on the other is no title conflict.
     expect(db.details(1)?.validation).not.toContainEqual(expect.objectContaining({ code: "field-conflict" }));
+  });
+
+  it("ortak ISBN'li kayıtta yalnız ad sırası, el/b./bin/ibn ya da unvanla ayrılan yazarı aynı sayar", () => {
+    expect(sameAuthorNames("ismail hakki izmirli", "izmirli ismail hakki")).toBe(true);
+    expect(sameAuthorNames("mehmed bin yahya marasi satirzade", "satirzade mehmed bin yahya marasi")).toBe(true);
+    expect(sameAuthorNames("seyyid ebul ala el mevdudi", "seyyid ebul ala mevdudi")).toBe(true);
+    expect(sameAuthorNames("ahmed b hemdem suheyli", "ahmed bin hemdem suheyli")).toBe(true);
+    expect(sameAuthorNames("omer celik|ali kaya", "dr omer celik|ali kaya")).toBe(true);
+    expect(sameAuthorNames("muhammed b ahmed", "ahmed b muhammed")).toBe(false);
+    expect(sameAuthorNames("izzet er", "izzet erksal")).toBe(false);
+    expect(sameAuthorNames("fw hasluck", "frederick william hasluck")).toBe(false);
+    expect(sameAuthorNames("omer celik|ali kaya", "ali kaya|omer celik")).toBe(false);
+    expect(sameAuthorNames("omer celik", "omer celik|ali kaya")).toBe(false);
+    const db = catalog();
+    const make = (id: string, lastName: string, firstName: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName, firstName }, path: "100" }],
+      fields: Object.entries({ title: "Anglikan Kilisesine Cevap", ISBN: "9789751604439", place: "Ankara", publisher: "Türkiye Diyanet Vakfı", date: "1995" })
+        .map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("k1", "Hakkı", "İzmirli İsmail")], true);
+    db.job("isam", "i", "i");
+    db.batch("isam", "i", 0, [make("i1", "İzmirli", "İsmail Hakkı"), make("i2", "Erksal", "İsmail")], true);
+    expect(db.stats().counts.editions).toBe(1);
+    const review = db.review(0, 10);
+    expect(review).not.toContainEqual(expect.objectContaining({ external_id: "i1" }));
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "i2", code: "identifier-conflict" }));
   });
 
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {

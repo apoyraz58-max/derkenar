@@ -384,6 +384,25 @@ export function turkishIsbn(value?: string): boolean {
   return isbns.length > 0 && isbns.every(i => /^978(?:975|605|625)/.test(i));
 }
 
+const NAME_PARTICLE = new Set(["el", "al", "b", "bin", "ibn", "dr", "prof", "doc"]);
+/**
+ * Two author keys that name the same people in the same order, a person's name differing only by the article "el",
+ * "b." / "bin" / "ibn", a "Dr." / "Prof." title, or the family name written first ("İzmirli İsmail Hakkı"). Words are
+ * never reordered otherwise, so "Muhammed b. Ahmed" and "Ahmed b. Muhammed" stay apart. Only for records that already
+ * share an identifier.
+ */
+export function sameAuthorNames(a: string, b: string): boolean {
+  if (a === b) return true;
+  const people = (key: string) => key.split("|").map(person => person.split(" ").filter(Boolean));
+  const x = people(a), y = people(b);
+  const core = (p: string[]) => p.filter(w => !NAME_PARTICLE.has(w)).join(" ");
+  // The family name moved to the front: one rotation of the whole name, particles kept in place.
+  const rotated = (p: string[], other: string) => p.length > 1 &&
+    ([...p.slice(1), p[0]].join(" ") === other || [p.at(-1), ...p.slice(0, -1)].join(" ") === other);
+  const same = (p: string[], q: string[]) => !!core(p) && (core(p) === core(q) || rotated(p, q.join(" ")));
+  return x.length === y.length && x.every((p, i) => same(p, y[i]!));
+}
+
 export function authorKey(creators: readonly Creator[]): string {
   return creators.filter(c => c.creatorType === "author").map(c => equivalent(creatorFull(c))).filter(Boolean).join("|");
 }
