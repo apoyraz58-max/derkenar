@@ -490,7 +490,10 @@ export class Catalog {
         (field !== "edition" || !editionNumber(fresh.value) || editionNumber(fresh.value) !== editionNumber(current.value)) &&
         // "Sefine-i Evliya" with volume 2 / "Sefîne-i Evliyâ. 2": the same title, the volume written elsewhere.
         (field !== "title" || !volumeInTitle(fresh.value, claims.find(c => c.field === "volume")?.value, current.value, knownVolume))) {
-        this.issue(raw, edition, "field-conflict", field);
+        // A swapped subtitle or a one-letter slip in one catalogue is shown, but does not hold the edition back.
+        if (field === "title" && sameTitleSpelling(equivalent(fresh.value), equivalent(current.value))) {
+          this.issue(raw, edition, "title-spelling", "Başlık başka bir yazımla ya da alt başlık yer değiştirmiş olarak kayıtlı.", null, "info");
+        } else this.issue(raw, edition, "field-conflict", field);
       }
       // Of two spellings of one publisher, the fuller one wins whatever the source priority: Turkish letters and
       // capitals ("Yapı Kredi Yayınları" over "Yapi Kredi Yayinlari", "Türk Dil Kurumu Yayınları" over "... yayınları")

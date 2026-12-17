@@ -219,6 +219,19 @@ Denetim hanesi tutmayan ISBN geçersizdir ve kimlik sayılmaz. Başlık, yazar, 
 
 Katalogcuların “bilinmiyor” işaretleri yayınevi veya yer kanıtı sayılmaz. Örnekler: “Verlag nicht ermittelbar”, “Erscheinungsort nicht ermittelbar”, “[s.n.]”, “publisher not identified”, “y.y.”. Bu işaretler seçili değerden çıkarılır (“Adana [s.n.]” → “Adana”), özgün yazım ham kayıtta kalır. Yıl karşılaştırmasında tek yıl içeren yazımlar aynı yıl sayılır: “(1976)”, “1976?”, “2024-”, “Aralık 2023”. Bu kural seçili değeri değiştirmez. İki yıl içeren hicrî/milâdî veya aralık yazımları olduğu gibi karşılaştırılır. Bu değişiklikle daha önce yalnız yazım farkı yüzünden ayrı baskı sayılan 144 kayıt ya mevcut baskıya bağlandı ya da olası mükerrer olarak incelemeye alındı.
 
+### Ortak kimlikli kayıtlarda yazım farkları (16–17 Aralık 2026)
+
+Aynı ISBN/DOI'yi taşıyan iki kayıt, yazar, yayınevi, yer, yıl, baskı ve cilt uyuştuğu hâlde yalnız yazım yüzünden
+incelemede kalmasın diye üç dar kural uygulanır. Hepsi yalnız ortak kimlik varken çalışır:
+
+- **Cilt yeri** (`sameVolumeTitle`): bir kaynak düz sayısal cildi ayrı alanda, öbürü başlığın sonunda yazar
+  ("Sefine-i Evliya", cilt 2 / "Sefîne-i Evliyâ. 2"). Farklı cilt numarası çakışma kalır.
+- **Yazar adı** (`sameAuthorNames`): kişi sayısı ve sırası aynı; ad yalnız aile adının başa alınmasıyla, "el",
+  "b./bin/ibn" ya da "Dr./Prof." unvanıyla ayrılır. Kısaltılmış ilk ad ve transkripsiyon farkı incelemede kalır.
+- **Başlık yazımı** (`sameTitleSpelling`): ana başlık ile alt başlık yer değiştirmiş (aynı sözcükler, en az üç) ya da
+  en az 12 harflik anahtarda tek harflik yazım hatası. Sayıya ya da Roma rakamına dokunan fark kabul edilmez.
+  Bu eşleşmelerde başlık farkı `title-spelling` (bilgi) notu olarak görünür, baskıyı yerleşik katalogdan alıkoymaz.
+
 ### Kapsam ölçümü (26 Kasım 2026)
 
 K10plus’ta Türkiye ISBN grubundaki (978-975, 978-605, 978-625, 975) kitap kayıtlarından ülke, şehir ve dil sorgularına girmeyen yalnız 647 kayıt kaldı. K10plus’taki Türkiye kapsamı bu sorgularla büyük ölçüde taranmış durumdadır. Birleşik katalogdaki baskıların yayın yılına göre dağılımı şöyledir:
