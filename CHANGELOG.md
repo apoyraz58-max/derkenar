@@ -1,5 +1,21 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.12 — Büyük belgede hızlı atıf motoru
+
+- Uzun belgelerde atıf ekleme, silme ve taşıma sonrası güncelleme hızlandı.
+  İSNAD'da ilk dipnotu silmek ya da belgenin başına atıf eklemek artık bütün
+  atıfları yeniden biçimlendirmez. Çıktı eskisiyle aynıdır (testle).
+- Belgede kaynakça yoksa her güncellemede kaynakça hesaplanmaz. Kaynakça
+  düğmesine ilk basış bu yüzden biraz daha uzun sürer.
+- Atıf Word'e tek seferde yazılır.
+- İSNAD metin içi: tarihte "Kabul", ileti saati ve mevsim adı yazılmaz.
+- Serbest künyede "Kelly, John D." gibi baş harflerin noktası korunur.
+- Güvenlik: içe aktarılan kayıtlardaki görünmez denetim karakterleri Word'e
+  yazılmaz; aşırı uzun bir alan pencereyi dondurmaz.
+- Ölçümler taklit Word'de yapıldı; gerçek Word'de büyük belge ölçümü henüz
+  yok. Bilinen: kaynakça oluşturma ve uzun belgenin açılışı yarım saniyeyi
+  aşan kısa donmalar yapabilir (KI-051).
+
 ## 0.5.0-beta.3.11 — Eski kütüphane yedekleri
 
 - Künye açıldığında, eski bir kütüphane yedeğinin tüm kayıtları hem yerel
