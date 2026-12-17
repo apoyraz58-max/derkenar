@@ -769,3 +769,21 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - typecheck, test (1.307) ve build geçti.
 - Sıradaki adım: başlık farkı grubunda güvenli alt kümeler (yalnız "'den/'ten" gibi ek yazımı, ana başlık ile alt
   başlığın yer değiştirmesi) için ölçüm; yazar grubunda kısaltılmış ilk ad kuralının riski.
+
+## 17 Aralık 2026 (TR) — zamanlanmış çalıştırma (akşam 22:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Kalite işi: `sameTitleSpelling` — ortak kimlikli kayıtlarda başlık yalnız ana/alt başlığın yer değiştirmesiyle (aynı
+  sözcükler, en az üç) ya da en az 12 harflik anahtarda tek harflik yazım hatasıyla ayrılıyorsa aynı sayılır; sayıya ve
+  Roma rakamına dokunan fark kabul edilmez. Bu eşleşmelerde başlık farkı `title-spelling` bilgi notu olur ve baskıyı
+  yerleşik katalogdan alıkoymaz (ilk kurulumda alan çakışması sayıldığı için kitap verisi 304 kayıt düşmüştü; düzeltildi).
+- Yan düzeltme: yeni kural Özgür pilotundaki elle onaylı başlık varyantlarını (ham 75/216/223…) kendiliğinden eşleştirdiği
+  için `approve-title` yeniden kurulumda hata veriyordu; hedef baskıya zaten bağlı kayıtta artık değişiklik yapmadan geçer.
+- Yeniden kurulum: baskı 222.084 (değişmedi), ilahiyat 39.434 → 39.487. Eşleşen: ISAM 5.018 → 5.177, K10plus 3.236 → 3.357,
+  DNB 753 → 783, Crossref 1.206 → 1.214, yayınevi 576 → 582. İnceleme: ISAM 5.438 → 5.279, K10plus 13.439 → 13.318.
+  identifier-conflict 9.797 → 9.470; field-conflict 2.701 → 2.765 (yeni eşleşmelerdeki sayfa sayısı vb. gerçek farklar);
+  title-spelling 331; possible-duplicate 7.633; geçersiz ISBN 999.
+- Yerleşik kitap verisi dalda 219.099 kayıt (gerçek alan farkı çıkan 85 baskı incelemeye geçti); main'de 219.227.
+- typecheck, test (1.308) ve build geçti. Kurallar docs/BIBLIYOGRAFIK-KATALOG.md'de belgelendi.
+- Sıradaki adım: identifier-conflict'te kalan başlık+yıl ve yıl grubu (çoğu gerçek yeni baskı: ISBN'i yeniden kullanan
+  basım); bunların "distinct" (ayrı baskı) sayılması için yayınevi eşitliği şartının sameHouse ile gevşetilmesinin ölçümü.
