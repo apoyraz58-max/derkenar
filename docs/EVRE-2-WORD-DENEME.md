@@ -48,9 +48,10 @@ paragraf.
 
 | # | Adım | Beklenen |
 | --- | --- | --- |
-| I1 | Belge → İç göndermeler → Hedef: Başlık → Hedefleri listele → "Birinci Bölüm" | İmleç yerinde "Birinci Bölüm" yazan alan (Alt+F9 ile `REF _Kunye_… \h`) |
+| I1 | Belge → İç göndermeler → Hedef: Başlık → Hedefleri listele → "Birinci Bölüm" satırında **Gönderme koy** | İmleç yerinde "Birinci Bölüm" yazan alan (Alt+F9 ile `REF _Kunye_… \h`) |
 | I2 | Yazılacak: Sayfa numarası, aynı başlık | Sayfa numarası alanı |
-| I3 | Hedef: Dipnot, bir dipnot | Dipnot numarası alanı |
+| I3 | Hedef: Dipnot, bir dipnotun **Gönderme koy** bağlantısı | Dipnot numarası alanı. Kullanıcı denemesi (2026-12-17, Windows M365): numara yazıldı ✓ |
+| I3b | Listede bir dipnotun metnine basın | Word o dipnotun metindeki numarasına gider; belge değişmez (eskiden basınca gönderme yazılıyordu, kullanıcı "dipnota gitmedi" dedi) |
 | I4 | Başlığın önüne iki sayfa metin ekleyin; "Güncelle ve doğrula" | Sayfa alanı yeni sayfayı gösterir; "hepsinin hedefi yerinde" |
 | I5 | Hedef başlığı tümüyle silin; "Güncelle ve doğrula" | O gönderme kırmızı, "Hedef silinmiş" |
 | I6 | Metne "bk. dn. 999" yazın; "Elle yazılmış göndermeleri tara" | Hata olarak listelenir; basınca seçilir |

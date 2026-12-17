@@ -167,6 +167,44 @@ function newName(prefix: string): string {
 }
 
 /**
+ * The target's range in the document (a footnote's reference mark, or the paragraph's text), read
+ * again and compared with what the user chose: a changed document gives an error, never a wrong place.
+ */
+async function targetRange(context: Word.RequestContext, target: Target): Promise<Word.Range> {
+  let range: Word.Range;
+  let now = "";
+  if (target.kind === "footnote") {
+    const notes = context.document.body.footnotes;
+    notes.load("items/body/text");
+    await context.sync();
+    const note = notes.items[target.index];
+    if (!note) throw new Error("Seçilen dipnot artık yok; listeyi yenileyin.");
+    now = note.body.text.replace(/^[\s\u0002]+/, "").trim().slice(0, 120);
+    range = note.reference;
+  } else {
+    const paras = context.document.body.paragraphs;
+    paras.load("items/text,items/styleBuiltIn,items/style");
+    await context.sync();
+    const list = paras.items.filter((p) => p.text.trim() && (target.kind === "heading" ? headingLevel(p.styleBuiltIn, p.style) > 0 : !headingLevel(p.styleBuiltIn, p.style) && isCaption(p.styleBuiltIn, p.style)));
+    const p = list[target.index];
+    if (!p) throw new Error("Seçilen hedef artık yok; listeyi yenileyin.");
+    now = p.text.trim();
+    range = p.getRange("Content");
+  }
+  if (now !== target.text) throw new Error("Belge değişmiş: seçilen hedefin metni farklı. Listeyi yenileyip yeniden seçin.");
+  return range;
+}
+
+/** Puts the cursor on the target (a footnote's number in the text, a heading, a caption); the document is not changed. */
+export async function goToTarget(target: Target): Promise<void> {
+  if (target.kind === "footnote" && !supports("1.5")) throw new Error("Bu Word sürümü dipnotlara gidemiyor (WordApi 1.5 gerekli).");
+  await Word.run(async (context) => {
+    (await targetRange(context, target)).select("Start");
+    await context.sync();
+  });
+}
+
+/**
  * Puts a field at the cursor that Word keeps pointing at the target: the target gets a hidden
  * bookmark (_Kunye_…; one it already has is reused). Before writing, the target is read again
  * and compared with what the user chose; a changed document gives an error, never a wrong
@@ -176,27 +214,7 @@ export async function insertCrossRef(target: Target, form: RefForm): Promise<str
   if (!supports("1.5")) throw new Error("Bu Word sürümü alan ekleyemiyor (WordApi 1.5 gerekli). Göndermeyi Word'ün Başvurular → Çapraz Başvuru komutuyla ekleyin.");
   if (form === "note" && target.kind !== "footnote") throw new Error("Dipnot numarası yalnız dipnot hedefinde kullanılır.");
   return Word.run(async (context) => {
-    let range: Word.Range;
-    let now = "";
-    if (target.kind === "footnote") {
-      const notes = context.document.body.footnotes;
-      notes.load("items/body/text");
-      await context.sync();
-      const note = notes.items[target.index];
-      if (!note) throw new Error("Seçilen dipnot artık yok; listeyi yenileyin.");
-      now = note.body.text.replace(/^[\s\u0002]+/, "").trim().slice(0, 120);
-      range = note.reference;
-    } else {
-      const paras = context.document.body.paragraphs;
-      paras.load("items/text,items/styleBuiltIn,items/style");
-      await context.sync();
-      const list = paras.items.filter((p) => p.text.trim() && (target.kind === "heading" ? headingLevel(p.styleBuiltIn, p.style) > 0 : !headingLevel(p.styleBuiltIn, p.style) && isCaption(p.styleBuiltIn, p.style)));
-      const p = list[target.index];
-      if (!p) throw new Error("Seçilen hedef artık yok; listeyi yenileyin.");
-      now = p.text.trim();
-      range = p.getRange("Content");
-    }
-    if (now !== target.text) throw new Error("Belge değişmiş: seçilen hedefin metni farklı. Listeyi yenileyip yeniden seçin.");
+    const range = await targetRange(context, target);
     const existing = range.getBookmarks(true, false);
     await context.sync();
     let name = existing.value.find((n) => n.startsWith(BOOKMARK_REF));

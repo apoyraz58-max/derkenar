@@ -5,7 +5,7 @@
  */
 import { findHandRefs } from "../../core/icatif.js";
 import { fold } from "../../core/search.js";
-import { type RefForm, type Target, type TargetKind, crossRefs, insertCrossRef, listTargets, selectCrossRef, selectText, supports, textsByPlace } from "../yapi.js";
+import { type RefForm, type Target, type TargetKind, crossRefs, goToTarget, insertCrossRef, listTargets, selectCrossRef, selectText, supports, textsByPlace } from "../yapi.js";
 import { $, h, run, serial, setMessage, showView } from "./core.js";
 
 let targets: Target[] = [];
@@ -17,9 +17,12 @@ function status(text: string): void {
 function drawTargets(): void {
   const q = fold($<HTMLInputElement>("xref-q").value.trim());
   const shown = targets.filter((t) => !q || fold(t.text).includes(q)).slice(0, 200);
+  // The row goes to the target (the document is not changed); "Gönderme koy" writes the reference at the cursor.
   $("xref-list").replaceChildren(...shown.map((t) => h("li", { class: "xref-row" },
-    h("button", { type: "button", class: "link", title: "İmlecin olduğu yere bu hedefe gönderme koyar", onclick: () => void run("Gönderme ekleniyor", () => insert(t)) },
-      `${t.kind === "footnote" ? `${t.index + 1}. dipnot: ` : t.level ? `${"  ".repeat(t.level - 1)}` : ""}${t.text.slice(0, 120)}`))));
+    h("button", { type: "button", class: "link xref-go", title: "Belgede bu hedefe gider; belge değişmez", onclick: () => void run("Hedefe gidiliyor", () => serial(() => goToTarget(t))) },
+      `${t.kind === "footnote" ? `${t.index + 1}. dipnot: ` : t.level ? `${"  ".repeat(t.level - 1)}` : ""}${t.text.slice(0, 120)}`),
+    " ",
+    h("button", { type: "button", class: "link xref-put", title: "İmlecin olduğu yere bu hedefe gönderme koyar (Word alanı)", onclick: () => void run("Gönderme ekleniyor", () => insert(t)) }, "Gönderme koy"))));
   if (!shown.length) $("xref-list").append(h("li", { class: "muted small" }, targets.length ? "Aramaya uyan hedef yok." : "Hedef bulunamadı."));
 }
 
@@ -27,7 +30,7 @@ async function showTargets(): Promise<void> {
   const kind = $<HTMLSelectElement>("xref-kind").value as TargetKind;
   targets = await serial(() => listTargets(kind));
   $("xref-q").hidden = false;
-  status(targets.length ? `${targets.length} hedef. Birine basınca imlecin olduğu yere gönderme yazılır.` : kind === "heading" ? "Belgede Başlık 1–9 biçemli paragraf yok. Bölüm başlıklarına Word'ün başlık biçemini verin." : kind === "caption" ? "Belgede Resim Yazısı (Caption) biçemli tablo/şekil yazısı yok. Word'de Başvurular → Resim Yazısı Ekle ile ekleyin." : "Belgede dipnot yok.");
+  status(targets.length ? `${targets.length} hedef. Metne basınca belgede oraya gidilir; “Gönderme koy” imlecin olduğu yere gönderme yazar (önce imleci göndermenin yazılacağı yere koyun).` : kind === "heading" ? "Belgede Başlık 1–9 biçemli paragraf yok. Bölüm başlıklarına Word'ün başlık biçemini verin." : kind === "caption" ? "Belgede Resim Yazısı (Caption) biçemli tablo/şekil yazısı yok. Word'de Başvurular → Resim Yazısı Ekle ile ekleyin." : "Belgede dipnot yok.");
   drawTargets();
 }
 

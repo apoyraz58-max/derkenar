@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- İç göndermeler: hedef listesinde metne basınca belgede o başlığa ya da dipnota gidilir
+  (belge değişmez); gönderme yalnız satırdaki **Gönderme koy** ile yazılır. Eskiden
+  satıra basmak doğrudan imlecin yerine gönderme yazıyordu.
+
 ## 0.5.0-beta.3.17 — Şamile bağlantısı
 
 - Şamile kataloğundaki kitaplarda, makalelerdeki PDF bağlantısı gibi **Şamile** bağlantısı:

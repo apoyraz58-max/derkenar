@@ -324,11 +324,23 @@ try {
     await d.click("#tab-belge");
     await d.click("#xref-box > summary");
     await d.click("#xref-targets-btn");
-    await d.click('#xref-list button:has-text("Birinci Bölüm")');
+    // The row goes to the target and changes nothing; "Gönderme koy" writes the reference at the cursor.
+    {
+      const cursor = await d.evaluate(() => window.__doc.cursor);
+      const flowLength = await d.evaluate(() => window.__doc.flow.length);
+      await d.click('#xref-list button.xref-go:has-text("Birinci Bölüm")');
+      await d.waitForFunction(() => { const f = window.__doc.flow; return window.__doc.cursor === f.findIndex((x) => x.text === "Birinci Bölüm"); }, null, { timeout: 8000 }).catch(async () => fail(`hedefe git: ${await msg()}`));
+      if ((await d.evaluate(() => window.__doc.flow.length)) !== flowLength) fail("hedefe git belgeyi değiştirdi");
+      await d.evaluate((c) => { window.__doc.cursor = c; }, cursor);
+    }
+    await d.click('#xref-list li:has-text("Birinci Bölüm") button.xref-put');
     await d.waitForSelector("#message:has-text('Gönderme eklendi: “Birinci Bölüm”')", { timeout: 8000 }).catch(async () => fail(`iç gönderme: ${await msg()}`));
     await d.selectOption("#xref-kind", "footnote");
     await d.click("#xref-targets-btn");
-    await d.click('#xref-list button:has-text("2. dipnot")');
+    await d.click('#xref-list li:has-text("2. dipnot") button.xref-go');
+    await d.waitForFunction(() => { const f = window.__doc.flow; return window.__doc.cursor === f.indexOf(f.filter((x) => x.fn)[1]); }, null, { timeout: 8000 }).catch(async () => fail(`dipnota git: ${await msg()}`));
+    await d.evaluate((c) => { window.__doc.cursor = c; }, await d.evaluate(() => window.__doc.flow.length));
+    await d.click('#xref-list li:has-text("2. dipnot") button.xref-put');
     await d.waitForSelector("#message:has-text('Gönderme eklendi: “2”')", { timeout: 8000 }).catch(async () => fail(`dipnot göndermesi: ${await msg()}`));
     await d.click("#xref-update");
     await d.waitForSelector("#xref-status:has-text('2 gönderme güncellendi; hepsinin hedefi yerinde')", { timeout: 8000 }).catch(async () => fail(`güncelle: ${await d.textContent("#xref-status")}`));
