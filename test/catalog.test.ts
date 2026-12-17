@@ -161,6 +161,8 @@ describe("bibliyografik katalog", () => {
     const review = db.review(0, 10);
     expect(review).not.toContainEqual(expect.objectContaining({ external_id: "i1" }));
     expect(review).toContainEqual(expect.objectContaining({ external_id: "i2", code: "identifier-conflict" }));
+    // An earlier hand decision for a pair the rule now matches is already satisfied, so a rebuild replays it safely.
+    expect(db.approveTitleVariant(2, 1, "Kural eşleştirmeden önce verilmiş karar")).toEqual({ raw: 2, edition: 1, changed: false });
   });
 
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {

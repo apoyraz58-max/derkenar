@@ -299,10 +299,8 @@ export class Catalog {
     if (!reason.trim()) throw new Error("Başlık varyantı için karar gerekçesi gerekli.");
     return this.transaction(() => {
       const record = this.row<PreviousRecord>("SELECT state,edition_id FROM raw_records WHERE id=?", raw);
-      if (record?.state === "matched" && record.edition_id === edition &&
-        this.row("SELECT id FROM validation WHERE raw_id=? AND edition_id=? AND code='review:title-variant'", raw, edition)) {
-        return { raw, edition, changed: false };
-      }
+      // Already on that edition: decided before, or since matched by a rule (one-letter slip, 17 December 2026).
+      if (record?.state === "matched" && record.edition_id === edition) return { raw, edition, changed: false };
       const target = this.row<EditionRow>("SELECT * FROM editions WHERE id=?", edition);
       if (!target || record?.state !== "review" ||
         !this.row("SELECT id FROM validation WHERE raw_id=? AND target_id=? AND code='identifier-conflict'", raw, edition)) {
