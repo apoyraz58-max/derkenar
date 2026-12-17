@@ -1,5 +1,99 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-17 — Evre 1: atıf motoru, büyük belge (taklit Word)
+
+**Hepsi taklit Word** ölçümüdür: Playwright, Chromium 158 ve sahte Office.js; Word gecikmesi
+0 ms/gidiş-dönüş, bu makinede. **Gerçek Word'de ölçülmedi**, bu yüzden hedeflere ulaşıldı
+denemez. Word süresi ayrı yazılır, burada 0'dır; gerçek Word'ün gidiş-dönüş süresi bu
+tablolara eklenecektir.
+
+Profil: s700, ≈700 sayfa, 4.900 atıf, 980 eser, İSNAD dipnotlu. Kayıtlar:
+
+| Kayıt | Durum |
+|---|---|
+| `bench/results/word-202612162326-aa16165-s700.*` | önce |
+| `word-202612162334-aa16165-s700.*` | kaynakça atlaması sonrası |
+| `word-202612170050-8bec861-s700.*` | evre 1 sonu |
+
+Çekirdek deneyi `test/incremental.test.ts` "dipnot numarasını okumayan stiller" testinde
+doğrulanır.
+
+Değişiklikler:
+
+- Belgede kaynakça ya da kısaltma listesi yoksa her güncellemede kaynakça hesaplanmaz
+  (a90e935).
+- Atıf yazma tek Word gidiş-dönüşüdür (önce 2).
+- Dipnot numarasını okumayan stillerde (İSNAD 2 dipnotlu ve metin içi: ibid, near-note ve
+  first-reference-note-number yok) citeproc'a tek dipnot numarası verilir. İlk dipnotun
+  silinmesi ya da başa ekleme artık bütün atıfları yeniden biçimlendirmez (a6d04d2). Çıktı
+  numaralı tam hesapla aynıdır: çekirdek deneyinde 4.999 atıfta 0 fark, testte her adımda
+  tam motorla karşılaştırma. Chicago (ibid kullanır) ve APA etkilenmez.
+
+**Kullanıcının yazmaya dönebildiği an (S1) ve bütün güncellemenin bittiği an (S2).** Süre,
+Atıf ekle tıklamasından ölçülür.
+
+| Senaryo | S1 | S2 |
+|---|---:|---:|
+| Başa (ilk dipnottan önce, en çok atıf yapılan eser) | 28 ms | 212 ms |
+| Ortaya | 20 ms | 202 ms |
+| Sona | 22 ms | 207 ms |
+| Bir esere ilk atıf | 26 ms | 227 ms |
+| Aynı müellifin başka eseri | 32 ms | 188 ms |
+| Bir dipnotta iki kaynak | 36 ms | 204 ms |
+
+**İşlemler, önce (aa16165) → sonra (8bec861).**
+
+| İşlem | Önce | Sonra |
+|---|---:|---:|
+| Yeni dipnot: Word'e yazma (gidiş-dönüş) | 2 | 1 |
+| Yeni dipnot: ardından güncelleme | 420 ms | 175 ms |
+| Dipnot düzenleme (sayfa) | — | 97 ms |
+| Dipnot silme | 341 ms | 101 ms |
+| İlk dipnotu silme | (kaynakça atlamasıyla 1.707 ms) | 97 ms |
+| Dipnot taşıma (%10 → %90) | 1.168 ms | 96 ms |
+| Nihai denetim (baştan, hepsi yazılır) | 708 ms | 94 ms |
+| İlk güncelleme (hepsi yazılır) | 771 ms | 88 ms |
+| Atıf önizleme (p50 / en kötü) | 5–26 ms | 6,9 / 24,5 ms |
+| Kaynak arama (p50 / p95 / ilk) | 7 ms | 5,6 / 9,5 / 263 ms |
+| Kaynakça oluşturma (düğmeden mesaja) | 451 ms | 967 ms |
+
+İlk dipnotu silmenin "önce" değeri kaynakça atlamasından sonraki ara kayıttandır.
+
+Kaynakça düğmesi yavaşladı. Önceden kaynakça her güncellemede hesaplanıp önbellekte
+duruyordu; artık yalnız istenince hesaplanıyor. İlk düğme basışında 913 ms'lik tek uzun
+görev oluşuyor (KI-051).
+
+**Donma (uzun görev > 50 ms, en uzun).**
+
+| İşlem | En uzun görev |
+|---|---:|
+| Atıf ekleme senaryoları | 215 ms |
+| Dipnot düzenleme | 177 ms |
+| Silme ve taşıma | 199 ms |
+| Kaynakça | 913 ms |
+| Açılışta arka plan hesabı | 581–738 ms |
+
+AC-W1.03-2'nin 500 ms sınırı kaynakça ve açılış için karşılanmıyor (KI-051).
+
+**Açılış.** Pencere soğuk açılışta 290 ms'de, sıcak açılışta 166 ms'de (p50) hazır.
+Değişiklik yoksa açılıştaki güncelleme ≈95 ms sürer.
+
+citeproc durumu ise her açılışta arka planda dilimli olarak baştan hesaplanır: ≈20 sn CPU
+(KI-059). Pencere bu sırada kullanılabilir.
+
+Kesilen güncelleme şöyle denendi: Hızlı yazımda 1 atıf eklendi, pencere güncelleme
+bitmeden kapatıldı. Yeniden açılışta geçici atıf, arka plan hesabı bitince, ≈19,8 sn'de
+kesinleşti.
+
+**Bellek.** İşlemlerden sonra JS yığını 276 MB.
+
+**Gerçek Word için hazır olanlar.** `npm run paket:gercek-word` paketine K13 (bir esere ilk
+atıf) ve K14 (aynı müellifin başka eseri) eklendi. Paketteki ek kaynak dosyası
+`ek-kaynaklar-<profil>.json` belgeye konmadan önce içe aktarılır.
+
+Zotero karşılaştırması bu ortamda yapılamadı (Word ve Zotero yok). Yöntemi
+`docs/GERCEK-WORD-PERFORMANS.md`'de.
+
 ### 2026-12-13 — Eski belge yedeğinin denetlenmesi
 
 Chromium'da yerel, geçici IndexedDB ile tek deneme. 40 binin üzerinde kayıt

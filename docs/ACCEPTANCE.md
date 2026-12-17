@@ -113,6 +113,7 @@ Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
 | AC-W1.08-2 | Z | AC-E1.03 CustomXML ve ayar silme, AC-E1.04 IndexedDB yedek ve geri yükleme WebView2 ve WKWebView'de denenmiş |
 | AC-W1.08-3 | Z | AC-E1.11 karışık yerlerde belge sırası hesaplanıyor ya da sınırlama P2 olarak yazılı |
 | AC-W1.08-4 | Z | Kullanıcı verisi izinsiz dışarı gönderilmez: ağ çağrılarının listesi ve her birinin amacı belgeli |
+| AC-W1.08-5 | Z | Sentetik zararlı kaynakça (CSL JSON, RIS, BibTeX; `bench/lib/zararli.ts`) içe aktarılıp işlendiğinde çıktıda yalnız biçim etiketi kalır, tehlikeli adres bağlantı olmaz, Word'e denetim karakteri gitmez, 200.000 karakterlik alan atıfı 2 sn'den uzun tutmaz (birim test); gerçek Word'de kontrol listesi G8 |
 | AC-W1.09-1 | Z | AC-E1.06-1…3 ve AC-E1.07-1 karşılanmış |
 | AC-W1.09-2 | Z | Etiket ve yayın kuralı yazılı (`docs/SURUM.md`): tek yayın sorumlusu, etiket adı kuralı, bir oturum başka oturumun yayınını değiştirmez; geri dönüş bir kez denenmiş |
 | AC-W1.09-3 |  | Kullanılmayan etiketlerin (`v0.5.0-beta.3`, `v0.5.0-beta.4`) durumu kullanıcı kararıyla kayıtlı |

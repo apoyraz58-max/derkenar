@@ -16,15 +16,15 @@ tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur.
 | Kimlik | İş paketi | Statü | Kanıt / not |
 | --- | --- | --- | --- |
 | W1.01 | Gerçek Word doğrulama turu | Planlandı | E1.08'den devralındı. `docs/GERCEK-WORD-KONTROL.md`'de kayıtlı gerçek sonuç olan satır yok. Kullanıcı katılımı gerekir. Kriterler AC-W1.01 |
-| W1.02 | Gerçek Word performansı (700/1.000/1.500 sayfa) | Gerçek ortam doğrulaması bekliyor | E2.02, E2.07: araç ve paket hazır (`npm run paket:gercek-word`), Windows'ta hiç çalıştırılmadı (KI-063). KI-006 açık |
-| W1.03 | Büyük belgede pencere tepkisi ve ≈100 ms önizleme | Geliştiriliyor | E2.06: önizleme çekirdekte 2,2 ms; arama tarafı KI-055; donma KI-051, KI-052 |
-| W1.04 | Atıf biçimi doğruluğu | Otomatik testleri başarılı | E1.05'in kanıtları; AC-E1.05-2 eşiği karşılanmadı (KI-011), metin içi gerekçe kaydı eksik (KI-045) |
+| W1.02 | Gerçek Word performansı (700/1.000/1.500 sayfa) | Gerçek ortam doğrulaması bekliyor | E2.02, E2.07: araç ve paket hazır (`npm run paket:gercek-word`), Windows'ta hiç çalıştırılmadı (KI-063). Evre 1 (2026-12-17): kaynakça yoksa hesaplanmaz, İSNAD'da tek dipnot numarası, atıf yazma tek Word gidiş-dönüşü; taklit Word s700'de yazmaya dönüş 14–34 ms, güncelleme bitişi 178–215 ms; pakete K13/K14 (ilk atıf, aynı müellifin başka eseri). KI-006 kısmen, gerçek Word ölçümü yok |
+| W1.03 | Büyük belgede pencere tepkisi ve ≈100 ms önizleme | Geliştiriliyor | E2.06: önizleme çekirdekte 2,2 ms, taklit Word s700'de 5–26 ms; atıf işlemlerinde en uzun görev ≈200 ms; Kaynakça düğmesi 0,9 sn tek görev ve açılış hesabı ≈770 ms'lik görevler (KI-051); arama tarafı KI-055 |
+| W1.04 | Atıf biçimi doğruluğu | Otomatik testleri başarılı | E1.05'in kanıtları. Evre 1: metin içi 260/325 (KI-046 giderildi); serbest künye müellif tam adla 109/112, cilt 28/28 (metinde basılmayanlar ayrı), sayı 16/19; tek numara cilt/sayı tahmin edilmez (KI-011), "vd." KI-146; metin içi gerekçe kaydı eksik (KI-045) |
 | W1.05 | Atıf yaşam döngüsü ve belge bütünlüğü | Gerçek ortam doğrulaması bekliyor | AC-ATIF-1…22, AC-SOZ-1…8 taklit Word'de (Beta 3.4–3.11); KI-141…145 gerçek Word bekliyor |
 | W1.06 | Vefeyât'ın Word güvenilirliği | Gerçek ortam doğrulaması bekliyor | KI-124…126, 131 giderildi (taklit Word); kullanıcı Beta 3.3'te seçim akışının düzeldiğini bildirdi. KI-128 kısmen, KI-130, KI-134 açık |
 | W1.07 | Office.js destek matrisi | Planlandı | Yeni. KI-019, KI-049, KI-127 bu pakette |
-| W1.08 | Güvenlik, mahremiyet, veri bütünlüğü kapanışı | Gerçek ortam doğrulaması bekliyor | E1.03, E1.04, E1.10, E1.11 kanıtları; CSP ve IndexedDB WebView2/WKWebView'de denenmedi |
+| W1.08 | Güvenlik, mahremiyet, veri bütünlüğü kapanışı | Gerçek ortam doğrulaması bekliyor | E1.03, E1.04, E1.10, E1.11 kanıtları. Evre 1: zararlı kaynakça testi (`test/zararli-veri.test.ts`), Word'e denetim karakteri gitmez, uzun alan sınırı; gerçek Word kontrol listesine G1–G9 ve pakete `guvenlik/` dosyaları. CSP ve IndexedDB WebView2/WKWebView'de denenmedi |
 | W1.09 | Yayın ve kurulum güvenilirliği | Geliştiriliyor | E1.06, E1.07: iki kanal Pages'te çalışıyor (kararlı `v0.5.0-beta.3.11`); kurulum betikleri Windows/Mac'te sistemli denenmedi (KI-009). Etiket disiplini kuralı yazılacak |
-| W2.01 | Künye Komut | Başlanmadı | E1.09'dan devralındı |
+| W2.01 | Künye Komut | Geliştiriliyor | E1.09'dan devralındı. Evre 1 (1.4): paylaşılan çalışma zamanı ve yedi kısayolun prototipi `manifest-kisayol.xml` (c413410), taklit Word'de sınandı, gerçek Word'de denenmedi; varsayılan manifestte yok (`docs/KISAYOL-PROTOTIPI.md`) |
 | W2.02 | Dipnot hafızası | Başlanmadı | Temel: atıf asistanı (AC-ATIF-11/12) |
 | W2.03 | Atıf pusulası | Başlanmadı | Temel: eser kullanım haritası (AC-ATIF-13/14); kapsam başlarken kesinleşir |
 | W2.04 | Akıllı iç atıflar | Başlanmadı | E5.04 |
@@ -101,6 +101,17 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-17 — Evre 1: atıf motoru, güvenlik, kısayol prototipi
+
+Dal `claude/evre-1-atif-motoru`, birleştirilmedi. Rapor: `docs/EVRE-1-RAPORU.md`.
+
+- **1.1** Kaynakça yalnız belgede kaynakça ya da kısaltma listesi varsa hesaplanır (a90e935). İSNAD'da citeproc'a tek dipnot numarası verilir (a6d04d2). Taklit Word s700'de güncelleme 420 → 175 ms, ilk dipnotu silme 1.707 → 97 ms (`docs/BENCHMARKS.md`).
+- **1.2** KI-046 giderildi. Serbest künye raporu sıkılaştırıldı, KI-146 açıldı.
+- **1.3** Zararlı veri testi; denetim karakteri ve uzun alan düzeltmeleri; G1–G9 (14303c3).
+- **1.4** `manifest-kisayol.xml` prototipi (c413410).
+
+Gerçek Word'de hiçbir şey denenmedi; beta adayı hazırlanmadı.
 
 ### 2026-12-16 — Word öncelikli stratejiye geçiş (ADR-0007)
 
