@@ -10,7 +10,7 @@
  *   - where it came from (Şamile and the book's number there), so that
  *     records taken from other programs later are told apart.
  */
-import { diaParts, type Person } from "./persons.js";
+import { diaFullParts, type Person } from "./persons.js";
 import { shortTitleOf } from "./isnadstyle.js";
 import { type Creator, type Item, emptyItem } from "./zotero.js";
 
@@ -76,7 +76,7 @@ export const SHAMELA = "el-Mektebetü’ş-Şâmile";
 function creatorOf(a: CatalogAuthor): Creator | null {
   if (a.dia) {
     const p: Person = { dia: a.dia, diaFull: a.diaFull ?? undefined, ei3: "", group: a.group ?? "Arap" };
-    const { surname, given, article } = diaParts(p);
+    const { surname, given, article } = diaFullParts(p);
     const firstName = `${given}${article ? ` ${article}` : ""}`.trim();
     return { creatorType: "author", lastName: surname, ...(firstName ? { firstName } : {}) };
   }

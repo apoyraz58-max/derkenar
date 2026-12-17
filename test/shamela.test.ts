@@ -55,7 +55,8 @@ describe("Şamile kataloğu", () => {
   it("an entry becomes an İSNAD record that says where it came from", () => {
     const it = catalogItem(entry);
     expect(it).toMatchObject({ itemType: "book", source: "samile", fields: { title: entry.title, language: "ar", libraryCatalog: "el-Mektebetü’ş-Şâmile" } });
-    expect(it.creators[0]).toEqual({ creatorType: "author", lastName: "Aynî", firstName: "Bedreddin el-" });
+    // DİA's full name up to the famous name; DİA's second kunya in brackets is left out.
+    expect(it.creators[0]).toEqual({ creatorType: "author", lastName: "Aynî", firstName: "Ebû Muhammed Bedrüddîn Mahmûd b. Ahmed b. Mûsâ b. Ahmed el-" });
     expect(catalogSource(it)).toEqual({ catalog: "el-Mektebetü’ş-Şâmile", id: "5756" });
     expect(it.fields.extra).toContain("Transkripsiyonsuz başlık: Umdetü’l-kârî şerhu Sahîhi’l-Buhârî");
   });
@@ -148,5 +149,52 @@ describe("the catalog that comes with the add-in", () => {
     expect(first("ruhul maani").title).toMatch(/Rûḥu’l-meʿânî/);
     // an OpenITI work its metadata had no Arabic title for, titled by hand
     expect(first("avarifül mearif").authors[0]!.dia).toBe("Sühreverdî, Şehâbeddin");
+  });
+});
+
+describe("Şamile kataloğu: müellif adı DİA tam adıyla", () => {
+  const isnad = readFileSync(new URL("isnad-dipnotlu.csl", styles), "utf8");
+  const cite = (item: ReturnType<typeof catalogItem>) => {
+    const st = emptyState();
+    putCitation(st, "a", [{ id: "K", locator: "12" }], { K: { ...item, key: "K" } });
+    putCitation(st, "b", [{ id: "K", locator: "13" }], { K: { ...item, key: "K" } });
+    const p = planRefresh(st, [{ id: "a", noteIndex: 1, text: "" }, { id: "b", noteIndex: 2, text: "" }], new Renderer(isnad, locales));
+    return { first: htmlToText(p.updates.get("a")!).split(", ʿUmdetü")[0]!, next: htmlToText(p.updates.get("b")!).split(", ʿUmdetü")[0]!, bib: htmlToText(p.bibliography!.entries[0]!.html).split(". ʿUmdetü")[0]! };
+  };
+  const arab = (dia: string, diaFull?: string): CatalogEntry["authors"][number] => ({ dia, diaFull, group: "Arap", shamela: "x", match: "kesin" });
+  const forms = (a: CatalogEntry["authors"][number]) => {
+    const item = catalogItem({ ...entry, authors: [a] });
+    return { creator: item.creators[0], ...cite(item) };
+  };
+  const IBN_FARIS = "Ebü’l-Hüseyn Ahmed b. Fâris b. Zekeriyyâ b. Muhammed er-Râzî el-Kazvînî el-Hemedânî";
+
+  it("İbn Fâris: full name with the famous name last in the first note, the famous name later, famous name first in the bibliography", () => {
+    expect(forms(arab("İbn Fâris", IBN_FARIS))).toEqual({
+      creator: { creatorType: "author", lastName: "İbn Fâris", firstName: IBN_FARIS },
+      first: `${IBN_FARIS} İbn Fâris`,
+      next: "İbn Fâris",
+      bib: `İbn Fâris, ${IBN_FARIS}`,
+    });
+  });
+  it("Gazzâlî: the full name up to the famous nisbe; what follows it is left out", () => {
+    const f = forms(arab("Gazzâlî", "Hüccetü’l-İslâm Ebû Hâmid Muhammed b. Muhammed b. Muhammed b. Ahmed el-Gazzâlî et-Tûsî"));
+    expect(f.first).toBe("Hüccetü’l-İslâm Ebû Hâmid Muhammed b. Muhammed b. Muhammed b. Ahmed el-Gazzâlî");
+    expect(f.next).toBe("Gazzâlî");
+    expect(f.bib).toBe("Gazzâlî, Hüccetü’l-İslâm Ebû Hâmid Muhammed b. Muhammed b. Muhammed b. Ahmed");
+  });
+  it("an İbn name stays whole as the famous name; its nisbe is not written twice", () => {
+    const f = forms(arab("İbn Hacer el-Askalânî", "Ebü’l-Fazl Şihâbüddîn Ahmed b. Alî b. Muhammed el-Askalânî"));
+    expect(f.first).toBe("Ebü’l-Fazl Şihâbüddîn Ahmed b. Alî b. Muhammed İbn Hacer el-Askalânî");
+    expect(f.next).toBe("İbn Hacer el-Askalânî");
+    expect(forms(arab("İbn Kayyim el-Cevziyye", "Ebû Abdillâh Şemsüddîn Muhammed b. Ebî Bekr b. Eyyûb ez-Züraî ed-Dımaşkī el-Hanbelî")).next).toBe("İbn Kayyim el-Cevziyye");
+  });
+  it("a famous name the full name begins with, and a person without a full name, stay as they were", () => {
+    expect(forms(arab("Ebû Hanîfe", "Ebû Hanîfe Nu‘mân b. Sâbit b. Zûtâ b. Mâh")).first).toBe("Ebû Hanîfe");
+    expect(forms({ ...arab("Kâtib Çelebi"), group: "Osmanlı / Türk" }).first).toBe("Kâtib Çelebi");
+  });
+  it("the name shortened by hand in the record is what the citation writes", () => {
+    const item = catalogItem({ ...entry, authors: [arab("İbn Fâris", IBN_FARIS)] });
+    item.creators = [{ creatorType: "author", lastName: "İbn Fâris", firstName: "Ebü’l-Hüseyn Ahmed b. Fâris" }];
+    expect(cite(item)).toEqual({ first: "Ebü’l-Hüseyn Ahmed b. Fâris İbn Fâris", next: "İbn Fâris", bib: "İbn Fâris, Ebü’l-Hüseyn Ahmed b. Fâris" });
   });
 });

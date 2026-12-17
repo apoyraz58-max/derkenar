@@ -26,6 +26,12 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 - AC-SOZ-7. Tanınmayan bir kitapta kullanıcı sepetten madde alanını açıp kapatabilir. Seçim kütüphaneyi değiştirmez. Madde zorunludur ve kaydedilen madde tekrar düzenlenebilir.
 - AC-SOZ-8. Şâmile kategorisi mevcutsa sözlük bölümleri olumlu kanıttır. Salt dil, hadis ve biyografi bölümleri yeterli sayılmaz. Bölümsüz kayıtlarda özgün başlık da değerlendirilir.
 
+## Katalogda müellif adı (DİA tam adı)
+
+- AC-AD-1. Şamile kataloğundan eklenen eserde müellif DİA tam adıyla yazılır: meşhur ad (DİA kısa adı) soyadı, tam adın meşhur ada kadar olan kısmı addır. İlk dipnotta tam ad ve sonda meşhur ad ("Ebü’l-Hüseyn Ahmed b. Fâris … el-Hemedânî İbn Fâris"), sonraki dipnotta meşhur ad ("İbn Fâris"), kaynakçada "İbn Fâris, Ebü’l-Hüseyn Ahmed …" (İSNAD kılavuzu: "Muhammed b. Mükerrem İbn Manzûr").
+- AC-AD-2. "İbn …" ile başlayan meşhur ad bütün kalır ("İbn Hacer el-Askalânî", "İbn Kayyim el-Cevziyye"); meşhur addaki nisbe adda ikinci kez yazılmaz. Tam adda meşhur addan sonra gelen nisbeler ("et-Tûsî") ve DİA'nın parantez içindeki ikinci künyesi yazılmaz. Tam adı olmayan ya da tam adı meşhur adla başlayan şahıs ("Ebû Hanîfe") eskisi gibi kalır.
+- AC-AD-3. Katalog satırındaki Düzenle kaydı kütüphaneye ekler ve düzenleyicide açar; ad elle kısaltılabilir, atıf kayıttaki adı yazar. Daha önce kütüphaneye eklenmiş kayıtlar değişmez.
+
 ## Bitişik atıflar
 
 | Kimlik | Z | Kriter |

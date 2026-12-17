@@ -5,6 +5,12 @@
 - Kaynakça oluşturma uzun belgede pencereyi dondurmaz: kaynakça parça parça
   hazırlanır (taklit Word, 700 sayfa: en uzun donma 0,9 sn → 0,16 sn). Çıktı
   aynıdır (testle). Gerçek Word'de ölçülmedi.
+- Şamile kataloğundan eklenen eserlerde müellif DİA tam adıyla gelir: ilk
+  dipnotta "Ebü’l-Hüseyn Ahmed b. Fâris … el-Hemedânî İbn Fâris", sonraki
+  dipnotlarda "İbn Fâris", kaynakçada "İbn Fâris, Ebü’l-Hüseyn Ahmed …".
+  "İbn Hacer el-Askalânî" gibi adlar kısa atıfta artık bütün yazılır. Ad,
+  katalog satırındaki Düzenle ile kayıtta kısaltılabilir. Daha önce eklenmiş
+  kayıtlar değişmez.
 
 ## 0.5.0-beta.3.12 — Büyük belgede hızlı atıf motoru
 

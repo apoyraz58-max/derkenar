@@ -108,6 +108,14 @@ try {
     await d.waitForSelector("#preview:has-text('“Deneme”')");
     console.log("İbn Fâris 1392/1972: Madde adı ve önizleme");
     await d.click("#clear-basket");
+    // A catalog row's "Düzenle" puts the record into the library and opens it; the author is in DİA's full name, editable.
+    await d.fill("#q", "Ebyâtü’l-istişhâd");
+    await d.locator("#outside-offer .outside-row", { hasText: "Ebyâtü’l-istişhâd" }).first().locator("button.outside-edit").click();
+    const given = d.locator('[aria-label="Ad"]').first();
+    await given.waitFor();
+    if ((await given.inputValue()) !== "Ebü’l-Hüseyn Ahmed b. Fâris b. Zekeriyyâ b. Muhammed er-Râzî el-Kazvînî el-Hemedânî") fail(`catalog author not in DİA's full name: ${await given.inputValue()}`);
+    console.log("Katalog: Düzenle, müellif DİA tam adıyla");
+    await d.click("#ed-back");
     await d.click("#tab-kutuphane");
     await d.selectOption("#lib-new", "book");
     await d.fill('[data-field="title"]', "Deneme Kitabı");
