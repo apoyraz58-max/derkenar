@@ -71,6 +71,8 @@ export function mountVefeyat(): Promise<void> {
           .catch((e: unknown) => setMessage(`Şahıslarım listesi kurulamadı: ${e instanceof Error ? e.message : String(e)}`, "warning")),
       // The person card in the selected-name window (computed only when opened).
       explain: async (...args: Parameters<NonNullable<Host["explain"]>>) => (await import("./sahis-karti.js")).explainCandidates(...args),
+      // Teslim öncesi temizle: Künye's citations and bibliography become plain text as well (the user's choice, 2026-12-17).
+      finalizeCitations: async () => (await import("./document.js")).unlinkCitations(),
       personCard: (container: HTMLElement, context: PersonCardContext) =>
         void import("./sahis-karti.js")
           .then((card) => card.renderPersonCard(container, context, { say: (text, kind) => void say(text, kind) }))

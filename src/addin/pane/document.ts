@@ -584,24 +584,30 @@ function unlink(): void {
   }
   unlinkArmed = false;
   b.textContent = "Düz metne çevir";
-  void run("Düz metne çevriliyor", async () => {
-    const n = await serial(() => word.unlinkAll());
-    const removed = await cleanupAfterUnlink();
-    if (removed.includes("atıf durumu")) {
-      // Nothing of this document stays in memory either: no later save writes it back.
-      S.doc = emptyState(doc().style, doc().locale);
-      S.doc.auto = false;
-    } else {
-      doc().auto = false;
-      await word.saveState(doc());
-    }
-    order = [];
-    renderDocList();
-    if (orderListener) window.setTimeout(orderListener, 0);
-    renderPrefs();
-    void renderDocData();
-    setMessage(`${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""} Geri almak için Word'de Geri Al.`, "success");
-  });
+  void run("Düz metne çevriliyor", async () => setMessage(`${await unlinkCitations()} Geri almak için Word'de Geri Al.`, "success"));
+}
+
+/**
+ * Turns every citation and the bibliography into plain text and stops updating (Belge → Düz metne çevir,
+ * and Vefeyât's Teslim öncesi temizle inside Künye). Returns what was done, for the message.
+ */
+export async function unlinkCitations(): Promise<string> {
+  const n = await serial(() => word.unlinkAll());
+  const removed = await cleanupAfterUnlink();
+  if (removed.includes("atıf durumu")) {
+    // Nothing of this document stays in memory either: no later save writes it back.
+    S.doc = emptyState(doc().style, doc().locale);
+    S.doc.auto = false;
+  } else {
+    doc().auto = false;
+    await word.saveState(doc());
+  }
+  order = [];
+  renderDocList();
+  if (orderListener) window.setTimeout(orderListener, 0);
+  renderPrefs();
+  void renderDocData();
+  return `${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""}`;
 }
 
 export function wireDocument(): void {

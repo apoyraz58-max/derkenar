@@ -11,6 +11,9 @@
   "İbn Hacer el-Askalânî" gibi adlar kısa atıfta artık bütün yazılır. Ad,
   katalog satırındaki Düzenle ile kayıtta kısaltılabilir. Daha önce eklenmiş
   kayıtlar değişmez.
+- Teslim öncesi temizle artık Künye'nin atıflarını ve kaynakçasını da düz
+  metne çevirir; teslim kopyası tek düğmeyle hazırlanır. Görünen metin
+  değişmez.
 
 ## 0.5.0-beta.3.12 — Büyük belgede hızlı atıf motoru
 

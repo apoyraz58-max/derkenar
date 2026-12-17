@@ -38,6 +38,8 @@ export interface Host {
   /** Künye draws the selected person's card (identity, sourced information, works) in this container; null on its own. */
   explain?: (alias: string, candidates: readonly Person[], locals: readonly LocalPerson[], text: string, confirmed: Person | null) => Promise<string[]>;
   personCard: ((container: HTMLElement, context: PersonCardContext) => void) | null;
+  /** Teslim öncesi temizle inside Künye: Künye turns its citations and bibliography into plain text; returns what it did, for the message. */
+  finalizeCitations?: () => Promise<string>;
 }
 
 /** What Künye's person card needs: the person Vefeyât resolved the selected name to. */

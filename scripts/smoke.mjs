@@ -196,6 +196,42 @@ try {
     await d.close();
   }
 
+  // Vefeyât's Teslim öncesi temizle inside Künye: Künye's citations and bibliography become plain text too.
+  {
+    const d = await browser.newPage({ viewport: { width: 380, height: 900 } });
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html?action=insert");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.click("#tab-kutuphane");
+    await d.selectOption("#lib-new", "book");
+    await d.fill('[data-field="title"]', "Teslim Kitabı");
+    await d.click("#ed-back");
+    await d.click("#tab-atif");
+    await d.fill("#q", "Teslim Kitabı");
+    await d.click("#results .r-title:has-text('Teslim Kitabı')");
+    await d.click("#insert");
+    await d.waitForFunction(() => window.__notes().length === 1 && document.querySelector("#basket-section").hidden);
+    await d.click("#tab-belge");
+    await d.click("#bibliography");
+    await d.waitForSelector("#message:has-text('Kaynakça')");
+    const controls = () => d.evaluate(() => window.__doc.flow.reduce((n, x) => n + (x.fn ? x.fn.controls.length : 0) + (x.cc ? 1 : 0) + (x.controls?.length ?? 0), 0));
+    if (!(await controls())) fail("no Künye controls before the submission cleanup");
+    await d.click("#tab-vefeyat");
+    // Vefeyât is ready once it has read the selection (no name selected here).
+    await d.waitForFunction(() => /şahıs adı/.test(document.querySelector("#vefeyat-host")?.shadowRoot?.getElementById("message")?.textContent ?? ""));
+    await d.evaluate(() => document.querySelector("#vefeyat-host").shadowRoot.getElementById("run-temizlik").click());
+    await d.evaluate(() => document.querySelector("#vefeyat-host").shadowRoot.getElementById("run-temizlik").click());
+    const vefMessage = () => d.evaluate(() => document.querySelector("#vefeyat-host").shadowRoot.getElementById("message")?.textContent ?? "");
+    await d.waitForFunction(() => /Temizlendi|temizliği/.test(document.querySelector("#vefeyat-host").shadowRoot.getElementById("message")?.textContent ?? ""), null, { timeout: 8000 }).catch(async () => fail(`submission cleanup: ${await vefMessage()} | ${await d.textContent("#message")}`));
+    const said = await vefMessage();
+    if (!said.includes("1 atıf ve kaynakça düz metne çevrildi")) fail(`submission cleanup left Künye's citations: ${said}`);
+    if (await controls()) fail("Künye controls left after the submission cleanup");
+    if (!(await d.evaluate(() => window.__notes()[0] ?? "")).includes("Teslim Kitabı")) fail("citation text lost in the submission cleanup");
+    if (await d.evaluate(() => "derkenar" in window.__doc.settings)) fail("citation state left after the submission cleanup");
+    console.log("Teslim öncesi temizle: atıf ve kaynakça düz metin");
+    await d.close();
+  }
+
   // 1. Zotero RDF export: items, collections, notes, tags, İSNAD roles.
   await page.click("#tab-aktar");
   await page.setInputFiles("#file", { name: "kutuphane.rdf", mimeType: "application/rdf+xml", buffer: RDF });

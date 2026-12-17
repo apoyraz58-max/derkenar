@@ -191,7 +191,7 @@ export const FAKE = String.raw`
     context: {
       requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
       document: {
-        settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }) },
+        settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }), refreshAsync: (cb) => cb?.({ status: "succeeded" }) },
         addHandlerAsync: (_t, h, cb) => {
           const ok = !selHandlers.some((x) => x.name === h.name);
           if (ok) selHandlers.push(h);

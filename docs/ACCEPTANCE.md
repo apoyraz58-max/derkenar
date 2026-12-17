@@ -32,6 +32,10 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 - AC-AD-2. "İbn …" ile başlayan meşhur ad bütün kalır ("İbn Hacer el-Askalânî", "İbn Kayyim el-Cevziyye"); meşhur addaki nisbe adda ikinci kez yazılmaz. Tam adda meşhur addan sonra gelen nisbeler ("et-Tûsî") ve DİA'nın parantez içindeki ikinci künyesi yazılmaz. Tam adı olmayan ya da tam adı meşhur adla başlayan şahıs ("Ebû Hanîfe") eskisi gibi kalır.
 - AC-AD-3. Katalog satırındaki Düzenle kaydı kütüphaneye ekler ve düzenleyicide açar; ad elle kısaltılabilir, atıf kayıttaki adı yazar. Daha önce kütüphaneye eklenmiş kayıtlar değişmez.
 
+## Teslim öncesi temizle (Künye içinde)
+
+- AC-TES-1. Künye içinde Vefeyât'ın Teslim öncesi temizle'si (iki tıklamayla onaylı) Vefeyât'ın tarih denetimlerini ve ayarlarını kaldırdıktan sonra Künye'nin atıflarını ve kaynakçasını düz metne çevirir; görünen metin değişmez, otomatik güncelleme kapanır, Belge sekmesindeki seçime göre Künye verisi belgeden kalkar (Düz metne çevir'in aynısı). İleti ikisini birlikte söyler. Künye kısmı başarısız olursa ileti uyarır ve Düz metne çevir'i önerir. Tek başına Vefeyât eskisi gibidir.
+
 ## Bitişik atıflar
 
 | Kimlik | Z | Kriter |
