@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.13 — Künye Komut, dipnot hafızası, pusula, iç göndermeler, görevler
 
 - **Künye Komut** (Ctrl+K ya da başlıktaki ⌨): eser ve sayfa yazıp Enter ile atıf
   ("tahrir 1/45"), yalnız sayfa yazınca son eser, `>` komutlar, `!` denetim, `+` yeni,
