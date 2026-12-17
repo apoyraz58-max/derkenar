@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.15 — Atıf aramasında cilt/sayfa
 
 - Atıf aramasında eser adından sonra cilt/sayfa yazınca ("takrir 1/45") katalogdaki
   eserler kaybolmuyor; tıklanınca cilt ve sayfa atıfa girer.
