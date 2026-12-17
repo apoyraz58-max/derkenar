@@ -1,5 +1,26 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-17 — Evre 2: normal atıf eklemede gerileme denetimi
+
+**Taklit Word**, s700 (4.900 atıf, 980 eser). Gerçek Word'de ölçülmedi. Kayıtlar
+`bench/results/word-202612171358-abfddd6-s700.*` ve `word-202612171400-abfddd6-s700.*` (Evre 2
+kodu, işlenmemiş çalışma kopyasında; kayıttaki commit adı bu yüzden abfddd6); karşılaştırma
+`word-202612171229-7878e72-s700.*` (Evre 1 sonu). n=3, ortalama (p50).
+
+| İşlem | Evre 1 | Evre 2 (1. ölçüm) | Evre 2 (2. ölçüm) |
+|---|---:|---:|---:|
+| yeni dipnot: Word'e yazma | 0,5 | 0,57 | 0,63 |
+| yeni dipnot: ardından güncelleme | 158 (158) | 171 (179) | 164 (174) |
+| dipnot düzenleme (sayfa) | 89,7 | 85,8 | 95,3 |
+| atıf önizleme | 10 | 9,5 | 11 |
+| kaynakça oluşturma | 1.156 | 1.137 | — |
+| belgeyi denetle | 318 | 344 | — |
+
+Atıf eklemeye Evre 2'nin kattığı iş: atıftan sonra hafızaya bir IndexedDB yazımı (beklenmez)
+ve boş öneri listesinde en çok 500 kayıtlık sıralama. Farklar ölçümler arası oynamayla aynı
+büyüklükte; ±%15 kapısının (AC-W2-KAPI-2) içinde. Pusula, bölüm okuma, iç gönderme ve
+görevler yalnız istendiğinde çalışır; büyük belgede süreleri ölçülmedi (KI-152).
+
 ### 2026-12-17 — Kaynakça dilimli (KI-051)
 
 **Taklit Word**, s700 (4.900 atıf, 980 eser, 945 kaynakça girdisi). Kayıt

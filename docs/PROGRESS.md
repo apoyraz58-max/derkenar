@@ -24,11 +24,11 @@ tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur.
 | W1.07 | Office.js destek matrisi | Planlandı | Yeni. KI-019, KI-049, KI-127 bu pakette |
 | W1.08 | Güvenlik, mahremiyet, veri bütünlüğü kapanışı | Gerçek ortam doğrulaması bekliyor | E1.03, E1.04, E1.10, E1.11 kanıtları. Evre 1: zararlı kaynakça testi (`test/zararli-veri.test.ts`), Word'e denetim karakteri gitmez, uzun alan sınırı; gerçek Word kontrol listesine G1–G9 ve pakete `guvenlik/` dosyaları. CSP ve IndexedDB WebView2/WKWebView'de denenmedi |
 | W1.09 | Yayın ve kurulum güvenilirliği | Geliştiriliyor | E1.06, E1.07: iki kanal Pages'te çalışıyor (kararlı `v0.5.0-beta.3.11`); kurulum betikleri Windows/Mac'te sistemli denenmedi (KI-009). Etiket disiplini kuralı yazılacak |
-| W2.01 | Künye Komut | Geliştiriliyor | E1.09'dan devralındı. Evre 1 (1.4): paylaşılan çalışma zamanı ve yedi kısayolun prototipi `manifest-kisayol.xml` (c413410), taklit Word'de sınandı, gerçek Word'de denenmedi; varsayılan manifestte yok (`docs/KISAYOL-PROTOTIPI.md`) |
-| W2.02 | Dipnot hafızası | Başlanmadı | Temel: atıf asistanı (AC-ATIF-11/12) |
-| W2.03 | Atıf pusulası | Başlanmadı | Temel: eser kullanım haritası (AC-ATIF-13/14); kapsam başlarken kesinleşir |
-| W2.04 | Akıllı iç atıflar | Başlanmadı | E5.04 |
-| W2.05 | Kaynaklandırma görevleri | Başlanmadı | |
+| W2.01 | Künye Komut | Otomatik testleri başarılı | Evre 2 (2026-12-17, f82d8ab, d749218): pencere Ctrl+K/⌨, önekler, önizleme, son/favori komut, Arapça ve çift harf toleransı; `test/komut.test.ts`, smoke "Evre 2". Kendi Word kısayolu yok (KI-150); kısayol manifestinde Atıf kısayolu iki kez. Gerçek Word'de denenmedi (`docs/EVRE-2-WORD-DENEME.md` K1–K11) |
+| W2.02 | Dipnot hafızası | Otomatik testleri başarılı | Evre 2: hafıza (bu bilgisayarda, 500 eser), yalnız sayfa ile son eser, önceki cilt yalnız ayrı satırda, sepette son atıf düğmeleri, önceki dipnot, eser kısayolu, belge favorileri; `test/hafiza.test.ts`, smoke. KI-151, KI-157. Gerçek Word'de denenmedi (H1–H5) |
+| W2.03 | Atıf pusulası | Otomatik testleri başarılı | Evre 2: eser kullanım haritası pusulaya genişletildi (toplam, cilt, yer, tekrar, ilk/son, bölüm); eldeki atıf sırasından kurulur; `test/pusula.test.ts`, smoke. KI-152, KI-153. Gerçek Word'de denenmedi (P1–P5) |
+| W2.04 | Akıllı iç atıflar | Otomatik testleri başarılı | Evre 2: REF/PAGEREF/NOTEREF alanları, gizli yer imleri, güncelle ve doğrula, elle yazılmış gönderme taraması; `test/icatif.test.ts`, smoke (taklit Word modeli). KI-156 (P1: gerçek Word doğrulaması şart). Gerçek Word'de denenmedi (I1–I8) |
+| W2.05 | Kaynaklandırma görevleri | Otomatik testleri başarılı | Evre 2: sekiz tür, öncelik, gizli yer imiyle bağ, süzgeç, Git/doğrula, teslim raporu; belge ayarında; `test/gorev.test.ts`, smoke. KI-155. Gerçek Word'de denenmedi (G1–G9) |
 | W3.01 | Katalog kökeni ve hata bildirimi | Başlanmadı | E4.01; KI-030 (lisans) beta'yı engeller |
 | W3.02 | Üç katmanlı arama | Başlanmadı | E4.02 |
 | W3.03 | Vefeyât şahıs otoritesi Word'de | Geliştiriliyor | E4.04, E4.07, E4.08 kanıtları (Şahıslarım, şahıs kartı, alfabeler arası arama taklit Word'de) |
@@ -101,6 +101,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-17 — Evre 2: klavye merkezli yazım
+
+Dal `claude/evre-1-atif-motoru` (f82d8ab, d749218), birleştirilmedi. Rapor: `docs/EVRE-2-RAPORU.md`.
+
+- W2.01–W2.05 kodlandı; birim testleri (`komut`, `hafiza`, `pusula`, `icatif`, `gorev`) ve smoke "Evre 2" adımı geçti. Gerçek Word'de hiçbiri denenmedi; rehber `docs/EVRE-2-WORD-DENEME.md`.
+- Normal atıf eklemeye iş eklenmedi; taklit Word s700'de "yeni dipnot: ardından güncelleme" Evre 1'de 158 ms, Evre 2'de iki ölçümde 171 ve 164 ms (n=3; ±%15 kapısı içinde, `docs/BENCHMARKS.md`).
+- Yeni Office.js çağrıları `docs/WORD-DESTEK-MATRISI.md`'de (W1.07'nin ilk satırları). Açık sorunlar KI-150…157.
 
 ### 2026-12-17 — Evre 1: atıf motoru, güvenlik, kısayol prototipi
 

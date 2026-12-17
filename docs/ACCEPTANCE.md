@@ -129,6 +129,50 @@ Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
 | AC-W1.09-2 | Z | Etiket ve yayın kuralı yazılı (`docs/SURUM.md`): tek yayın sorumlusu, etiket adı kuralı, bir oturum başka oturumun yayınını değiştirmez; geri dönüş bir kez denenmiş |
 | AC-W1.09-3 |  | Kullanılmayan etiketlerin (`v0.5.0-beta.3`, `v0.5.0-beta.4`) durumu kullanıcı kararıyla kayıtlı |
 
+## Evre 2 (W2) — Klavye merkezli yazım: Künye Komut, dipnot hafızası, pusula, iç atıflar, görevler
+
+2026-12-17'de yazıldı. "Taklit Word" satırları `npm run smoke` (Playwright + sahte Office.js)
+ve birim testleriyle karşılanır; **gerçek Word** sonucu ayrıca `docs/GERCEK-WORD-KONTROL.md`'ye
+yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-DESTEK-MATRISI.md`.
+
+**Evre kapısı (AC-W2-KAPI).** Evre 2 şu koşullar olmadan tamamlanmış sayılmaz:
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W2-KAPI-1 | Z | W2.01–W2.05 zorunlu kriterleri taklit Word'de ve gerçek Word'de (Windows M365) karşılanmış |
+| AC-W2-KAPI-2 | Z | Normal atıf eklemede Evre 1'e göre kabul edilemez gerileme yok: taklit Word s700'de atıf ekleme ve güncelleme süreleri Evre 1 kaydının ±%15'i içinde (`docs/BENCHMARKS.md`) |
+| AC-W2-KAPI-3 | Z | Yeni şerit grubu yok; manifest metni değişmedi (şerit parmak izi aynı) |
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W2.01-1 | Z | Künye Komut bölmede Ctrl+K (ve Ctrl+Shift+P) ile ya da başlıktaki ⌨ düğmesiyle açılır; kısayol manifestinde Atıf kısayolu iki saniye içinde ikinci kez basılınca açılır. Komut belgeye yazılmaz |
+| AC-W2.01-2 | Z | ↑/↓ seçer, Enter çalıştırır, Esc kapatır; fare ile tıklama da çalışır |
+| AC-W2.01-3 | Z | "eser cilt/sayfa" (ör. "tahrir 1/45") Enter ile atıf ekler; seçili satırın atıf önizlemesi Word'e dokunmadan gösterilir |
+| AC-W2.01-4 | Z | Önekler: `>` komutlar, `!` denetim, `+` yeni, `?` kütüphane ve katalog araması (atıf yapmaz), `@` Vefeyât şahıs araması; `#` (fiş) ve `+fis` "henüz geliştirilmedi" diye pasif görünür, çalıştırılamaz |
+| AC-W2.01-5 | Z | Son komutlar (10) ve favori komutlar (Ctrl+D) bu bilgisayarda saklanır, boş girdide listelenir |
+| AC-W2.01-6 | Z | Arama Türkçe harfleri, transkripsiyon işaretlerini, Arapça harekeyi, tatvili, hemzeli elifi, elif maksûreyi ve te merbûtayı katlar; sonuç yoksa çift harf farkına tahammül eden ikinci arama yapılır (`test/komut.test.ts`) |
+| AC-W2.02-1 | Z | Atıf eklenince ya da güncellenince her eserin sayısı, zamanı ve son sade yeri (cilt/sayfa, varak) bu bilgisayarda saklanır; madde, hadis, sûre yerleri saklanmaz; en çok 500 eser |
+| AC-W2.02-2 | Z | Atıf sekmesinin boş aramasında sıra: belgenin favorileri, son kullanılanlar, bu belgede kullanılanlar, önceki çalışmalarda sık kullanılanlar (en az 3 atıf), yeni eklenenler |
+| AC-W2.02-3 | Z | Künye Komut'a yalnız yer ("47", "2/45", "vr. 12b") yazılınca son atıf yapılan eser önerilir; önceki cilt yalnız ayrı, açıkça etiketli satırda ("son atıftaki cilt 1") önerilir. Önceki sayfa ya da baskı kullanıcıya gösterilmeden yeni atfa taşınmaz |
+| AC-W2.02-4 | Z | Sepetteki eserin son atfı "Bu eserin son atfı: 1/45" ve "yalnız c. 1" düğmeleriyle gösterilir; tıklanmadıkça kutulara yazılmaz |
+| AC-W2.02-5 | Z | Önceki dipnotun kaynağı (`>onceki`) sepete gelir; cilt görünür, sayfa boş kalır |
+| AC-W2.02-6 | Z | Esere kullanıcı kısayolu verilir (`+kisayol`, tek kelime, 1–12 harf/rakam, eser başına bir); "kısayol 1/45" o esere atıf yapar |
+| AC-W2.02-7 | Z | Belgenin favori eserleri (`+favori`, Ctrl+D) belge ayarında saklanır |
+| AC-W2.03-1 | Z | Pusula her eser için toplam atıf, ciltler, farklı yerler, aynı yerin tekrarları (hangi dipnotlarda), ilk ve son atıfı gösterir (`test/pusula.test.ts`) |
+| AC-W2.03-2 | Z | Pusula pencerenin elindeki atıf sırasından kurulur (otomatik izleyicinin okuduğu); Word yalnız sıra boşsa ya da "Haritayı yenile" ile okunur |
+| AC-W2.03-3 | Z | "Bölümleri oku" başlıkları (Başlık 1–9) bir kez okur ve her atıfın bölümünü gösterir; dipnotları bölümlere ayıramayan Word'de bunu söyler |
+| AC-W2.03-4 | Z | Satıra basınca kalıcı atıf kimliğiyle o atıf seçilir; kimlik bulunmaz ya da çoğalmışsa seçim yapılmaz, uyarılır |
+| AC-W2.04-1 | Z | Başlık, resim yazısı (tablo/şekil) ve dipnot hedefine Word alanı olarak gönderme eklenir (REF metin, PAGEREF sayfa, NOTEREF dipnot no.); hedefe gizli `_Kunye_` yer imi konur, varsa yeniden kullanılır |
+| AC-W2.04-2 | Z | Ekleme öncesinde hedef yeniden okunur; metni değiştiyse gönderme yazılmaz ("Belge değişmiş") |
+| AC-W2.04-3 | Z | "Güncelle ve doğrula" bütün REF/PAGEREF/NOTEREF alanlarını (Künye'nin ve Word'ün) günceller; yer imi silinmiş ya da Word hata sonucu veren göndermeler bozuk diye listelenir |
+| AC-W2.04-4 | Z | Elle yazılmış göndermeler taranır: olmayan dipnot numarası hata; dipnot no., sayfa, bölüm uyarı; yukarıda/aşağıda bilgi. Belgede değişiklik yapılmaz (`test/icatif.test.ts`) |
+| AC-W2.04-5 | Z | WordApi 1.4/1.5 yoksa ekleme ve güncelleme yapılmış gibi gösterilmez; açıklamalı ileti verilir |
+| AC-W2.05-1 | Z | Sekiz görev türü, üç öncelik, isteğe bağlı not; görev seçili metne, seçim yoksa paragrafa, dipnot içindeyse dipnota gizli `_KunyeG_` yer imiyle bağlanır |
+| AC-W2.05-2 | Z | Görevler belge ayarında (atıf durumuyla) saklanır; belge kapatılıp açılınca kalır; bozuk kayıt atılır, uydurulmaz (`test/gorev.test.ts`) |
+| AC-W2.05-3 | Z | Tür, öncelik, durum ve bölüme göre süzülür; bölüm istenince başlıklardan okunur |
+| AC-W2.05-4 | Z | "Git" yer imini seçer; metin değiştiyse uyarır, yer silindiyse başka yere gitmez ve kayıtlı metni gösterir; "Bağlantıları doğrula" hepsini denetler |
+| AC-W2.05-5 | Z | Açık görevler belge denetiminde, Teslim bölümünde ve "Düz metne çevir"/Teslim öncesi temizle iletisinde raporlanır; atıf durumu silinince görev yer imleri de silinir |
+
 ## E0.01 — Proje hafızası
 
 | Kimlik | Z | Kriter |

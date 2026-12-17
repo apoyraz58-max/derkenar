@@ -1,0 +1,38 @@
+# Word destek matrisi (W1.07)
+
+Her Office.js çağrısının gereksinim kümesi ve platform durumu. **Durum sütunları yalnız gerçek
+denemeyle değişir**; deneme `docs/GERCEK-WORD-KONTROL.md`'ye sürüm, yapı numarası ve tarihle
+yazılır. "Küme" sütunu Microsoft'un gereksinim kümesi belgesine göre beklenen durumdur
+(<https://learn.microsoft.com/office/dev/add-ins/reference/requirement-sets/word/word-api-requirement-sets>),
+denenmiş sonuç değildir.
+
+W1.07 başlanmadı: matrisin Evre 1 özellikleri (atıf, kaynakça, dipnot okuma, CustomXML,
+paylaşılan çalışma zamanı) bu pakette doldurulacak. Aşağıdaki tablo Evre 2'de eklenen çağrılarla
+başlar (CLAUDE.md: her yeni çağrı buraya yazılır).
+
+Kısaltmalar: **2016/2019/2021** tek seferlik satın alınan Windows sürümleri (kümeleri sabittir),
+**M365** Microsoft 365 Windows, **Mac** Microsoft 365 Mac, **Online** Word web.
+Durum: çalışır · sınırlı · yok · denenmedi.
+
+## Evre 2 (W2.01–W2.05) çağrıları
+
+| Özellik | Çağrı | Küme | Küme beklentisi 2016/2019/2021 | M365 | Mac | Online | Künye'nin davranışı küme yoksa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pusula "Bölümleri oku", görev bölümü, iç gönderme hedefleri | `Body.paragraphs`, `Paragraph.styleBuiltIn`, `Paragraph.style`, `Range.expandTo`, `Paragraph.getRange` | WordApi 1.3 | var (beklenen) | denenmedi | denenmedi | denenmedi | Hata iletisi: "başlıkları okuyamıyor (WordApi 1.3 gerekli)" |
+| Bölümdeki dipnot ve sonnot sayısı | `Range.footnotes`, `Range.endnotes` | WordApi 1.5 | yok (beklenen) | denenmedi | denenmedi | denenmedi | Yalnız metin içi atıfların bölümü bulunur; ileti "dipnotları bölümlere ayıramıyor" |
+| Gizli yer imi (görev bağı, gönderme hedefi) | `Range.insertBookmark`, `Range.getBookmarks`, `Document.getBookmarkRangeOrNullObject`, `Document.deleteBookmark` | WordApi 1.4 | yok (beklenen) | denenmedi | denenmedi | denenmedi | Görev yer imsiz kaydedilir ve bunu söyler; "Git" devre dışı, açıklamalı |
+| İç gönderme alanı ekleme | `Range.insertField` (`Ref`, `PageRef`, `NoteRef`), `NoteItem.reference` | WordApi 1.5 | yok (beklenen) | denenmedi | denenmedi | denenmedi | "Alan ekleyemiyor (WordApi 1.5)"; Word'ün Başvurular → Çapraz Başvuru komutu önerilir, Künye onları da doğrular |
+| İç göndermeleri okuma ve doğrulama | `Body.fields`, `Field.code`, `Field.result` | WordApi 1.4 | yok (beklenen) | denenmedi | denenmedi | denenmedi | "Alanları okuyamıyor (WordApi 1.4)" |
+| İç göndermeleri güncelleme | `Field.updateResult` | WordApi 1.5 | yok (beklenen) | denenmedi | denenmedi | denenmedi | Güncellemeden yalnız doğrular; Ctrl+A, F9 önerilir |
+| Önceki dipnotun kaynağı (`>onceki`) | `NoteItem.reference.compareLocationWith`, `Body.getRange("Whole").compareLocationWith` | WordApi 1.5 (notlar), 1.3 (karşılaştırma) | yok (beklenen) | denenmedi | denenmedi | denenmedi | "Dipnotların yerini okuyamıyor"; Atıf sekmesindeki son kaynak önerilir |
+| Elle yazılmış gönderme taraması, seçme | `Body.text`, `NoteItem.body.text`, `Body.search` | WordApi 1.1 (+1.5 dipnotlar) | var (beklenen; dipnotlar yok) | denenmedi | denenmedi | denenmedi | Dipnotsuz sürümde yalnız ana metin taranır |
+| Künye Komut penceresi | bölme içi HTML; Word çağrısı yok | — | — | denenmedi | denenmedi | denenmedi | — |
+| Künye Komut'u belgeden açma | Atıf kısayolu (Alt+Shift+Z) iki kez; yalnız klavye kısayolu manifesti | SharedRuntime 1.1, KeyboardShortcuts 1.1 | yok | denenmedi | denenmedi | yok (kısayol desteklenmez) | Bölmede Ctrl+K (F6 ile bölmeye geçilir) |
+
+Notlar:
+
+- Gizli yer imi adları `_Kunye_` (gönderme hedefi) ve `_KunyeG_` (görev) ile başlar; alt çizgi
+  ile başlayan adlar Word'ün Yer İmi listesinde "Gizli yer imleri" işaretlenmedikçe görünmez.
+- `Range.getBookmarks(true, false)`: gizli yer imleri dahil, aralığa yalnız bitişik olanlar hariç.
+- Görev yer imleri "Düz metne çevir"de atıf durumu silinirse silinir; gönderme hedefleri kalır
+  (Word alanları onlara bağlıdır).

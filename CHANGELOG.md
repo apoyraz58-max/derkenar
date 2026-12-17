@@ -2,6 +2,21 @@
 
 ## Yayımlanmamış
 
+- **Künye Komut** (Ctrl+K ya da başlıktaki ⌨): eser ve sayfa yazıp Enter ile atıf
+  ("tahrir 1/45"), yalnız sayfa yazınca son eser, `>` komutlar, `!` denetim, `+` yeni,
+  `?` kütüphane ve katalog araması, `@` şahıs. Son ve favori komutlar; Arapça harekesiz
+  ve çift harf hatalı aramada da bulur. Kısayol manifestinde Atıf kısayoluna iki kez basınca.
+- **Dipnot hafızası**: önceki çalışmalarda sık kullanılan eserler, eserin son cilt/sayfası
+  (görerek seçilir, kendiliğinden yazılmaz), önceki dipnotun kaynağı, esere kendi
+  kısayolunuz ("th 1/45"), belgenin favori eserleri.
+- **Atıf pusulası** (Belge sekmesi): her eserin atıf sayısı, ciltleri, aynı yerin tekrarı,
+  ilk ve son atıfı; istenince bölümleri.
+- **İç göndermeler**: başlığa, tablo/şekil yazısına ve dipnota Word alanı olarak gönderme;
+  "Güncelle ve doğrula" silinmiş hedefi bulur; elle yazılmış "bk. dn. 45" gibi göndermeler
+  taranır.
+- **Kaynaklandırma görevleri**: sekiz tür, öncelik, metne bağlı; belgeyle saklanır, teslimden
+  önce raporlanır.
+
 - Kaynakça oluşturma uzun belgede pencereyi dondurmaz: kaynakça parça parça
   hazırlanır (taklit Word, 700 sayfa: en uzun donma 0,9 sn → 0,16 sn). Çıktı
   aynıdır (testle). Gerçek Word'de ölçülmedi.
