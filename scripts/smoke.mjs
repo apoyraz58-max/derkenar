@@ -251,6 +251,15 @@ try {
       await d.waitForSelector("#komut:not([hidden])", { timeout: 4000 }).catch(() => fail("Ctrl+K Künye Komut'u açmadı"));
       await d.fill("#komut-q", text);
     };
+    // Kütüphanedeki kayıt Atıf sonuçlarında Düzenle ile açılır (katalogdan eklenmiş kitaplar için).
+    await d.click("#tab-atif");
+    await d.fill("#q", "Tahrîr Deneme");
+    await d.click('#results li:has-text("Tahrîr Deneme Kitabı") .r-edit');
+    await d.waitForSelector("#view-kaynak:not([hidden])", { timeout: 4000 }).catch(() => fail("Atıf sonucundaki Düzenle düzenleyiciyi açmadı"));
+    if (await d.evaluate(() => window.__notes().length)) fail("Düzenle atıf ekledi");
+    await d.click("#ed-back");
+    await d.click("#tab-atif");
+    await d.fill("#q", "");
     // 2.1: eser ve yer yazıp Enter: atıf; önizleme belgeye bir şey yazmadan gösterilir.
     await d.click("#tab-atif");
     await komut("tahrir 1/45");

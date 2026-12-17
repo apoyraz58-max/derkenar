@@ -341,3 +341,5 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .task-row .actions { margin-top: 2px; }
 .xref-row { padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 12px; overflow-wrap: anywhere; }
 .xref-row.bad { color: var(--error); }
+/* Atıf sonuçlarında Düzenle: kütüphanedeki (katalogdan eklenmiş) kaydı düzeltmek için. */
+.results .r-edit { font-size: 11px; font-weight: normal; margin-left: 4px; }

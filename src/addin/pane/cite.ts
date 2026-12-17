@@ -407,6 +407,17 @@ function renderResults(): void {
     const li = resultRow(item, { role: "option", "aria-selected": String(i === cursor), class: inBasket.has(item.key) ? "in-basket" : "" });
     const uses = !grouped && suggestions[i]?.count;
     if (uses) li.querySelector(".r-author")?.append(` · ${uses} atıf`);
+    // Katalogdan eklenmiş kitap da burada düzeltilir (müellif adını kısaltmak, baskıyı düzeltmek).
+    const edit = h("button", { type: "button", class: "link r-edit", title: "Künyeyi düzenle (sağ tık da olur)" }, "Düzenle");
+    edit.onclick = (e) => {
+      e.stopPropagation();
+      openEditor(item.key);
+    };
+    li.querySelector(".r-more")?.append(" ", edit);
+    li.oncontextmenu = (e) => {
+      e.preventDefault();
+      openEditor(item.key);
+    };
     li.onclick = (e) => {
       cursor = i;
       addSearchResult(item);

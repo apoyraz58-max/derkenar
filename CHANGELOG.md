@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Atıf sekmesindeki kütüphane sonuçlarında **Düzenle** bağlantısı (sağ tık da olur):
+  katalogdan eklenmiş bir kitabın künyesi, müellif adı dahil, oradan düzeltilir.
+
 ## 0.5.0-beta.3.13 — Künye Komut, dipnot hafızası, pusula, iç göndermeler, görevler
 
 - **Künye Komut** (Ctrl+K ya da başlıktaki ⌨): eser ve sayfa yazıp Enter ile atıf
