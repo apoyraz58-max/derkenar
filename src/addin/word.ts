@@ -6,6 +6,7 @@
 import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, documentState, parseState, type FoundCitation } from "../core/docstate.js";
 import { LIBRARY_NS } from "../core/librarycopy.js";
 import type { DocState, Segment } from "../core/types.js";
+import { wordSafeText } from "../core/html.js";
 import { record } from "./perf.js";
 import { onSelectionChanged as hubOnSelectionChanged } from "../../vefeyat/src/addin/selection-hub.js";
 
@@ -642,7 +643,7 @@ export function onSelectionChanged(handler: () => void): void {
 export async function insertPlainText(text: string): Promise<void> {
   if (!text.trim()) return;
   await Word.run(async (context) => {
-    const paras = text.split(/\n+/);
+    const paras = wordSafeText(text).split(/\n+/);
     let range = context.document.getSelection().insertText(paras[0]!, "Replace");
     for (const p of paras.slice(1)) range = range.insertParagraph(p, "After").getRange("End");
     await context.sync();

@@ -8,6 +8,18 @@ type Flags = Omit<Segment, "text">;
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
+/**
+ * C0 control characters other than tab, line feed and carriage return (and DEL):
+ * XML 1.0 cannot hold them, so Word refuses or garbles them. They come only
+ * from broken or hostile data (W1.08).
+ */
+const XML_INVALID = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\uFFFE\uFFFF]/g;
+
+/** Text with the characters a Word document cannot hold removed. */
+export function wordSafeText(text: string): string {
+  return text.replace(XML_INVALID, "");
+}
+
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
     if (code[0] === "#") {
@@ -55,7 +67,7 @@ export function htmlToSegments(html: string): Segment[] {
   const stack: { tag: string; flags: Flags }[] = [];
   const current = (): Flags => Object.assign({}, ...stack.map((s) => s.flags)) as Flags;
   const push = (raw: string): void => {
-    const text = decodeEntities(raw);
+    const text = wordSafeText(decodeEntities(raw));
     if (!text) return;
     const flags = current();
     const last = out[out.length - 1];

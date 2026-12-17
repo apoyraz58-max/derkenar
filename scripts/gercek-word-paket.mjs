@@ -13,7 +13,8 @@ import { strToU8, zipSync } from "fflate";
 // s700 (4.900 atıf): s700-5000 Word'de sorun çıkarırsa yedek (KI-065).
 const DOCS = ["s100", "s700-5000", "s700", "s1500", "s1500-yogun"];
 const EXPECTED = ["s100", "s700-5000", "s700", "s1500"];
-const missing = [...DOCS.map((d) => `dist/bench-docs/${d}.docx`), ...EXPECTED.flatMap((d) => [`dist/bench-docs/beklenen-${d}.md`, `dist/bench-docs/ek-kaynaklar-${d}.json`])].filter((f) => !existsSync(f));
+const HOSTILE = ["zararli.json", "zararli.ris", "zararli.bib"];
+const missing = [...DOCS.map((d) => `dist/bench-docs/${d}.docx`), ...HOSTILE.map((f) => `dist/bench-docs/${f}`), ...EXPECTED.flatMap((d) => [`dist/bench-docs/beklenen-${d}.md`, `dist/bench-docs/ek-kaynaklar-${d}.json`])].filter((f) => !existsSync(f));
 if (missing.length) {
   console.error(`Eksik: ${missing.join(", ")}\nÖnce: npm run bench:docx -- --profile=<profil> --beklenen`);
   process.exit(2);
@@ -143,6 +144,8 @@ for (const d of EXPECTED) {
   files[`belgeler/beklenen-${d}.md`] = strToU8(md);
   files[`belgeler/ek-kaynaklar-${d}.json`] = strToU8(readFileSync(`dist/bench-docs/ek-kaynaklar-${d}.json`, "utf8"));
 }
+// Güvenlik denetimi G8: içe aktarılacak sentetik zararlı kaynakça (bench/lib/zararli.ts).
+for (const f of HOSTILE) files[`guvenlik/${f}`] = strToU8(readFileSync(`dist/bench-docs/${f}`, "utf8"));
 const zip = zipSync(files, { level: 9 });
 writeFileSync("dist/kunye-gercek-word-paketi.zip", zip);
 console.log(`dist/kunye-gercek-word-paketi.zip: ${Object.keys(files).length} dosya, ${(zip.length / 2 ** 20).toFixed(1)} MB`);

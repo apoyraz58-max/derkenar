@@ -214,7 +214,7 @@ export class Renderer {
   }
 
   private view(id: string, item: CslItem): CslItem {
-    const view: CslItem = { ...item, id };
+    const view = clampLong({ ...item, id }) as CslItem;
     // İSNAD 2, Kitap-Elektronik: the format precedes the publisher.
     // The publication place stays in the catalog and exchange data.
     if (this.meta.isnad && view.type === "book" && typeof view.medium === "string" && /^(pdf|epub)$/i.test(view.medium.trim())) {
@@ -541,6 +541,31 @@ export function noRepeatedName(html: string): string {
  * "Güz 2013" is the year. Only after a comma, only before a year or a day: titles keep
  * their words. Footnotes and the bibliography keep the record's phrase.
  */
+/**
+ * Longest text a field may give citeproc. Its formatting time grows faster than
+ * the text (a 200.000-character title took seconds), so a broken or hostile
+ * record could freeze the pane (W1.08). No real title, name or place comes near
+ * it; the library keeps the whole value, only the rendered text ends in "…".
+ */
+export const FIELD_RENDER_LIMIT = 10_000;
+
+function clampLong(value: unknown): unknown {
+  if (typeof value === "string") return value.length > FIELD_RENDER_LIMIT ? `${value.slice(0, FIELD_RENDER_LIMIT)}…` : value;
+  if (Array.isArray(value)) return value.some(isLong) ? value.map(clampLong) : value;
+  if (value && typeof value === "object") {
+    if (!isLong(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clampLong(v)]));
+  }
+  return value;
+}
+
+function isLong(value: unknown): boolean {
+  if (typeof value === "string") return value.length > FIELD_RENDER_LIMIT;
+  if (Array.isArray(value)) return value.some(isLong);
+  if (value && typeof value === "object") return Object.values(value).some(isLong);
+  return false;
+}
+
 export function isnadInTextDates(html: string): string {
   const sp = "(?:\\s|&#160;)+";
   return html

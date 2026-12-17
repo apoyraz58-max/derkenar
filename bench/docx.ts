@@ -26,6 +26,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
 import { execSync } from "node:child_process";
 import { PAGE_PROFILES, type PageProfile } from "./lib/corpus.js";
+import { zararliBibtex, zararliCslJson, zararliRis } from "./lib/zararli.js";
 import { expectations, expectationsMarkdown, freshWorksJson, layout, plan, type Layout, type Plan } from "./lib/realword.js";
 
 /** Real-Word profiles beyond the page profiles: the 700-page thesis with 5.000 citations (Adım 6). */
@@ -93,6 +94,10 @@ function build(p: PageProfile): { bytes: Uint8Array; words: number; refs: number
 }
 
 mkdirSync("dist/bench-docs", { recursive: true });
+// Güvenlik denetimi G8 (docs/GERCEK-WORD-KONTROL.md): sentetik zararlı kaynakça dosyaları.
+writeFileSync("dist/bench-docs/zararli.json", zararliCslJson());
+writeFileSync("dist/bench-docs/zararli.ris", zararliRis());
+writeFileSync("dist/bench-docs/zararli.bib", zararliBibtex());
 for (const p of profiles) {
   const t0 = performance.now();
   const d = build(p);
