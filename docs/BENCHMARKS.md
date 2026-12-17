@@ -1,5 +1,27 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-17 — Kaynakça dilimli (KI-051)
+
+**Taklit Word**, s700 (4.900 atıf, 980 eser, 945 kaynakça girdisi). Kayıt
+`bench/results/word-202612171229-7878e72-s700.*`; önceki `word-202612170050-8bec861-s700.*`.
+Gerçek Word'de ölçülmedi.
+
+Kaynakça citeproc'un sayfalı kipiyle 50 girdilik dilimlerde yapılır; dilimler arasında pencere
+olayları işler. Dilim sırasında belge değişirse yarım kaynakça atılır. Girdisi önceki girdiye
+bağlı stillerde (`subsequent-author-substitute`, paralel atıf, kaynak birleştirme) tek parça
+yol kalır. Çıktı tek parça yolla aynıdır: dört stil × iki dil ve s700 boyutunda yapay tez
+(`test/kaynakca-parcali.test.ts`).
+
+| Kaynakça düğmesi | Önce | Sonra |
+|---|---:|---:|
+| En uzun ana iş parçacığı görevi | 913 ms | 156 ms |
+| Düğmeden mesaja | 967 ms | 1.156 ms |
+| CPU (ana iş parçacığı) | — | 1.006 ms |
+
+Toplam süre ≈0,2 sn uzadı (dilimler arası bekleme), pencere donmaz. Çekirdekte yapay tezde en
+uzun dilim 49 ms. Açılıştaki ≈580–660 ms'lik görevler kaynakçadan değildir (açılışta belgede
+kaynakça yok); KI-051'de kalır.
+
 ### 2026-12-17 — Evre 1: atıf motoru, büyük belge (taklit Word)
 
 **Hepsi taklit Word** ölçümüdür: Playwright, Chromium 158 ve sahte Office.js; Word gecikmesi

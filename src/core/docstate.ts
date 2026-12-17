@@ -239,18 +239,29 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   const cited = new Set([...ordered.flatMap((c) => c.items.map((r) => r.id)), ...uncited]);
   const unused = Object.keys(state.items).filter((k) => !cited.has(k));
   lap("compare");
+  const plan: RefreshPlan = { updates, restored, orphans, duplicates, bibliography: null, bibliographyChanged: false, bibliographySkipped: true, unused, edited };
   if (!withBibliography) {
     lap("bibliography");
-    return { updates, restored, orphans, duplicates, bibliography: null, bibliographyChanged: false, bibliographySkipped: true, unused, edited };
+    return plan;
   }
+  const done = planBibliography(state, plan, renderer, force);
+  lap("bibliography");
+  return done;
+}
+
+/**
+ * The bibliography part of a plan made without it (planRefresh(…, withBibliography = false)):
+ * the pane first lets the renderer make the bibliography in slices (prepareBibliography), then
+ * adds it here. Same result as planRefresh with the bibliography.
+ */
+export function planBibliography(state: DocState, plan: RefreshPlan, renderer: Renderer, force = false): RefreshPlan {
   const excluded = new Set(state.bibExcluded ?? []);
   const all = renderer.bibliography();
   const raw = all && excluded.size ? { ...all, entries: all.entries.filter((e) => !e.ids.length || !e.ids.every((id) => excluded.has(id))) } : all;
   const bibliography = raw && state.bibSections ? withSections(raw, state.items) : raw;
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
   const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
-  lap("bibliography");
-  return { updates, restored, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
+  return { ...plan, bibliography, bibliographyChanged, bibliographySkipped: undefined };
 }
 
 export function commitPlan(state: DocState, plan: RefreshPlan): void {

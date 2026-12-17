@@ -96,6 +96,7 @@ Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
 | AC-W1.03-1 | Z | AC-E2.06-1 karşılanmış (arama ve önizleme ≈100 ms, ölçümle) |
 | AC-W1.03-2 | Z | 1.500 sayfalık belgede hiçbir Künye işlemi pencereyi 500 ms'den uzun dondurmaz (uzun görev ölçümü); uzun işler ilerleme gösterir ve iptal edilebilir |
 | AC-W1.03-3 | Z | KI-051 ve KI-052 kapanmış |
+| AC-W1.03-4 | Z | Kaynakça dilimli yapılır ve çıktısı tek parça yolla aynıdır (her stil × dil, büyük belge); dilim sırasında belge değişirse yarım kaynakça yazılmaz (`test/kaynakca-parcali.test.ts`) |
 | AC-W1.04-1 | Z | AC-E1.05-2 karşılanmış ya da her fark gerekçeli; tahmin edilen numara yok (KI-011) |
 | AC-W1.04-2 | Z | Metin içi farkların hepsi gerekçe kaydına bağlı (KI-045) |
 | AC-W1.04-3 | Z | APA 7 ve Chicago 18 için sabit gerileme kümesi testte; çıktı değişikliği testi kırar |

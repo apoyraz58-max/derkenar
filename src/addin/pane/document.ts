@@ -11,7 +11,7 @@
  */
 import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
-import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planRefresh, putCitation, renderInput, signature, syncWorks } from "../../core/docstate.js";
+import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planBibliography, planRefresh, putCitation, renderInput, signature, syncWorks } from "../../core/docstate.js";
 import type { Renderer } from "../../core/engine.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
@@ -110,8 +110,8 @@ export async function refresh(force = false, quiet = false): Promise<void> {
     let nextOrder: FoundCitation[] = [];
     let nextOrphans: string[] = [];
     let nextSignature = "";
-    const result = await word.refreshDocument((found, lists) => {
-      const planStart = performance.now();
+    const result = await word.refreshDocument(async (found, lists) => {
+      let planStart = performance.now();
       readMs = planStart - started;
       const retag = new Map<number, string>();
       const seen = new Set<string>();
@@ -131,7 +131,20 @@ export async function refresh(force = false, quiet = false): Promise<void> {
         return { ...f, id: fresh };
       });
       // No bibliography and no abbreviations list in the document: the bibliography is not made.
-      const plan = planRefresh(draft, list, r, force, timings, lists.bibliography || lists.abbreviations);
+      // Otherwise it is made in slices (a long one froze the pane for most of a second, KI-051).
+      let plan = planRefresh(draft, list, r, force, timings, false);
+      if (lists.bibliography || lists.abbreviations) {
+        const bibStart = performance.now();
+        let paused = 0;
+        await r.prepareBibliography(async () => {
+          const p = performance.now();
+          await pause();
+          paused += performance.now() - p;
+        });
+        plan = planBibliography(draft, plan, r, force);
+        if (timings) timings.bibliography = (timings.bibliography ?? 0) + performance.now() - bibStart - paused;
+        planStart += paused;
+      }
       // Nihai denetim: how many citations the incremental updates had left different from a fresh run.
       if (force) for (const [id, html] of plan.updates) if (d.rendered[id] !== undefined && d.rendered[id] !== html) differed++;
       commitPlan(draft, plan);

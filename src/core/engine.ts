@@ -76,7 +76,7 @@ interface Engine {
   opt: { development_extensions: Record<string, boolean>; xclass?: string };
   rebuildProcessorState(citations: unknown[], mode: string, uncited?: string[]): [string, number, string][];
   processCitationCluster(citation: unknown, pre: [string, number][], post: [string, number][], flag?: unknown): [{ bibchange: boolean }, [number, string, string][]];
-  makeBibliography(): false | [Record<string, unknown>, string[]];
+  makeBibliography(section?: Record<string, unknown>): false | [Record<string, unknown>, string[]];
   previewCitationCluster(citation: unknown, pre: unknown[], post: unknown[], mode: string): string;
   updateItems(ids: string[]): void;
   updateUncitedItems(ids: string[]): void;
@@ -140,10 +140,17 @@ export class Renderer {
   private uncitedSig = "";
   /** Bibliography of the held state; null: to be made again. */
   private bib: Bibliography | null | undefined = undefined;
+  /** Bumped whenever citeproc's state may change: a bibliography being made in slices is then stale. */
+  private stateVersion = 0;
   /** Numbered styles and unsorted bibliographies: the order of first citations is the bibliography's order. */
   private readonly numbered: boolean;
   /** The style's output does not depend on what order citeproc saw the citations in. */
   readonly incrementalSafe: boolean;
+  /**
+   * citeproc's paged bibliography gives the same entries as one call: not when an entry depends
+   * on the one before it (subsequent-author-substitute) or on parallel or consolidated entries.
+   */
+  private readonly pageable: boolean;
   /** How the last renderCitations worked. */
   lastRun: RenderRun = { mode: "none", calls: 0, rendered: 0 };
 
@@ -170,6 +177,7 @@ export class Renderer {
     // Given-name disambiguation ("Ş. Doğan") comes out differently citation by citation than in
     // a full run (an editor's surname counts): such styles render in full (test/incremental.test.ts).
     this.incrementalSafe = !/disambiguate-add-givenname="true"/.test(styleXml);
+    this.pageable = !/subsequent-author-substitute|parallel-first|parallel-last|consolidate-containers/.test(styleXml);
     this.engine = this.newEngine();
   }
 
@@ -186,6 +194,7 @@ export class Renderer {
   }
 
   setItems(items: Record<string, CslItem>): void {
+    this.stateVersion++;
     this.items = {};
     for (const [id, item] of Object.entries(items)) {
       const view = this.view(id, item);
@@ -257,6 +266,7 @@ export class Renderer {
    * uncited list, too many changes, an error) renders everything from the start.
    */
   renderCitations(citations: readonly OrderedCitation[], uncited: readonly string[] = [], full = false): Map<string, string> {
+    this.stateVersion++;
     const next = this.prepare(citations);
     let reason = this.reasonFor(next, uncited, full);
     if (!reason) {
@@ -309,6 +319,7 @@ export class Renderer {
    * another run replaced the processor meanwhile (citeproc then holds that run's state).
    */
   async rebuildSliced(citations: readonly OrderedCitation[], uncited: readonly string[], pause: Yield, cancelled: () => boolean = () => false, budgetMs = 12): Promise<boolean> {
+    this.stateVersion++;
     const next = this.prepare(citations);
     this.held = null;
     this.outputs.clear();
@@ -483,10 +494,54 @@ export class Renderer {
     return this.bib;
   }
 
+  /**
+   * Makes the bibliography in pages of a few dozen entries, pausing between them, so a long
+   * bibliography (≈1.000 works: 0,6–0,9 s in one piece) does not freeze the pane (KI-051).
+   * The result is what bibliography() then returns. Styles whose entries depend on the entry
+   * before them, and whose paged output citeproc does not support, are made in one piece.
+   * If citeproc's state changes meanwhile (another refresh), nothing is kept.
+   */
+  async prepareBibliography(pause: Yield, pageLength = 50): Promise<void> {
+    if (!this.meta.hasBibliography || (this.bib !== undefined && this.held !== null) || this.held === null) return;
+    if (!this.pageable) return;
+    const version = this.stateVersion;
+    const section = this.defaultSection();
+    const ids: string[][] = [];
+    const entries: string[] = [];
+    let first: Record<string, unknown> | null = null;
+    let start: true | string = true;
+    for (;;) {
+      const result = this.engine.makeBibliography({ ...section, page_start: start, page_length: pageLength });
+      if (!result) return;
+      const [params, page] = result;
+      first ??= params;
+      const pageIds = (params.entry_ids as string[][]) ?? [];
+      ids.push(...pageIds);
+      entries.push(...page);
+      const last = pageIds.at(-1)?.at(-1);
+      if (params.done || last === undefined) break;
+      start = last;
+      await pause();
+      if (this.stateVersion !== version) return;
+    }
+    if (this.stateVersion !== version || this.held === null) return;
+    this.bib = this.finishBibliography({ ...first, entry_ids: ids }, entries);
+  }
+
+  /** citeproc's own exclusions (exclude types / fields), which it applies only to an unpaged call. */
+  private defaultSection(): Record<string, unknown> {
+    const opt = (this.engine as unknown as { bibliography: { opt: { exclude_types?: string[]; exclude_with_fields?: string[] } } }).bibliography.opt;
+    const exclude = [...(opt.exclude_types ?? []).map((value) => ({ field: "type", value })), ...(opt.exclude_with_fields ?? []).map((field) => ({ field, value: true }))];
+    return exclude.length ? { exclude } : {};
+  }
+
   private makeBibliography(): Bibliography | null {
     const result = this.engine.makeBibliography();
     if (!result) return null;
-    const [params, entries] = result;
+    return this.finishBibliography(result[0], result[1]);
+  }
+
+  private finishBibliography(params: Record<string, unknown>, entries: readonly string[]): Bibliography {
     const ids = (params.entry_ids as string[][]) ?? [];
     // İSNAD: several entries of one dictionary are one bibliography line (madde names are not listed).
     const seen = new Set<string>();

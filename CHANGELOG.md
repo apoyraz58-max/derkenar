@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Kaynakça oluşturma uzun belgede pencereyi dondurmaz: kaynakça parça parça
+  hazırlanır (taklit Word, 700 sayfa: en uzun donma 0,9 sn → 0,16 sn). Çıktı
+  aynıdır (testle). Gerçek Word'de ölçülmedi.
+
 ## 0.5.0-beta.3.12 — Büyük belgede hızlı atıf motoru
 
 - Uzun belgelerde atıf ekleme, silme ve taşıma sonrası güncelleme hızlandı.
