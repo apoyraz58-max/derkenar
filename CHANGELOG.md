@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.16 — Şamile kataloğunda baskı bilgisi
+
+- Şamile kataloğu: kartında yayınevi ya da yer açıkça yazılı olup katalogda eksik
+  kalan 29 kayıt tamamlandı (ör. et-Takrîr ve’t-tahbîr: Bulak, el-Matbaatü’l-Kübra’l-Emîriyye).
+  Kütüphaneye önceden eklenmiş kayıtlar değişmez.
+
 ## 0.5.0-beta.3.15 — Atıf aramasında cilt/sayfa
 
 - Atıf aramasında eser adından sonra cilt/sayfa yazınca ("takrir 1/45") katalogdaki
