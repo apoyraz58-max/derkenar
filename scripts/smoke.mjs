@@ -1046,6 +1046,8 @@ try {
   // the row tells the print, so that two editions can be told apart
   await page.waitForSelector("#outside-offer button:has-text('Şâmile, no. 5756')");
   if (!(await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).first().textContent())?.includes("Beyrut: Dâru İhyâi’t-Türâsi’l-Arabî, 25 cilt")) fail("catalog row without its print");
+  // the book's page on Şamile's site, next to the row (as an article's PDF link)
+  if ((await page.locator("#outside-offer .outside-row", { has: page.locator("button", { hasText: "Şâmile, no. 5756" }) }).locator("a", { hasText: "Şamile" }).first().getAttribute("href")) !== "https://shamela.ws/book/5756") fail("catalog row without its Şamile link");
   if (shots) await page.screenshot({ path: `${shots}/katalog.png`, fullPage: true });
   await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).first().click();
   await page.waitForSelector("#message:has-text('kataloğundan eklendi')");
@@ -1054,6 +1056,7 @@ try {
   await page.waitForTimeout(300);
   if (await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).count()) fail("catalog book offered again after it was added");
   if (!(await page.textContent("#basket"))?.includes("Umdetü’l-ḳārî")) fail("catalog book not in the citation");
+  if ((await page.locator("#results li", { hasText: "Umdetü’l-ḳārî" }).locator("a.r-open", { hasText: "Şamile" }).first().getAttribute("href").catch(() => null)) !== "https://shamela.ws/book/5756") fail("library row of a Şamile book without its Şamile link");
   await page.fill("#q", "");
   await page.click("#clear-basket");
   // Yerleşik veritabanı: DİA maddesi hiçbir dosya yüklenmeden aranır, tek tıkla eklenir ve atıfa girer.

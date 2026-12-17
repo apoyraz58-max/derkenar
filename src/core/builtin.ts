@@ -170,6 +170,8 @@ export interface ArticleLink {
   title: string;
   url: string;
   pdf?: boolean;
+  /** The link's text when it is neither "PDF" nor "Aç" ("Şamile"). */
+  label?: string;
 }
 
 export function articleLinks(r: ArticleRec): ArticleLink[] {

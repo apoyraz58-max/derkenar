@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { emptyState, planRefresh, putCitation } from "../src/core/docstate.js";
 import { Renderer } from "../src/core/engine.js";
 import { htmlToText } from "../src/core/html.js";
-import { catalogItem, catalogSource, searchCatalog, type CatalogEntry } from "../src/core/shamela.js";
+import { catalogItem, catalogSource, searchCatalog, shamelaPage, type CatalogEntry } from "../src/core/shamela.js";
 import { plainTranscription } from "../src/core/transcription.js";
 
 const styles = new URL("../data/styles/", import.meta.url);
@@ -118,6 +118,15 @@ describe("searching the catalog", () => {
     expect(ids("musannef")).toEqual([1]);
     expect(ids("musanef abdurrezak")).toEqual([1]);
     expect(ids("xyz")).toEqual([]);
+  });
+});
+
+describe("Şamile sitesindeki sayfa", () => {
+  it("links a Şamile book to its page and nothing else", () => {
+    expect(shamelaPage("el-Mektebetü’ş-Şâmile", 21605)?.url).toBe("https://shamela.ws/book/21605");
+    expect(shamelaPage("Şamile", "5756")?.label).toBe("Şamile");
+    expect(shamelaPage("OpenITI", 21605)).toBeNull();
+    expect(shamelaPage("el-Mektebetü’ş-Şâmile", "0255Jahiz.Bayan")).toBeNull();
   });
 });
 

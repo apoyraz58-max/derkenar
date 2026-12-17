@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Şamile kataloğundaki kitaplarda, makalelerdeki PDF bağlantısı gibi **Şamile** bağlantısı:
+  kitabın Şamile sitesindeki sayfası (kartı, fihristi, metni) tarayıcıda açılır. Katalog
+  satırında ve katalogdan eklenmiş kütüphane kaydında görünür; atıfa yazılmaz.
+
 ## 0.5.0-beta.3.16 — Şamile kataloğunda baskı bilgisi
 
 - Şamile kataloğu: kartında yayınevi ya da yer açıkça yazılı olup katalogda eksik

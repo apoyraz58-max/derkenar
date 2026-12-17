@@ -5,7 +5,7 @@
 import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
-import { catalogSource } from "../../core/shamela.js";
+import { catalogSource, shamelaPage } from "../../core/shamela.js";
 import { canExtend, citationAdditions, newCitationId, previewMap, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
@@ -139,7 +139,7 @@ function recent(): Item[] {
 const foundLinks = new Map<string, ArticleLink>();
 
 function openerFor(link: ArticleLink): HTMLElement {
-  const a = h("a", { class: "r-open", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `${link.title} — ${link.url}` }, link.pdf ? "PDF" : "Aç");
+  const a = h("a", { class: "r-open", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `${link.title} — ${link.url}` }, link.label ?? (link.pdf ? "PDF" : "Aç"));
   a.onclick = (e) => e.stopPropagation();
   return a;
 }
@@ -148,6 +148,10 @@ export function resultRow(item: Item, extra: Record<string, unknown> = {}): HTML
   // Makaleyi aç: PDF eki, bağlantı eki, DOI ya da URL (satıra tıklamak eskisi gibi kaydı açar / atıfa ekler)
   let link = itemOpenLink(item);
   if (!link?.pdf) link = foundLinks.get(item.key) ?? link;
+  if (!link) {
+    const src = catalogSource(item);
+    link = (src && shamelaPage(src.catalog, src.id)) ?? link;
+  }
   const opener = link ? openerFor(link) : null;
   const more = h("div", { class: "r-more" }, [item.itemType === "dictionaryEntry" && !item.fields.title?.trim() ? "" : containerOf(item), item.fields.publisher].filter(Boolean).join(" · "), ...(opener ? [" ", opener] : []));
   // Eski kayıtlar: PDF'i yoksa yerleşik makale kataloğundaki karşılığının bağlantıları getirilir.
@@ -228,7 +232,7 @@ let freetextLoading = false;
  * A catalog row with a "Düzenle" button; right-click does the same. The record goes into the library
  * (not into the basket) and opens in the editor, so the user can correct it before citing.
  */
-function editableRow(b: HTMLElement, make: () => Item, label: string, open?: { url: string; title: string; pdf?: boolean }): HTMLElement {
+function editableRow(b: HTMLElement, make: () => Item, label: string, open?: { url: string; title: string; pdf?: boolean; label?: string }): HTMLElement {
   const edit = () =>
     void run("Ekleniyor", async () => {
       const io = await import("./io.js");
@@ -246,7 +250,7 @@ function editableRow(b: HTMLElement, make: () => Item, label: string, open?: { u
   button.onclick = edit;
   // Makaleyi aç: PDF biliniyorsa PDF, yoksa makale/yayıncı sayfası (tarayıcıda)
   const opener = open
-    ? h("a", { class: "link outside-edit", href: open.url, target: "_blank", rel: "noopener noreferrer", title: `${open.title} — ${open.url}` }, open.pdf ? "PDF" : "Aç")
+    ? h("a", { class: "link outside-edit", href: open.url, target: "_blank", rel: "noopener noreferrer", title: `${open.title} — ${open.url}` }, open.label ?? (open.pdf ? "PDF" : "Aç"))
     : null;
   return h("div", { class: "outside-row" }, b, ...(opener ? [opener] : []), button);
 }
@@ -276,7 +280,7 @@ function catalogRows(): HTMLElement[] {
           search();
           setMessage(`${e.catalog ?? hit.catalog} kataloğundan eklendi: ${creatorLine(item) || "—"}, ${titleOf(item)}.${e.review?.length ? ` Kontrol edilecek: ${e.review.join("; ")}.` : ""}${e.place && e.ed && e.date ? "" : " Eksik basım bilgisini (yer, yayınevi, yıl) künye kartından tamamlayın."}`, e.review?.length ? "warning" : "success");
         });
-      return editableRow(b, () => hit.item(), `${hit.catalog} kaydı`);
+      return editableRow(b, () => hit.item(), `${hit.catalog} kaydı`, e.catalog ? undefined : shamelaPage(hit.catalog, e.id) ?? undefined);
     });
 }
 

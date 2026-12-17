@@ -115,6 +115,15 @@ export function catalogItem(e: CatalogEntry, catalog = SHAMELA): Item {
   return item;
 }
 
+/**
+ * The book's page on Şamile's site (its card, contents and text), for a book taken from a Şamile catalog.
+ * OpenITI entries (their number is not Şamile's) have none. Only shown in the pane; never written into a citation.
+ */
+export function shamelaPage(catalog: string, id: string | number): { title: string; url: string; label: string } | null {
+  if (!/ş[âa]mile/i.test(catalog) || !/^\d+$/.test(String(id))) return null;
+  return { title: "Kitabın Şamile sitesindeki sayfası", url: `https://shamela.ws/book/${id}`, label: "Şamile" };
+}
+
 /** Where a record came from, when it came from a catalog ("el-Mektebetü’ş-Şâmile, kitap no. 1234"). */
 export function catalogSource(item: Item): { catalog: string; id: string } | null {
   const m = /^Kaynak: (.+?), kitap no\. (\S+)$/m.exec(item.fields.extra ?? "");
