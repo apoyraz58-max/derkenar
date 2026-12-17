@@ -1,12 +1,13 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.14 — Atıfta Düzenle, otomatik güncelleme hep açık
 
 - Otomatik güncelleme her belge açılışında açık başlar; kutuyu kapatmak yalnız o
   oturum için geçerlidir. (Eskiden kapatılınca belgeye kaydediliyor ve dipnot
   eklenip silinince kaynakça kendiliğinden güncellenmiyordu.)
 - Atıf sekmesindeki kütüphane sonuçlarında **Düzenle** bağlantısı (sağ tık da olur):
   katalogdan eklenmiş bir kitabın künyesi, müellif adı dahil, oradan düzeltilir.
+- Künye Komut: eşleşme yokken açıklama iki kez yazılmaz.
 
 ## 0.5.0-beta.3.13 — Künye Komut, dipnot hafızası, pusula, iç göndermeler, görevler
 
