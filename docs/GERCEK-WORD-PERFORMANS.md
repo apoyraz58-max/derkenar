@@ -49,6 +49,7 @@ Paket (`kunye-gercek-word-paketi.zip`) şunları içerir:
 | `belgeler/s1500.docx` | Stres testi: ≈1.500 sayfa, 10.500 dipnot |
 | `belgeler/s1500-yogun.docx` | Ağır stres testi: ≈1.500 sayfa, 20.000 dipnot (yalnız birkaç adım) |
 | `belgeler/beklenen-*.html` (ve `.md`) | Her adımdan sonra Künye'de hangi dipnotun ne olması gerektiği (doğruluk denetimi) |
+| `belgeler/ek-kaynaklar-*.json` | K13 ve K14 için belgede hiç geçmeyen iki yapay eser (CSL JSON). Belgeyi açmadan önce her iki programın kütüphanesine bir kez aktarın |
 | `olcum/BASLAT.cmd`, `olcum/kunye-olcum.ps1`, `olcum/KunyeOlcum.cs` | Ölçüm aracı |
 | `formlar/dogruluk-formu.csv` | Her adımın beklenenle aynı olup olmadığı |
 | `formlar/kronometre-formu.csv` | Araç çalışmazsa elle ölçüm formu |
@@ -188,6 +189,8 @@ olunca **2** → her şey bitince **3**.
 | K6 | Dipnotlu paragrafı kesip belgenin sonlarına yapıştırma | ⟦K6⟧ → ⟦K6-hedef⟧ | ✓ | ✓ |
 | K7 | Bir atfın cilt ve sayfasını değiştirme | ⟦K7⟧ | ✓ | ✓ |
 | K8 | Tek dipnota iki kaynak | ⟦K8⟧ | ✓ | ✓ |
+| K13 | Belgede hiç geçmeyen bir esere ilk atıf (ek-kaynaklar dosyasından) | ⟦K13⟧ | ✓ | ✓ |
+| K14 | Aynı müellifin başka bir eserine atıf (K13'ün hemen ardından) | ⟦K14⟧ | ✓ | ✓ |
 | K11 | Kaynakçayı güncelleme (Künye: "Kaynakça ekle / güncelle"; Zotero: Bibliography'ye tıklayıp Refresh) | belgenin sonu | ✓ | ✓ |
 | K12 | Nihai denetim (önceki Künye: "Belgeyi güncelle"; Zotero: Refresh) | — | ✓ | ✓ |
 | R1 | Kaydet, Word'ü kapat, yeniden aç, Künye'yi aç | — | Belgeye yazabildiğiniz an | "hazırlanıyor" bitti |

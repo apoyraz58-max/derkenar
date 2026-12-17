@@ -13,7 +13,7 @@ import { strToU8, zipSync } from "fflate";
 // s700 (4.900 atıf): s700-5000 Word'de sorun çıkarırsa yedek (KI-065).
 const DOCS = ["s100", "s700-5000", "s700", "s1500", "s1500-yogun"];
 const EXPECTED = ["s100", "s700-5000", "s700", "s1500"];
-const missing = [...DOCS.map((d) => `dist/bench-docs/${d}.docx`), ...EXPECTED.map((d) => `dist/bench-docs/beklenen-${d}.md`)].filter((f) => !existsSync(f));
+const missing = [...DOCS.map((d) => `dist/bench-docs/${d}.docx`), ...EXPECTED.flatMap((d) => [`dist/bench-docs/beklenen-${d}.md`, `dist/bench-docs/ek-kaynaklar-${d}.json`])].filter((f) => !existsSync(f));
 if (missing.length) {
   console.error(`Eksik: ${missing.join(", ")}\nÖnce: npm run bench:docx -- --profile=<profil> --beklenen`);
   process.exit(2);
@@ -141,6 +141,7 @@ for (const d of EXPECTED) {
   const md = readFileSync(`dist/bench-docs/beklenen-${d}.md`, "utf8");
   files[`belgeler/beklenen-${d}.html`] = strToU8(html(md, `Beklenen sonuçlar: ${d}`));
   files[`belgeler/beklenen-${d}.md`] = strToU8(md);
+  files[`belgeler/ek-kaynaklar-${d}.json`] = strToU8(readFileSync(`dist/bench-docs/ek-kaynaklar-${d}.json`, "utf8"));
 }
 const zip = zipSync(files, { level: 9 });
 writeFileSync("dist/kunye-gercek-word-paketi.zip", zip);

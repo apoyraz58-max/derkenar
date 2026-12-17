@@ -226,6 +226,20 @@ async function openPane(c: Ctx, timeout: number): Promise<{ ready: number; first
   return { ready: marks["pencere hazır"] ?? NaN, firstRefresh, marks, nav };
 }
 
+/** The author whose works the thesis cites most often (by number of works in the library). */
+function mostCitedAuthor(works: Item[]): { work: Item } {
+  const count = new Map<string, { n: number; work: Item }>();
+  for (const w of works) {
+    const k = w.creators[0]?.lastName;
+    if (!k) continue;
+    const e = count.get(k) ?? { n: 0, work: w };
+    e.n++;
+    count.set(k, e);
+  }
+  const best = [...count.values()].sort((a, b) => b.n - a.n)[0];
+  return { work: best?.work ?? works[0]! };
+}
+
 // ---------------------------------------------------------------- scenarios
 
 async function documentRun(p: PageProfile): Promise<void> {
@@ -237,7 +251,11 @@ async function documentRun(p: PageProfile): Promise<void> {
 
   // Cold: a new browser profile (empty HTTP cache), the first open of this document (nothing rendered yet).
   const c = await openContext();
-  await fillLibrary(c.page, works);
+  // Two works nothing in the document cites yet, by the author the thesis cites most:
+  // the first citation of a work, and another work of the same author (a.mlf. / ayn. mlf.).
+  const author = mostCitedAuthor(works);
+  const fresh: Item[] = ["Yenieserbir", "Yeniesereki"].map((word, i) => ({ ...author.work, key: `YENI000${i + 1}`, fields: { ...author.work.fields, title: `${word} Risâlesi`, date: String(1990 + i) } }));
+  await fillLibrary(c.page, [...works, ...fresh]);
   const cold = await phase(c, p.id, "açılış (soğuk) + ilk güncelleme", () => openPane(c, timeout), true);
   log({ group: "açılış", op: "soğuk: pencere hazır", profile: p.id, unit: "ms", stats: summarize([cold.ready]), breakdown: { "Office hazır": cold.marks["Office hazır"] ?? NaN, "kütüphane yüklendi": cold.marks["kütüphane yüklendi"] ?? NaN, aktarımKB: cold.nav.transferKB, kaynak: cold.nav.resources } });
   // A long document is rendered in the background first (slices; the pane stays usable), then refreshed.
@@ -310,6 +328,49 @@ async function documentRun(p: PageProfile): Promise<void> {
   fromSpans("ekleme", "yeni dipnot: Word'e yazma", p.id, all.filter((s) => s.name === "atıf ekleme: Word'e yazma"));
   fromSpans("ekleme", "yeni dipnot: ardından güncelleme", p.id, all.filter((s) => s.name === "atıf ekleme: ardından güncelleme"));
 
+  // Placements and kinds of citation (Akıllı güncelleme): S1 = from the click until the citation
+  // is in Word and the user can type on; S2 = until every academic update (first/later, a.mlf.,
+  // numbering) is written. Both from the pane's own record; Word here is the fake.
+  const cite = async (label: string, at: (f: number[]) => number, queries: string[]) => {
+    const f = await notes();
+    const pos = at(f);
+    await page.evaluate((x) => ((window as unknown as { __doc: { cursor: number; noteCursor: null } }).__doc.cursor = x, (window as unknown as { __doc: { noteCursor: null } }).__doc.noteCursor = null), pos);
+    const writes = await spanCount(page, "atıf ekleme: Word'e yazma");
+    const updates = await spanCount(page, "atıf ekleme: ardından güncelleme");
+    await page.click("#tab-atif", { timeout });
+    for (const q of queries) {
+      await page.fill("#q", q, { timeout });
+      await page.press("#q", "Enter", { timeout });
+    }
+    const previews = await spanCount(page, "atıf önizleme");
+    await page.fill('#basket [data-f="locator"] >> nth=0', "12", { timeout });
+    await waitSpan(page, "atıf önizleme", previews, timeout);
+    const t0 = await page.evaluate(() => performance.now());
+    await page.click("#insert", { timeout });
+    const w = await waitSpan(page, "atıf ekleme: Word'e yazma", writes, timeout);
+    const u = await waitSpan(page, "atıf ekleme: ardından güncelleme", updates, timeout);
+    if (!w || !u) return void log({ group: "senaryo", op: label, profile: p.id, unit: "ms", stats: summarize([]), note: "ölçülemedi" });
+    const s1 = w.at + w.ms - t0;
+    const s2 = u.at + u.ms - t0;
+    log({ group: "senaryo", op: `${label}: S1 yazmaya dönüş`, profile: p.id, unit: "ms", stats: summarize([s1]), breakdown: { "Word yazma gidiş-dönüş": w.syncs } });
+    log({ group: "senaryo", op: `${label}: S2 güncelleme bitti`, profile: p.id, unit: "ms", stats: summarize([s2]), breakdown: { Word: u.wordMs, "gidiş-dönüş": u.syncs } });
+  };
+  const q = (w: Item) => `${w.creators[0]?.lastName ?? ""} ${(w.fields.title ?? "").split(" ")[0]}`;
+  await phase(c, p.id, "senaryolar", async () => {
+    await cite("başa (ilk dipnottan önce, en çok atıf yapılan eser)", (f) => f[0]!, [q(author.work)]);
+    await cite("ortaya", (f) => f[Math.floor(f.length / 2)]!, [q(works[7]!)]);
+    await cite("sona (son paragrafın sonu)", (f) => f[f.length - 1]! + 2, [q(works[9]!)]);
+    await cite("bir esere ilk atıf (ortada)", (f) => f[Math.floor(f.length / 2)]!, ["Yenieserbir"]);
+    await cite("aynı müellifin başka eseri (ortada)", (f) => f[Math.floor(f.length / 2)]! , ["Yeniesereki"]);
+    await cite("bir dipnotta iki kaynak (ortada)", (f) => f[Math.floor(f.length / 3)]!, [q(works[11]!), q(works[13]!)]);
+  });
+  // The new works must really have been cited (the search could have picked another record).
+  const freshCited = await page.evaluate(() => {
+    const st = JSON.parse((window as unknown as { __doc: { settings: Record<string, string> } }).__doc.settings.derkenar ?? "{}") as { citations?: Record<string, { items: { id: string }[] }> };
+    return Object.values(st.citations ?? {}).flatMap((c) => c.items.map((i) => i.id)).filter((id) => /YENI000/.test(id)).length;
+  });
+  log({ group: "senaryo", op: "doğrulama: yeni eserlere yapılan atıf", profile: p.id, unit: "adet", stats: summarize([freshCited]), note: "beklenen 2" });
+
   // Edit a citation's page from the pane (cursor in the citation, Atıf tab, Güncelle).
   await phase(c, p.id, "dipnot düzenleme", async () => {
     for (let i = 0; i < (big ? 1 : 3); i++) {
@@ -331,6 +392,7 @@ async function documentRun(p: PageProfile): Promise<void> {
   // Delete and move footnotes in Word (the user's edit); the watcher notices and refreshes.
   for (const [op, act] of [
     ["dipnot silme (Word'de)", (f: number[]) => `window.__doc.flow.splice(${f[Math.floor(f.length / 2)]}, 1)`],
+    ["ilk dipnotu silme (Word'de)", (f: number[]) => `window.__doc.flow.splice(${f[0]}, 1)`],
     ["dipnot taşıma (Word'de, %10 → %90)", (f: number[]) => `{ const fl = window.__doc.flow; const [x] = fl.splice(${f[Math.floor(f.length * 0.1)]}, 1); fl.splice(${f[Math.floor(f.length * 0.9)]}, 0, x); }`],
   ] as const) {
     await phase(c, p.id, op, async () => {
@@ -375,6 +437,33 @@ async function documentRun(p: PageProfile): Promise<void> {
     return Date.now() - t0;
   });
   log({ group: "denetim", op: "belgeyi denetle (düğmeden sonuca)", profile: p.id, unit: "ms", stats: summarize([chkMs]) });
+
+  // Interrupted update: Hızlı yazım writes a provisional citation, the document is closed before
+  // typing pauses (8 s), then reopened; the pane must put it in order on its own.
+  await phase(c, p.id, "kesilen güncelleme", async () => {
+    await page.click("#tab-belge", { timeout });
+    await page.selectOption("#update-mode", "hizli", { timeout });
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const f = await notes();
+    await page.evaluate((x) => ((window as unknown as { __doc: { cursor: number } }).__doc.cursor = x), f[Math.floor(f.length / 4)]!);
+    const writes = await spanCount(page, "atıf ekleme: Word'e yazma");
+    await page.click("#tab-atif", { timeout });
+    await page.fill("#q", q(works[15]!), { timeout });
+    await page.press("#q", "Enter", { timeout });
+    await page.click("#insert", { timeout });
+    await waitSpan(page, "atıf ekleme: Word'e yazma", writes, timeout);
+    const pendingBefore = await page.evaluate(() => (JSON.parse((window as unknown as { __doc: { settings: Record<string, string> } }).__doc.settings.derkenar ?? "{}") as { pending?: string[] }).pending?.length ?? 0);
+    flowJson = JSON.stringify(await page.evaluate(() => (window as unknown as { __dumpFlow: () => unknown }).__dumpFlow()));
+    await page.evaluate(() => sessionStorage.setItem("__flowUrl", "/__bench/flow.json"));
+    const t0 = Date.now();
+    await openPane(c, timeout);
+    const settled = await page
+      .waitForFunction(() => !(JSON.parse((window as unknown as { __doc: { settings: Record<string, string> } }).__doc.settings.derkenar ?? "{}") as { pending?: string[] }).pending?.length, undefined, { timeout, polling: 100 })
+      .then(() => Date.now() - t0, () => NaN);
+    log({ group: "senaryo", op: "kesilen güncelleme: yeniden açılışta kesinleşme", profile: p.id, unit: "ms", stats: summarize(Number.isNaN(settled) ? [] : [settled]), note: `kapanırken geçici atıf: ${pendingBefore}; ${Number.isNaN(settled) ? "kesinleşmedi" : "kesinleşti"}` });
+    await page.click("#tab-belge", { timeout });
+    await page.selectOption("#update-mode", "akilli", { timeout });
+  }, true);
 
   const finalKB = await page.evaluate(() => ((window as unknown as { __doc: { settings: Record<string, string> } }).__doc.settings.derkenar ?? "").length / 1024);
   log({ group: "belge-veri", op: "belge ayarı boyutu (işlemlerden sonra)", profile: p.id, unit: "KB", stats: summarize([finalKB]) });
