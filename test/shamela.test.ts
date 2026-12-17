@@ -150,6 +150,11 @@ describe("the catalog that comes with the add-in", () => {
     // an OpenITI work its metadata had no Arabic title for, titled by hand
     expect(first("avarifül mearif").authors[0]!.dia).toBe("Sühreverdî, Şehâbeddin");
   });
+  it("keeps the print the Şamile card names (Bulak, not only the year)", () => {
+    const takrir = searchCatalog("takrir ve tahbir", c).find((e) => e.id === 21605)!;
+    const f = catalogItem(takrir, c.name).fields;
+    expect([f.place, f.publisher, f.date, f.numberOfVolumes]).toEqual(["Bulak", "el-Matbaatü’l-Kübra’l-Emîriyye", "1318/1900", "3"]);
+  });
 });
 
 describe("Şamile kataloğu: müellif adı DİA tam adıyla", () => {

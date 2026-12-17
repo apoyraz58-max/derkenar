@@ -7,6 +7,14 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 
 
+## 2026-12-17 — Şamile kartlarından eksik yayınevi ve yer (kullanıcı onayıyla)
+
+- Sorun (kullanıcı örneği: İbn Emîru Hâc, et-Takrîr ve't-tahbîr, Şamile no. 21605): katalogda yalnız "1318/1900" vardı; kart "الطبعة: الأولى، بالمطبعة الكبرى الأميرية، ببولاق مصر ١٣١٦ - ١٣١٨ هـ" diyor (yayınevi ayrı alanda değil, baskı satırında). Dâru'l-Kütübi'l-İlmiyye'nin bu baskıyı ofsetle çoğalttığı kartta ayrıca yazılı.
+- Tarihi olup yayınevi olmayan Şamile kayıtları (tez ve dergi dışında 269) shamela.ws kartlarından yeniden okundu. Çoğu gerçekten "بدون ناشر" / "-" / "*" / "حقوق الطبع للمؤلف" / "طبع على نفقة …": boş kaldı.
+- 29 kayıtta kartta açıkça yazılı yayınevi ya da yer dolduruldu; yalnız boş alanlar, mevcut yazımlarla (ör. "el-Matbaatü’l-Kübra’l-Emîriyye", "Dâru İbn Kesîr", çok yayıncı " - " ile). Tahmin yok: "مصر" gibi yalnız ülke yazan yerler ve "طبع على نفقة" gibi yayıncı olmayanlar boş bırakıldı; birden çok baskı listeleyen kart (9231), tez kartı (13595) ve "شركة إس بي" (151045, yalnız yer) dokunulmadı.
+- Tarih biçimi değişmedi (aralık yazılan kartlarda son yıl kalıyor, ör. 1318/1900); aralığı göstermek ayrı karar.
+- Test: Takrîr kaydının yer/yayınevi/tarih/cilt sayısı. typecheck, 1.375 test geçti.
+
 ## 2026-12-06 — ISAM hukuk sınıfındaki İslam hukuku (kullanıcı kararı)
 
 - Sorun (kullanıcı örneği: Sabri Erturhan): ISAM'da İslam hukuku kitaplarının bir kısmı 3xx sınıfında ("347.22 ERT.İ 2008" İslam ceza hukuku etrafındaki tartışmalar; "347.22 ERT.İ 2003" İslam ceza hukukunda içtima). Toplama sorgusu yalnız 2xx'i alıyordu. "Zina" ve "Temel Fıkıh Bilgileri" ISAM, K10plus ve DNB'de yok (yayınevi sitesi ya da Millî Kütüphane gerekir; Millî Kütüphane engelli).
