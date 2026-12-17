@@ -65,6 +65,8 @@ export function documentState(state: DocState): DocState {
   for (const [key, work] of Object.entries(state.items)) if (keys.has(key)) items[key] = docItem(work);
   const saved = { ...state, items };
   delete saved.keepLibrary;
+  // Otomatik güncelleme is not kept in the document: every opening starts with it on.
+  delete saved.auto;
   return saved;
 }
 

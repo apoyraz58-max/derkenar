@@ -410,7 +410,9 @@ try {
   if (!(await page.evaluate(() => JSON.parse(window.__initialSettings.derkenar || "{}").keepLibrary))) fail("test setup: settings not kept over the reload");
   await page.click("#tab-belge");
   await page.uncheck("#auto");
-  await page.waitForFunction(() => JSON.parse(window.__doc.settings.derkenar).auto === false);
+  // The choice lasts for this session only: the saved setting carries no "auto".
+  await page.waitForFunction(() => !("keepLibrary" in JSON.parse(window.__doc.settings.derkenar)));
+  if (await page.evaluate(() => "auto" in JSON.parse(window.__doc.settings.derkenar))) fail("automatic update choice saved into the document");
   if (await page.evaluate(() => "keepLibrary" in JSON.parse(window.__doc.settings.derkenar))) fail("obsolete library setting survived save");
   await page.waitForTimeout(5000);
   if ((await page.evaluate(() => sessionStorage.getItem("__xml"))) !== partsBefore) fail("unchanged library rewritten into the document on open");

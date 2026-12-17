@@ -100,6 +100,8 @@ export function doc(): DocState {
   if (!S.doc) {
     S.doc = word.loadState();
     if (!S.doc.style) S.doc.style = DEFAULT_STYLE;
+    // Older documents kept "auto: false"; the document now always opens with automatic updates on.
+    delete S.doc.auto;
   }
   return S.doc;
 }

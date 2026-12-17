@@ -2,6 +2,9 @@
 
 ## Yayımlanmamış
 
+- Otomatik güncelleme her belge açılışında açık başlar; kutuyu kapatmak yalnız o
+  oturum için geçerlidir. (Eskiden kapatılınca belgeye kaydediliyor ve dipnot
+  eklenip silinince kaynakça kendiliğinden güncellenmiyordu.)
 - Atıf sekmesindeki kütüphane sonuçlarında **Düzenle** bağlantısı (sağ tık da olur):
   katalogdan eklenmiş bir kitabın künyesi, müellif adı dahil, oradan düzeltilir.
 

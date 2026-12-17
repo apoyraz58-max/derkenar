@@ -82,7 +82,7 @@ export interface DocState {
   bibliographyHtml?: string;
   /** "footnote" (default) or "endnote" for note styles. */
   notes?: "footnote" | "endnote";
-  /** Re-render automatically when citations move, appear or disappear (default on). */
+  /** Re-render automatically when citations move, appear or disappear. For this session only: not saved, every opening starts on. */
   auto?: boolean;
   /** Legacy setting. Ignored on read and dropped when saving. */
   keepLibrary?: boolean;
