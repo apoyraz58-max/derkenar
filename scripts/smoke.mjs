@@ -1040,7 +1040,8 @@ try {
   await page.setInputFiles("#catalog-file", { name: "samile.json", mimeType: "application/json", buffer: Buffer.from(catalogJson) });
   await page.waitForSelector("#message:has-text('kataloğu yüklendi')");
   await page.click("#tab-atif");
-  await page.fill("#q", "umdetul kari");
+  // "umdetul kari 3/45": the volume/page typed after the title must not hide the catalog book; it goes into the citation.
+  await page.fill("#q", "umdetul kari 3/45");
   // The built-in database (DİA, makale kataloğu) may offer works with the same words: the catalog book is the one with its number.
   // the row tells the print, so that two editions can be told apart
   await page.waitForSelector("#outside-offer button:has-text('Şâmile, no. 5756')");
@@ -1048,6 +1049,7 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/katalog.png`, fullPage: true });
   await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).first().click();
   await page.waitForSelector("#message:has-text('kataloğundan eklendi')");
+  { const vols = await page.locator("#basket .vol").evaluateAll((e) => e.map((x) => x.value)); const locs = await page.locator('#basket [data-f="locator"]').evaluateAll((e) => e.map((x) => x.value)); if (vols.at(-1) !== "3" || locs.at(-1) !== "45") fail("catalog book: typed 3/45 not in the citation " + JSON.stringify([vols, locs, await page.textContent("#basket")])); }
   await page.fill("#q", "umdetul kari");
   await page.waitForTimeout(300);
   if (await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).count()) fail("catalog book offered again after it was added");

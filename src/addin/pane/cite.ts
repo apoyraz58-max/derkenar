@@ -254,7 +254,8 @@ function editableRow(b: HTMLElement, make: () => Item, label: string, open?: { u
 /** A DOI, an ISBN or a whole reference typed or pasted into the search box: it can be added and cited in one go. */
 /** Books of the loaded catalog (Şamile) the library does not have yet: one click adds the İSNAD record and cites it. */
 function catalogRows(): HTMLElement[] {
-  const q = $<HTMLInputElement>("q").value.trim();
+  // "takrir 1/45": the volume/page is not part of the title, as in the library search.
+  const q = parseQuick($<HTMLInputElement>("q").value).words.trim();
   const have = new Set(S.items.filter((i) => !i.deleted).map((i) => catalogSource(i)).filter(Boolean).map((c) => `${c!.catalog}#${c!.id}`));
   return catalogHits(q)
     .filter((hit) => !have.has(`${hit.catalog}#${hit.entry.id}`))
@@ -270,7 +271,7 @@ function catalogRows(): HTMLElement[] {
           const io = await import("./io.js");
           const [item] = await io.addParsed([hit.item()]);
           if (!item) return;
-          addToBasket(item);
+          addSearchResult(item); // keeps a typed "1/45"
           $<HTMLInputElement>("q").value = "";
           search();
           setMessage(`${e.catalog ?? hit.catalog} kataloğundan eklendi: ${creatorLine(item) || "—"}, ${titleOf(item)}.${e.review?.length ? ` Kontrol edilecek: ${e.review.join("; ")}.` : ""}${e.place && e.ed && e.date ? "" : " Eksik basım bilgisini (yer, yayınevi, yıl) künye kartından tamamlayın."}`, e.review?.length ? "warning" : "success");
@@ -281,7 +282,7 @@ function catalogRows(): HTMLElement[] {
 
 /** Yerleşik veritabanının (DİA, Künye makale ve kitap katalogları) kütüphanede olmayan kayıtları: tek tıkla eklenir ve atıfa konur. */
 function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HTMLElement[] } {
-  const q = $<HTMLInputElement>("q").value;
+  const q = parseQuick($<HTMLInputElement>("q").value).words;
   const hits = builtinHits(q);
   const out = { books: [] as HTMLElement[], articles: [] as HTMLElement[], dia: [] as HTMLElement[] };
   if (!hits.dia.length && !hits.articles.length && !hits.books.length) return out;
@@ -293,7 +294,7 @@ function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HT
         const io = await import("./io.js");
         const [item] = await io.addParsed([make()]);
         if (!item) return;
-        addToBasket(item);
+        addSearchResult(item); // keeps a typed "1/45"
         $<HTMLInputElement>("q").value = "";
         search();
         setMessage(`Yerleşik veritabanından eklendi: ${creatorLine(item) || "—"}, ${titleOf(item)}.${warn ? ` Kontrol edilecek: ${warn}.` : ""} Sayfayı yazıp Ekle'ye basın.`, warn ? "warning" : "success");

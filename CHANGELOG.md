@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Atıf aramasında eser adından sonra cilt/sayfa yazınca ("takrir 1/45") katalogdaki
+  eserler kaybolmuyor; tıklanınca cilt ve sayfa atıfa girer.
+
 ## 0.5.0-beta.3.14 — Atıfta Düzenle, otomatik güncelleme hep açık
 
 - Otomatik güncelleme her belge açılışında açık başlar; kutuyu kapatmak yalnız o
