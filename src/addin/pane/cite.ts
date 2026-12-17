@@ -618,6 +618,21 @@ async function preview(version: number): Promise<void> {
   }
 }
 
+/**
+ * Kısayol "Son kaynağı an": bu oturumda en son atıf yapılan eser sepete girer,
+ * imleç sayfa alanına gelir; sayfa yazılıp Enter'la eklenir. Oturumda atıf yoksa
+ * false döner (bir eser tahmin edilmez).
+ */
+export function citeLast(): boolean {
+  recent();
+  const last = suggestions.find((row) => row.group === "Son kullanılanlar")?.item;
+  if (!last) return false;
+  clearBasket();
+  addToBasket(last);
+  $("basket").querySelector<HTMLInputElement>("input")?.focus();
+  return true;
+}
+
 export function clearBasket(): void {
   S.basket = [];
   S.editing = null;

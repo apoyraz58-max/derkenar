@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { cspMeta } from "./csp.mjs";
+import { shortcutManifest } from "./kisayol-manifest.mjs";
 
 const root = new URL("../", import.meta.url);
 const out = new URL("dist/addin/", root);
@@ -166,6 +167,11 @@ const ribbonId = ribbon.digest("hex").slice(0, 10);
 const pane = `${baseUrl}taskpane.html`;
 await writeFile(new URL("manifest.xml", out), template.replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{VERSION}}", manifestVersion)
   .replaceAll(`${pane}?`, `${pane}?rib=${ribbonId}&amp;`).replaceAll(`${pane}"`, `${pane}?rib=${ribbonId}"`));
+// Keyboard-shortcut manifest (W1.04 prototype, Word with SharedRuntime 1.1): the same add-in
+// and Id; the ribbon runs functions in the pane. Installed instead of manifest.xml, never beside it.
+await writeFile(new URL("manifest-kisayol.xml", out), shortcutManifest(template).replaceAll("{{BASE_URL}}", baseUrl).replaceAll("{{VERSION}}", manifestVersion)
+  .replaceAll(`${pane}?`, `${pane}?rib=${ribbonId}&amp;`).replaceAll(`${pane}"`, `${pane}?rib=${ribbonId}"`));
+await cp(new URL("manifest/shortcuts.json", root), new URL("shortcuts.json", out));
 await writeFile(new URL("version.json", out), JSON.stringify({ version, ribbon: ribbonId, channel }));
 
 // One-step install and update: a page and the scripts it hands out (install/).

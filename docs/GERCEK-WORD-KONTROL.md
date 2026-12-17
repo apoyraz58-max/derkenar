@@ -93,5 +93,5 @@ Word denemesinin yerini tutmaz.
 | X1 | Fotoğraftan / PDF'ten ekle | iç kapak fotoğrafı, makale PDF'i | hayır | — | — | — |
 | X2 | Şahıslar tablosu, EI3 | İngilizce belgede adlar EI3 | hayır | — | — | — |
 | X3 | Vefeyât sekmesi | ölüm tarihi ekleme; Künye atıfı içindeki ad ilk geçiş sayılmaz | evet | — | — | — |
-| X4 | Klavye kısayolları, paylaşılan çalışma zamanı | KI-016; henüz yok | hayır | y/d | y/d | y/d |
+| X4 | Klavye kısayolları, paylaşılan çalışma zamanı | prototip `manifest-kisayol.xml`; adımlar `docs/KISAYOL-PROTOTIPI.md` "Gerçek Word'de denenecekler" (KI-016) | hayır | — | — | — |
 | X5 | Şerit genişliği | dar ekranda gruplar küçülür, kesilmez (KI-017) | hayır | — | — | — |

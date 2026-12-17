@@ -4,7 +4,7 @@
 import { renderDocData, wireDocData } from "./pane/docdata.js";
 import { BUILTIN_STYLES } from "../core/styles.js";
 import * as word from "./word.js";
-import { clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
+import { citeLast, clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
 import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
 import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
@@ -15,7 +15,9 @@ import { wireHandNotes } from "./pane/handnotes.js";
 import { loadPersons, wirePersons } from "./pane/persons.js";
 import { loadCatalog, wireCatalog } from "./pane/catalog.js";
 import { renderInfo, wireInfo } from "./pane/info.js";
-import { vefeyatVisible, wireVefeyat } from "./pane/vefeyat.js";
+import { openVefeyatQuery, vefeyatVisible, wireVefeyat } from "./pane/vefeyat.js";
+import { registerFunctions, type ShortcutAction } from "./kisayol.js";
+import { registerSettingCommands } from "../../vefeyat/src/addin/actions.js";
 import { refreshLibraryView, wireLibrary } from "./pane/library.js";
 import { wireTranslit } from "./pane/translit.js";
 import { wireDesktopTest } from "./pane/masaustu-deneme.js";
@@ -126,7 +128,50 @@ async function launch(action: string): Promise<void> {
   }
 }
 
+/** A ribbon button's query, run in this page (keyboard-shortcut manifest, shared runtime). */
+async function dispatch(query: string): Promise<void> {
+  const params = new URLSearchParams(query);
+  if (params.has("vefeyat")) {
+    params.delete("vefeyat");
+    return openVefeyatQuery(`?${params}`);
+  }
+  const action = params.get("action") ?? "insert";
+  await launch(action);
+  if (action === "insert") await onSelection(true);
+}
+
+async function shortcut(action: ShortcutAction): Promise<void> {
+  switch (action) {
+    case "kunye_atif":
+      return dispatch("?action=insert");
+    case "kunye_duzenle":
+      showView("atif");
+      await onSelection(true);
+      if (!S.editing) setMessage("İmleç bir Künye atıfının içinde değil.", "info");
+      return;
+    case "kunye_son":
+      showView("atif");
+      if (!citeLast()) setMessage("Bu oturumda henüz atıf eklenmedi; kaynağı Atıf penceresinden seçin.", "info");
+      return;
+    case "kunye_kaynakca":
+      return dispatch("?action=bib");
+    case "kunye_denetim":
+      return dispatch("?action=check-doc");
+    case "vefeyat_ara":
+      return openVefeyatQuery("?view=ara");
+    case "vefeyat_ekle":
+      return openVefeyatQuery("?action=insert");
+  }
+}
+
+let paneReady: () => void = () => undefined;
+const ready = new Promise<void>((resolve) => (paneReady = resolve));
+
 Office.onReady(async () => {
+  // Before anything is awaited: in the shared runtime Word calls these as soon as the page starts.
+  registerFunctions(ready, dispatch, shortcut);
+  // Vefeyât Tercihler menus: in the keyboard-shortcut manifest this page is the function file too.
+  registerSettingCommands();
   instrumentWord();
   mark("Office hazır");
   $("version").textContent = `Künye ${__VERSION__}${IS_TEST ? " (deneme)" : ""}`;
@@ -196,6 +241,7 @@ Office.onReady(async () => {
   else await launch(action);
   search();
   mark("pencere hazır");
+  paneReady();
   startWatcher();
   if (action !== "vefeyat") void onSelection(action === "insert");
 });

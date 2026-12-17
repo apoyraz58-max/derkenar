@@ -117,7 +117,11 @@ async function reloadCatalog(): Promise<void> {
 
 /** Opens one of the Vefeyât tab's windows (katalog, yardim …) from elsewhere in the pane. */
 export async function openVefeyat(view: string): Promise<void> {
-  const query = `?view=${view}`;
+  return openVefeyatQuery(`?view=${view}`);
+}
+
+/** Vefeyât's own query (?view=…, ?action=…, ?tool=…): a ribbon button or shortcut in the shared runtime. */
+export async function openVefeyatQuery(query: string): Promise<void> {
   if (!mounted) {
     startQuery = query;
     showView("vefeyat"); // mounts Vefeyât, which starts on that window

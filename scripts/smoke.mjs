@@ -1417,6 +1417,28 @@ try {
     await page.evaluate(() => window.__restoreRun());
   }
 
+  // Klavye kısayolu manifesti (W1.04): şerit ve kısayollar bölmede kayıtlı işlevlerdir. Taklit
+  // Word'de Office.actions yok; işlevler window'da da kayıtlıdır, Word'ün çağırdığı gibi çağrılır.
+  {
+    const call = (name) => page.evaluate((n) => new Promise((resolve, reject) => {
+      const f = window[n];
+      if (typeof f !== "function") return reject(new Error(`${n} kayıtlı değil`));
+      f({ completed: () => resolve(true) });
+      setTimeout(() => reject(new Error(`${n}: completed çağrılmadı`)), 5000);
+    }), name);
+    const go = (q) => `go_${[...new TextEncoder().encode(q)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+    await call(go("?action=check-doc")).catch((e) => fail(String(e)));
+    await page.waitForSelector("#view-denetim:not([hidden])", { timeout: 8000 }).catch(() => fail("şerit işlevi ?action=check-doc Denetim'i açmadı"));
+    await call("kunye_son").catch((e) => fail(String(e)));
+    await page.waitForSelector("#basket-section:not([hidden])", { timeout: 8000 }).catch(() => fail("Son kaynağı an: sepet boş"));
+    await page.evaluate(() => (window.__doc.cursor = 0));
+    await call("kunye_duzenle").catch((e) => fail(String(e)));
+    await page.waitForFunction(() => /İmleç|Atıfı güncelle/.test(document.querySelector("#message")?.textContent + document.querySelector("#insert")?.textContent), null, { timeout: 8000 }).catch(() => fail("İmleçteki atıfı düzenle: ne düzenleme ne bildirim"));
+    await call("vefeyat_ara").catch((e) => fail(String(e)));
+    await page.waitForSelector("#view-vefeyat:not([hidden])", { timeout: 8000 }).catch(() => fail("Şahıs ara kısayolu Vefeyât'ı açmadı"));
+    for (const name of ["set_prefix_v", go("?vefeyat=1&action=insert"), go("?action=bib")]) if (!(await page.evaluate((n) => typeof window[n] === "function", name))) fail(`${name} kayıtlı değil`);
+  }
+
   console.log("smoke ok");
 } finally {
   await browser.close();
