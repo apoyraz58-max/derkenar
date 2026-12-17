@@ -110,6 +110,10 @@ export interface DocState {
   updateMode?: "akilli" | "hizli";
   /** Citations written with a provisional text, not yet put in order (kept when the document is closed). */
   pending?: string[];
+  /** Dipnot hafızası: the document's favorite works (keys), first in the empty search. */
+  favorites?: string[];
+  /** Kaynaklandırma görevleri (W2.05), anchored by hidden bookmarks. */
+  tasks?: import("./gorev.js").Gorev[];
 }
 
 /** Formatted run of text produced from citeproc HTML. */

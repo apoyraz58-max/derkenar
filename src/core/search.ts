@@ -7,6 +7,11 @@ import { type Item, creatorLine, noteText, yearOf } from "./zotero.js";
 
 const MARKS = /[̀-ͯʼʾʿ‘’‛ʹʻ'`´]/g;
 
+/** Arabic: vowel signs and tatweel dropped, hamza forms of alif, alif maqsura and ta marbuta made plain ("الغَزَالِيّ" ~ "الغزالي"). */
+export function arabicFold(s: string): string {
+  return s.replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+}
+
 /** "İhyâü ‘Ulûmi’d-Dîn" → "ihyau ulumid-din". */
 export function fold(text: string): string {
   return text
@@ -63,7 +68,7 @@ export class SearchIndex {
    * "yılmaz kelam" put the intended work on top.
    */
   search(query: string, limit = 50, filter?: (item: Item) => boolean): SearchHit[] {
-    const words = fold(query).split(" ").filter(Boolean);
+    const words = searchFold(query).split(" ").filter(Boolean);
     const hits: SearchHit[] = [];
     for (const e of this.entries) {
       if (filter && !filter(e.item)) continue;
@@ -73,7 +78,32 @@ export class SearchIndex {
     hits.sort((a, b) => b.score - a.score || compareItems(a.item, b.item));
     return hits.slice(0, limit);
   }
+
+  /**
+   * A looser second try for a query that found nothing: doubled letters count once on both
+   * sides ("gazali" finds "Gazzâlî", "ibn hacer" finds "İbn Haccer"). Künye Komut uses it.
+   */
+  searchLoose(query: string, limit = 50): SearchHit[] {
+    const words = loosen(searchFold(query)).split(" ").filter(Boolean);
+    const hits: SearchHit[] = [];
+    for (const e of this.entries) {
+      const l = { family: loosen(e.family), title: loosen(e.title), rest: loosen(e.rest), year: e.year, hijri: e.hijri };
+      const score = scoreWords(l, words);
+      if (score !== null) hits.push({ item: e.item, score });
+    }
+    hits.sort((a, b) => b.score - a.score || compareItems(a.item, b.item));
+    return hits.slice(0, limit);
+  }
 }
+
+/**
+ * Folding for the library search only: fold plus the Arabic letter forms. fold itself keeps
+ * ة, أ … because the İSNAD type rules match Arabic titles on them (isnadmodes.ts).
+ */
+export const searchFold = (text: string): string => fold(arabicFold(text));
+
+/** Doubled letters as one: "gazzali" → "gazali". */
+export const loosen = (s: string): string => s.replace(/(\p{L})\1+/gu, "$1");
 
 /** Bir kaydın arama metinleri (SearchIndex ve masaüstü dizini aynı metni kullanır). */
 export function searchEntry(item: Item): SearchEntry {
@@ -82,9 +112,9 @@ export function searchEntry(item: Item): SearchEntry {
   const rest: string[] = [];
   for (const [k, v] of Object.entries(item.fields)) if (k !== "title" && k !== "date") rest.push(v);
   return {
-    family: fold(people.map((c) => c.lastName ?? c.name ?? "").join(" ")),
-    title: fold([title, item.fields.shortTitle].filter(Boolean).join(" ")),
-    rest: fold([people.map((c) => c.firstName ?? "").join(" "), ...rest, item.tags.map((t) => t.tag).join(" "), item.notes.map((n) => noteText(n.note)).join(" "), item.key].join(" ")),
+    family: searchFold(people.map((c) => c.lastName ?? c.name ?? "").join(" ")),
+    title: searchFold([title, item.fields.shortTitle].filter(Boolean).join(" ")),
+    rest: searchFold([people.map((c) => c.firstName ?? "").join(" "), ...rest, item.tags.map((t) => t.tag).join(" "), item.notes.map((n) => noteText(n.note)).join(" "), item.key].join(" ")),
     year: yearOf(item).split("/").pop() ?? "",
     hijri: yearOf(item).split("/")[0] ?? "",
   };
