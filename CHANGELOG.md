@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.17 — Şamile bağlantısı
 
 - Şamile kataloğundaki kitaplarda, makalelerdeki PDF bağlantısı gibi **Şamile** bağlantısı:
   kitabın Şamile sitesindeki sayfası (kartı, fihristi, metni) tarayıcıda açılır. Katalog
