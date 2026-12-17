@@ -749,3 +749,23 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - typecheck, test (862) ve build geçti.
 - Sıradaki adım: ISAM incelemesinde kalan ~3.600 identifier-conflict kaydının geri kalan nedenleri
   (yayınevi adı farkları, alt başlık farkları) için güvenli kurallar; field-conflict'teki kalan 26 artışın incelenmesi.
+
+## 17 Aralık 2026 (TR) — zamanlanmış çalıştırma (sabah 10:48)
+
+- 16 Aralık akşamı kullanıcı onayıyla ("maine al") dal main'e alındı (main'in 216 yeni commit'i önce dala birleştirildi;
+  1.306 test ve 202 taklit Word smoke denetimi geçti); GitHub Pages yayını başarılı. Canlı kitap kataloğu 219.227 kayıt.
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Tanı: ISAM incelemesindeki 3.335 identifier-conflict kaydında bozulan koşullar — başlık 763, yazar 589, başlık+yazar 310,
+  başlık+yıl 244, yayınevi 211, yıl 204 (ilk sıralar). Çoğu gerçek ad/başlık/yıl farkı, incelemede kalmalı. Yayınevi
+  farkları dağınık (kısaltma, farklı ortak yayıncı), tek güvenli kurala elvermiyor.
+- Kalite işi: `sameAuthorNames` — ortak kimlikli kayıtlarda yazar yalnız ad sırası (aile adı başta: "İzmirli İsmail Hakkı"),
+  "el", "b./bin/ibn" ya da "Dr./Prof." unvanıyla ayrılıyorsa aynı sayılır. Sözcükler başka türlü yer değiştirmez
+  ("Muhammed b. Ahmed" / "Ahmed b. Muhammed" ayrı), kişi sayısı ve sırası aynı olmalı; kısaltılmış ilk adlar
+  ("F. W. Hasluck") ve transkripsiyon farkları incelemede kalır.
+- Yeniden kurulum: baskı 222.080 → 222.084, ilahiyat 39.410 → 39.434. ISAM eşleşen 4.991 → 5.018, ISAM inceleme
+  5.469 → 5.438; K10plus inceleme 13.444 → 13.439; identifier-conflict 9.851 → 9.797; field-conflict 2.668 → 2.701
+  (yeni eşleşmelerin sayfa sayısı vb. gerçek alan farkları görünür oldu); possible-duplicate 7.633; geçersiz ISBN 999.
+- Yerleşik kitap verisi dalda 219.184 kayıt; main'de 219.227 (yayın kullanıcı onayı bekliyor).
+- typecheck, test (1.307) ve build geçti.
+- Sıradaki adım: başlık farkı grubunda güvenli alt kümeler (yalnız "'den/'ten" gibi ek yazımı, ana başlık ile alt
+  başlığın yer değiştirmesi) için ölçüm; yazar grubunda kısaltılmış ilk ad kuralının riski.
