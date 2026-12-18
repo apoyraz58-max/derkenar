@@ -804,3 +804,23 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - typecheck, test (1.309) ve build geçti.
 - Sıradaki adım: ISAM tarihlerinde köşeli ayraçlı tahmini yıl ("[1982]") ve "2004?" biçimlerinin İSNAD karşılığı;
   rumi/hicrî çiftlerin ("1339 1341") ISAM kart görüntüsündeki anlamının doğrulanması.
+
+## 18 Aralık 2026 (TR) — zamanlanmış çalıştırma (akşam 22:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- "[1982]" ve "2004?" biçimli ISAM tarihleri (87 kart) kaynakta yazıldığı gibi bırakıldı: İSNAD karşılığı doğrulanmadan
+  biçim değiştirilmez.
+- Tanı: ISAM sorumluluk ifadelerinde tanınmayan rol başları sayıldı. En sıkları: "dirase ve tahkik" (yazım varyantlarıyla
+  ~1.150), "i'dad" 683, "tashih" 403, "tsh." 343, "yayın yönetmeni" 233, "red." 230, "takdim" 187, "tertib" 172,
+  "hakkakahu ve alleka aleyh" ~233.
+- Kalite işi: anlamı tek bir İSNAD rolüne denk gelen ifadeler eklendi. Muhakkik: "dirâse ve tahkîk", "tashih ve tahkik",
+  "hakkakahu ve allaka aleyh". Hazırlayan: "i'dâd (li'n-neşr)", "prepared by". Editör: "compiled by". Kapsanan kart:
+  muhakkik 1.490, hazırlayan 761, editör 55. ISAM katkı iddiaları artık: yazar 32.165, çevirmen 9.850, hazırlayan 4.734,
+  editör 3.994, muhakkik 799, sadeleştiren 317, nâşir 107. "tertib", "cem'", "tashih", "işraf", "takdim", yönetmen ve
+  koordinatör rolleri tek bir İSNAD rolüne denk gelmediği için alınmadı.
+- Yeniden kurulum: baskı 222.084, ilahiyat 39.488; ISAM eşleşen 5.177, inceleme 5.279; identifier-conflict 9.469;
+  field-conflict 2.766; contributor-conflict 1.422; possible-duplicate 7.634; geçersiz ISBN 999.
+- typecheck, test (1.309) ve build geçti.
+- Sıradaki adım: "tsh." / "tashih" (musahhih) ve "şerh/şrh." (şârih) için İSNAD'ın rol kısaltmalarının doğrulanması ve
+  Künye atıf biçimlendiricisinde karşılıkları olup olmadığının denetimi (o kod katalog oturumunun alanı dışında; gerekirse
+  kullanıcıya sorulacak).
