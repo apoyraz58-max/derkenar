@@ -75,6 +75,15 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(roles("Kitab / Hans Küng, übersetzt von: Karl Weber")).toEqual([["translator", "Weber"]]);
     expect(roles("Kitab / series editors: John Smith")).toEqual([]);
     expect(roles("Kitab / translated and annotated by: John Smith")).toEqual([]);
+    expect(roles("Kitab / dirâse ve tahkîk: Abdülmuhsin Yûnus")).toEqual([["muhakkik", "Yûnus"]]);
+    expect(roles("Kitab / dirase ve tahkik: Seyyid Bağçivan")).toEqual([["muhakkik", "Bağçivan"]]);
+    expect(roles("Kitab / hakkakahu ve alleka aleyh: Ahmed İnâye")).toEqual([["muhakkik", "İnâye"]]);
+    expect(roles("Kitab / tashih ve tahkik: Muhammed Fıki")).toEqual([["muhakkik", "Fıki"]]);
+    expect(roles("Kitab / işrâf: Halit Eren; i'dâd li'n-neşr: Sadık Ünay")).toEqual([["hazirlayan", "Ünay"]]);
+    expect(roles("Kitab / i'dad: Tayyar Altıkulaç")).toEqual([["hazirlayan", "Altıkulaç"]]);
+    expect(roles("Kitab / prepared by: Douglas Charing")).toEqual([["hazirlayan", "Charing"]]);
+    expect(roles("Kitab / compiled by: Nazar Mohammad")).toEqual([["editor", "Mohammad"]]);
+    expect(roles("Kitab / tertib: Muhammed Sindî; tashih: Ali Bihbehani; cem': Yüsrî Muhammed")).toEqual([]);
   });
 
   it("virgülle bağlı rol cümlelerini ayırır, ortak yazarı yalnız ana girişle birlikte alır, belirsiz rolü tahmin etmez", () => {

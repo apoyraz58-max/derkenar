@@ -156,6 +156,14 @@ const ROLE: [RegExp, string][] = [
   [/^(?:editors|general\s+editors?|volume\s+editors?|herausgegeben(?:\s+von)?|herausgeber|hrsg\.)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "editor"],
   [/^(?:translated|translations?\s+by|translation|translators?|traduction(?:\s+(?:française\s+)?(?:de|par))?|traduit(?:\s+par)?|übersetzt\s+von|übersetzung|übersetzer|ta['ʿ’]r[iî]b)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "translator"],
 ];
+// Arabic-text cards: "dirâse ve tahkîk" (study and critical edition), "tashih ve tahkik", "hakkakahu ve allaka aleyh"
+// (he edited and annotated it) name the muhakkik; "i'dâd" (li'n-neşr) is the preparer; English "prepared by" and
+// "compiled by" too. "tertib", "cem'", "tashih" alone and "işraf" are left out: they do not name one İSNAD role.
+ROLE.push(
+  [/^(?:dir[aâ]se\s+ve\s+tahk[iî]k|tash[iî]h\s+ve\s+tahk[iî]k|ha(?:kk|k)akah[uü]\s+ve\s+all?[ae]ka\s+aleyh[iî]?)\s*:?\s+/iu, "muhakkik"],
+  [/^(?:i['ʿ’]?d[aâ]d(?:\s+li['ʿ’]?n-ne[şs]r)?|prepared\s+by)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "hazirlayan"],
+  [/^compiled\s+by\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "editor"],
+);
 const UNSURE = /^(?:\S+\s+(?:ve|and|und|et)\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
 
 const namesOf = (s: string) => s.replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\b(?:ve|and|und)\b|&)\s*/)
