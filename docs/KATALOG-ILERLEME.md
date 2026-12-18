@@ -787,3 +787,20 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - typecheck, test (1.308) ve build geçti. Kurallar docs/BIBLIYOGRAFIK-KATALOG.md'de belgelendi.
 - Sıradaki adım: identifier-conflict'te kalan başlık+yıl ve yıl grubu (çoğu gerçek yeni baskı: ISBN'i yeniden kullanan
   basım); bunların "distinct" (ayrı baskı) sayılması için yayınevi eşitliği şartının sameHouse ile gevşetilmesinin ölçümü.
+
+## 18 Aralık 2026 (TR) — zamanlanmış çalıştırma (sabah 10:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Ölçüm (uygulanmadı): identifier-conflict'teki yalnız yıl farkı grubunda (189 kayıt) yayınevi eşitliğini sameHouse'a
+  gevşetmek 28 kaydı "ayrı baskı" yapardı; bir kısmı aynı basımın farklı tarih okuması ("2002" / "ca. 2001"), yanlış bölme
+  riski kazancından büyük. Başlık farkı olanlar (148) gerçek farklı başlık; incelemede kalır.
+- Kalite işi: ISAM künye tarihinde (`isamDate`) boşlukla ayrılmış miladi/hicrî çift, aynı yılın iki takvimdeki karşılığıysa
+  (±1) İSNAD biçiminde eğik çizgiyle yazılır ("2022 1443" → "2022/1443", "1343 1925" → "1343/1925"); rumi/hicrî ya da
+  aralık çiftleri ("1339 1341", "1993 1996") yazıldığı gibi kalır. Tarih yerine girilmiş ISBN ("978-625-6123-52-6",
+  2 kart) tarih sayılmaz.
+- Yeniden kurulum: baskı 222.084, ilahiyat 39.487 → 39.488; ISAM eşleşen 5.178, inceleme 5.278; identifier-conflict 9.469;
+  field-conflict 2.766; title-spelling 331; possible-duplicate 7.633; geçersiz ISBN 999.
+- Yerleşik kitap verisi dalda 219.098 kayıt; main'de 219.227 (yayın kullanıcı onayı bekliyor).
+- typecheck, test (1.309) ve build geçti.
+- Sıradaki adım: ISAM tarihlerinde köşeli ayraçlı tahmini yıl ("[1982]") ve "2004?" biçimlerinin İSNAD karşılığı;
+  rumi/hicrî çiftlerin ("1339 1341") ISAM kart görüntüsündeki anlamının doğrulanması.
