@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY, ISLAMIC_LAW_TITLE } from "../src/catalog/sources/isam.js";
+import { isamCards, isamDate, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY, ISLAMIC_LAW_TITLE } from "../src/catalog/sources/isam.js";
 import { isTheologyCode } from "../src/catalog/model.js";
 
 const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
@@ -200,5 +200,20 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     const r = isamRecord({ ...base, imprint: "İstanbul : Hikmet Neşriyat, [t.y.]" }, "");
     expect(r.fields.find(f => f.field === "publisher")?.value).toBe("Hikmet Neşriyat");
     expect(r.fields.some(f => f.field === "date")).toBe(false);
+  });
+});
+
+describe("ISAM künye tarihi", () => {
+  it("boşlukla ayrılmış miladi/hicrî çifti eğik çizgiyle yazar, ISBN'i tarih saymaz", () => {
+    expect(isamDate("2022 1443")).toBe("2022/1443");
+    expect(isamDate("1343 1925")).toBe("1343/1925");
+    expect(isamDate("1995 1416")).toBe("1995/1416");
+    expect(isamDate("1993 1996")).toBe("1993 1996");
+    expect(isamDate("1339 1341")).toBe("1339 1341");
+    expect(isamDate("2018/1439/1397")).toBe("2018/1439/1397");
+    expect(isamDate("[1982]")).toBe("[1982]");
+    expect(isamDate("2004")).toBe("2004");
+    expect(isamDate("978-625-6123-52-6")).toBe("");
+    expect(isamDate("")).toBe("");
   });
 });

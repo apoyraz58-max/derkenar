@@ -196,6 +196,21 @@ const personName = (heading: string): Omit<Creator, "creatorType"> => {
 // A bracketed segment that ends with a meeting's number/year/place, "(VI. : 2009 : Bursa)" or "(2007 : Çorum)".
 const MEETING = /\s*\[[^\[\]]*\([^()]*\b\d{4}\b[^()]*\)?\s*\]/gu;
 
+/**
+ * The imprint date as İSNAD writes it. A Gregorian and a Hijri year that ISAM separates with a space only
+ * ("2022 1443", "1343 1925") are joined with a slash when they are the same year in the two calendars (±1); other
+ * pairs ("1993 1996", the Rumi/Hijri "1339 1341") stay as written. An ISBN typed into the date slot
+ * ("978-625-6123-52-6") is no date and is dropped.
+ */
+export function isamDate(value: string): string {
+  if (/^97[89][-\d]{10,14}$/.test(value.replace(/\s/g, ""))) return "";
+  const pair = /^(\d{4})\s+(\d{4})$/.exec(value.trim());
+  if (!pair) return value;
+  const [a, b] = [Number(pair[1]), Number(pair[2])];
+  const [g, h] = a > b ? [a, b] : [b, a];
+  return Math.abs(g - (h * 0.970229 + 621.5643)) <= 1 ? `${pair[1]}/${pair[2]}` : value;
+}
+
 export function isamRecord(card: IsamCard, raw: string): RecordInput {
   // Yordam escapes some fields twice ("&amp;ldquo;"), so a stored card can still hold "&ldquo;" or "&eacute;".
   card = { ...card, statement: unescape(card.statement), heading: unescape(card.heading), imprint: unescape(card.imprint) };
@@ -219,7 +234,7 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   const publishers = groups.filter(g => g.length === 2).map(g => g[1]!).join(" ; ");
   add("publisher", publishers, "künye (yayınevi)");
   for (const g of groups.slice(1)) if (g.length === 2) add("otherPlaces", g[0]!, "künye (yayın yeri)");
-  add("date", date, "künye (yayın tarihi)");
+  add("date", isamDate(date), "künye (yayın tarihi)");
   // "240 s.", "[22], 486 s.", "618, 10 s.": the main pagination is the largest unbracketed number of the group.
   // "2. c. (349 s.)", "[1. c.] (547 s.)", "1-3. c. (1104 s.)": one volume (or a run) of a set. Bound-with forms
   // ("3. c'de 5. c.") and parts ("2. c. 2. kısım") are left alone.
