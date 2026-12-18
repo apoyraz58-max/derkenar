@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Kaynakça: belgede Künye atıfı yokken (ya da atıflar düz metne çevrilmişken) eklenen
+  kaynakça "Kaynakça hazırlanıyor…" yazısında kalıyordu; artık "(Kaynakça boş: belgede
+  atıf yok.)" yazılır ve atıf eklenince kendiliğinden dolar.
+
 ## 0.5.0-beta.3.18 — İç göndermelerde hedefe gitme
 
 - İç göndermeler: hedef listesinde metne basınca belgede o başlığa ya da dipnota gidilir

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { thesis } from "../bench/lib/corpus.js";
-import { emptyState, planRefresh, putCitation, type FoundCitation } from "../src/core/docstate.js";
+import { commitPlan, emptyState, planBibliography, planRefresh, putCitation, type FoundCitation } from "../src/core/docstate.js";
 import { Renderer } from "../src/core/engine.js";
 import { parseZoteroRdf } from "../src/core/rdf.js";
 import type { DocState } from "../src/core/types.js";
@@ -99,5 +99,17 @@ describe("parçalı kaynakça tek seferlik hesapla aynı (KI-051)", () => {
     const whole = new Renderer(xml, locales);
     planRefresh(t.state, t.found, whole, true, undefined, false);
     expect(r.bibliography()).toEqual(whole.bibliography());
+  });
+});
+
+describe("yeni konan kaynakça boş da olsa yazılır", () => {
+  it("atıfsız belge: \"Kaynakça hazırlanıyor…\" yerinde kalmaz; bir kez yazıldıktan sonra değişmeyen yazılmaz", () => {
+    const state = emptyState();
+    const r = new Renderer(style("isnad-dipnotlu"), locales);
+    const first = planBibliography(state, planRefresh(state, [], r, false, undefined, false), r);
+    expect(first.bibliographyChanged).toBe(true);
+    commitPlan(state, first);
+    expect(state.bibliographyHtml).toBe("");
+    expect(planBibliography(state, planRefresh(state, [], r, false, undefined, false), r).bibliographyChanged).toBe(false);
   });
 });

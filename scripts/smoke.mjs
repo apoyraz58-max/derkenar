@@ -1495,6 +1495,14 @@ try {
   if (await page.evaluate(() => "derkenar" in window.__doc.settings)) fail("citation state left in the document after cleanup");
   if ((await page.evaluate(() => sessionStorage.getItem("__xml") || "")).includes("/library")) fail("library backup left in the document after cleanup");
   if (!(await page.textContent("#message")).includes("kütüphane yedeği, atıf durumu")) fail(`cleanup message: ${await page.textContent("#message")}`);
+  // A bibliography put into a document without citations: the placeholder is replaced (it stayed "Kaynakça hazırlanıyor…").
+  await page.evaluate(() => (window.__doc.cursor = window.__doc.flow.length));
+  await page.click("#bibliography");
+  await page.waitForSelector("#message:has-text('Kaynakça eklendi')", { timeout: 8000 }).catch(async () => fail(`empty bibliography: ${await page.textContent("#message")}`));
+  {
+    const t = await page.evaluate(() => window.__text());
+    if (t.includes("Kaynakça hazırlanıyor") || !t.includes("(Kaynakça boş: belgede atıf yok.)")) fail(`empty bibliography left its placeholder: ${t.slice(-300)}`);
+  }
 
   const unexpected = errors.filter((e) => !/bağımlı\) bir stil|Atıf buraya eklenmedi|bozuk ya da yarım/.test(e));
   if (unexpected.length) fail(`page errors: ${unexpected.join(" | ")}`);

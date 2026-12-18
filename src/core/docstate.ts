@@ -262,7 +262,9 @@ export function planBibliography(state: DocState, plan: RefreshPlan, renderer: R
   const raw = all && excluded.size ? { ...all, entries: all.entries.filter((e) => !e.ids.length || !e.ids.every((id) => excluded.has(id))) } : all;
   const bibliography = raw && state.bibSections ? withSections(raw, state.items) : raw;
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
-  const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
+  // Never written (a bibliography just put in the document, still saying "Kaynakça hazırlanıyor…"):
+  // written even when it is empty, else the placeholder stayed whenever the document had no citation.
+  const bibliographyChanged = force || state.bibliographyHtml === undefined || bibHtml !== state.bibliographyHtml;
   return { ...plan, bibliography, bibliographyChanged, bibliographySkipped: undefined };
 }
 
