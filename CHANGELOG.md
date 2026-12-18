@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.19 — Boş kaynakça
 
 - Kaynakça: belgede Künye atıfı yokken (ya da atıflar düz metne çevrilmişken) eklenen
   kaynakça "Kaynakça hazırlanıyor…" yazısında kalıyordu; artık "(Kaynakça boş: belgede
