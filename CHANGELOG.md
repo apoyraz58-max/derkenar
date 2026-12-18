@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- **Kaynak doğrulama** (Evre 3): bir kayıt Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla
+  alan alan karşılaştırılır (kayıt düzenleyicide ⋯ → Kataloğa göre doğrula; Denetim sekmesinde
+  bütün kaynaklar). Sonuç: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı
+  belirsiz, İnceleme gerekli ya da Doğrulanamadı. Katalogdaki değer yalnız "Kataloğunkini al" ile
+  kayda yazılır. Katalogda bulunmamak kaynağın yanlış olduğu anlamına gelmez.
+
 ## 0.5.0-beta.3.19 — Boş kaynakça
 
 - Kaynakça: belgede Künye atıfı yokken (ya da atıflar düz metne çevrilmişken) eklenen

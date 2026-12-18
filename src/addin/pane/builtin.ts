@@ -74,6 +74,17 @@ async function searchAll(q: string): Promise<void> {
   onReady?.();
 }
 
+/** Kaynak doğrulama için: sorgunun yerleşik veritabanı adayları, beklemeden ve Atıf listesine dokunmadan. */
+export async function builtinCandidates(q: string, limit = 20): Promise<{ dia: DiaEntry[]; articles: ArticleRec[]; books: BookRec[] }> {
+  if (q.trim().length < 3) return { dia: [], articles: [], books: [] };
+  const [dia, a, b] = await Promise.all([
+    loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
+    shardedSearch(articleCatalog, rankArticles, q, limit, initialMatch),
+    shardedSearch(bookCatalog, rankBooks, q, limit),
+  ]);
+  return { dia, articles: a.recs, books: b.recs };
+}
+
 /** Bu sorgunun yerleşik veritabanı sonuçları; henüz inmediyse boş döner ve inince onBuiltinReady çağrılır. */
 export function builtinHits(q: string): BuiltinHits {
   const query = q.trim();

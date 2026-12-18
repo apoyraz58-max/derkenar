@@ -16,6 +16,7 @@ import { inCurrentView } from "./library.js";
 import { personIssues } from "./persons.js";
 import { fieldVariants, unifyField } from "../../core/library.js";
 import { openTaskReport } from "../../core/gorev.js";
+import { type Verdict, VERDICT_LABEL } from "../../core/dogrulama.js";
 
 /** Fixes applied by "Önerilen düzeltmeleri uygula"; case changes stay manual. */
 /** "Önerilen düzeltmeleri uygula": the mechanical fixes also made when a work is added, and a few more. */
@@ -325,7 +326,37 @@ async function fix(issues: Issue[]): Promise<void> {
   runCheck();
 }
 
+/**
+ * Kataloğa göre doğrula over the chosen records, one after another (each reads a few catalog pieces).
+ * Nothing in the records changes; a record opens in the editor with its comparison.
+ */
+async function verifyAll(): Promise<void> {
+  const token = ++generation;
+  const scope = $<HTMLSelectElement>("chk-scope").value;
+  const order = scope === "document" ? await serial(() => word.readOrder()) : [];
+  const items = scopeItems(order).filter((i) => i.itemType !== "note" && i.itemType !== "attachment");
+  for (const id of ["chk-copy", "chk-fixall", "chk-review"]) $(id).hidden = true;
+  const { verify, verificationRow } = await import("./dogrulama.js");
+  const { verifyCurrent } = await import("./editor.js");
+  const list = $("chk-list");
+  list.replaceChildren();
+  const counts = new Map<Verdict, number>();
+  const summary = () => [...counts].map(([k, n]) => `${VERDICT_LABEL[k]} ${n}`).join(" · ");
+  for (const [i, item] of items.entries()) {
+    if (token !== generation) return;
+    $("chk-summary").textContent = `Kataloğa göre doğrulanıyor: ${i + 1}/${items.length}. ${summary()}`;
+    const v = await verify(item);
+    counts.set(v.verdict, (counts.get(v.verdict) ?? 0) + 1);
+    list.append(verificationRow(item, v, () => {
+      openEditor(item.key);
+      void run("Kataloğa göre doğrulanıyor", verifyCurrent);
+    }));
+  }
+  $("chk-summary").textContent = `${items.length} kaynak kataloğa göre karşılaştırıldı: ${summary() || "—"}. "Doğrulanamadı" yalnız Künye'nin kataloglarında karşılığı olmadığını söyler, kaynağın yanlış olduğunu değil.`;
+}
+
 export function wireCheck(): void {
+  $("chk-verify").onclick = () => void run("Kataloğa göre doğrulanıyor", verifyAll);
   $("chk-scope").onchange = runCheck;
   $("chk-run").onclick = runCheck;
   $<HTMLInputElement>("chk-info").onchange = runCheck;

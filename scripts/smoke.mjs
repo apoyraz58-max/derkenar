@@ -1069,6 +1069,35 @@ try {
   if (await page.locator("#outside-offer button", { hasText: "Şâmile, no. 5756" }).count()) fail("catalog book offered again after it was added");
   if (!(await page.textContent("#basket"))?.includes("Umdetü’l-ḳārî")) fail("catalog book not in the citation");
   if ((await page.locator("#results li", { hasText: "Umdetü’l-ḳārî" }).locator("a.r-open", { hasText: "Şamile" }).first().getAttribute("href").catch(() => null)) !== "https://shamela.ws/book/5756") fail("library row of a Şamile book without its Şamile link");
+  // Kaynak doğrulama (W3.06): the record against the catalog; a wrong place is told, and taken back only on a click.
+  {
+    await page.locator("#results li", { hasText: "Umdetü’l-ḳārî" }).first().locator(".r-edit").click();
+    await page.waitForSelector("#view-kaynak:visible");
+    const verifyNow = async () => {
+      await page.click("#view-kaynak details.menu > summary");
+      await page.click("#ed-verify");
+    };
+    await verifyNow();
+    await page.waitForSelector("#ed-verify-box .v-verdict", { timeout: 15000 }).catch(async () => fail(`doğrulama: ${await page.textContent("#message")}`));
+    if ((await page.textContent("#ed-verify-box .v-verdict")) !== "Doğrulanmış") fail(`doğrulama (aynı kayıt): ${await page.textContent("#ed-verify-box")}`);
+    await page.fill('[data-field="place"]', "Kahire");
+    await page.waitForTimeout(400);
+    await verifyNow();
+    await page.waitForFunction(() => document.querySelector("#ed-verify-box .v-verdict")?.textContent === "Bibliyografik bilgileri çelişkili", null, { timeout: 15000 }).catch(async () => fail(`doğrulama (yer farklı): ${await page.textContent("#ed-verify-box")}`));
+    if ((await page.inputValue('[data-field="place"]')) !== "Kahire") fail("doğrulama kaydı kendiliğinden değiştirdi");
+    await page.locator("#ed-verify-box tr", { hasText: "Yer" }).locator(".v-take").click();
+    await page.waitForFunction(() => document.querySelector("#ed-verify-box .v-verdict")?.textContent === "Doğrulanmış", null, { timeout: 15000 }).catch(async () => fail(`doğrulama (düzeltme sonrası): ${await page.textContent("#ed-verify-box")}`));
+    if ((await page.inputValue('[data-field="place"]')) !== "Beyrut") fail(`kataloğun yeri alınmadı: ${await page.inputValue('[data-field="place"]')}`);
+    // Denetim: every record of the library, one after another (after the edit is saved).
+    await page.waitForSelector("#ed-saved:has-text('Kaydedildi')", { timeout: 8000 });
+    await page.click("#tab-denetim");
+    await page.selectOption("#chk-scope", "library");
+    await page.click("#chk-verify");
+    await page.waitForSelector("#chk-summary:has-text('kataloğa göre karşılaştırıldı')", { timeout: 60000 }).catch(async () => fail(`toplu doğrulama: ${await page.textContent("#chk-summary")}`));
+    if (!(await page.locator("#chk-list .verify-row", { hasText: "Umdetü’l-ḳārî" }).first().textContent())?.includes("Doğrulanmış")) fail(`toplu doğrulama satırı: ${await page.textContent("#chk-list")}`);
+    await page.selectOption("#chk-scope", "document");
+    await page.click("#tab-atif");
+  }
   await page.fill("#q", "");
   await page.click("#clear-basket");
   // Yerleşik veritabanı: DİA maddesi hiçbir dosya yüklenmeden aranır, tek tıkla eklenir ve atıfa girer.

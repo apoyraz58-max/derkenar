@@ -40,6 +40,7 @@ import { diaSurnames, personIssues } from "./persons.js";
 import * as store from "../store.js";
 import * as word from "../word.js";
 import { citedKeys, refresh } from "./document.js";
+import { verificationView, verify } from "./dogrulama.js";
 import { $, S, doc, getPreviewRenderer, h, putItems, run, setMessage, showView } from "./core.js";
 
 let current: Item | null = null;
@@ -66,6 +67,7 @@ export function openEditor(key: string, focusTitle = false): void {
   const item = S.byKey.get(key);
   if (!item) return;
   current = item;
+  $("ed-verify-box").replaceChildren();
   savedState("Değişiklikler kendiliğinden kaydedilir");
   showView("kaynak");
   render();
@@ -592,7 +594,23 @@ function renderMeta(): void {
   $("ed-meta").textContent = `Eklendi: ${d(item.dateAdded)} · Değişti: ${d(item.dateModified)} · Anahtar: ${item.key} · ${item.source}`;
 }
 
+/** Kataloğa göre doğrula: the comparison under the record; taking a value writes it and compares again. */
+export async function verifyCurrent(): Promise<void> {
+  const item = current;
+  if (!item) return;
+  const v = await verify(item);
+  if (current?.key !== item.key) return;
+  $("ed-verify-box").replaceChildren(verificationView(v, (fn) => {
+    update(fn, true);
+    void run("Yeniden karşılaştırılıyor", verifyCurrent);
+  }));
+}
+
 export function wireEditor(): void {
+  $("ed-verify").onclick = () => {
+    ($("ed-verify").closest("details") as HTMLDetailsElement | null)?.removeAttribute("open");
+    void run("Kataloğa göre doğrulanıyor", verifyCurrent);
+  };
   $("ed-back").onclick = () => {
     void save();
     showView("kutuphane");

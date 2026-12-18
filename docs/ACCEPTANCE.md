@@ -173,6 +173,32 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.05-4 | Z | "Git" yer imini seçer; metin değiştiyse uyarır, yer silindiyse başka yere gitmez ve kayıtlı metni gösterir; "Bağlantıları doğrula" hepsini denetler |
 | AC-W2.05-5 | Z | Açık görevler belge denetiminde, Teslim bölümünde ve "Düz metne çevir"/Teslim öncesi temizle iletisinde raporlanır; atıf durumu silinince görev yer imleri de silinir |
 
+## Evre 3 (W3) — Akademik bilgi altyapısı
+
+2026-12-18'de yazıldı. Plan ve envanter `docs/EVRE-3-PLAN.md`. Gerçek Word sonuçları ayrı yazılır.
+
+**Evre kapısı (AC-W3-KAPI).**
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W3-KAPI-1 | Z | W3.01–W3.06 zorunlu kriterleri taklit Word'de ve gerçek Word'de (Windows M365) karşılanmış; bütün modüller masaüstü uygulaması olmadan çalışıyor |
+| AC-W3-KAPI-2 | Z | Katalog ve şahıs verisi büyüdükçe atıf ekleme ve güncelleme gerilemiyor: taklit Word s700'de Evre 2 kaydının ±%15'i içinde |
+| AC-W3-KAPI-3 | Z | Bağımsız test envanteriyle ölçüm yapılmış; hedefler (makale %98, kitap %95 kapsama, alan doğruluğu %99) ölçülmeden karşılanmış gösterilmiyor |
+| AC-W3-KAPI-4 | Z | Word açılışında katalog yüklenmiyor; veri parçalı ve istendiğinde iniyor |
+
+### W3.06 Kaynak doğrulama
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W3.06-1 | Z | Bir kayıt Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla karşılaştırılır; sonuç altı kategoriden biridir: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı belirsiz, İnceleme gerekli, Doğrulanamadı |
+| AC-W3.06-2 | Z | "Doğrulanamadı" kaynağın uydurma ya da yanlış olduğu biçiminde sunulmaz; ileti katalogun her yayını kapsamadığını söyler |
+| AC-W3.06-3 | Z | DOI, ISBN (10 ve 13), yazar, başlık, yayınevi, yer, yıl (hicrî/milâdî), baskı, cilt, sayı, sayfa alan bazında karşılaştırılır; yazarı farklı aynı başlık eşleşme sayılmaz |
+| AC-W3.06-4 | Z | Katalogdaki değer kayda yalnız kullanıcı alan alan "Kataloğunkini al" ya da "Bu baskı" dediğinde yazılır; doğrulama kaydı kendiliğinden değiştirmez |
+| AC-W3.06-5 | Z | Aynı eserin birden çok baskısı varken kayıt birini ayırt edemiyorsa "Baskısı belirsiz" ve baskı listesi; açıkça birine uyuyorsa o baskıyla karşılaştırılır |
+| AC-W3.06-6 | Z | Kayıt düzenleyicide (⋯ → Kataloğa göre doğrula) ve Denetim sekmesinde (belgedeki, kütüphanedeki, koleksiyondaki, işaretli kaynaklar) çalışır; dışarıya istek gitmez |
+| AC-W3.06-7 |  | İsteğe bağlı haricî kaynaklar (DOI kayıt ajansı, ISBN servisleri) kullanıcı açıkça istediğinde |
+| AC-W3.06-8 |  | Bağımsız test envanterinde doğru eşleşme ve yanlış eşleşme oranı ölçülmüş |
+
 ## E0.01 — Proje hafızası
 
 | Kimlik | Z | Kriter |

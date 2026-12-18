@@ -184,6 +184,7 @@
         <details class="menu">
           <summary class="icon-btn" title="Diğer">⋯</summary>
           <div class="menu-body">
+            <button type="button" id="ed-verify" title="Kaydı Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla alan alan karşılaştırır; kayıt siz almadıkça değişmez">Kataloğa göre doğrula</button>
             <button type="button" id="ed-same">Aynı yayından yeni kayıt</button>
             <button type="button" id="ed-duplicate">Çoğalt</button>
             <button type="button" id="ed-trash" class="danger-text">Çöpe at</button>
@@ -205,6 +206,7 @@
         <div><span class="muted small">Kaynakça</span><p id="ed-prev-bib"></p></div>
       </section>
       <div id="ed-issues"></div>
+      <div id="ed-verify-box"></div>
       <section>
         <label id="ed-type-box">Kaynak türü <select id="ed-type"></select></label>
         <div id="ed-fields"></div>
@@ -446,6 +448,7 @@
         <button id="chk-run" type="button" class="primary">İSNAD denetimi yap</button>
         <button id="chk-fixall" type="button" hidden>Önerilen düzeltmeleri uygula</button>
         <button id="chk-review" type="button" hidden title="Sorunlu kayıtları düzenleyicide sırayla açar">Sırayla düzelt</button>
+        <button id="chk-verify" type="button" title="Kayıtları Künye'nin kataloglarıyla karşılaştırır: doğrulanmış, muhtemel, çelişkili, baskısı belirsiz, inceleme gerekli, doğrulanamadı">Kataloğa göre doğrula</button>
       </div>
       <p id="chk-summary" class="muted"></p>
       <button id="chk-copy" type="button" class="link" hidden>Sonucu panoya kopyala</button>
