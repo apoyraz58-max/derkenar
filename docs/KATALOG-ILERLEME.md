@@ -7,6 +7,13 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 
 
+## 2026-12-19 — İhtilaflı baskılar da yayımlanır (kullanıcı kararı: "İşaretleyip yayımla")
+
+- **Toplama oturumu için yapılacak:** `npm run catalog -- builtin-export --db <DB>` yeniden çalıştırılıp `data/builtin/kitap-N.jsonl.gz` yenilenmeli. Bu oturumda üretim veri tabanı yok; dosyalar yeniden üretilmedi, yayımlanmış veride henüz ihtilaflı kayıt yok.
+- `builtinBooks` artık künye ya da katkı çelişkisi açık kalan baskıları atlamıyor (önceki sayımda 1.548). Bu baskılarda `BookRec`'in 15. öğesi ihtilaflı alanlar: `[alan, [[değer, kaynaklar], …]]`, ilk değer kayıtta gösterilen (kaynak önceliğiyle seçilen). Yalnız yerleşik kayda giren alanlar (başlık, yayınevi, yer, yıl, baskı, cilt, sayfa sayısı, dil) ve `creators:<rol>` ("Soyadı, Adı; …"). İki bağımsız kaynaklı ihtilaflı baskının `how` değeri `ihtilaf`.
+- Kimlik çelişkisi (`identifier-conflict`, inceleme kuyruğu) değişmedi: o ham kayıtlar baskıya bağlanmadığı için yayımlanmaz.
+- `builtin-export` çıktısına `disputed` sayısı eklendi. Kayıt numaraları (KTP…) değişmez; yalnız yeni baskılar eklenir.
+
 ## 2026-12-19 — Yayın paketlemesi: daha küçük parçalar (kullanıcı onayıyla, W3.01)
 
 - Toplama dosyalarına (`data/builtin/*.jsonl.gz`, `data/catalog/`, toplayıcılar) dokunulmadı; kayıtlar, sıraları ve kimlikleri aynı. Değişen yalnız `scripts/builtin.ts` paketleyicisi ve aramanın okuyuşu (`src/core/sharded.ts`).

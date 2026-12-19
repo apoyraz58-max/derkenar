@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialMatch, rankArticles, type ArticleRec } from "../src/core/builtin.js";
+import { bookDisputes, bookItem, disputeText, initialMatch, rankArticles, type ArticleRec, type BookRec } from "../src/core/builtin.js";
 import { ShardedCatalog, shardedSearch, shardsFor } from "../src/core/sharded.js";
 import { articleShards, splitShards } from "../scripts/builtin.js";
 
@@ -87,5 +87,22 @@ describe("katalog parçaları: bölme (W3.01)", () => {
     expect(splitShards(m, 1)).toEqual(["xyz"]);
     expect([...m.keys()].sort()).toEqual(["abc", "xyz", "xyza"]);
     expect(m.get("xyz")).toEqual({ xyz: "2" });
+  });
+});
+
+describe("ihtilaflı kitap kaydı (W3.01)", () => {
+  const base: BookRec = ["KTP0000000001", "Kaya|Ali|a", "Ortak Kitap", "Yayınevi", "Ankara", "2001", "", "", "", "", "", "tr", "ihtilaf", "dnb,k10plus"];
+
+  it("ihtilaflı alanlar ve her kaynağın değeri kayda yazılır; ihtilafsız eski kayıt aynı kalır", () => {
+    const rec: BookRec = [...base.slice(0, 14), [["date", [["2001", "k10plus"], ["2003", "dnb"]]]]] as BookRec;
+    expect(bookDisputes(rec)).toHaveLength(1);
+    expect(disputeText(bookDisputes(rec)[0]!)).toBe("Yıl: 2001 (k10plus) / 2003 (dnb)");
+    const item = bookItem(rec);
+    expect(item.fields.date).toBe("2001");
+    expect(item.fields.extra).toContain("Kaynaklar arasında ihtilaf: Yıl: 2001 (k10plus) / 2003 (dnb)");
+    expect(item.fields.extra).toContain("Doğrulama: en az iki bağımsız kaynakta var, ama bazı alanlarda ayrılıyorlar");
+    const old: BookRec = [...base.slice(0, 12), "iki", "dnb,k10plus"] as BookRec;
+    expect(bookDisputes(old)).toEqual([]);
+    expect(bookItem(old).fields.extra).not.toContain("ihtilaf");
   });
 });

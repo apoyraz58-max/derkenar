@@ -4,7 +4,7 @@
  */
 import { catalogHits } from "./catalog.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
-import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookItem, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
+import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
 import { canExtend, citationAdditions, newCitationId, previewMap, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
@@ -326,7 +326,11 @@ function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HT
     const who = cr.length ? `${cr[0]!.lastName}${cr.length > 2 ? " vd." : cr.length === 2 ? ` – ${cr[1]!.lastName}` : ""}` : "—";
     const imprint = [r[4], r[3]].filter(Boolean).join(": ");
     const tek = r[12] === "tek";
-    out.books.push(row(r[2], `${who} · ${imprint || "kitap"}${r[5] ? ` (${r[5]})` : ""}${r[9] ? " · ISBN" : ""}${tek ? " · tek kaynak" : ""}`, () => bookItem(r), tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined));
+    const disputes = bookDisputes(r);
+    const warn = disputes.length
+      ? `kaynaklar ayrılıyor: ${disputes.map(disputeText).join("; ")}; künyeyi kitabın kendisinden denetleyin`
+      : tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined;
+    out.books.push(row(r[2], `${who} · ${imprint || "kitap"}${r[5] ? ` (${r[5]})` : ""}${r[9] ? " · ISBN" : ""}${disputes.length ? ` · ihtilaflı: ${disputes.map((d) => disputeLabel(d[0]).toLocaleLowerCase("tr")).join(", ")}` : tek ? " · tek kaynak" : ""}`, () => bookItem(r), warn));
   }
   if (hits.bookTotal > hits.books.length)
     out.books.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.bookTotal.toLocaleString("tr-TR")} kitap eşleşti; ilk ${hits.books.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));

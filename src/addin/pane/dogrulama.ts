@@ -4,7 +4,7 @@
  * The catalog's values go into the record only when the user takes them, field by field.
  */
 import { type Candidate, type FieldCheck, type Verification, VERDICT_LABEL, applyCorrection, candidateQuery, verifyItem } from "../../core/dogrulama.js";
-import { articleItem, bookItem, diaItem } from "../../core/builtin.js";
+import { type BookDispute, articleItem, bookDisputes, bookItem, diaItem } from "../../core/builtin.js";
 import { type Item, creatorLine, titleOf } from "../../core/zotero.js";
 import { builtinCandidates } from "./builtin.js";
 import { catalogHits } from "./catalog.js";
@@ -13,9 +13,11 @@ import { measure } from "../perf.js";
 
 const line = (item: Item, label: string): string => new RegExp(`^${label}: (.+)$`, "m").exec(item.fields.extra ?? "")?.[1] ?? "";
 
-function candidate(item: Item): Candidate {
+function candidate(item: Item, disputes: readonly BookDispute[] = []): Candidate {
   const how = line(item, "Doğrulama");
-  return { item, source: line(item, "Kaynak") || item.fields.libraryCatalog || "katalog", ...(how ? { how } : {}) };
+  const d: Record<string, string[]> = {};
+  for (const [field, values] of disputes) d[field] = values.map(([v]) => v).filter(Boolean);
+  return { item, source: line(item, "Kaynak") || item.fields.libraryCatalog || "katalog", ...(how ? { how } : {}), ...(disputes.length ? { disputes: d } : {}) };
 }
 
 /** The catalog records that may be this record (Künye's own catalogs only; nothing goes out). */
@@ -24,7 +26,7 @@ export async function candidatesFor(item: Item): Promise<Candidate[]> {
   if (q.length < 3) return [];
   const [b, shamela] = await Promise.all([builtinCandidates(q), Promise.resolve(catalogHits(q, 8))]);
   return [
-    ...b.books.map((r) => candidate(bookItem(r))),
+    ...b.books.map((r) => candidate(bookItem(r), bookDisputes(r))),
     ...b.articles.map((r) => candidate(articleItem(r))),
     ...b.dia.map((e) => candidate(diaItem(e))),
     ...shamela.map((x) => candidate(x.item())),
@@ -35,7 +37,7 @@ export async function verify(item: Item): Promise<Verification> {
   return measure("kaynak doğrulama", async () => verifyItem(item, await candidatesFor(item)), (v) => ({ sonuç: v.verdict, baskı: v.editions.length }));
 }
 
-const STATE_LABEL: Record<FieldCheck["state"], string> = { ayni: "aynı", farkli: "farklı", "eksik-bende": "kayıtta yok", "eksik-katalogda": "katalogda yok" };
+const STATE_LABEL: Record<FieldCheck["state"], string> = { ayni: "aynı", farkli: "farklı", "eksik-bende": "kayıtta yok", "eksik-katalogda": "katalogda yok", ihtilafli: "kaynaklarda ihtilaflı" };
 
 /**
  * The result as a section: verdict, where it was compared, the fields, and the editions to choose

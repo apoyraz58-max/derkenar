@@ -10,6 +10,10 @@
 - **Daha hızlı katalog araması**: yerleşik kitap ve makale kataloğu daha küçük parçalarla
   yayımlanır; bir arama ortalama üçte bir kadar veri indirir (ölçüm: ortanca 1,2 MB → 354 KB).
   Sonuçlar aynıdır. Bu değişiklik kararlı sürümle yayımlanınca geçerli olur.
+- **Kaynakları ayrılan kitaplar**: kaynakların bazı alanlarda (yıl, yayınevi, çevirmen…) farklı
+  bilgi verdiği baskılar artık katalogda da görünür; sonuçta "ihtilaflı: yıl" gibi işaretlenir,
+  her kaynağın değeri gösterilir ve kayda eklenince ek bilgiye yazılır. Kaynak doğrulama bu
+  alanları "kaynaklarda ihtilaflı" diye bildirir, doğrulanmış saymaz.
 
 ## 0.5.0-beta.3.19 — Boş kaynakça
 

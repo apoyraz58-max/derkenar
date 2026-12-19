@@ -206,7 +206,7 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.01-1 | Z | Toplama dosyaları ve kayıt kimlikleri değişmeden yalnız paketleme değişir; 30 sorguluk ölçümde sonuçlar ve toplamlar öncekiyle aynı (`scripts/bench-katalog.mjs`, `test/katalog-parca.test.ts`) |
 | AC-W3.01-2 | Z | Sorgu başına indirilen veri ölçülüp önce/sonra yazılmış (`docs/BENCHMARKS.md`); site Pages denetimi (950 MB) altında |
 | AC-W3.01-3 | Z | Önbellekte kalmış eski meta yeni dosyalarla başka kayıt gösteremez (kayıt parçaları boyuta göre ayrı klasörde) |
-| AC-W3.01-4 |  | Kaynaklar arası çelişen alanlar yayımlanmış kayıtta saklanır ve kayıt bilgisinde gösterilir; veri yoksa uydurulmaz |
+| AC-W3.01-4 | Z | Kaynaklar arası çelişen alanlar yayımlanmış kayıtta saklanır (her kaynağın değeri ve adı), arama sonucunda "ihtilaflı" diye ve kayda eklenince ek bilgide gösterilir; kaynak doğrulama ihtilaflı alanı doğrulanmış saymaz (`test/catalog.test.ts`, `test/dogrulama.test.ts`, `test/katalog-parca.test.ts`). Yayımlanmış veri toplama oturumunun yeniden dışa aktarımıyla dolar; taklit Word testi ihtilaflı kayıt içermez |
 | AC-W3.01-5 |  | Gerçek ağda (Word, Pages) arama süresi önce/sonra ölçülmüş |
 
 ## E0.01 — Proje hafızası

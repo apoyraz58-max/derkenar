@@ -94,3 +94,32 @@ describe("verifyItem", () => {
     expect(fixed.fields.publisher ?? "").toBe(mine.fields.publisher ?? "");
   });
 });
+
+describe("kaynaklar arasında ihtilaflı katalog kaydı (W3.01)", () => {
+  const shown = book({ title: "Deneme Kitabı", publisher: "Örnek Yayınları", place: "İstanbul", date: "2004", ISBN: "9789756794071" });
+  const disputed: Candidate = { item: shown, source: "Künye kitap kataloğu, kayıt no. KTP2", disputes: { date: ["2004", "2006"] } };
+
+  it("kaynaklardan birinin yılını taşıyan kayıt çelişkili sayılmaz ama doğrulanmış da sayılmaz", () => {
+    const v = verifyItem(book({ title: "Deneme Kitabı", ISBN: "9789756794071", date: "2006" }), [disputed]);
+    expect(v.verdict).toBe("muhtemel");
+    const f = v.fields.find((x) => x.field === "date")!;
+    expect(f.state).toBe("ihtilafli");
+    expect(f.catalog).toBe("2004 / 2006");
+    expect(v.note).toContain("kaynaklar şu alanlarda ayrılıyor: Yıl");
+  });
+
+  it("gösterilen değerle tutan kayıt da ihtilaflı alanda doğrulanmış sayılmaz", () => {
+    const v = verifyItem(book({ title: "Deneme Kitabı", ISBN: "9789756794071", date: "2004" }), [disputed]);
+    expect(v.verdict).toBe("muhtemel");
+  });
+
+  it("hiçbir kaynağın değeriyle tutmayan alan yine çelişkili; katalog bütün değerleri gösterir", () => {
+    const v = verifyItem(book({ title: "Deneme Kitabı", ISBN: "9789756794071", date: "2010" }), [disputed]);
+    expect(v.verdict).toBe("celisen");
+    expect(v.fields.find((x) => x.field === "date")).toMatchObject({ state: "farkli", catalog: "2004 / 2006" });
+  });
+
+  it("ihtilafsız kayıtta sonuç değişmez", () => {
+    expect(verifyItem(book({ title: "Deneme Kitabı", ISBN: "9789756794071", date: "2004" }), [cand(shown)]).verdict).toBe("dogrulanmis");
+  });
+});

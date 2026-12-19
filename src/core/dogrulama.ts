@@ -29,9 +29,15 @@ export interface Candidate {
   readonly source: string;
   /** How the catalog verified it ("en az iki bağımsız kaynakta tutuyor"), when known. */
   readonly how?: string;
+  /**
+   * Fields the catalog's own sources disagree on, with every value given ("publisher" → ["A", "B"];
+   * "creators" → ["Soyadı, Adı; …", …]). Such a field is never reported as verified.
+   */
+  readonly disputes?: Readonly<Record<string, readonly string[]>>;
 }
 
-export type FieldState = "ayni" | "farkli" | "eksik-bende" | "eksik-katalogda";
+/** "ihtilafli": the catalog's sources disagree on this field; the record's value is one of theirs or the field is left to the user. */
+export type FieldState = "ayni" | "farkli" | "eksik-bende" | "eksik-katalogda" | "ihtilafli";
 
 export interface FieldCheck {
   readonly field: string;
@@ -185,19 +191,30 @@ function score(mine: Item, c: Item): { score: number; by: string } {
   return { score: 0, by: "" };
 }
 
-function fieldChecks(mine: Item, c: Item): FieldCheck[] {
+function fieldChecks(mine: Item, cand: Candidate): FieldCheck[] {
+  const c = cand.item;
+  const disputes = cand.disputes ?? {};
   const out: FieldCheck[] = [];
   for (const [field, label] of FIELDS) {
     const m = mine.fields[field] ?? "";
     const t = c.fields[field] ?? "";
-    if (!m && !t) continue;
-    out.push({ field, label, mine: m, catalog: t, state: compareField(field, m, t) });
+    const alt = disputes[field];
+    if (!m && !t && !alt) continue;
+    const state = compareField(field, m, t);
+    // The catalog's sources disagree: a record that has one of their values (or the shown one) is not in conflict with "the catalog".
+    if (alt?.length && m && (state === "ayni" || alt.some((v) => compareField(field, m, v) === "ayni"))) {
+      out.push({ field, label, mine: m, catalog: alt.join(" / "), state: "ihtilafli" });
+      continue;
+    }
+    out.push({ field, label, mine: m, catalog: alt?.length ? alt.join(" / ") : t, state });
   }
   const ma = creatorLine(mine);
   const ca = creatorLine(c);
   if (ma || ca) {
     const same = sameAuthor(mine, c);
-    out.unshift({ field: "creators", label: "Yazar", mine: ma, catalog: ca, state: !ma ? "eksik-bende" : !ca ? "eksik-katalogda" : same === false ? "farkli" : "ayni" });
+    const alt = Object.entries(disputes).filter(([k]) => k.startsWith("creators")).flatMap(([, v]) => v);
+    const state: FieldState = !ma ? "eksik-bende" : !ca ? "eksik-katalogda" : same === false ? "farkli" : alt.length ? "ihtilafli" : "ayni";
+    out.unshift({ field: "creators", label: "Yazar", mine: ma, catalog: alt.length && state === "ihtilafli" ? alt.join(" / ") : ca, state });
   }
   return out;
 }
@@ -219,7 +236,7 @@ export function verifyItem(mine: Item, candidates: readonly Candidate[]): Verifi
   // Editions: the same work (title and author) in other prints.
   const sameWork = scored.filter((x) => x.score >= 60 && x.by !== "DOI" && x.by !== "ISBN");
   const editions = best.by === "DOI" || best.by === "ISBN" ? [] : distinctEditions(sameWork.map((x) => x.c));
-  const fields = fieldChecks(mine, best.c.item);
+  const fields = fieldChecks(mine, best.c);
   const conflicts = fields.filter((f) => f.state === "farkli");
   if (editions.length > 1) {
     // Which print the record means: the one whose edition fields all agree, if exactly one.
@@ -230,13 +247,13 @@ export function verifyItem(mine: Item, candidates: readonly Candidate[]): Verifi
         verdict: "baski-belirsiz",
         candidate: fitting[0] ?? best.c,
         matchedBy: best.by,
-        fields: fieldChecks(mine, (fitting[0] ?? best.c).item),
+        fields: fieldChecks(mine, fitting[0] ?? best.c),
         editions,
         note: `Bu eserin katalogda ${editions.length} baskısı var; kayıttaki ${told ? "bilgiler birini ayırt etmeye yetmiyor" : "yayınevi, yer ve yıl boş"}. Kullandığınız baskıyı seçin.`,
       };
     }
     const chosen = fitting[0]!;
-    const f2 = fieldChecks(mine, chosen.item);
+    const f2 = fieldChecks(mine, chosen);
     const c2 = f2.filter((f) => f.state === "farkli");
     return finish(chosen, best.by, f2, c2, editions, best.score);
   }
@@ -247,6 +264,10 @@ function finish(c: Candidate, by: string, fields: FieldCheck[], all: FieldCheck[
   const strong = strength >= 80;
   // Matched by its title: a title not quite the catalog's is why the match is weak, not a further conflict.
   const conflicts = by === "DOI" || by === "ISBN" ? all : all.filter((f) => f.field !== "title");
+  const disputed = fields.filter((f) => f.state === "ihtilafli");
+  if (strong && !conflicts.length && disputed.length) {
+    return { verdict: "muhtemel", candidate: c, matchedBy: by, fields, editions, note: `Aynı yayın (${by}), ama katalogdaki kaynaklar şu alanlarda ayrılıyor: ${disputed.map((f) => f.label).join(", ")}. Kayıttaki değer kaynaklardan biriyle tutuyor; hangisinin doğru olduğunu yayının kendisinden denetleyin.` };
+  }
   if (strong && !conflicts.length) {
     const missing = fields.filter((f) => f.state === "eksik-bende").length;
     return { verdict: "dogrulanmis", candidate: c, matchedBy: by, fields, editions, note: `Katalog kaydıyla tutuyor (${by}).${missing ? ` Kayıtta eksik ${missing} alan katalogdan tamamlanabilir.` : ""}` };
