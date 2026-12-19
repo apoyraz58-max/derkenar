@@ -3,6 +3,7 @@
  * insert it or update the citation under the cursor.
  */
 import { catalogHits } from "./catalog.js";
+import { editionHint, openEditions, wireEditions } from "./baskilar.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
@@ -508,6 +509,15 @@ function renderResults(): void {
       openEditor(item.key);
     };
     li.querySelector(".r-more")?.append(" ", edit);
+    if (item.itemType === "book") {
+      // Künye ID (W3.04): bu eserin kütüphanedeki ve katalogdaki öteki baskıları.
+      const eds = h("button", { type: "button", class: "link r-editions", title: "Bu eserin bilinen baskıları; bu belgede kullanılacak baskıyı seçin" }, "Baskılar");
+      eds.onclick = (e) => {
+        e.stopPropagation();
+        openEditions(item);
+      };
+      li.querySelector(".r-more")?.append(" ", eds);
+    }
     li.oncontextmenu = (e) => {
       e.preventDefault();
       openEditor(item.key);
@@ -618,6 +628,7 @@ export function renderBasket(): void {
         ),
         locatorRow(ref, mode, { label, vol, loc, showVolume, set, enter }),
         lastPlaceHint(ref, mode, showVolume),
+        editionHint(ref, w),
         mode === "sozluk" ? h("button", { type: "button", class: "link", onclick: () => {
           S.basket.push({ id: ref.id, madde: "", ...(ref.dictionary && { dictionary: true }) });
           S.basketDirty = true;
@@ -1080,6 +1091,7 @@ function wireTemplates(): void {
 }
 
 export function wireCite(): void {
+  wireEditions({ cite: (item) => addToBasket(item), redraw: () => (renderBasket(), renderResults()) });
   wireTemplates();
   void loadHafiza().then(() => {
     rankedOrder = undefined;

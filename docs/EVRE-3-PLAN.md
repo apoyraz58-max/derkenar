@@ -61,6 +61,14 @@ arasındaki fark ancak toplama oturumunun raporuyla kesinleşir** (W3.01 görevi
 - Testler: `test/haricarama.test.ts` (7), smoke (istek yalnız düğmeyle, süzgeç, ekleme, tekrar
   önerilmeme). Gerçek servis ölçümü `docs/BENCHMARKS.md`. Açık: Türkçe dizinler (KI-163).
 
+### W3.04 Künye ID Word yüzeyi — baskı katmanı (2026-12-19)
+
+- Atıf aramasında "Baskılar": kütüphane + Künye kitap kataloğu, aynı eser olabilecek baskılar
+  (başlık + müellif soyadı iskeleti; birleştirme yok), doğrulanmışlık, tahkik/tercüme, baskı kimliği.
+  Belgeye özgü baskı tercihi (`DocState.editions`), sepette tercih dışı baskı uyarısı, Denetim'de
+  karışık baskı. Çekirdek `src/core/baskilar.ts`; testler `test/baskilar.test.ts` (6), smoke.
+- Açık: eser, versiyon, nüsha, pasaj kimlikleri ve eser ilişkileri Word'de (AC-W3.04-8, KI-164).
+
 ## 3. Sıra ve kararlar
 
 | Sıra | Paket | Ne yapılacak | Engel / karar |

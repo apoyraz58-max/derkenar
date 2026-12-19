@@ -7,6 +7,12 @@
   bütün kaynaklar). Sonuç: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı
   belirsiz, İnceleme gerekli ya da Doğrulanamadı. Katalogdaki değer yalnız "Kataloğunkini al" ile
   kayda yazılır. Katalogda bulunmamak kaynağın yanlış olduğu anlamına gelmez.
+- **Baskılar** (Künye ID): atıf aramasında bir kitabın yanında "Baskılar". Kütüphanede ve Künye
+  kitap kataloğunda aynı eser olabilecek baskılar listelenir: yer, yayınevi, yıl, tahkik/neşir ya da
+  tercüme, katalogda doğrulanmış olup olmadığı ve baskı kimliği. "Bu belgede bu baskıyı kullan" ile
+  belgeye özgü baskı seçilir; sonra başka bir baskı atıfa konursa uyarılır. Denetim, belgede aynı
+  eserin birden çok baskısına atıf yapıldığını bildirir. Var olan atıflar hiçbir zaman kendiliğinden
+  değişmez; kayıtlar birleştirilmez.
 - **Çevrimiçi arama** (üç katmanlı arama): atıf arama kutusunda aranan kaynak kütüphanede ve
   yerleşik katalogda yoksa "Çevrimiçi ara: Crossref ve K10plus". Yalnız basınca, yalnız arama
   sözcükleri gönderilir. Sonuçlar "doğrulanmadı" başlığıyla, kaynağıyla ve DOI/katalog bağlantısıyla

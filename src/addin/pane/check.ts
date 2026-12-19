@@ -78,6 +78,7 @@ export function runCheck(): void {
         const tasks = openTaskReport(doc().tasks);
         if (tasks) $("chk-summary").textContent += ` ${tasks}`;
         void checkAge(order, token);
+        void checkEditions(order, token);
       }
     } catch (error) {
       if (token !== generation) return;
@@ -85,6 +86,18 @@ export function runCheck(): void {
       throw error;
     }
   });
+}
+
+/** Künye ID (W3.04): aynı eserin birden çok baskısına ya da tercih dışı baskıya atıf. */
+async function checkEditions(order: readonly FoundCitation[], token: number): Promise<void> {
+  const d = doc();
+  const refs = order.flatMap(({ id }) => d.citations[id]?.items ?? []);
+  if (!refs.length) return;
+  const { editionFindings } = await import("./baskilar.js");
+  const rows = await editionFindings(refs);
+  if (token !== generation || !rows.length) return;
+  $("chk-list").prepend(...rows);
+  $("chk-summary").textContent += ` ${rows.length} eserde birden çok baskı.`;
 }
 
 async function checkAge(order: readonly FoundCitation[], token: number): Promise<void> {

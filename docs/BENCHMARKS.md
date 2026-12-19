@@ -1263,3 +1263,17 @@ Word'ün tarayıcı bileşeninde ölçülmedi. İlk denemede Crossref `select=la
 ikisi düzeltildikten sonraki ölçüm yukarıdadır. Haricî arama yalnız istenince çalışır; yerel aramaya
 maliyeti yoktur (modül istek üzerine yüklenir).
 
+## 19 Aralık 2026 — Künye ID baskılar (W3.04)
+
+Komut: `node scripts/bench-baskilar.mjs` (5 çalıştırmanın ortancası; bu geliştirme kapsayıcısı, Node 22).
+Yapay kayıtlar.
+
+| Ölçüm | Ortanca |
+|---|---|
+| Bir eserin baskıları: 10.000 kayıtlık kütüphane + 60 katalog kaydı (64 baskı) | 21,0 ms |
+| Karışık baskı denetimi: 3.000 atıf (500 eser bildirildi) | 16,7 ms |
+
+Katalog araması (`builtinCandidates`, parça indirme) bu ölçüme girmez; W3.01 ölçümündeki arama
+maliyetiyle aynıdır ve yalnız "Baskılar" açılınca yapılır. Otorite çekirdeği açılışta yüklenmez
+(derleme denetimi, AC-11P-1); tercih olmayan belgede atıf sepeti modül yüklemez. Word'de ölçülmedi.
+

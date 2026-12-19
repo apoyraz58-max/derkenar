@@ -355,3 +355,8 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .v-fields .v-ihtilafli td:nth-child(4) { color: var(--warning); }
 .verify-row { margin: 6px 0; padding-left: 6px; border-left: 3px solid var(--border, #ccc); }
 .ext-fail { color: var(--warning); }
+.editions { border: 1px solid var(--border, #ccc); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.editions .ed-list { max-height: 360px; overflow: auto; }
+.ed-row { display: block; padding: 4px 0; border-bottom: 1px solid var(--border, #ddd); cursor: default; }
+.ed-row.ed-pref { background: var(--warning-bg); }
+.ed-hint { color: var(--warning); margin: 4px 0; }

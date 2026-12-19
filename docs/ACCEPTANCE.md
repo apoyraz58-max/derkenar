@@ -223,6 +223,20 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.02-8 |  | TR Dizin, DergiPark, İSAM, YÖK Tez gibi Türkçe kaynaklar: erişim ve yeniden kullanım şartları incelenmeden eklenmez |
 | AC-W3.02-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; ağ istekleri Word'ün tarayıcı bileşeninde ölçülmüş |
 
+#### W3.04 — Künye ID Word yüzeyi
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.04-1 | Z | Atıf aramasında kitap sonucunun "Baskılar"ı: kütüphanedeki ve Künye kitap kataloğundaki, başlık (alt başlıksız) ve müellif soyadı iskeletine göre aynı eser olabilecek bütün baskılar; doğrulanmış ve doğrulanmamış katalog kayıtları ayrı işaretli; tahkik/neşir ve tercüme kayıttaki katkı rollerinden ayrılır |
+| AC-W3.04-2 | Z | Her katalog baskısında Künye baskı kimliği (katalog numarasından belirlenimci) ve katalog numarası görünür |
+| AC-W3.04-3 | Z | Hiçbir kayıt birleştirilmez; "aynı eser olabilir" diye önerilir (AC-11D-2). Başka müellifin aynı başlıklı kitabı ayrı kalır |
+| AC-W3.04-4 | Z | "Bu belgede bu baskıyı kullan": tercih belge durumuna yazılır (belgeyle taşınır), kaldırılabilir; katalog baskısı seçilirse İSNAD düzeltmeleriyle kütüphaneye girer |
+| AC-W3.04-5 | Z | Tercih var olan atıfları değiştirmez (kayıt, cilt, sayfa, belge metni); yalnız sepete başka bir baskı konunca uyarılır ve "Tercih edilen baskıya geç" yalnız sepeti değiştirir |
+| AC-W3.04-6 | Z | Denetim (belge kapsamı): aynı eserin birden çok baskısına ya da tercih dışı baskıya atıf bildirilir, atıf sayılarıyla; düzeltme kendiliğinden yapılmaz |
+| AC-W3.04-7 | Z | Otorite kodu açılışta yüklenmez (derleme denetimi); tercih olmayan belgede sepet çizimi modül yüklemez. Süre ölçülmüş (`scripts/bench-baskilar.mjs`) |
+| AC-W3.04-8 |  | Soyut eser, metin versiyonu, yazma nüsha ve pasaj kimlikleri; şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme ilişkileri ve ihtilaflı nispet Word'de gösterilip düzenlenebilir (çekirdekte var, Word yüzeyi ve saklama yeri yok) |
+| AC-W3.04-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş |
+
 #### W3.05 — Künye Istılah
 
 | No | Durum | Kriter |

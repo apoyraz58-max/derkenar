@@ -1203,6 +1203,61 @@ try {
     await page.click("#clear-basket");
   }
 
+  // Künye ID (W3.04): bir eserin baskıları (kütüphane + katalog), belgeye özgü tercih, sepette uyarı.
+  {
+    // Katalogdan bir baskı kütüphaneye alınır; sonra o kaydın "Baskılar"ı açılır.
+    await page.fill("#q", "bilmen büyük tefsir tarihi");
+    await page.locator("#outside-offer button.outside", { hasText: "(1974)" }).filter({ hasText: "Büyük Tefsir Tarihi" }).first().click();
+    await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
+    await page.click("#clear-basket");
+    await page.fill("#q", "büyük tefsir tarihi");
+    const row = page.locator("#results li", { hasText: "Büyük Tefsir Tarihi" }).first();
+    await row.locator(".r-editions").click();
+    await page.locator("#editions .ed-row").first().waitFor();
+    await page.waitForFunction(() => !document.querySelector("#editions [role=status]")?.textContent?.includes("aranıyor"));
+    const edText = await page.textContent("#editions");
+    console.log("Baskılar:", (await page.textContent("#editions [role=status]")).trim());
+    if (!edText.includes("kütüphanede") || !edText.includes("hiçbir kayıt birleştirilmez")) fail(`editions panel: ${edText.slice(0, 400)}`);
+    const catalogRows = page.locator("#editions .ed-row", { hasText: "katalogda" });
+    if ((await catalogRows.count()) < 3) fail(`editions panel: ${await catalogRows.count()} catalog editions of Büyük Tefsir Tarihi`);
+    if (await page.locator("#editions .ed-row", { hasText: "Sempozyumu" }).count()) fail("editions panel lists another work");
+    if (!(await catalogRows.first().locator(".ed-ids").textContent())?.match(/Baskı kimliği: \S+ · Katalog no\.: KTP[0-9A-Z]{10}/)) fail("catalog edition without its Künye IDs");
+    const flowBefore = await page.evaluate(() => JSON.stringify(window.__doc.flow));
+    // Katalogdaki bir baskıyı bu belgede tercih et: kütüphaneye girer, belge durumuna yazılır.
+    await catalogRows.first().locator(".ed-prefer").click();
+    await page.waitForSelector("#message:has-text('Bu belgede tercih edilen baskı')");
+    await page.locator("#editions .ed-row.ed-pref").waitFor();
+    if (await page.evaluate(() => JSON.stringify(window.__doc.flow)) !== flowBefore) fail("choosing an edition changed the document text");
+    // Kütüphanedeki öteki baskı atıfa konunca uyarı; "tercih edilene geç" yalnız sepeti değiştirir.
+    await page.locator("#editions .ed-row:not(.ed-pref)", { hasText: "kütüphanede" }).first().locator(".ed-cite").click();
+    await page.locator("#basket .ed-hint").waitFor();
+    await page.locator("#basket .ed-swap").click();
+    await page.waitForSelector("#message:has-text('tercih edilen baskı kullanılacak')");
+    if (await page.locator("#basket .ed-hint").count()) fail("edition hint stays after switching to the preferred edition");
+    // Denetim: belgede aynı eserin iki baskısına atıf (bilerek de olabilir) bildirilir; atıflar değişmez.
+    await page.evaluate(() => (window.__doc.cursor = window.__doc.flow.length));
+    let flowLen = await page.evaluate(() => window.__doc.flow.length);
+    await page.click("#insert");
+    await page.waitForFunction((n) => window.__doc.flow.length > n, flowLen);
+    await page.locator("#editions .ed-row:not(.ed-pref)", { hasText: "kütüphanede" }).first().locator(".ed-cite").click();
+    await page.evaluate(() => (window.__doc.cursor = window.__doc.flow.length));
+    flowLen = await page.evaluate(() => window.__doc.flow.length);
+    await page.click("#insert");
+    await page.waitForFunction((n) => window.__doc.flow.length > n, flowLen);
+    const citedFlow = await page.evaluate(() => JSON.stringify(window.__doc.flow));
+    await page.click("#tab-denetim");
+    await page.selectOption("#chk-scope", "document");
+    await page.click("#chk-run");
+    await page.locator("#chk-list .ed-mixed").waitFor();
+    if (!(await page.textContent("#chk-list .ed-mixed")).includes("[tercih]")) fail("mixed editions finding without the preferred mark");
+    if (await page.evaluate(() => JSON.stringify(window.__doc.flow)) !== citedFlow) fail("edition check changed the document");
+    await page.click("#tab-atif");
+    await page.locator("#editions .icon-btn").click();
+    if (!(await page.isHidden("#editions"))) fail("editions panel does not close");
+    await page.fill("#q", "");
+    if (await page.isVisible("#clear-basket")) await page.click("#clear-basket");
+  }
+
   // 9a. Yeni kaynak: ekleme yolları; RIS metni yapıştırarak ekleme.
   await page.click("#tab-kutuphane");
   await page.selectOption("#lib-new", "__ways");

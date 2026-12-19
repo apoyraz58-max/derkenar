@@ -116,6 +116,8 @@ export interface DocState {
   tasks?: import("./gorev.js").Gorev[];
   /** Istılah (W3.05) belge sözlüğü: terim anahtarı → bu belgede tercih edilen yazılış; yok sayılan terimler. */
   terms?: import("./istilah.js").DocTerms;
+  /** Künye ID (W3.04): eser anahtarı → bu belgede tercih edilen baskı. Var olan atıfları değiştirmez. */
+  editions?: import("./baskilar.js").DocEditions;
 }
 
 /** Formatted run of text produced from citeproc HTML. */
