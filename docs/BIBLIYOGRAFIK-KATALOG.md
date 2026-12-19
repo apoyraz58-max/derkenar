@@ -40,7 +40,7 @@ Pilot girdileri TTK ve ASBÜ’nün elle derlenen katalog alanları ile depodaki
 - SQLite’ta `raw_records` kaynaktan gelen MARCXML kaydını veya pilot JSONL satırını, `exchange_files` kullanıcının özgün aktarım dosyasını saklar. `claims`, kaynak değeri, normalleştirilmiş değer, kayıt kimliği, alan yolu ve ilişkilendirilebilir SHA-256 özetini taşır.
 - `works` ve `editions` bir-çok ilişkilidir. Seçili baskı alanı, kimlik ve katkı kayıtları kanıt satırlarına bağlanır. Eser grubu oluşturulurken açık eser kimliği veya başlık ve yazar kullanılır. MARC tek biçim başlığı varsa gruplamada kullanılır.
 - Yazar, mütercim, editör, muhakkik, nâşir, hazırlayan ve diğer katkılar rol ve sıra ile tutulur. Vefeyât eşleştirmesi, tek bir kişiyle uyuşan kısa veya tam adlarda yapılır. Özgün ad, DİA bağlantısı ve Vefeyât CSV özeti izlenebilir.
-- ISBN-10 sağlama toplamı doğrulanıp ISBN-13 eşdeğerine çevrilir. Ortak ISBN veya DOI, çelişmeyen künye ile birlikte otomatik eşleştirme sağlayabilir. Baskı numarası, cilt veya taşıyıcı ayrımı ispatlanıyorsa ortak kimlikli baskılar ayrı tutulur. Kimliksiz benzerlik ve çelişkili kanıtlar panelde inceleme gerektirir. Gözlenen ama seçilmeyen değerler kanıt olarak saklanır.
+- ISBN-10 sağlama toplamı doğrulanıp ISBN-13 eşdeğerine çevrilir. Ortak ISBN veya DOI, çelişmeyen künye ile birlikte otomatik eşleştirme sağlayabilir. Baskı numarası, cilt veya taşıyıcı ayrımı ispatlanıyorsa ortak kimlikli baskılar ayrı tutulur. Kimliksiz benzerlik ve çelişkili kanıtlar panelde inceleme gerektirir; tek istisna aşağıdaki dar kimliksiz eşleştirmedir. Gözlenen ama seçilmeyen değerler kanıt olarak saklanır.
 - Türkiye filtresi yayın ülkesine ve yayın yerine bakar. Yayın yeri ve ülkesi yazmayan kayıtta Türkiye ISBN grubu (978-975, 978-605, 978-625; ISBN-10 975, 605) kapsam kanıtı sayılır (kullanıcı kararı, 9 Aralık 2026); kayıttaki bütün geçerli ISBN’ler bu gruplarda olmalıdır. Yazılı yer her zaman önce gelir. KKTC yayınevleri aynı grubu kullandığından seyrek bir KKTC kaydı girebilir. Yayın dili tek başına kapsam kanıtı sayılmaz. Künye boşlukları yalnız kaynaklı iddialarla doldurulur. İSNAD’ın görüntüleme kısaltmaları künye alanlarına yazılmaz.
 - İçe aktarma her 200 kayıtta veriyi ve iş konumunu aynı işlemde yazar. `--limit` ile durdurulan veya kesintiye uğrayan iş, aynı kaynak dosyası ve Vefeyât anlık görüntüsüyle devam eder. Gzip girdisi akıştan okunur, devamda önceki kayıtlar veri eklenmeden geçilir. Değişen kaynak kaydının yeni sürümü saklanır ve inceleme kuyruğuna alınır.
 
@@ -231,6 +231,13 @@ incelemede kalmasın diye üç dar kural uygulanır. Hepsi yalnız ortak kimlik 
 - **Başlık yazımı** (`sameTitleSpelling`): ana başlık ile alt başlık yer değiştirmiş (aynı sözcükler, en az üç) ya da
   en az 12 harflik anahtarda tek harflik yazım hatası. Sayıya ya da Roma rakamına dokunan fark kabul edilmez.
   Bu eşleşmelerde başlık farkı `title-spelling` (bilgi) notu olarak görünür, baskıyı yerleşik katalogdan alıkoymaz.
+
+### Kimliksiz çiftlerin dar eşleştirmesi (kullanıcı kararı, 19 Aralık 2026)
+
+Ortak ISBN/DOI'si olmayan bir kayıt, başlığı, yazarları, yayınevi, baskısı ve tarihi uyuşan **tek** bir adaya, ayrıca
+yayın yılı, yayın yeri ve sayfa sayısı iki tarafta da yazılı ve birebir aynıysa bağlanır; `unidentified-match` bilgi notu
+düşülür. Yeri ya da sayfa sayısı eksik ya da farklı olanlar, birden çok adayı olanlar ve 50'den fazla aynı başlıklı baskı
+bulunanlar incelemede kalır. Kural ölçüldüğünde (19 Aralık) bu ölçütü karşılayan 2.229 kayıt vardı (ISAM 897, K10plus 1.314).
 
 ### Kapsam ölçümü (26 Kasım 2026)
 

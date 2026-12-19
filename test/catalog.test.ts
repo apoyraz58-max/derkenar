@@ -184,6 +184,26 @@ describe("bibliyografik katalog", () => {
     expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "multiple-isbn" }));
   });
 
+  it("kimliksiz kaydı yıl, yer ve sayfa sayısı da birebir uyuşan tek baskıya bağlar; farklı yer ya da sayfayı incelemede bırakır", () => {
+    const db = catalog();
+    const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: Object.entries({ title: "Din Üstüne", place: "Ankara", publisher: "Kültür Bakanlığı", date: "1979", numPages: "201", ...extra })
+        .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("k1", { publisher: "Kültür Bakanlığı Yayınları" }), make("k2", { title: "Başka Kitap" }),
+      make("k3", { title: "Üçüncü Kitap", place: "İstanbul; Ankara" })], true);
+    db.job("isam", "i", "i");
+    db.batch("isam", "i", 0, [make("i1"), make("i2", { title: "Başka Kitap", numPages: "207" }),
+      make("i3", { title: "Üçüncü Kitap", place: "İstanbul" })], true);
+    expect(db.stats().counts.editions).toBe(3);
+    const review = db.review(0, 10);
+    expect(review).not.toContainEqual(expect.objectContaining({ external_id: "i1" }));
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "unidentified-match", level: "info" }));
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "i2", code: "possible-duplicate" }));
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "i3", code: "possible-duplicate" }));
+  });
+
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {
     const db = catalog();
     const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,

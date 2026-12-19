@@ -461,6 +461,20 @@ export class Catalog {
           return;
         }
       }
+      // No shared identifier, but one candidate whose title, authors, publisher, edition and date already agree also has
+      // the same year, place and page count, all written on both sides (user decision, 19 December 2026). Two library
+      // catalogues that agree on all of these describe one edition; a missing or different place or count stays in review.
+      if (possible.length === 1 && candidates.length <= 50) {
+        const f = this.fields(possible[0]!.id);
+        const year = (v?: string) => /(?<!\d)\d{4}(?!\d)/.exec(v ?? "")?.[0];
+        const pages = (v?: string) => /^\d+$/.test(v?.trim() ?? "") ? String(Number(v)) : undefined;
+        if (year(effective.date) && year(effective.date) === year(f.date) && effective.place && f.place &&
+          equivalent(effective.place) === equivalent(f.place) && pages(effective.numPages) && pages(effective.numPages) === pages(f.numPages)) {
+          this.attach(raw, possible[0]!.id, claims, identities, "matched");
+          this.issue(raw, possible[0]!.id, "unidentified-match", "Ortak kimlik yok; başlık, yazar, yayınevi, yıl, yer ve sayfa sayısı birebir uyuşuyor.", null, "info");
+          return;
+        }
+      }
       if (possible.length || candidates.length > 50) {
         for (const candidate of possible) this.issue(raw, null, "possible-duplicate", "Başlık ve baskı ipuçları aynı, ortak güvenilir kimlik yok.", candidate.id);
         if (candidates.length > 50) this.issue(raw, null, "too-many-candidates", "Aynı başlık için ayrıntılı inceleme gerekli.");
