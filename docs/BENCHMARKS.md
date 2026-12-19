@@ -1229,3 +1229,13 @@ Yalnız Künye'nin kendi işlem maliyetidir. **Word'ün belge metnini okuma sür
 gerçek Word'de görev bölmesindeki süre ölçülmedi.** Denetim yalnız "Terim yazımını denetle"ye
 basılınca çalışır; atıf ve kaynakça yoluna kod eklenmedi.
 
+**Güncelleme (aynı gün, eksiklerin giderilmesi):** ikinci ölçüt (tanımı kavram anlatan maddeler),
+ses düşmesi tablosu ve atıf/kaynakça metninin sayımdan çıkarılması eklendikten sonra aynı komutla:
+
+| Ölçüm | Ortanca |
+|---|---|
+| Sözlüğü kurma (1.713 terim) | 122 ms |
+| Terim yazımı denetimi (4,13 M karakter, 122 bulgu) | 943 ms |
+
+Toplu değiştirmenin (`replaceWords`) Word'deki süresi ölçülmedi.
+

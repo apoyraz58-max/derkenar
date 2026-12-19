@@ -1106,10 +1106,10 @@ try {
     await page.click("#terms-box summary");
     await page.click("#terms-run");
     await page.waitForSelector("#terms-summary:has-text('terim kökü')", { timeout: 30000 }).catch(async () => fail(`terim denetimi: ${await page.textContent("#terms-summary")}`));
-    const row = page.locator("#terms-list .term-finding", { hasText: /Karışık yazım istihsan \(/ });
+    const row = page.locator("#terms-list .term-finding", { hasText: "DİA'nın yazımı: istihsan." });
     const rowText = (await row.textContent()) ?? "";
     if (!rowText.includes("DİA'nın yazımı: istihsan") || !rowText.includes("Karışık yazım")) fail(`istihsan bulgusu: ${rowText}`);
-    const usul = (await page.locator("#terms-list .term-finding", { hasText: /Karışık yazım usul \(/ }).textContent()) ?? "";
+    const usul = (await page.locator("#terms-list .term-finding", { hasText: /farklı maddelerde kullanıyor \((usul, usûl|usûl, usul)\)/ }).textContent()) ?? "";
     if (!usul.includes("farklı kavramlar olabilir") || usul.includes("DİA'nın yazımı")) fail(`usul/usûl eş yazım olarak bildirilmedi: ${usul}`);
     // Göster: belgede o yazılışla başlayan kelime seçilir ("istihsanı" içinde "istihsan").
     await row.locator(".t-go").first().click();
@@ -1118,12 +1118,23 @@ try {
     await row.locator(".t-prefer", { hasText: "istihsân" }).click();
     await page.waitForSelector("#terms-list .term-finding:has-text('Tercih dışı'):has-text('Bu belge için seçilen yazılış: istihsân')", { timeout: 8000 }).catch(async () => fail(`belge tercihi: ${await page.textContent("#terms-list")}`));
     if (!(await page.evaluate(() => JSON.parse(window.__doc.settings.derkenar ?? "{}").terms?.prefer?.istihsan)) ) fail("belge sözlüğü belgeye kaydedilmedi");
-    await page.locator("#terms-list .term-finding", { hasText: /yazım kelâm \(/ }).locator(".t-ignore").click();
-    await page.waitForFunction(() => !document.querySelector("#terms-list")?.textContent?.includes("kelam ("), null, { timeout: 8000 }).catch(async () => fail(`yok sayılan terim hâlâ listede: ${await page.textContent("#terms-list")}`));
     if ((await page.evaluate(() => window.__doc.flow.find((x) => x.istilah)?.text)) !== sentence) fail("terim denetimi belge metnini değiştirdi");
+    // Hepsini DİA'nın yazımına çevir: önce kelime listesi, seçilenler değişir; atıflar dokunulmaz.
+    const kelam = page.locator("#terms-list .term-finding", { hasText: "DİA'nın yazımı: kelâm." });
+    await kelam.locator(".t-replace").click();
+    await kelam.locator(".t-replace-list li", { hasText: "kelam → kelâm (1)" }).waitFor({ timeout: 8000 }).catch(async () => fail(`değiştirme önizlemesi: ${await kelam.textContent()}`));
+    await kelam.locator(".t-apply").click();
+    await page.waitForSelector("#message:has-text('1 yer \"kelâm\" yazılışına çevrildi')", { timeout: 8000 }).catch(async () => fail(`toplu değiştirme: ${await page.textContent("#message")}`));
+    if ((await page.evaluate(() => window.__doc.flow.find((x) => x.istilah)?.text)) !== sentence.replace("kelam.", "kelâm.")) fail(`toplu değiştirme metni: ${await page.evaluate(() => window.__doc.flow.find((x) => x.istilah)?.text)}`);
+    await page.waitForFunction(() => !(document.querySelector("#terms-list")?.textContent ?? "").includes("DİA'nın yazımı: kelâm."), null, { timeout: 8000 }).catch(async () => fail(`değiştirmeden sonra kelâm hâlâ karışık: ${await page.textContent("#terms-list")}`));
+    // Eş yazımlı terim yok sayılır ve listeden kalkar.
+    await page.locator("#terms-list .term-finding", { hasText: /farklı maddelerde kullanıyor \((usul, usûl|usûl, usul)\)/ }).locator(".t-ignore").click();
+    await page.waitForFunction(() => !/farklı maddelerde kullanıyor \((usul, usûl|usûl, usul)\)/.test(document.querySelector("#terms-list")?.textContent ?? ""), null, { timeout: 8000 }).catch(async () => fail(`yok sayılan terim hâlâ listede: ${await page.textContent("#terms-list")}`));
     // Sözlük araması: DİA maddesi, tanımı ve disiplini.
     await page.fill("#terms-q", "istihsan");
     await page.waitForSelector("#terms-list .term:has-text('İstihsan'):has-text('fıkıh')", { timeout: 8000 }).catch(async () => fail(`sözlük araması: ${await page.textContent("#terms-list")}`));
+    const ist = (await page.locator("#terms-list .term", { hasText: "İstihsan" }).first().textContent()) ?? "";
+    if (!ist.includes("استحسان") || !ist.includes("Wikidata") || !ist.includes("EI3 ile denetlenmedi")) fail(`sözlükte Arapça/İngilizce ad ve kaynağı yok: ${ist}`);
     await page.fill("#terms-q", "");
     await page.click("#terms-run");
     await page.locator("#terms-list .t-reset").click();

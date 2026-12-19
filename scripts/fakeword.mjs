@@ -200,7 +200,7 @@ export const FAKE = String.raw`
         ccs.getByTag = (tag) => collection(x.fn.controls.filter((c) => c.tag === tag));
         return {
           type: "Footnote",
-          body: { getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, search(t, o) { const hay = o && o.matchCase === false ? x.fn.text.toLocaleLowerCase("tr") : x.fn.text; const needle = o && o.matchCase === false ? t.toLocaleLowerCase("tr") : t; const out = []; let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if (!(o && o.matchPrefix) || i === 0 || !/[\p{L}\p{M}]/u.test(hay[i - 1])) { const off = i; out.push({ select() { doc.searchSelected = { text: x.fn.text.slice(off, off + t.length), note: true }; } }); } i += t.length; } return collection(out); }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
+          body: { getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, search(t, o) { const hay = o && o.matchCase === false ? x.fn.text.toLocaleLowerCase("tr") : x.fn.text; const needle = o && o.matchCase === false ? t.toLocaleLowerCase("tr") : t; const letter = (c) => c !== undefined && /[\p{L}\p{M}]/u.test(c); const out = []; let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if ((!(o && (o.matchPrefix || o.matchWholeWord)) || !letter(hay[i - 1])) && (!(o && o.matchWholeWord) || !letter(hay[i + t.length]))) { const off = i; out.push({ parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } }, select() { doc.searchSelected = { text: x.fn.text.slice(off, off + t.length), note: true }; }, insertText(nt) { x.fn.text = x.fn.text.slice(0, off) + nt + x.fn.text.slice(off + t.length); return {}; } }); } i += t.length; } return collection(out); }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
           delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
           reference: { select() { doc.selected = null; doc.noteCursor = null; doc.cursor = posOf(x); }, get start() { return posOf(x); }, get end() { return posOf(x) + 1; }, compareLocationWith(o) { return range(posOf(x), posOf(x) + 1).compareLocationWith(o); }, insertBookmark(name) { doc.bookmarks[name] = { fn: x.fn }; }, getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => b.fn === x.fn).map(([n]) => n) }; }, getRange() { return { expandTo: cursorGap }; }, insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
         };
@@ -214,20 +214,28 @@ export const FAKE = String.raw`
       t = t.replace(/\^\^/g, "^");
       // matchCase: false folds case (Turkish); matchPrefix: the text must start a word.
       const fold = (s) => (o && o.matchCase === false ? s.toLocaleLowerCase("tr") : s);
-      const startsWord = (s, i) => !(o && o.matchPrefix) || i === 0 || !/[\p{L}\p{M}]/u.test(s[i - 1]);
-      const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; const hay = fold(x.text), needle = fold(t); let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if (startsWord(hay, i)) out.push({ x, off: i }); i += t.length; } return out; });
+      const isLetter = (c) => c !== undefined && /[\p{L}\p{M}]/u.test(c);
+      const startsWord = (s, i) => !(o && (o.matchPrefix || o.matchWholeWord)) || !isLetter(s[i - 1]);
+      const endsWord = (s, i) => !(o && o.matchWholeWord) || !isLetter(s[i + t.length]);
+      const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; const hay = fold(x.text), needle = fold(t); let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if (startsWord(hay, i) && endsWord(hay, i)) out.push({ x, off: i }); i += t.length; } return out; });
       return collection(occurrences().map((_, n) => ({
         select() { const { x, off } = occurrences()[n]; doc.searchSelected = { text: x.text.slice(off, off + t.length), n }; },
         parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } },
         insertText(nt, where) {
           const { x, off } = occurrences()[n];
           if (where === "After") { x.text = x.text.slice(0, off + t.length) + nt + x.text.slice(off + t.length); return {}; }
-          const after = x.text.slice(off + t.length);
-          x.text = x.text.slice(0, off);
-          const cc = makeCC("inline");
-          cc.runs = [{ text: nt, font: {} }];
-          doc.flow.splice(doc.flow.indexOf(x) + 1, 0, { cc }, { kind: "text", text: after });
-          return { insertContentControl() { return cc; } };
+          // Replace: plain text in place; a content control is made only when asked for (a citation).
+          x.text = x.text.slice(0, off) + nt + x.text.slice(off + t.length);
+          return {
+            insertContentControl() {
+              const after = x.text.slice(off + nt.length);
+              x.text = x.text.slice(0, off);
+              const cc = makeCC("inline");
+              cc.runs = [{ text: nt, font: {} }];
+              doc.flow.splice(doc.flow.indexOf(x) + 1, 0, { cc }, { kind: "text", text: after });
+              return cc;
+            },
+          };
         },
       })));
     },

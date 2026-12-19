@@ -50,6 +50,7 @@ depoda yok: **Belgelenmemiş** (kullanıcı kararıyla yayımlanıyor).
 | Veri | Dayanak | Durum |
 | --- | --- | --- |
 | Wikidata alan katalogları (`wikidata/`) | Wikidata yapısal verisi CC0 | Doğrulanmalı (kaynağın metni depoda bağlantılı değil) |
+| Istılah ad eşlemesi (`data/istilah/wikidata.json`, 653 terim) | Wikidata yapısal verisi CC0; alım tarihi ve sorgu dosyada | Doğrulanmalı (kaynağın metni depoda bağlantılı değil) |
 | `catalog.csv` (DİA'dan şahıs adları ve vefat tarihleri) | Kullanıcı kuralı: DİA adları girebilir | Kullanıcı kararı |
 
 ## 2. Canlı sorgulanan servisler (veri yeniden dağıtılmaz)

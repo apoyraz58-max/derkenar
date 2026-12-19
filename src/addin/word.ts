@@ -902,6 +902,43 @@ export async function goToWordStart(stem: string, nth: number): Promise<number> 
   });
 }
 
+/**
+ * Istılah (W3.05): each whole word `from` (exact case) replaced by `to` in the body, footnotes and
+ * endnotes; words inside Künye's citations, bibliography and abbreviation list are left as they are
+ * (a work's title keeps its own spelling). Returns how many were replaced. Word's undo takes it back.
+ */
+export async function replaceWords(pairs: readonly { from: string; to: string }[]): Promise<number> {
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    const scopes: Word.Body[] = [body];
+    if (footnotesSupported()) {
+      const notes = [body.footnotes, body.endnotes];
+      for (const n of notes) n.load("items");
+      await context.sync();
+      for (const n of notes) for (const item of n.items) scopes.push(item.body);
+    }
+    let done = 0;
+    for (const p of pairs) {
+      const text = wordSearchText(p.from);
+      if (!text || text.length > 255 || p.from === p.to) continue;
+      const found = scopes.map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
+      for (const f of found) f.load("items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
+      await context.sync();
+      for (const f of found) {
+        for (let i = f.items.length - 1; i >= 0; i--) {
+          const r = f.items[i]!;
+          const cc = r.parentContentControlOrNullObject;
+          if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
+          r.insertText(p.to, "Replace");
+          done++;
+        }
+      }
+      await context.sync();
+    }
+    return done;
+  });
+}
+
 /** The main text only (no notes). */
 export async function bodyText(): Promise<string> {
   return Word.run(async (context) => {

@@ -220,7 +220,11 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.05-5 | Z | Belge sözlüğü: bu belgede tercih edilen yazılış ve yok sayılan terimler belgeyle kaydedilir; sıfırlanabilir |
 | AC-W3.05-6 | Z | Belge metni kendiliğinden değiştirilmez; "Göster" her yazılışın geçtiği yeri sırayla seçer; denetim yalnız istendiğinde çalışır |
 | AC-W3.05-7 | Z | 4,1 milyon karakterlik metinde denetim süresi ölçülmüş (`scripts/bench-istilah.mjs`, `docs/BENCHMARKS.md`) |
-| AC-W3.05-8 |  | Arapça aslı, İngilizce karşılık (EI3) ve alternatif adlar kaynaklı olarak eklenmiş |
+| AC-W3.05-8 | K | Arapça aslı, İngilizce karşılık ve alternatif adlar kaynaklı olarak eklenmiş. Kısmen: Wikidata (CC0, P7314 DİA kimliğiyle birebir eşleşen öğeler) 1.713 terimin 653'ünde; etiketler EI3 ile denetlenmedi ve arayüzde böyle yazılır; DİA sitesinden toplu alım kullanım şartları gereği yapılmadı |
+| AC-W3.05-10 | Z | Tanımı "terim" demeyen kavramlar (Hads, Nesih, Fetvâ…) ikinci ölçütle sözlüktedir; şahıs, yer ve eser maddeleri girmez |
+| AC-W3.05-11 | Z | Türkçe ses düşmesi tanınır (fıkıh → fıkhı, fıkhın); düşmüş kök başka bir terimse (hads) ona bağlanmaz; uzun ünlülü kökler dışarıda |
+| AC-W3.05-12 | Z | Atıf ve kaynakça metni sayımdan çıkarılır |
+| AC-W3.05-13 | Z | Toplu değiştirme önizlemeyle: "önce → sonra (sayı)" onay kutuları, yalnız seçilenler, tam sözcük ve büyük/küçük harf korunur, Künye içerik denetimlerindeki (atıf, kaynakça) metne dokunulmaz, eş yazımlı terimde tercih seçilmeden önerilmez |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
 
 ## E0.01 — Proje hafızası

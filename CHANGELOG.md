@@ -12,6 +12,11 @@
   yazılışı farklı kavramlar için kullanıyorsa tek yazım önermez. Bu belge için yazılış seçilebilir ya
   da terim yok sayılabilir (belgeyle kaydedilir). "Göster" o yazılışın geçtiği yeri seçer; metin
   kendiliğinden değiştirilmez. Sözlükte arama: DİA'nın tanımı, disiplini ve maddesi.
+  Ayrıca: "Hepsini … yap" önce değişecek sözcükleri onay kutularıyla listeler, yalnız seçilenleri
+  değiştirir (atıf ve kaynakçaya dokunmaz; Word'de Geri Al ile geri alınır). Ses düşmesi tanınır
+  (fıkıh / fıkhı). Tanımı "terim" demeyen kavramlar da sözlükte (Hads gibi; 1.713 terim). 653
+  terimin Arapça ve İngilizce adı Wikidata'dan (topluluk etiketi, EI3 ile denetlenmedi; kaynak
+  bağlantısıyla gösterilir).
 - **Daha hızlı katalog araması**: yerleşik kitap ve makale kataloğu daha küçük parçalarla
   yayımlanır; bir arama ortalama üçte bir kadar veri indirir (ölçüm: ortanca 1,2 MB → 354 KB).
   Sonuçlar aynıdır. Bu değişiklik kararlı sürümle yayımlanınca geçerli olur.
