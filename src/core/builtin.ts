@@ -170,6 +170,8 @@ export interface ArticleLink {
   title: string;
   url: string;
   pdf?: boolean;
+  /** The link's text when it is neither "PDF" nor "Aç" ("Şamile"). */
+  label?: string;
 }
 
 export function articleLinks(r: ArticleRec): ArticleLink[] {
@@ -282,6 +284,13 @@ export interface ArticleMeta {
   per: number;
   /** Var olan dizin parçaları. */
   shards: string[];
+  /** Bir harf daha uzun öneklere bölünmüş parçalar (yoksa hepsi üç harflik; eski yayınlar). */
+  split?: string[];
+  /**
+   * Kayıt parçalarının klasörü (yoksa "r"). Parça boyutu değişince klasör de değişir: önbellekte
+   * kalmış eski meta yeni dosyaları yanlış bölmeyle okuyup başka kaydı göstermesin, bulamasın.
+   */
+  records?: string;
 }
 
 /** Sıralı kayıt numaraları, art arda farkları 36 tabanında: [3, 10, 47] → "3,7,11". */
@@ -388,14 +397,38 @@ export const BOOK_CATALOG = "Künye kitap kataloğu";
 
 /** Kitap kaydı (dizi): [katalog no, katkılar "Soyadı|Adı|rol;…" (rol: a yazar, e editör, t mütercim),
  *  başlık, yayınevi, yer, yıl, baskı, cilt, sayfa sayısı, ISBN, DOI, dil, doğrulama yolu, kaynaklar ("k10plus,dnb")] */
-export type BookRec = [string, string, string, string, string, string, string, string, string, string, string, string, string, string];
+/**
+ * Kaynaklar arasında ihtilaflı alanlar (W3.01): alan adı ve o alanda kaynakların verdiği değerler;
+ * ilk değer kayıtta gösterilendir (kaynak önceliğiyle seçilen). Yazarlar `creators:<rol>` alanında,
+ * "Soyadı, Adı; …" biçiminde. Yalnız ihtilaflı baskıda bulunur.
+ */
+export type BookDispute = [field: string, values: [value: string, sources: string][]];
+
+export type BookRec = [string, string, string, string, string, string, string, string, string, string, string, string, string, string, BookDispute[]?];
 
 export const BOOK_VERIFIED_HOW: Record<string, string> = {
   iki: "en az iki bağımsız kaynakta tutuyor",
   oclc: "çift kayıt ortak WorldCat numarasıyla doğrulandı",
   kutuphane: "kütüphane kataloğu kaydı (K10plus ya da DNB)",
   tek: "tek kaynakta, yalnız yayınevi bildirimi (ikinci bir kaynakla doğrulanmadı)",
+  ihtilaf: "en az iki bağımsız kaynakta var, ama bazı alanlarda ayrılıyorlar",
 };
+
+const DISPUTE_LABEL: Record<string, string> = {
+  title: "Başlık", publisher: "Yayınevi", place: "Yer", date: "Yıl", edition: "Baskı", volume: "Cilt", numPages: "Sayfa sayısı", language: "Dil",
+  "creators:author": "Yazar", "creators:editor": "Editör", "creators:translator": "Çevirmen",
+};
+export const disputeLabel = (field: string): string => DISPUTE_LABEL[field] ?? field;
+
+/** İhtilaflı alanlar (yoksa boş): yayımlanmış kayıtta kaynakların ayrıldığı yerler. */
+export function bookDisputes(r: BookRec): BookDispute[] {
+  return Array.isArray(r[14]) ? r[14].filter((d) => Array.isArray(d) && d[1]?.length > 1) : [];
+}
+
+/** "Yayınevi: A (isam) / B (k10plus)" — kullanıcıya ve kayda yazılan özet. */
+export function disputeText(d: BookDispute): string {
+  return `${disputeLabel(d[0])}: ${d[1].map(([v, s]) => `${v || "boş"} (${s})`).join(" / ")}`;
+}
 
 const BOOK_ROLE: Record<string, Creator["creatorType"]> = { a: "author", e: "editor", t: "translator" };
 
@@ -426,6 +459,7 @@ export function bookItem(r: BookRec): Item {
     `Kaynak: ${BOOK_CATALOG}, kayıt no. ${id}`,
     ...(BOOK_VERIFIED_HOW[how] ? [`Doğrulama: ${BOOK_VERIFIED_HOW[how]}`] : []),
     ...(sources ? [`Künye kaynakları: ${sources}`] : []),
+    ...bookDisputes(r).map((d) => `Kaynaklar arasında ihtilaf: ${disputeText(d)}`),
   ].join("\n");
   item.creators = bookCreators(r);
   return item;

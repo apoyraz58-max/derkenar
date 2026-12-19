@@ -353,7 +353,7 @@ describe("bibliyografik katalog", () => {
     expect(db.review(0, 10)).not.toContainEqual(expect.objectContaining({ code: "identifier-conflict" }));
   });
 
-  it("yerleşik veritabanına yalnız çelişkisi kalmamış baskıları kalıcı numarayla aktarır", () => {
+  it("yerleşik veritabanına baskıları kalıcı numarayla, ihtilaflı alanlarıyla aktarır", () => {
     const make = (id: string, extra: Record<string, string>): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
       creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }, { creator: { creatorType: "translator", lastName: "Ak", firstName: "Can" }, path: "700" }],
       fields: Object.entries({ place: "Ankara", publisher: "Yayınevi", date: "2001", ...extra }).map(([field, value]) => ({ field, value, path: field })) });
@@ -366,8 +366,14 @@ describe("bibliyografik katalog", () => {
       return db.builtinBooks(0, 100);
     };
     const first = build();
-    expect(first.recs).toHaveLength(1);
-    expect(first.skipped).toBe(1);
+    // Dili kaynaklarda ayrılan "İkinci Kitap" de alınır; ihtilafı ve her kaynağın değeri kayıtta.
+    expect(first.recs).toHaveLength(2);
+    expect(first.skipped).toBe(0);
+    const second = first.recs[1]!;
+    expect([second[2], second[11], second[12]]).toEqual(["İkinci Kitap", second[14]![0]![1][0]![0], "ihtilaf"]);
+    expect(second[14]).toEqual([["language", expect.arrayContaining([["tr", "k10plus"], ["en", "dnb"]])]]);
+    expect(second[14]![0]![1]).toHaveLength(2);
+    expect(first.recs[0]![14]).toBeUndefined();
     const [key, creators, title, publisher, place, date, , , , isbn, , , how, sources] = first.recs[0]!;
     expect({ creators, title, publisher, place, date, isbn, how, sources }).toEqual({ creators: "Kaya|Ali|a;Ak|Can|t", title: "Birinci Kitap",
       publisher: "Yayınevi", place: "Ankara", date: "2001", isbn: "9789751604439", how: "iki", sources: "dnb,k10plus" });
@@ -379,6 +385,27 @@ describe("bibliyografik katalog", () => {
     single.job("crossref", "w", "w");
     single.batch("crossref", "w", 0, [make("f", { title: "Yayınevi Kitabı" })], true);
     expect(single.builtinBooks(0, 10).recs.map(r => [r[2], r[12]])).toEqual([["Kütüphane Kitabı", "kutuphane"], ["Yayınevi Kitabı", "tek"]]);
+  });
+
+  it("çevirmeni kaynaklarda ayrılan baskıda her kaynağın çevirmeni kayda yazılır", () => {
+    const make = (id: string, translator: string): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" },
+        { creator: { creatorType: "translator", lastName: translator, firstName: "Can" }, path: "700" }],
+      fields: Object.entries({ title: "Ortak Kitap", ISBN: "9789751604439", place: "Ankara", publisher: "Yayınevi", date: "2001" }).map(([field, value]) => ({ field, value, path: field })) });
+    const db = catalog();
+    db.job("k10plus", "x", "x");
+    db.batch("k10plus", "x", 0, [make("a", "Ak")], true);
+    db.job("dnb", "y", "y");
+    db.batch("dnb", "y", 0, [make("b", "Ok")], true);
+    const recs = db.builtinBooks(0, 10).recs;
+    expect(recs).toHaveLength(1);
+    const d = recs[0]![14]!;
+    expect(d.map((x) => x[0])).toEqual(["creators:translator"]);
+    // Kayıtta gösterilen çevirmen ilk değer; iki kaynağın değeri de kaynağıyla.
+    const shown = recs[0]![1].split(";").filter((p) => p.endsWith("|t")).map((p) => p.split("|").slice(0, 2).join(", ")).join("; ");
+    expect(d[0]![1][0]![0]).toBe(shown);
+    expect(d[0]![1]).toEqual(expect.arrayContaining([["Ak, Can", "k10plus"], ["Ok, Can", "dnb"]]));
+    expect(recs[0]![12]).toBe("ihtilaf");
   });
 
   it("tarihî ve çok yerli yayın yeri yazımlarında Türkiye kapsamını tanır", () => {

@@ -33,6 +33,8 @@ async function json<T>(p: string): Promise<T> {
 
 let dia: Promise<DiaData | null> | null = null;
 const loadDia = () => (dia ??= json<DiaData>("dia.json").catch(() => null));
+/** DİA maddeleri (Istılah sözlüğü bunlardan türer; dosya bir kez iner). */
+export const diaEntries = async (): Promise<DiaEntry[]> => (await loadDia())?.entries ?? [];
 
 const articleCatalog = new ShardedCatalog<ArticleRec>("makale", json);
 const bookCatalog = new ShardedCatalog<BookRec>("kitap", json);
@@ -72,6 +74,17 @@ async function searchAll(q: string): Promise<void> {
   if (pending !== q) return; // kullanıcı bu arada başka bir şey yazdı
   last = { q, dia: d, articles: a.recs, total: a.total, books: b.recs, bookTotal: b.total };
   onReady?.();
+}
+
+/** Kaynak doğrulama için: sorgunun yerleşik veritabanı adayları, beklemeden ve Atıf listesine dokunmadan. */
+export async function builtinCandidates(q: string, limit = 20): Promise<{ dia: DiaEntry[]; articles: ArticleRec[]; books: BookRec[] }> {
+  if (q.trim().length < 3) return { dia: [], articles: [], books: [] };
+  const [dia, a, b] = await Promise.all([
+    loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
+    shardedSearch(articleCatalog, rankArticles, q, limit, initialMatch),
+    shardedSearch(bookCatalog, rankBooks, q, limit),
+  ]);
+  return { dia, articles: a.recs, books: b.recs };
 }
 
 /** Bu sorgunun yerleşik veritabanı sonuçları; henüz inmediyse boş döner ve inince onBuiltinReady çağrılır. */

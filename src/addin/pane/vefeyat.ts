@@ -71,6 +71,8 @@ export function mountVefeyat(): Promise<void> {
           .catch((e: unknown) => setMessage(`Şahıslarım listesi kurulamadı: ${e instanceof Error ? e.message : String(e)}`, "warning")),
       // The person card in the selected-name window (computed only when opened).
       explain: async (...args: Parameters<NonNullable<Host["explain"]>>) => (await import("./sahis-karti.js")).explainCandidates(...args),
+      // Teslim öncesi temizle: Künye's citations and bibliography become plain text as well (the user's choice, 2026-12-17).
+      finalizeCitations: async () => (await import("./document.js")).unlinkCitations(),
       personCard: (container: HTMLElement, context: PersonCardContext) =>
         void import("./sahis-karti.js")
           .then((card) => card.renderPersonCard(container, context, { say: (text, kind) => void say(text, kind) }))
@@ -117,7 +119,11 @@ async function reloadCatalog(): Promise<void> {
 
 /** Opens one of the Vefeyât tab's windows (katalog, yardim …) from elsewhere in the pane. */
 export async function openVefeyat(view: string): Promise<void> {
-  const query = `?view=${view}`;
+  return openVefeyatQuery(`?view=${view}`);
+}
+
+/** Vefeyât's own query (?view=…, ?action=…, ?tool=…): a ribbon button or shortcut in the shared runtime. */
+export async function openVefeyatQuery(query: string): Promise<void> {
   if (!mounted) {
     startQuery = query;
     showView("vefeyat"); // mounts Vefeyât, which starts on that window

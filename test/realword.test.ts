@@ -34,9 +34,9 @@ const step = (id: string) => E.find((e) => e.step.id === id)!;
 
 describe("gerçek Word deneme belgesi: senaryo planı", () => {
   it("bütün adımlar kılavuzdaki sırayla ve her adımın işareti belgede", () => {
-    expect(P.steps.map((s) => s.id)).toEqual(["K0", "K9", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K11", "K12"]);
+    expect(P.steps.map((s) => s.id)).toEqual(["K0", "K9", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K13", "K14", "K11", "K12"]);
     const marked = P.markers.map((m) => /⟦([^⟧]+)⟧/.exec(m.text)![1]);
-    for (const id of ["K1", "K2", "K3", "K4", "K5", "K6", "K6-hedef", "K7", "K8", "K9", "K10", "YAZ"]) expect(marked).toContain(id);
+    for (const id of ["K1", "K2", "K3", "K4", "K5", "K6", "K6-hedef", "K7", "K8", "K9", "K10", "K13", "K14", "YAZ"]) expect(marked).toContain(id);
     for (const m of P.markers) expect(m.beforePara).toBeGreaterThanOrEqual(0), expect(m.beforePara).toBeLessThanOrEqual(L.paras.length);
   });
 
@@ -66,6 +66,25 @@ describe("gerçek Word deneme belgesi: beklenen sonuçlar", () => {
     expect(step("K5").totalNotes).toBe(n + 3);
     expect(step("K6").totalNotes).toBe(n + 3);
     expect(step("K8").totalNotes).toBe(n + 4);
+  });
+
+  it("K13, K14: belgede hiç geçmeyen esere ilk atıf tam; aynı müellifin ikinci eseri de tam ve ayrı", () => {
+    const n = L.codes.length;
+    expect(step("K13").totalNotes).toBe(n + 5);
+    expect(step("K14").totalNotes).toBe(n + 6);
+    const [f1, f2] = P.freshWorks;
+    const a = step("K13").changed.find((x) => x.before === null)!;
+    const b = step("K14").changed.find((x) => x.before === null)!;
+    // Only the new note changes: nothing else in the document cites these works.
+    expect(step("K13").changed).toHaveLength(1);
+    expect(step("K14").changed).toHaveLength(1);
+    expect(a.after).toContain(f1!.fields.title!);
+    expect(a.after).toContain("40");
+    expect(b.after).toContain(f2!.fields.title!);
+    expect(b.after).toContain("41");
+    // Both by the same author as a work the document already cites; synthetic keys, CSL JSON for the import.
+    expect(f1!.creators).toEqual(f2!.creators);
+    expect(L.thesis.works.some((w) => w.creators[0]?.lastName === f1!.creators[0]?.lastName)).toBe(true);
   });
 
   it("K4: yeni atıf tam, eserin eski ilk atfı kısa biçime döner", () => {

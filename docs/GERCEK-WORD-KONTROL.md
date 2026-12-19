@@ -63,6 +63,29 @@ Son güncelleme: 0.4.0-rc.1 adayı. Bu listedeki hiçbir satır henüz gerçek W
 | D4 | Çevrimiçi kütüphane eşitleme | al, gönder, çakışma; atıf sistemi seçimi korunur | hayır | — | — | — |
 | D5 | Künye yedeği | tam yedek al, başka profile geri yükle | evet | — | — | — |
 
+## Güvenlik ve veri bütünlüğü (W1.08)
+
+Her satır bir **kopya belgede** ya da gerçek paketteki sentetik belgelerle denenir
+(`dist/kunye-gercek-word-paketi.zip`); kişisel kütüphane ve tez kullanılmaz. Belge içi denetim
+için kopyanın uzantısı `.zip` yapılıp `customXml/item*.xml` dosyalarına bakılır.
+
+| # | İşlev | Nasıl | Zorunlu | W | M | O |
+|---|---|---|---|---|---|---|
+| G1 | Kütüphane gömülmez | atıflı belgeyi kaydet; `customXml` içinde `https://apoyraz58-max.github.io/derkenar/library` ad alanı yok, atıf durumunda not, etiket, hesap adı yok (KI-003) | evet | — | — | — |
+| G2 | Eski kütüphane yedeğinin temizliği | 0.2 dönemi yedekli bir kopya: yalnız AC-ATIF-22 koşullarında kalkar; korumalı, imzalı ya da değişmiş kopyada dokunulmaz; metin ve diğer XML aynı kalır | evet | — | — | — |
+| G3 | Yedek ve geri yükleme | tam yedek al, yeni profilde geri yükle; kayıt, koleksiyon, not, Şahıslar sayıları aynı (D5 ile birlikte) | evet | — | — | — |
+| G4 | Sürüm yükseltmede veri | eski sürümle kayıt ekle, yeni sürüme geç (K3); kayıtlar ve belge atıfları okunur, veri tabanı adı `derkenar` | evet | — | — | — |
+| G5 | Tarayıcı deposu hatası | Word Online'da özel pencere ya da depolama kapalı: Künye açılır, hatayı açıkça söyler, belgeye yazmaz | hayır | y/d | y/d | — |
+| G6 | Eşitleme çakışması | aynı kaydı iki yerde değiştir, eşitle (D4): sessiz üzerine yazma yok, seçim sorulur | hayır | — | — | — |
+| G7 | Elle düzeltilmiş atıf | bir dipnotu Word'de elle değiştir (A6), güncelle ve Nihai denetim: metin korunur, bildirilir | evet | — | — | — |
+| G8 | Zararlı kaynakça dosyası | paketteki `guvenlik/zararli.json`, `.ris`, `.bib` dosyalarını içe aktar, birini belgeye ekle, kaynakça oluştur: betik çalışmaz, uyarı penceresi açılmaz, `javascript:` / `data:` / `vbscript:` / `file:` adresi bağlantı olmaz, `<script>` metni düz yazı görünür, Word hata vermez, 200.000 karakterlik başlıkta bölme donmaz (atıfta "…" ile kesilir) | evet | — | — | — |
+| G9 | Kesilen güncelleme | Hızlı yazımda atıf ekle, güncelleme bitmeden Word'ü kapat; yeniden aç: geçici atıflar listelenir, kesinleştirilir, dipnot kaybolmaz | evet | — | — | — |
+
+Taklit Word ve birim testi karşılıkları: G1 `test/privacy.test.ts`; G2 `test/legacycleanup.test.ts`;
+G3 `test/backup.test.ts`; G8 `test/zararli-veri.test.ts` (içe aktarma, kaçırma, adres süzgeci,
+denetim karakteri, uzun alan); G9 `npm run bench:word` "kesilen güncelleme" evresi. Bunlar gerçek
+Word denemesinin yerini tutmaz.
+
 ## Diğer
 
 | # | İşlev | Nasıl | Zorunlu | W | M | O |
@@ -70,5 +93,5 @@ Son güncelleme: 0.4.0-rc.1 adayı. Bu listedeki hiçbir satır henüz gerçek W
 | X1 | Fotoğraftan / PDF'ten ekle | iç kapak fotoğrafı, makale PDF'i | hayır | — | — | — |
 | X2 | Şahıslar tablosu, EI3 | İngilizce belgede adlar EI3 | hayır | — | — | — |
 | X3 | Vefeyât sekmesi | ölüm tarihi ekleme; Künye atıfı içindeki ad ilk geçiş sayılmaz | evet | — | — | — |
-| X4 | Klavye kısayolları, paylaşılan çalışma zamanı | KI-016; henüz yok | hayır | y/d | y/d | y/d |
+| X4 | Klavye kısayolları, paylaşılan çalışma zamanı | prototip `manifest-kisayol.xml`; adımlar `docs/KISAYOL-PROTOTIPI.md` "Gerçek Word'de denenecekler" (KI-016) | hayır | — | — | — |
 | X5 | Şerit genişliği | dar ekranda gruplar küçülür, kesilmez (KI-017) | hayır | — | — | — |

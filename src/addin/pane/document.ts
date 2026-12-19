@@ -11,13 +11,15 @@
  */
 import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
-import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planRefresh, putCitation, renderInput, signature, syncWorks } from "../../core/docstate.js";
+import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planBibliography, planRefresh, putCitation, renderInput, signature, syncWorks } from "../../core/docstate.js";
 import type { Renderer } from "../../core/engine.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
 import { BUILTIN_STYLES } from "../../core/styles.js";
 import { abbreviationList, usedAbbreviations } from "../../core/abbreviations.js";
 import { type Item, creatorLine, now, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
+import { removeBookmarks } from "../yapi.js";
+import { openTaskReport } from "../../core/gorev.js";
 import { $, type CustomStyle, S, customStyles, doc, getRenderer, h, putItems, renderSummary, run, saveCustomStyles, serial, setMessage, styleTitle } from "./core.js";
 import { cleanupAfterUnlink, renderDocData } from "./docdata.js";
 import { clock as perfClock, measure, record } from "../perf.js";
@@ -110,8 +112,8 @@ export async function refresh(force = false, quiet = false): Promise<void> {
     let nextOrder: FoundCitation[] = [];
     let nextOrphans: string[] = [];
     let nextSignature = "";
-    const result = await word.refreshDocument((found) => {
-      const planStart = performance.now();
+    const result = await word.refreshDocument(async (found, lists) => {
+      let planStart = performance.now();
       readMs = planStart - started;
       const retag = new Map<number, string>();
       const seen = new Set<string>();
@@ -130,7 +132,21 @@ export async function refresh(force = false, quiet = false): Promise<void> {
         retag.set(i, fresh);
         return { ...f, id: fresh };
       });
-      const plan = planRefresh(draft, list, r, force, timings);
+      // No bibliography and no abbreviations list in the document: the bibliography is not made.
+      // Otherwise it is made in slices (a long one froze the pane for most of a second, KI-051).
+      let plan = planRefresh(draft, list, r, force, timings, false);
+      if (lists.bibliography || lists.abbreviations) {
+        const bibStart = performance.now();
+        let paused = 0;
+        await r.prepareBibliography(async () => {
+          const p = performance.now();
+          await pause();
+          paused += performance.now() - p;
+        });
+        plan = planBibliography(draft, plan, r, force);
+        if (timings) timings.bibliography = (timings.bibliography ?? 0) + performance.now() - bibStart - paused;
+        planStart += paused;
+      }
       // Nihai denetim: how many citations the incremental updates had left different from a fresh run.
       if (force) for (const [id, html] of plan.updates) if (d.rendered[id] !== undefined && d.rendered[id] !== html) differed++;
       commitPlan(draft, plan);
@@ -142,7 +158,7 @@ export async function refresh(force = false, quiet = false): Promise<void> {
       const bib = entries ? entries.map((e) => (e.heading ? [{ text: e.html, bold: true }] : htmlToSegments(e.html))) : null;
       const bibliographyHeadings = new Set((entries ?? []).flatMap((e, i) => (e.heading ? [i] : [])));
       // Kısaltmalar listesi: from the citations, the bibliography and the last scan of the text.
-      const abbreviations = abbreviationsFor(draft, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.restored.size > 0 || plan.bibliographyChanged || nextSignature !== lastSignature);
+      const abbreviations = lists.abbreviations ? abbreviationsFor(draft, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.restored.size > 0 || plan.bibliographyChanged || nextSignature !== lastSignature) : (draft.abbrSig = undefined, null);
       planMs = performance.now() - planStart;
       return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyHeadings, abbreviations, retag };
     });
@@ -570,34 +586,46 @@ function unlink(): void {
   }
   unlinkArmed = false;
   b.textContent = "Düz metne çevir";
-  void run("Düz metne çevriliyor", async () => {
-    const n = await serial(() => word.unlinkAll());
-    const removed = await cleanupAfterUnlink();
-    if (removed.includes("atıf durumu")) {
-      // Nothing of this document stays in memory either: no later save writes it back.
-      S.doc = emptyState(doc().style, doc().locale);
-      S.doc.auto = false;
-    } else {
-      doc().auto = false;
-      await word.saveState(doc());
-    }
-    order = [];
-    renderDocList();
-    if (orderListener) window.setTimeout(orderListener, 0);
-    renderPrefs();
-    void renderDocData();
-    setMessage(`${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""} Geri almak için Word'de Geri Al.`, "success");
-  });
+  void run("Düz metne çevriliyor", async () => setMessage(`${await unlinkCitations()} Geri almak için Word'de Geri Al.`, "success"));
+}
+
+/**
+ * Turns every citation and the bibliography into plain text and stops updating (Belge → Düz metne çevir,
+ * and Vefeyât's Teslim öncesi temizle inside Künye). Returns what was done, for the message.
+ */
+export async function unlinkCitations(): Promise<string> {
+  const tasks = doc().tasks ?? [];
+  const report = openTaskReport(tasks);
+  const n = await serial(() => word.unlinkAll());
+  const removed = await cleanupAfterUnlink();
+  // With the state gone the tasks are gone: their hidden bookmarks go too (the text stays).
+  if (removed.includes("atıf durumu")) await serial(() => removeBookmarks(tasks.flatMap((t) => (t.bookmark ? [t.bookmark] : [])))).catch(() => 0);
+  if (removed.includes("atıf durumu")) {
+    // Nothing of this document stays in memory either: no later save writes it back.
+    S.doc = emptyState(doc().style, doc().locale);
+    S.doc.auto = false;
+  } else {
+    doc().auto = false;
+    await word.saveState(doc());
+  }
+  order = [];
+  renderDocList();
+  if (orderListener) window.setTimeout(orderListener, 0);
+  renderPrefs();
+  void renderDocData();
+  return `${n} atıf ve kaynakça düz metne çevrildi; otomatik güncelleme kapatıldı.${removed.length ? ` Belgeden silinenler: ${removed.join(", ")}.` : ""}${report ? ` Dikkat: ${report}${removed.includes("atıf durumu") ? " Görevler belge verisiyle birlikte silindi." : ""}` : ""}`;
 }
 
 export function wireDocument(): void {
   const map = $<HTMLDetailsElement>("work-map");
   const refreshMap = () => void run("Eserler taranıyor", async () => {
     const module = await import("./work-map.js");
-    if (map.open) await module.readMap();
+    if (map.open) await module.readMap(fresh);
   });
-  map.ontoggle = () => { if (map.open) refreshMap(); };
-  $("work-refresh").onclick = refreshMap;
+  let fresh = false;
+  map.ontoggle = () => { if (map.open) (fresh = false, refreshMap()); };
+  $("work-refresh").onclick = () => ((fresh = true), refreshMap());
+  $("work-sections").onclick = () => void run("Başlıklar okunuyor", async () => (await import("./work-map.js")).readSections());
   renderPrefs();
   $<HTMLSelectElement>("style").onchange = () => void run("Stil uygulanıyor", async () => {
     await changeStyle($<HTMLSelectElement>("style").value);

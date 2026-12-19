@@ -1,5 +1,142 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-17 — Evre 2: normal atıf eklemede gerileme denetimi
+
+**Taklit Word**, s700 (4.900 atıf, 980 eser). Gerçek Word'de ölçülmedi. Kayıtlar
+`bench/results/word-202612171358-abfddd6-s700.*` ve `word-202612171400-abfddd6-s700.*` (Evre 2
+kodu, işlenmemiş çalışma kopyasında; kayıttaki commit adı bu yüzden abfddd6); karşılaştırma
+`word-202612171229-7878e72-s700.*` (Evre 1 sonu). n=3, ortalama (p50).
+
+| İşlem | Evre 1 | Evre 2 (1. ölçüm) | Evre 2 (2. ölçüm) |
+|---|---:|---:|---:|
+| yeni dipnot: Word'e yazma | 0,5 | 0,57 | 0,63 |
+| yeni dipnot: ardından güncelleme | 158 (158) | 171 (179) | 164 (174) |
+| dipnot düzenleme (sayfa) | 89,7 | 85,8 | 95,3 |
+| atıf önizleme | 10 | 9,5 | 11 |
+| kaynakça oluşturma | 1.156 | 1.137 | — |
+| belgeyi denetle | 318 | 344 | — |
+
+Atıf eklemeye Evre 2'nin kattığı iş: atıftan sonra hafızaya bir IndexedDB yazımı (beklenmez)
+ve boş öneri listesinde en çok 500 kayıtlık sıralama. Farklar ölçümler arası oynamayla aynı
+büyüklükte; ±%15 kapısının (AC-W2-KAPI-2) içinde. Pusula, bölüm okuma, iç gönderme ve
+görevler yalnız istendiğinde çalışır; büyük belgede süreleri ölçülmedi (KI-152).
+
+### 2026-12-17 — Kaynakça dilimli (KI-051)
+
+**Taklit Word**, s700 (4.900 atıf, 980 eser, 945 kaynakça girdisi). Kayıt
+`bench/results/word-202612171229-7878e72-s700.*`; önceki `word-202612170050-8bec861-s700.*`.
+Gerçek Word'de ölçülmedi.
+
+Kaynakça citeproc'un sayfalı kipiyle 50 girdilik dilimlerde yapılır; dilimler arasında pencere
+olayları işler. Dilim sırasında belge değişirse yarım kaynakça atılır. Girdisi önceki girdiye
+bağlı stillerde (`subsequent-author-substitute`, paralel atıf, kaynak birleştirme) tek parça
+yol kalır. Çıktı tek parça yolla aynıdır: dört stil × iki dil ve s700 boyutunda yapay tez
+(`test/kaynakca-parcali.test.ts`).
+
+| Kaynakça düğmesi | Önce | Sonra |
+|---|---:|---:|
+| En uzun ana iş parçacığı görevi | 913 ms | 156 ms |
+| Düğmeden mesaja | 967 ms | 1.156 ms |
+| CPU (ana iş parçacığı) | — | 1.006 ms |
+
+Toplam süre ≈0,2 sn uzadı (dilimler arası bekleme), pencere donmaz. Çekirdekte yapay tezde en
+uzun dilim 49 ms. Açılıştaki ≈580–660 ms'lik görevler kaynakçadan değildir (açılışta belgede
+kaynakça yok); KI-051'de kalır.
+
+### 2026-12-17 — Evre 1: atıf motoru, büyük belge (taklit Word)
+
+**Hepsi taklit Word** ölçümüdür: Playwright, Chromium 158 ve sahte Office.js; Word gecikmesi
+0 ms/gidiş-dönüş, bu makinede. **Gerçek Word'de ölçülmedi**, bu yüzden hedeflere ulaşıldı
+denemez. Word süresi ayrı yazılır, burada 0'dır; gerçek Word'ün gidiş-dönüş süresi bu
+tablolara eklenecektir.
+
+Profil: s700, ≈700 sayfa, 4.900 atıf, 980 eser, İSNAD dipnotlu. Kayıtlar:
+
+| Kayıt | Durum |
+|---|---|
+| `bench/results/word-202612162326-aa16165-s700.*` | önce |
+| `word-202612162334-aa16165-s700.*` | kaynakça atlaması sonrası |
+| `word-202612170050-8bec861-s700.*` | evre 1 sonu |
+
+Çekirdek deneyi `test/incremental.test.ts` "dipnot numarasını okumayan stiller" testinde
+doğrulanır.
+
+Değişiklikler:
+
+- Belgede kaynakça ya da kısaltma listesi yoksa her güncellemede kaynakça hesaplanmaz
+  (a90e935).
+- Atıf yazma tek Word gidiş-dönüşüdür (önce 2).
+- Dipnot numarasını okumayan stillerde (İSNAD 2 dipnotlu ve metin içi: ibid, near-note ve
+  first-reference-note-number yok) citeproc'a tek dipnot numarası verilir. İlk dipnotun
+  silinmesi ya da başa ekleme artık bütün atıfları yeniden biçimlendirmez (a6d04d2). Çıktı
+  numaralı tam hesapla aynıdır: çekirdek deneyinde 4.999 atıfta 0 fark, testte her adımda
+  tam motorla karşılaştırma. Chicago (ibid kullanır) ve APA etkilenmez.
+
+**Kullanıcının yazmaya dönebildiği an (S1) ve bütün güncellemenin bittiği an (S2).** Süre,
+Atıf ekle tıklamasından ölçülür.
+
+| Senaryo | S1 | S2 |
+|---|---:|---:|
+| Başa (ilk dipnottan önce, en çok atıf yapılan eser) | 28 ms | 212 ms |
+| Ortaya | 20 ms | 202 ms |
+| Sona | 22 ms | 207 ms |
+| Bir esere ilk atıf | 26 ms | 227 ms |
+| Aynı müellifin başka eseri | 32 ms | 188 ms |
+| Bir dipnotta iki kaynak | 36 ms | 204 ms |
+
+**İşlemler, önce (aa16165) → sonra (8bec861).**
+
+| İşlem | Önce | Sonra |
+|---|---:|---:|
+| Yeni dipnot: Word'e yazma (gidiş-dönüş) | 2 | 1 |
+| Yeni dipnot: ardından güncelleme | 420 ms | 175 ms |
+| Dipnot düzenleme (sayfa) | — | 97 ms |
+| Dipnot silme | 341 ms | 101 ms |
+| İlk dipnotu silme | (kaynakça atlamasıyla 1.707 ms) | 97 ms |
+| Dipnot taşıma (%10 → %90) | 1.168 ms | 96 ms |
+| Nihai denetim (baştan, hepsi yazılır) | 708 ms | 94 ms |
+| İlk güncelleme (hepsi yazılır) | 771 ms | 88 ms |
+| Atıf önizleme (p50 / en kötü) | 5–26 ms | 6,9 / 24,5 ms |
+| Kaynak arama (p50 / p95 / ilk) | 7 ms | 5,6 / 9,5 / 263 ms |
+| Kaynakça oluşturma (düğmeden mesaja) | 451 ms | 967 ms |
+
+İlk dipnotu silmenin "önce" değeri kaynakça atlamasından sonraki ara kayıttandır.
+
+Kaynakça düğmesi yavaşladı. Önceden kaynakça her güncellemede hesaplanıp önbellekte
+duruyordu; artık yalnız istenince hesaplanıyor. İlk düğme basışında 913 ms'lik tek uzun
+görev oluşuyor (KI-051).
+
+**Donma (uzun görev > 50 ms, en uzun).**
+
+| İşlem | En uzun görev |
+|---|---:|
+| Atıf ekleme senaryoları | 215 ms |
+| Dipnot düzenleme | 177 ms |
+| Silme ve taşıma | 199 ms |
+| Kaynakça | 913 ms |
+| Açılışta arka plan hesabı | 581–738 ms |
+
+AC-W1.03-2'nin 500 ms sınırı kaynakça ve açılış için karşılanmıyor (KI-051).
+
+**Açılış.** Pencere soğuk açılışta 290 ms'de, sıcak açılışta 166 ms'de (p50) hazır.
+Değişiklik yoksa açılıştaki güncelleme ≈95 ms sürer.
+
+citeproc durumu ise her açılışta arka planda dilimli olarak baştan hesaplanır: ≈20 sn CPU
+(KI-059). Pencere bu sırada kullanılabilir.
+
+Kesilen güncelleme şöyle denendi: Hızlı yazımda 1 atıf eklendi, pencere güncelleme
+bitmeden kapatıldı. Yeniden açılışta geçici atıf, arka plan hesabı bitince, ≈19,8 sn'de
+kesinleşti.
+
+**Bellek.** İşlemlerden sonra JS yığını 276 MB.
+
+**Gerçek Word için hazır olanlar.** `npm run paket:gercek-word` paketine K13 (bir esere ilk
+atıf) ve K14 (aynı müellifin başka eseri) eklendi. Paketteki ek kaynak dosyası
+`ek-kaynaklar-<profil>.json` belgeye konmadan önce içe aktarılır.
+
+Zotero karşılaştırması bu ortamda yapılamadı (Word ve Zotero yok). Yöntemi
+`docs/GERCEK-WORD-PERFORMANS.md`'de.
+
 ### 2026-12-13 — Eski belge yedeğinin denetlenmesi
 
 Chromium'da yerel, geçici IndexedDB ile tek deneme. 40 binin üzerinde kayıt
@@ -1022,3 +1159,142 @@ Gerçek Word'de gecikme ölçülmedi.
 içinde konumu bir `context.sync()` çağrısıyla doğruladı. Düzenleme ekranından
 kaynak eklenirken bu kontrol kaydetme anında yapılır. Önceki paragrafı veya
 belgenin kalanını aramaz. Gerçek Word'de süre ölçülmedi.
+
+## 19 Aralık 2026 — Yerleşik katalog parçaları (W3.01)
+
+Komut: `node scripts/bench-katalog.mjs dist/v-base dist/addin/data` (30 sabit sorgu; her sorgu
+soğuk önbellekle, makale ve kitap kataloğunda birlikte; meta sayılmaz). Ölçülen, istenen dosya
+sayısı ve dosyaların gzip boyutudur (GitHub Pages gzip ile sunar). **Ağ süresi ölçülmedi**; yerel
+diskte okuma süresi anlamlı olmadığından yazılmadı.
+
+| Düzen | Toplam istek | Toplam gzip | Ortanca / en çok (sorgu başına) | Site (`du -sm`) |
+|---|---|---|---|---|
+| Önce: 250 kayıtlık parça, dizin 3 harf | 1.617 | 35.100 KB | 1.189 KB / 1.958 KB | 629 MB |
+| Yalnız dizin bölme (64 KB) | 1.729 | 33.312 KB | 1.162 KB / 1.958 KB | — |
+| 50 kayıt + dizin bölme (**seçilen**) | 2.078 | 10.505 KB | 354 KB / 662 KB | 700 MB |
+| 25 kayıt + dizin bölme | 2.156 | 6.489 KB | 217 KB / 501 KB | ≈745 MB |
+
+Sonuç kimlikleri ve toplamlar 30 sorgunun hepsinde öncekiyle aynı (betik karşılaştırır).
+Yükün çoğu dizin değil kayıt parçalarıdır: ilk 40 aday dağınık parçalarda durduğundan her aday
+ayrı bir parça indirtir. 25 kayıtlık parça daha az bayt indirir ama Pages sınırına (950 MB
+denetimi) payı azaltır; katalog büyüdükçe pay gerektiğinden 50 seçildi.
+Bölünmüş önekin kendisi aranınca ("türk" → `turk`) önek araması bütün alt parçaları ister:
+"türk tarihi" 68 yerine 157 istek (gzip 1.797 → 661 KB).
+
+| Sorgu | Önce: istek / gzip | Sonra: istek / gzip |
+|---|---|---|
+| kur'an tefsir | 56 / 1344 KB | 61 / 364 KB |
+| türk tarihi | 68 / 1797 KB | 157 / 661 KB |
+| hadis usulü | 63 / 1249 KB | 78 / 385 KB |
+| gazali ihya | 83 / 1957 KB | 97 / 562 KB |
+| ibn teymiyye | 59 / 1132 KB | 63 / 296 KB |
+| tasavvuf | 28 / 703 KB | 61 / 351 KB |
+| islam hukuku | 44 / 1020 KB | 63 / 395 KB |
+| osmanlı medrese | 63 / 1303 KB | 74 / 379 KB |
+| fıkıh usulü | 63 / 1266 KB | 74 / 375 KB |
+| kelam | 47 / 961 KB | 70 / 359 KB |
+| mutezile | 58 / 1189 KB | 70 / 339 KB |
+| eş'ari | 61 / 1243 KB | 76 / 377 KB |
+| maturidi te'vilat | 40 / 834 KB | 44 / 224 KB |
+| beyzavi | 51 / 1098 KB | 55 / 283 KB |
+| buhari sahih | 55 / 1156 KB | 60 / 285 KB |
+| zemahşeri keşşaf | 43 / 879 KB | 48 / 227 KB |
+| fahreddin razi | 64 / 1237 KB | 74 / 353 KB |
+| ibn sina | 61 / 1352 KB | 74 / 398 KB |
+| farabi | 58 / 1261 KB | 68 / 333 KB |
+| ibn rüşd | 60 / 1174 KB | 69 / 342 KB |
+| taftazani | 41 / 659 KB | 47 / 179 KB |
+| siyer | 52 / 1092 KB | 72 / 374 KB |
+| kerbela | 69 / 1326 KB | 72 / 345 KB |
+| din eğitimi | 39 / 888 KB | 84 / 382 KB |
+| değerler eğitimi | 55 / 1344 KB | 60 / 331 KB |
+| türkiye | 23 / 799 KB | 67 / 331 KB |
+| karar | 72 / 1757 KB | 77 / 391 KB |
+| sabri erturhan | 35 / 693 KB | 37 / 222 KB |
+| umdetul kari | 50 / 1438 KB | 65 / 389 KB |
+| takrir | 56 / 934 KB | 61 / 256 KB |
+
+## 19 Aralık 2026 — Istılah terim yazımı denetimi (W3.05)
+
+Komut: `node scripts/bench-istilah.mjs` (5 çalıştırmanın ortancası; bu geliştirme kapsayıcısı, Node 22,
+4 çekirdek). Metin: DİA kısa tanımlarının art arda eklenmesiyle 4,13 milyon karakter (≈2.000 sayfa);
+kullanıcı verisi yok.
+
+| Ölçüm | Ortanca |
+|---|---|
+| Sözlüğü kurma (17.601 DİA maddesinden 1.649 terim, 1.360 kök) | 96 ms |
+| Terim yazımı denetimi (4,13 M karakter) | 823 ms |
+
+Yalnız Künye'nin kendi işlem maliyetidir. **Word'ün belge metnini okuma süresi (`documentText`) ve
+gerçek Word'de görev bölmesindeki süre ölçülmedi.** Denetim yalnız "Terim yazımını denetle"ye
+basılınca çalışır; atıf ve kaynakça yoluna kod eklenmedi.
+
+**Güncelleme (aynı gün, eksiklerin giderilmesi):** ikinci ölçüt (tanımı kavram anlatan maddeler),
+ses düşmesi tablosu ve atıf/kaynakça metninin sayımdan çıkarılması eklendikten sonra aynı komutla:
+
+| Ölçüm | Ortanca |
+|---|---|
+| Sözlüğü kurma (1.713 terim) | 122 ms |
+| Terim yazımı denetimi (4,13 M karakter, 122 bulgu) | 943 ms |
+
+Toplu değiştirmenin (`replaceWords`) Word'deki süresi ölçülmedi.
+
+## 19 Aralık 2026 — Haricî arama: Crossref + K10plus (W3.02)
+
+Komut: `node scripts/bench-haricarama.mjs`. Bu geliştirme kapsayıcısından gerçek servislere, 10 genel
+konu sorgusu (kullanıcı verisi yok), kaynak başına en çok 10 sonuç, iki kaynak paralel. Tek çalıştırma.
+
+| Sorgu | ms | Crossref | K10plus | Süzgeçte atılan |
+|---|---:|---:|---:|---:|
+| usul fıkıh tarihi | 1.722 | 2 | 0 | 8 |
+| istihsan | 1.927 | 8 | 10 | 0 |
+| gazzali kelam | 1.651 | 1 | 1 | 9 |
+| hadis tenkidi | 862 | 10 | 2 | 0 |
+| tasavvuf tarihi | 1.092 | 9 | 6 | 4 |
+| kuran tefsir usul | 1.189 | 1 | 1 | 9 |
+| maturidi | 1.423 | 1 | 8 | 11 |
+| islam hukuku 2015 | 2.214 | 1 | 3 | 9 |
+| ibn sina metafizik | 1.957 | 0 | 4 | 12 |
+| osmanlı medrese | 1.132 | 10 | 9 | 0 |
+
+Ortanca 1.651 ms, en çok 2.214 ms (iki servisin yavaş olanı belirler). Süre ağa ve servise bağlıdır;
+Word'ün tarayıcı bileşeninde ölçülmedi. İlk denemede Crossref `select=language` alanını reddetti
+(HTTP 400) ve K10plus `pica.all` konu başlıklarını da taradığı için sonuçların çoğu süzgeçte atıldı;
+ikisi düzeltildikten sonraki ölçüm yukarıdadır. Haricî arama yalnız istenince çalışır; yerel aramaya
+maliyeti yoktur (modül istek üzerine yüklenir).
+
+## 19 Aralık 2026 — Künye ID baskılar (W3.04)
+
+Komut: `node scripts/bench-baskilar.mjs` (5 çalıştırmanın ortancası; bu geliştirme kapsayıcısı, Node 22).
+Yapay kayıtlar.
+
+| Ölçüm | Ortanca |
+|---|---|
+| Bir eserin baskıları: 10.000 kayıtlık kütüphane + 60 katalog kaydı (64 baskı) | 21,0 ms |
+| Karışık baskı denetimi: 3.000 atıf (500 eser bildirildi) | 16,7 ms |
+
+Katalog araması (`builtinCandidates`, parça indirme) bu ölçüme girmez; W3.01 ölçümündeki arama
+maliyetiyle aynıdır ve yalnız "Baskılar" açılınca yapılır. Otorite çekirdeği açılışta yüklenmez
+(derleme denetimi, AC-11P-1); tercih olmayan belgede atıf sepeti modül yüklemez. Word'de ölçülmedi.
+
+## 19 Aralık 2026 — Neşir/tahkik ayrımı kısa atıfta (İSNAD § 2.8-2.9)
+
+`node scripts/bench.mjs core` (5.000 atıf, 1.000 eser), değişiklikten önce (07296d9) ve sonra; aynı
+kapsayıcı, ardışık çalıştırma. Sonuç dosyaları `bench/results/core-202612191639-07296d9.*` (önce) ve
+`core-202612191652-07296d9.*` (sonra).
+
+| Ölçüm (p50) | Önce | Sonra |
+|---|---:|---:|
+| ilk güncelleme (hepsi yazılır) | 49.776 ms | 57.688 ms |
+| değişiklik yok (izleyici) | 74,2 ms | 71,1 ms |
+| ortaya yeni dipnot | 101 ms | 95,1 ms |
+| ortadan dipnot silme | 103 ms | 91,8 ms |
+| dipnot düzenleme (sayfa) | 99,1 ms | 99,2 ms |
+| kayıt hazırlama (`items`, ilk güncellemede) | 14,8 ms | 16,4 ms |
+
+Olağan güncellemelerde fark gürültü düzeyinde. İlk güncellemedeki fark citeproc'un `citations`
+adımındadır (51,6 → 57,2 sn, n=3); bu belgede işaret alan kayıt yoktur ve Künye'nin eklediği hesap
+`items` adımındadır (+1,6 ms), bu yüzden fark çalıştırmalar arası oynama olarak değerlendirildi;
+kesinleştirmek için tekrar ölçümü gerekir. Ayrı ölçüm (yapay): 6.000 atıf, 2.000 kayıtta işaret
+hesabı 5,2 ms (işaret yok) ile 13,2 ms (1.000 işaret).
+

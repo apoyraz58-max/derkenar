@@ -1,4 +1,4 @@
-Metin içi: 324 karşılaştırmadan 257 uyuşuyor; 87 örnek kılavuzda eşleştirilemedi (karşılaştırılmadı).
+Metin içi: 325 karşılaştırmadan 260 uyuşuyor; 86 örnek kılavuzda eşleştirilemedi (karşılaştırılmadı).
 2.1 Kitap-Yazarsız ve Anonim (s. 141): 2/4
 2.2 Kitap-Tek Yazarlı (s. 141): 4/5
 2.3 Kitap-İki Yazarlı (s. 142): 3/4
@@ -47,7 +47,7 @@ Metin içi: 324 karşılaştırmadan 257 uyuşuyor; 87 örnek kılavuzda eşleş
 20.3 Katalog-Editörlü (s. 184): 1/2
 20.4 Katalog-Web (s. 185): 4/4
 21.2 Görüşme/Mülakat-Webte (s. 186): 2/2
-21.3 Görüşme/Mülakat-Dergide (s. 186): 4/5
+21.3 Görüşme/Mülakat-Dergide (s. 186): 6/6
 22.1 Mevzuat-Resmî Gazete’de Yayımlanan (s. 188): 11/12
 22.2 Mevzuat - Diğer (s. 189): 6/6
 23 Standard (s. 190): 0/2
@@ -55,7 +55,7 @@ Metin içi: 324 karşılaştırmadan 257 uyuşuyor; 87 örnek kılavuzda eşleş
 26 Veri Tabanı (s. 192): 6/8
 27 Yazılım (s. 193): 3/4
 28 Patent (s. 194): 3/4
-29 Sosyal Medya (s. 195): 2/4
+29 Sosyal Medya (s. 195): 3/4
 30 Film (s. 196): 3/3
 31 TV Yayını (s. 196): 0/2
 32 Video Kaydı (s. 196): 2/3
@@ -285,11 +285,6 @@ Metin içi: 324 karşılaştırmadan 257 uyuşuyor; 87 örnek kılavuzda eşleş
   ? doğrudan: kılavuzda eşleşen örnek bulunamadı (derkenar: —)
 ## 21.2 Görüşme/Mülakat-Webte (s. 186)
   ? doğrudan: kılavuzda eşleşen örnek bulunamadı (derkenar: —)
-## 21.3 Görüşme/Mülakat-Dergide (s. 186)
-  ✗ ilk
-     kılavuz: (Şeyh Zindânî, 2013)
-     derkenar: (Şeyh Zindânî, Güz 2013)
-  ? doğrudan: kılavuzda eşleşen örnek bulunamadı (derkenar: —)
 ## 22.1 Mevzuat-Resmî Gazete’de Yayımlanan (s. 188)
   ✗ doğrudan
      kılavuz: (Stop extremism, 15 June 2017, p. 2)
@@ -297,7 +292,7 @@ Metin içi: 324 karşılaştırmadan 257 uyuşuyor; 87 örnek kılavuzda eşleş
 ## 23 Standard (s. 190)
   ✗ ilk
      kılavuz: (TSE, 05 Haziran 2012)
-     derkenar: (TSE, Kabul 5 Haziran 2012)
+     derkenar: (TSE, 5 Haziran 2012)
   ? doğrudan: kılavuzda eşleşen örnek bulunamadı (derkenar: —)
   ✗ kaynakça
      kılavuz: TSE, Türk Standardları Enstitüsü. Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz. Türkiye: Türk Standardları Enstitüsü, Kabul 05 Haziran 2012, TS OIC/SMIIC 2/T1.
@@ -334,11 +329,8 @@ Metin içi: 324 karşılaştırmadan 257 uyuşuyor; 87 örnek kılavuzda eşleş
 ## 29 Sosyal Medya (s. 195)
   ✗ ilk
      kılavuz: (Demir, 12 Temmuz 2019)
-     derkenar: (Demir, 12 Mart 2019, 20:30)
+     derkenar: (Demir, 12 Mart 2019)
   ? doğrudan: kılavuzda eşleşen örnek bulunamadı (derkenar: —)
-  ✗ ilk
-     kılavuz: (T.C. CB, 8 Eylül 2019)
-     derkenar: (T.C. CB, 8 Eylül 2019, 23:32)
   ? doğrudan: kılavuzda eşleşen örnek bulunamadı (derkenar: —)
 ## 31 TV Yayını (s. 196)
   ✗ ilk

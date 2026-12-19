@@ -461,6 +461,39 @@ export function diaParts(p: Person): { surname: string; given: string; article: 
   return { surname: a!, given: "", article: "" };
 }
 
+/**
+ * The creator as DİA writes the person in full, for catalog records: the famous name
+ * (DİA's short name) is the surname, the given name is DİA's full name up to it.
+ * "İbn Fâris" + "Ebü’l-Hüseyn Ahmed b. Fâris b. Zekeriyyâ b. Muhammed er-Râzî el-Kazvînî el-Hemedânî"
+ * (the famous name is not in it: the whole full name), "Gazzâlî" + "Hüccetü’l-İslâm Ebû Hâmid
+ * Muhammed b. Muhammed b. Muhammed b. Ahmed el-" (what follows the famous name is left out).
+ * İSNAD then writes the full name with the famous name last in the first note ("Muhammed b.
+ * Mükerrem İbn Manzûr"), the famous name alone in later notes, and "İbn Manzûr, Muhammed b.
+ * Mükerrem." in the bibliography. Without a full name it is diaParts.
+ */
+export function diaFullParts(p: Person): { surname: string; given: string; article: string } {
+  // A famous name that is a nasab or kunya ("İbn Hacer el-Askalânî", "İbn Kayyim el-Cevziyye") stays whole.
+  const parts = !p.dia.includes(",") && /^(İbn|İbnü|İbni|Ibn)(\s|’|')/u.test(p.dia) ? { surname: p.dia, given: "", article: "" } : diaParts(p);
+  // DİA's second kunya in brackets ("Ebû Muhammed (Ebü’s-Senâ) Bedrüddîn") is not part of the name written.
+  const full = (p.diaFull ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+  if (!full || /^[-–—]+$/.test(full)) return parts;
+  const words = full.split(/\s+/);
+  const bare = (w: string) => looseKey(w.replace(ARTICLE_TR, ""));
+  const target = parts.surname.split(/\s+/).map(bare);
+  const at = words.findIndex((_, i) => i + target.length <= words.length && target.every((t, j) => bare(words[i + j]!) === t));
+  if (at === 0) return parts;
+  const kept = at > 0 ? words.slice(0, at) : words;
+  // "… b. Muhammed el-Askalânî" + "İbn Hacer el-Askalânî": the nisbe is written once, in the famous name.
+  const tail = parts.surname.split(/\s+/);
+  while (tail.length > 1 && kept.length > 1 && bare(kept[kept.length - 1]!) === bare(tail[tail.length - 1]!)) {
+    kept.pop();
+    tail.pop();
+  }
+  const given = kept.join(" ");
+  const art = at > 0 ? (ARTICLE_TR.exec(words[at]!)?.[0].toLocaleLowerCase("tr") ?? "") : parts.article;
+  return { surname: parts.surname, given, article: art };
+}
+
 /** Arabic and Persian persons by the loose key of their DİA surname, built once per table. */
 const looseIndexes = new WeakMap<PersonIndex, Map<string, Person[]>>();
 function looseIndex(index: PersonIndex): Map<string, Person[]> {

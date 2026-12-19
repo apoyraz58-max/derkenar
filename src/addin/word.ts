@@ -6,6 +6,7 @@
 import { TAG_ABBREVIATIONS, TAG_BIBLIOGRAPHY, TAG_CITATION, citationIdFromTag, documentState, parseState, type FoundCitation } from "../core/docstate.js";
 import { LIBRARY_NS } from "../core/librarycopy.js";
 import type { DocState, Segment } from "../core/types.js";
+import { wordSafeText } from "../core/html.js";
 import { record } from "./perf.js";
 import { onSelectionChanged as hubOnSelectionChanged } from "../../vefeyat/src/addin/selection-hub.js";
 
@@ -103,8 +104,12 @@ async function cursorBody(): Promise<string | null> {
 
 export const UNTRACKED_PLACE = "Atıf buraya eklenmedi: imleç metin kutusunda, üstbilgide, altbilgide ya da açıklamada. Künye oradaki atıfları okuyup güncelleyemez; imleci ana metne ya da bir dipnota alın.";
 
-export async function insertCitation(id: string, segments: readonly Segment[], want: Placement): Promise<Placement> {
-  const place = await cursorBody();
+/**
+ * `place`: the body type insertionPoint read a moment ago (spares a round trip);
+ * without it the cursor's place is read here.
+ */
+export async function insertCitation(id: string, segments: readonly Segment[], want: Placement, place?: string | null): Promise<Placement> {
+  if (place === undefined) place = await cursorBody();
   if (place && !TRACKED_BODIES.has(place)) throw new Error(UNTRACKED_PLACE);
   if (want === "text") return insertCitationAt(id, segments, "text");
   try {
@@ -149,6 +154,8 @@ export function enableAutoOpen(): void {
 export interface InsertionPoint {
   /** The cursor is in a footnote or endnote: insert in place, never a new note (Word refuses one there). */
   readonly inNote: boolean;
+  /** The body type Word reported for the cursor (MainDoc, Footnote …), when read. */
+  readonly place?: string;
   readonly joinWith: string | null;
   readonly citationText?: string;
   readonly separator?: string;
@@ -168,10 +175,11 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
     sel.load("isEmpty");
     await context.sync();
     const inNote = NOTE_BODIES.has(body.type);
-    const none = { inNote, joinWith: null };
+    const place = String(body.type);
+    const none = { inNote, place, joinWith: null };
     if (!sel.isEmpty) return none;
     const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
-    if (insideId) return { inNote, joinWith: insideId, citationText: inside.text };
+    if (insideId) return { inNote, place, joinWith: insideId, citationText: inside.text };
     if (!inNote && body.type !== "MainDoc") return none;
 
     const cursor = sel.getRange("Start");
@@ -224,7 +232,7 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
       target.gap.delete();
       await context.sync();
     }
-    return { inNote, joinWith, citationText: target.cc.text, separator };
+    return { inNote, place, joinWith, citationText: target.cc.text, separator };
   });
   return r && typeof r === "object" ? r : { inNote: false, joinWith: null };
 }
@@ -327,10 +335,16 @@ export interface RefreshWrite {
  * Reads the citations, lets `plan` decide what changes, writes only that.
  * Two to three round trips whatever the length of the document.
  */
-export async function refreshDocument(plan: (found: FoundCitation[]) => RefreshWrite | Promise<RefreshWrite>): Promise<{ citations: number; written: number; bibliography: boolean }> {
+/** What the document holds besides the citations: lists Künye keeps up to date. */
+export interface DocumentLists {
+  readonly bibliography: boolean;
+  readonly abbreviations: boolean;
+}
+
+export async function refreshDocument(plan: (found: FoundCitation[], lists: DocumentLists) => RefreshWrite | Promise<RefreshWrite>): Promise<{ citations: number; written: number; bibliography: boolean }> {
   return Word.run(async (context) => {
     const { citations, bibliography, abbreviations } = await locate(context);
-    const write = await plan(citations.map((c) => c.found));
+    const write = await plan(citations.map((c) => c.found), { bibliography: bibliography.length > 0, abbreviations: abbreviations.length > 0 });
     let written = 0;
     citations.forEach((c, i) => {
       const fresh = write.retag?.get(i);
@@ -629,7 +643,7 @@ export function onSelectionChanged(handler: () => void): void {
 export async function insertPlainText(text: string): Promise<void> {
   if (!text.trim()) return;
   await Word.run(async (context) => {
-    const paras = text.split(/\n+/);
+    const paras = wordSafeText(text).split(/\n+/);
     let range = context.document.getSelection().insertText(paras[0]!, "Replace");
     for (const p of paras.slice(1)) range = range.insertParagraph(p, "After").getRange("End");
     await context.sync();
@@ -858,6 +872,70 @@ export async function replaceInSelection(pairs: readonly { from: string; to: str
       await context.sync();
     }
     return n;
+  });
+}
+
+/**
+ * Istılah (W3.05): selects the `nth` place (counted over the body, then the footnotes and endnotes)
+ * where a word starts with `stem`, any case. Returns how many places there are (0: none, nothing selected).
+ */
+export async function goToWordStart(stem: string, nth: number): Promise<number> {
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    const opts = { matchCase: false, matchPrefix: true };
+    const text = wordSearchText(stem);
+    if (!text || text.length > 255) return 0;
+    const found: Word.RangeCollection[] = [body.search(text, opts)];
+    if (footnotesSupported()) {
+      const notes = [body.footnotes, body.endnotes];
+      for (const n of notes) n.load("items");
+      await context.sync();
+      for (const n of notes) for (const item of n.items) found.push(item.body.search(text, opts));
+    }
+    for (const f of found) f.load("items");
+    await context.sync();
+    const all = found.flatMap((f) => f.items);
+    if (!all.length) return 0;
+    all[((nth % all.length) + all.length) % all.length]!.select();
+    await context.sync();
+    return all.length;
+  });
+}
+
+/**
+ * Istılah (W3.05): each whole word `from` (exact case) replaced by `to` in the body, footnotes and
+ * endnotes; words inside Künye's citations, bibliography and abbreviation list are left as they are
+ * (a work's title keeps its own spelling). Returns how many were replaced. Word's undo takes it back.
+ */
+export async function replaceWords(pairs: readonly { from: string; to: string }[]): Promise<number> {
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    const scopes: Word.Body[] = [body];
+    if (footnotesSupported()) {
+      const notes = [body.footnotes, body.endnotes];
+      for (const n of notes) n.load("items");
+      await context.sync();
+      for (const n of notes) for (const item of n.items) scopes.push(item.body);
+    }
+    let done = 0;
+    for (const p of pairs) {
+      const text = wordSearchText(p.from);
+      if (!text || text.length > 255 || p.from === p.to) continue;
+      const found = scopes.map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
+      for (const f of found) f.load("items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
+      await context.sync();
+      for (const f of found) {
+        for (let i = f.items.length - 1; i >= 0; i--) {
+          const r = f.items[i]!;
+          const cc = r.parentContentControlOrNullObject;
+          if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
+          r.insertText(p.to, "Replace");
+          done++;
+        }
+      }
+      await context.sync();
+    }
+    return done;
   });
 }
 

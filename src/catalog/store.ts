@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import type { DatabaseSync as SqliteDatabase, StatementSync, SupportedValueType } from "node:sqlite";
 import type { Authority } from "./authority.js";
-import type { BookRec } from "../core/builtin.js";
+import type { BookDispute, BookRec } from "../core/builtin.js";
 import { authorKey, cleanClaim, digest, equivalent, isbnTypo, isTheologyCode, otherVolume, sameAuthorNames, sameHouse, sameMainTitle, sameTitleSpelling, sameVolumeTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
 import { checkItem } from "../core/isnad.js";
 import { emptyItem, type Creator, type Item } from "../core/zotero.js";
@@ -81,6 +81,8 @@ const isbnTokens = (value: string) => value.split(/[,;|]+|\s+(?=(?:ISBN\b|[0-9-]
 const CHOICES = ["title", "publisher", "place", "country", "date", "edition", "format", "language", "numPages", "numberOfVolumes", "volume", "series", "seriesNumber", "shortTitle", "url", "citationKey", "workTitle"];
 const REQUIRED = ["title", "publisher", "place", "date", "language", "edition", "format", "numPages"];
 const localFields = new Set(["country", "format"]);
+/** Yerleşik kayda giren, ihtilafı gösterilen alanlar. */
+const DISPUTE_FIELDS = new Set(["title", "publisher", "place", "date", "edition", "volume", "numPages", "language"]);
 // Compare publication years, not their spelling: "(1976)", "1976?", "2024-", "Aralık 2023", "[ca. 2004]".
 // Values with two years ("1413/1993", ranges) are compared as written.
 const rank = (a: string) => {
@@ -576,8 +578,51 @@ export class Catalog {
   }
 
   /**
+   * Kaynaklar arasında ihtilaflı alanlar: her alanda kaynakların verdiği ayrı değerler, kayıtta
+   * seçilmiş olan önce. Yalnız yerleşik kayda giren alanlar ve yazar/editör/çevirmen.
+   */
+  private disputes(id: number): BookDispute[] {
+    const out: BookDispute[] = [];
+    const group = (selected: string, rows: { source: string; value: string }[]) => {
+      const by = new Map<string, Set<string>>();
+      for (const r of [{ source: "", value: selected }, ...rows]) {
+        const s = by.get(r.value) ?? new Set<string>();
+        if (r.source) s.add(r.source);
+        by.set(r.value, s);
+      }
+      return [...by].filter(([, s]) => s.size).map(([v, s]) => [v, [...s].sort().join(",")] as [string, string]);
+    };
+    const fields = this.rows<{ detail: string }>("SELECT DISTINCT detail FROM validation WHERE edition_id=? AND code='field-conflict' ORDER BY detail", id);
+    const shown = this.fields(id) as Record<string, string | undefined>;
+    for (const { detail: field } of fields) {
+      if (!DISPUTE_FIELDS.has(field)) continue;
+      const rows = this.rows<{ source: string; value: string }>(`SELECT r.source,c.value FROM claims c JOIN raw_records r ON r.id=c.raw_id
+        WHERE r.edition_id=? AND c.field=? AND c.position=0 ORDER BY r.source,r.id`, id, field);
+      const values = group(shown[field] ?? "", rows);
+      if (values.length > 1) out.push([field, values]);
+    }
+    const roles = this.rows<{ detail: string }>("SELECT DISTINCT detail FROM validation WHERE edition_id=? AND code='contributor-conflict' ORDER BY detail", id);
+    const names = (vals: string[]) => vals.map((v) => { const c = JSON.parse(v) as Creator; return [c.lastName ?? c.name ?? "", c.firstName ?? ""].filter(Boolean).join(", "); }).join("; ");
+    for (const { detail: role } of roles) {
+      const selected = names(this.rows<{ value: string }>(`SELECT c.value FROM contributions k JOIN claims c ON c.id=k.claim_id
+        WHERE k.edition_id=? AND k.role=? ORDER BY k.position`, id, role).map((r) => r.value));
+      const perRaw = new Map<number, { source: string; vals: string[] }>();
+      for (const r of this.rows<{ raw: number; source: string; value: string }>(`SELECT r.id AS raw,r.source,c.value FROM claims c JOIN raw_records r ON r.id=c.raw_id
+        WHERE r.edition_id=? AND c.field=? ORDER BY r.id,c.position`, id, `creator:${role}`)) {
+        const e = perRaw.get(r.raw) ?? { source: r.source, vals: [] };
+        e.vals.push(r.value);
+        perRaw.set(r.raw, e);
+      }
+      const values = group(selected, [...perRaw.values()].map((e) => ({ source: e.source, value: names(e.vals) })));
+      if (values.length > 1) out.push([`creators:${role}`, values]);
+    }
+    return out;
+  }
+
+  /**
    * Denetimi tamamlanmış baskılar yerleşik veritabanı kaydı olarak (`BookRec`). Kaynaklar arasında künye
-   * ya da katkı çelişkisi açık kalan baskılar alınmaz. Kayıt numarası, baskının en küçük kaynak kimliğinden
+   * ya da katkı çelişkisi açık kalan baskılar da alınır; ihtilaflı alanları ve her kaynağın değeri
+   * kayda yazılır (W3.01, kullanıcı kararı 2026-12-19). Kayıt numarası, baskının en küçük kaynak kimliğinden
    * türetilir; aynı anlık görüntülerle yeniden kurulan katalog aynı numaraları verir.
    */
   builtinBooks(after: number, limit: number): { recs: BookRec[]; after: number | null; skipped: number } {
@@ -586,7 +631,6 @@ export class Catalog {
     let skipped = 0;
     const role: Record<string, string> = { author: "a", editor: "e", translator: "t" };
     for (const { id } of ids) {
-      if (this.row("SELECT 1 FROM validation WHERE edition_id=? AND code IN ('field-conflict','contributor-conflict') LIMIT 1", id)) { skipped++; continue; }
       const item = this.item(id);
       if (!item?.fields.title) { skipped++; continue; }
       const raws = this.rows<{ source: string; external_id: string }>("SELECT source,external_id FROM raw_records WHERE edition_id=? ORDER BY source,external_id", id);
@@ -594,14 +638,15 @@ export class Catalog {
       const independent = new Set(sources.map(s => s.startsWith("ozgur") ? "ozgur" : s));
       const oclc = this.row("SELECT 1 FROM validation WHERE edition_id=? AND code='oclc-match' LIMIT 1", id);
       const library = sources.some(s => s === "k10plus" || s === "dnb");
-      const how = independent.size >= 2 ? "iki" : oclc ? "oclc" : library ? "kutuphane" : "tek";
+      const disputes = this.disputes(id);
+      const how = independent.size >= 2 ? (disputes.length ? "ihtilaf" : "iki") : oclc ? "oclc" : library ? "kutuphane" : "tek";
       const anchor = raws.map(r => `${r.source}:${r.external_id}`).sort()[0] ?? `edition:${id}`;
       const key = `KTP${BigInt(`0x${digest(anchor).slice(0, 12)}`).toString(36).toUpperCase().padStart(10, "0")}`;
       const ident = (scheme: string) => this.row<{ value: string }>("SELECT value FROM identifiers WHERE edition_id=? AND scheme=? ORDER BY value LIMIT 1", id, scheme)?.value ?? "";
       const creators = item.creators.filter(c => role[c.creatorType]).map(c => [c.lastName ?? c.name ?? "", c.firstName ?? "", role[c.creatorType]].join("|")).join(";");
       const f = item.fields;
       recs.push([key, creators, f.title ?? "", f.publisher ?? "", f.place ?? "", f.date ?? "", editionNumber(f.edition) ?? f.edition ?? "", f.volume ?? "", f.numPages ?? "",
-        ident("ISBN"), ident("DOI"), f.language ?? "", how, sources.join(",")]);
+        ident("ISBN"), ident("DOI"), f.language ?? "", how, sources.join(","), ...(disputes.length ? [disputes] : [])] as BookRec);
     }
     return { recs, after: ids.at(-1)?.id ?? null, skipped };
   }

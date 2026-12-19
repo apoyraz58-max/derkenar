@@ -10,7 +10,7 @@
  *   - where it came from (Şamile and the book's number there), so that
  *     records taken from other programs later are told apart.
  */
-import { diaParts, type Person } from "./persons.js";
+import { diaFullParts, type Person } from "./persons.js";
 import { shortTitleOf } from "./isnadstyle.js";
 import { type Creator, type Item, emptyItem } from "./zotero.js";
 
@@ -76,7 +76,7 @@ export const SHAMELA = "el-Mektebetü’ş-Şâmile";
 function creatorOf(a: CatalogAuthor): Creator | null {
   if (a.dia) {
     const p: Person = { dia: a.dia, diaFull: a.diaFull ?? undefined, ei3: "", group: a.group ?? "Arap" };
-    const { surname, given, article } = diaParts(p);
+    const { surname, given, article } = diaFullParts(p);
     const firstName = `${given}${article ? ` ${article}` : ""}`.trim();
     return { creatorType: "author", lastName: surname, ...(firstName ? { firstName } : {}) };
   }
@@ -113,6 +113,15 @@ export function catalogItem(e: CatalogEntry, catalog = SHAMELA): Item {
   item.fields.libraryCatalog = catalog;
   item.fields.extra = [`Kaynak: ${catalog}, kitap no. ${e.ref || e.id}`, `Kaynak adı: ${e.ar}`, `Transkripsiyonsuz başlık: ${e.plain}`, ...(e.review?.length ? [`Kontrol: ${e.review.join("; ")}`] : [])].join("\n");
   return item;
+}
+
+/**
+ * The book's page on Şamile's site (its card, contents and text), for a book taken from a Şamile catalog.
+ * OpenITI entries (their number is not Şamile's) have none. Only shown in the pane; never written into a citation.
+ */
+export function shamelaPage(catalog: string, id: string | number): { title: string; url: string; label: string } | null {
+  if (!/ş[âa]mile/i.test(catalog) || !/^\d+$/.test(String(id))) return null;
+  return { title: "Kitabın Şamile sitesindeki sayfası", url: `https://shamela.ws/book/${id}`, label: "Şamile" };
 }
 
 /** Where a record came from, when it came from a catalog ("el-Mektebetü’ş-Şâmile, kitap no. 1234"). */

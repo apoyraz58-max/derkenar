@@ -4,6 +4,7 @@
  * decides which ones change, and the Word layer writes only those.
  */
 import { plainTranscription } from "./transcription.js";
+import { applyEditionMarks, editionMarks } from "./nesir.js";
 import { type Bibliography, type OrderedCitation, Renderer } from "./engine.js";
 import type { CiteRef, CslItem, DocState, StoredCitation } from "./types.js";
 import { sameAuthors } from "./names.js";
@@ -65,6 +66,8 @@ export function documentState(state: DocState): DocState {
   for (const [key, work] of Object.entries(state.items)) if (keys.has(key)) items[key] = docItem(work);
   const saved = { ...state, items };
   delete saved.keepLibrary;
+  // Otomatik güncelleme is not kept in the document: every opening starts with it on.
+  delete saved.auto;
   return saved;
 }
 
@@ -138,6 +141,12 @@ export interface RefreshPlan {
   readonly duplicates: string[];
   readonly bibliography: Bibliography | null;
   readonly bibliographyChanged: boolean;
+  /**
+   * The document has neither a bibliography nor an abbreviations list: the
+   * bibliography was not made (a work cited for the first time would remake it
+   * for nothing). The next refresh with a bibliography writes it.
+   */
+  readonly bibliographySkipped?: boolean;
   /** Works stored in the document that no citation in the text cites. */
   readonly unused: string[];
   /** Citations whose text was changed by hand in Word (id → that text): left as they are. */
@@ -189,13 +198,17 @@ export function renderInput(state: DocState, found: readonly FoundCitation[], re
     ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(refs, state.items, renderer.language) : refs, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
   }
   lap("order");
-  renderer.setItems(citationMap(state.items, ordered.flatMap((c) => c.items), renderer.meta.isnad, renderer.language, state.plainTitles === true));
+  const cited = ordered.flatMap((c) => c.items);
+  const csl = citationMap(state.items, cited, renderer.meta.isnad, renderer.language, state.plainTitles === true);
+  // İSNAD dipnotlu: aynı eserin farklı neşir/tahkik/tercüme/baskıları sonraki atıflarda ayrılır (§ 2.8, 2.9).
+  if (renderer.meta.isnad && renderer.meta.note) applyEditionMarks(csl, editionMarks(state.items, csl, cited.map((r) => r.id), /^en/.test(renderer.language)));
+  renderer.setItems(csl);
   lap("items");
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
   return { ordered, uncited, orphans, duplicates };
 }
 
-export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings): RefreshPlan {
+export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings, withBibliography = true): RefreshPlan {
   const clock = timings ? () => performance.now() : () => 0;
   let t = clock();
   const lap = (k: keyof PlanTimings) => {
@@ -233,20 +246,41 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   const cited = new Set([...ordered.flatMap((c) => c.items.map((r) => r.id)), ...uncited]);
   const unused = Object.keys(state.items).filter((k) => !cited.has(k));
   lap("compare");
+  const plan: RefreshPlan = { updates, restored, orphans, duplicates, bibliography: null, bibliographyChanged: false, bibliographySkipped: true, unused, edited };
+  if (!withBibliography) {
+    lap("bibliography");
+    return plan;
+  }
+  const done = planBibliography(state, plan, renderer, force);
+  lap("bibliography");
+  return done;
+}
+
+/**
+ * The bibliography part of a plan made without it (planRefresh(…, withBibliography = false)):
+ * the pane first lets the renderer make the bibliography in slices (prepareBibliography), then
+ * adds it here. Same result as planRefresh with the bibliography.
+ */
+export function planBibliography(state: DocState, plan: RefreshPlan, renderer: Renderer, force = false): RefreshPlan {
   const excluded = new Set(state.bibExcluded ?? []);
   const all = renderer.bibliography();
   const raw = all && excluded.size ? { ...all, entries: all.entries.filter((e) => !e.ids.length || !e.ids.every((id) => excluded.has(id))) } : all;
   const bibliography = raw && state.bibSections ? withSections(raw, state.items) : raw;
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
-  const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
-  lap("bibliography");
-  return { updates, restored, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
+  // Never written (a bibliography just put in the document, still saying "Kaynakça hazırlanıyor…"):
+  // written even when it is empty, else the placeholder stayed whenever the document had no citation.
+  const bibliographyChanged = force || state.bibliographyHtml === undefined || bibHtml !== state.bibliographyHtml;
+  return { ...plan, bibliography, bibliographyChanged, bibliographySkipped: undefined };
 }
 
 export function commitPlan(state: DocState, plan: RefreshPlan): void {
   for (const [id, html] of plan.restored) state.rendered[id] = html;
   for (const [id, html] of plan.updates) state.rendered[id] = html;
   state.edited = Object.fromEntries(plan.edited);
+  if (plan.bibliographySkipped) {
+    state.bibliographyHtml = undefined;
+    return;
+  }
   state.bibliographyHtml = plan.bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
 }
 

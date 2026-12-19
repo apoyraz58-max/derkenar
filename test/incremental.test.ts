@@ -405,3 +405,83 @@ it("geçici önizleme belgedeki eserin yerini almaz", () => {
   expect(renderer.previewWithItems({ a: { id: "a", type: "book", title: "Geçici eser" } }, refs)).toContain("Geçici eser");
   expect(renderer.preview(refs)).toBe(before);
 });
+
+describe("dipnot numarasını okumayan stiller: citeproc'a tek numara (W1.02)", () => {
+  // The same style with note numbers really given to citeproc: a comment naming the variable
+  // makes styleMeta keep them. Its output is the reference the normalised run must equal.
+  const numbered = (id: string) => `${style(id)}\n<!-- first-reference-note-number: test -->\n`;
+
+  it("hangi stil dipnot numarası okur", () => {
+    expect(new Renderer(style("isnad-dipnotlu"), locales).meta.noteNumbers).toBe(false);
+    expect(new Renderer(style("isnad-metinici"), locales).meta.noteNumbers).toBe(false);
+    expect(new Renderer(style("apa"), locales).meta.noteNumbers).toBe(false);
+    expect(new Renderer(style("chicago-notes-bibliography"), locales).meta.noteNumbers).toBe(true);
+    expect(new Renderer(numbered("isnad-dipnotlu"), locales).meta.noteNumbers).toBe(true);
+  });
+
+  for (const id of ["isnad-dipnotlu", "isnad-metinici"] as const) {
+    it(`${id}: baştan ekleme, ilk dipnotu silme, taşıma, ortak dipnot = gerçek numaralı tam çalışma`, () => {
+      const doc = new Doc(240, 61);
+      const warm = new Renderer(style(id), locales);
+      const check = (step: string) => {
+        const got = full(doc.state, doc.found, warm);
+        const want = full(doc.state, doc.found, new Renderer(numbered(id), locales));
+        expect(got.citations, step).toEqual(want.citations);
+        expect(got.bibliography, step).toEqual(want.bibliography);
+      };
+      check("başlangıç");
+      const steps: [string, () => void][] = [
+        ["ilk dipnotu silme", () => doc.remove(0)],
+        ["başa ekleme (en çok atıf yapılan eser)", () => void doc.insert(0, [{ id: doc.works[0]!.key, locator: "7" }])],
+        ["başa a.mlf. ekleme", () => void doc.insert(0, [{ id: "KUT1", locator: "1" }, { id: "KUT2", locator: "2" }])],
+        ["sondan başa taşıma", () => doc.move(doc.order.length - 1, 0)],
+        ["baştan sona taşıma", () => doc.move(0, doc.order.length - 1)],
+        ["ilk dipnota ikinci atıf (aynı dipnot)", () => void doc.insert(1, [{ id: doc.works[2]!.key, locator: "5" }], true)],
+        ["ilk dipnotu yeniden silme", () => doc.remove(0)],
+      ];
+      for (const [step, op] of steps) {
+        op();
+        // Incremental and cheap: citeproc no longer rewrites every later citation.
+        planRefresh(doc.state, doc.found, warm);
+        expect(warm.lastRun.mode, step).not.toBe("full");
+        expect(warm.lastRun.rendered, step).toBeLessThan(40);
+        check(step);
+      }
+    }, 120_000);
+  }
+
+  it("metin içinde ve dipnotta karışık atıflar: metindekiler 0, dipnottakiler 1 olarak kalır", () => {
+    const doc = new Doc(60, 71);
+    const id = "isnad-dipnotlu";
+    // Every fifth citation in the body text (noteIndex 0), as in a mixed document.
+    const found = () => doc.found.map((f, i) => (i % 5 === 0 ? { ...f, noteIndex: 0 } : f));
+    const warm = new Renderer(style(id), locales);
+    const got = full(doc.state, found(), warm);
+    const want = full(doc.state, found(), new Renderer(numbered(id), locales));
+    expect(got.citations).toEqual(want.citations);
+    doc.remove(1);
+    expect(full(doc.state, found(), warm).citations).toEqual(full(doc.state, found(), new Renderer(numbered(id), locales)).citations);
+  }, 60_000);
+});
+
+describe("belgede kaynakça yokken kaynakça hesaplanmaz (W1.02)", () => {
+  it("atlanır, sonra kaynakça eklenince eksiksiz yazılır", () => {
+    const doc = new Doc(80, 83);
+    const r = new Renderer(style("isnad-dipnotlu"), locales);
+    const skipped = planRefresh(doc.state, doc.found, r, false, undefined, false);
+    expect(skipped.bibliography).toBeNull();
+    expect(skipped.bibliographyChanged).toBe(false);
+    expect(skipped.bibliographySkipped).toBe(true);
+    commitPlan(doc.state, skipped);
+    expect(doc.state.bibliographyHtml).toBeUndefined();
+    // The citations are the same as with the bibliography made.
+    const withBib = planRefresh(structuredClone(doc.state), doc.found, new Renderer(style("isnad-dipnotlu"), locales), true);
+    for (const [id, html] of skipped.updates) expect(html).toBe(withBib.updates.get(id));
+    // A new work cited, still no bibliography in the document, then the bibliography is put in.
+    doc.insert(0, [{ id: "KUT1", locator: "3" }]);
+    commitPlan(doc.state, planRefresh(doc.state, doc.found, r, false, undefined, false));
+    const now = planRefresh(doc.state, doc.found, r, false, undefined, true);
+    expect(now.bibliographyChanged).toBe(true);
+    expect(now.bibliography?.entries.map((e) => e.html)).toEqual(full(doc.state, doc.found, new Renderer(style("isnad-dipnotlu"), locales)).bibliography);
+  });
+});

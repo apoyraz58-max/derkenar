@@ -26,6 +26,16 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 - AC-SOZ-7. Tanınmayan bir kitapta kullanıcı sepetten madde alanını açıp kapatabilir. Seçim kütüphaneyi değiştirmez. Madde zorunludur ve kaydedilen madde tekrar düzenlenebilir.
 - AC-SOZ-8. Şâmile kategorisi mevcutsa sözlük bölümleri olumlu kanıttır. Salt dil, hadis ve biyografi bölümleri yeterli sayılmaz. Bölümsüz kayıtlarda özgün başlık da değerlendirilir.
 
+## Katalogda müellif adı (DİA tam adı)
+
+- AC-AD-1. Şamile kataloğundan eklenen eserde müellif DİA tam adıyla yazılır: meşhur ad (DİA kısa adı) soyadı, tam adın meşhur ada kadar olan kısmı addır. İlk dipnotta tam ad ve sonda meşhur ad ("Ebü’l-Hüseyn Ahmed b. Fâris … el-Hemedânî İbn Fâris"), sonraki dipnotta meşhur ad ("İbn Fâris"), kaynakçada "İbn Fâris, Ebü’l-Hüseyn Ahmed …" (İSNAD kılavuzu: "Muhammed b. Mükerrem İbn Manzûr").
+- AC-AD-2. "İbn …" ile başlayan meşhur ad bütün kalır ("İbn Hacer el-Askalânî", "İbn Kayyim el-Cevziyye"); meşhur addaki nisbe adda ikinci kez yazılmaz. Tam adda meşhur addan sonra gelen nisbeler ("et-Tûsî") ve DİA'nın parantez içindeki ikinci künyesi yazılmaz. Tam adı olmayan ya da tam adı meşhur adla başlayan şahıs ("Ebû Hanîfe") eskisi gibi kalır.
+- AC-AD-3. Katalog satırındaki Düzenle kaydı kütüphaneye ekler ve düzenleyicide açar; ad elle kısaltılabilir, atıf kayıttaki adı yazar. Daha önce kütüphaneye eklenmiş kayıtlar değişmez.
+
+## Teslim öncesi temizle (Künye içinde)
+
+- AC-TES-1. Künye içinde Vefeyât'ın Teslim öncesi temizle'si (iki tıklamayla onaylı) Vefeyât'ın tarih denetimlerini ve ayarlarını kaldırdıktan sonra Künye'nin atıflarını ve kaynakçasını düz metne çevirir; görünen metin değişmez, otomatik güncelleme kapanır, Belge sekmesindeki seçime göre Künye verisi belgeden kalkar (Düz metne çevir'in aynısı). İleti ikisini birlikte söyler. Künye kısmı başarısız olursa ileti uyarır ve Düz metne çevir'i önerir. Tek başına Vefeyât eskisi gibidir.
+
 ## Bitişik atıflar
 
 | Kimlik | Z | Kriter |
@@ -96,6 +106,7 @@ Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
 | AC-W1.03-1 | Z | AC-E2.06-1 karşılanmış (arama ve önizleme ≈100 ms, ölçümle) |
 | AC-W1.03-2 | Z | 1.500 sayfalık belgede hiçbir Künye işlemi pencereyi 500 ms'den uzun dondurmaz (uzun görev ölçümü); uzun işler ilerleme gösterir ve iptal edilebilir |
 | AC-W1.03-3 | Z | KI-051 ve KI-052 kapanmış |
+| AC-W1.03-4 | Z | Kaynakça dilimli yapılır ve çıktısı tek parça yolla aynıdır (her stil × dil, büyük belge); dilim sırasında belge değişirse yarım kaynakça yazılmaz (`test/kaynakca-parcali.test.ts`) |
 | AC-W1.04-1 | Z | AC-E1.05-2 karşılanmış ya da her fark gerekçeli; tahmin edilen numara yok (KI-011) |
 | AC-W1.04-2 | Z | Metin içi farkların hepsi gerekçe kaydına bağlı (KI-045) |
 | AC-W1.04-3 | Z | APA 7 ve Chicago 18 için sabit gerileme kümesi testte; çıktı değişikliği testi kırar |
@@ -113,9 +124,139 @@ Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
 | AC-W1.08-2 | Z | AC-E1.03 CustomXML ve ayar silme, AC-E1.04 IndexedDB yedek ve geri yükleme WebView2 ve WKWebView'de denenmiş |
 | AC-W1.08-3 | Z | AC-E1.11 karışık yerlerde belge sırası hesaplanıyor ya da sınırlama P2 olarak yazılı |
 | AC-W1.08-4 | Z | Kullanıcı verisi izinsiz dışarı gönderilmez: ağ çağrılarının listesi ve her birinin amacı belgeli |
+| AC-W1.08-5 | Z | Sentetik zararlı kaynakça (CSL JSON, RIS, BibTeX; `bench/lib/zararli.ts`) içe aktarılıp işlendiğinde çıktıda yalnız biçim etiketi kalır, tehlikeli adres bağlantı olmaz, Word'e denetim karakteri gitmez, 200.000 karakterlik alan atıfı 2 sn'den uzun tutmaz (birim test); gerçek Word'de kontrol listesi G8 |
 | AC-W1.09-1 | Z | AC-E1.06-1…3 ve AC-E1.07-1 karşılanmış |
 | AC-W1.09-2 | Z | Etiket ve yayın kuralı yazılı (`docs/SURUM.md`): tek yayın sorumlusu, etiket adı kuralı, bir oturum başka oturumun yayınını değiştirmez; geri dönüş bir kez denenmiş |
 | AC-W1.09-3 |  | Kullanılmayan etiketlerin (`v0.5.0-beta.3`, `v0.5.0-beta.4`) durumu kullanıcı kararıyla kayıtlı |
+
+## Evre 2 (W2) — Klavye merkezli yazım: Künye Komut, dipnot hafızası, pusula, iç atıflar, görevler
+
+2026-12-17'de yazıldı. "Taklit Word" satırları `npm run smoke` (Playwright + sahte Office.js)
+ve birim testleriyle karşılanır; **gerçek Word** sonucu ayrıca `docs/GERCEK-WORD-KONTROL.md`'ye
+yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-DESTEK-MATRISI.md`.
+
+**Evre kapısı (AC-W2-KAPI).** Evre 2 şu koşullar olmadan tamamlanmış sayılmaz:
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W2-KAPI-1 | Z | W2.01–W2.05 zorunlu kriterleri taklit Word'de ve gerçek Word'de (Windows M365) karşılanmış |
+| AC-W2-KAPI-2 | Z | Normal atıf eklemede Evre 1'e göre kabul edilemez gerileme yok: taklit Word s700'de atıf ekleme ve güncelleme süreleri Evre 1 kaydının ±%15'i içinde (`docs/BENCHMARKS.md`) |
+| AC-W2-KAPI-3 | Z | Yeni şerit grubu yok; manifest metni değişmedi (şerit parmak izi aynı) |
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W2.01-1 | Z | Künye Komut bölmede Ctrl+K (ve Ctrl+Shift+P) ile ya da başlıktaki ⌨ düğmesiyle açılır; kısayol manifestinde Atıf kısayolu iki saniye içinde ikinci kez basılınca açılır. Komut belgeye yazılmaz |
+| AC-W2.01-2 | Z | ↑/↓ seçer, Enter çalıştırır, Esc kapatır; fare ile tıklama da çalışır |
+| AC-W2.01-3 | Z | "eser cilt/sayfa" (ör. "tahrir 1/45") Enter ile atıf ekler; seçili satırın atıf önizlemesi Word'e dokunmadan gösterilir |
+| AC-W2.01-4 | Z | Önekler: `>` komutlar, `!` denetim, `+` yeni, `?` kütüphane ve katalog araması (atıf yapmaz), `@` Vefeyât şahıs araması; `#` (fiş) ve `+fis` "henüz geliştirilmedi" diye pasif görünür, çalıştırılamaz |
+| AC-W2.01-5 | Z | Son komutlar (10) ve favori komutlar (Ctrl+D) bu bilgisayarda saklanır, boş girdide listelenir |
+| AC-W2.01-6 | Z | Arama Türkçe harfleri, transkripsiyon işaretlerini, Arapça harekeyi, tatvili, hemzeli elifi, elif maksûreyi ve te merbûtayı katlar; sonuç yoksa çift harf farkına tahammül eden ikinci arama yapılır (`test/komut.test.ts`) |
+| AC-W2.02-1 | Z | Atıf eklenince ya da güncellenince her eserin sayısı, zamanı ve son sade yeri (cilt/sayfa, varak) bu bilgisayarda saklanır; madde, hadis, sûre yerleri saklanmaz; en çok 500 eser |
+| AC-W2.02-2 | Z | Atıf sekmesinin boş aramasında sıra: belgenin favorileri, son kullanılanlar, bu belgede kullanılanlar, önceki çalışmalarda sık kullanılanlar (en az 3 atıf), yeni eklenenler |
+| AC-W2.02-3 | Z | Künye Komut'a yalnız yer ("47", "2/45", "vr. 12b") yazılınca son atıf yapılan eser önerilir; önceki cilt yalnız ayrı, açıkça etiketli satırda ("son atıftaki cilt 1") önerilir. Önceki sayfa ya da baskı kullanıcıya gösterilmeden yeni atfa taşınmaz |
+| AC-W2.02-4 | Z | Sepetteki eserin son atfı "Bu eserin son atfı: 1/45" ve "yalnız c. 1" düğmeleriyle gösterilir; tıklanmadıkça kutulara yazılmaz |
+| AC-W2.02-5 | Z | Önceki dipnotun kaynağı (`>onceki`) sepete gelir; cilt görünür, sayfa boş kalır |
+| AC-W2.02-6 | Z | Esere kullanıcı kısayolu verilir (`+kisayol`, tek kelime, 1–12 harf/rakam, eser başına bir); "kısayol 1/45" o esere atıf yapar |
+| AC-W2.02-7 | Z | Belgenin favori eserleri (`+favori`, Ctrl+D) belge ayarında saklanır |
+| AC-W2.03-1 | Z | Pusula her eser için toplam atıf, ciltler, farklı yerler, aynı yerin tekrarları (hangi dipnotlarda), ilk ve son atıfı gösterir (`test/pusula.test.ts`) |
+| AC-W2.03-2 | Z | Pusula pencerenin elindeki atıf sırasından kurulur (otomatik izleyicinin okuduğu); Word yalnız sıra boşsa ya da "Haritayı yenile" ile okunur |
+| AC-W2.03-3 | Z | "Bölümleri oku" başlıkları (Başlık 1–9) bir kez okur ve her atıfın bölümünü gösterir; dipnotları bölümlere ayıramayan Word'de bunu söyler |
+| AC-W2.03-4 | Z | Satıra basınca kalıcı atıf kimliğiyle o atıf seçilir; kimlik bulunmaz ya da çoğalmışsa seçim yapılmaz, uyarılır |
+| AC-W2.04-1 | Z | Başlık, resim yazısı (tablo/şekil) ve dipnot hedefine Word alanı olarak gönderme eklenir (REF metin, PAGEREF sayfa, NOTEREF dipnot no.); hedefe gizli `_Kunye_` yer imi konur, varsa yeniden kullanılır |
+| AC-W2.04-2 | Z | Ekleme öncesinde hedef yeniden okunur; metni değiştiyse gönderme yazılmaz ("Belge değişmiş") |
+| AC-W2.04-3 | Z | "Güncelle ve doğrula" bütün REF/PAGEREF/NOTEREF alanlarını (Künye'nin ve Word'ün) günceller; yer imi silinmiş ya da Word hata sonucu veren göndermeler bozuk diye listelenir |
+| AC-W2.04-4 | Z | Elle yazılmış göndermeler taranır: olmayan dipnot numarası hata; dipnot no., sayfa, bölüm uyarı; yukarıda/aşağıda bilgi. Belgede değişiklik yapılmaz (`test/icatif.test.ts`) |
+| AC-W2.04-5 | Z | WordApi 1.4/1.5 yoksa ekleme ve güncelleme yapılmış gibi gösterilmez; açıklamalı ileti verilir |
+| AC-W2.05-1 | Z | Sekiz görev türü, üç öncelik, isteğe bağlı not; görev seçili metne, seçim yoksa paragrafa, dipnot içindeyse dipnota gizli `_KunyeG_` yer imiyle bağlanır |
+| AC-W2.05-2 | Z | Görevler belge ayarında (atıf durumuyla) saklanır; belge kapatılıp açılınca kalır; bozuk kayıt atılır, uydurulmaz (`test/gorev.test.ts`) |
+| AC-W2.05-3 | Z | Tür, öncelik, durum ve bölüme göre süzülür; bölüm istenince başlıklardan okunur |
+| AC-W2.05-4 | Z | "Git" yer imini seçer; metin değiştiyse uyarır, yer silindiyse başka yere gitmez ve kayıtlı metni gösterir; "Bağlantıları doğrula" hepsini denetler |
+| AC-W2.05-5 | Z | Açık görevler belge denetiminde, Teslim bölümünde ve "Düz metne çevir"/Teslim öncesi temizle iletisinde raporlanır; atıf durumu silinince görev yer imleri de silinir |
+
+## Evre 3 (W3) — Akademik bilgi altyapısı
+
+2026-12-18'de yazıldı. Plan ve envanter `docs/EVRE-3-PLAN.md`. Gerçek Word sonuçları ayrı yazılır.
+
+**Evre kapısı (AC-W3-KAPI).**
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W3-KAPI-1 | Z | W3.01–W3.06 zorunlu kriterleri taklit Word'de ve gerçek Word'de (Windows M365) karşılanmış; bütün modüller masaüstü uygulaması olmadan çalışıyor |
+| AC-W3-KAPI-2 | Z | Katalog ve şahıs verisi büyüdükçe atıf ekleme ve güncelleme gerilemiyor: taklit Word s700'de Evre 2 kaydının ±%15'i içinde |
+| AC-W3-KAPI-3 | Z | Bağımsız test envanteriyle ölçüm yapılmış; hedefler (makale %98, kitap %95 kapsama, alan doğruluğu %99) ölçülmeden karşılanmış gösterilmiyor |
+| AC-W3-KAPI-4 | Z | Word açılışında katalog yüklenmiyor; veri parçalı ve istendiğinde iniyor |
+
+### W3.06 Kaynak doğrulama
+
+| Kimlik | Z | Kriter |
+| --- | --- | --- |
+| AC-W3.06-1 | Z | Bir kayıt Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla karşılaştırılır; sonuç altı kategoriden biridir: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı belirsiz, İnceleme gerekli, Doğrulanamadı |
+| AC-W3.06-2 | Z | "Doğrulanamadı" kaynağın uydurma ya da yanlış olduğu biçiminde sunulmaz; ileti katalogun her yayını kapsamadığını söyler |
+| AC-W3.06-3 | Z | DOI, ISBN (10 ve 13), yazar, başlık, yayınevi, yer, yıl (hicrî/milâdî), baskı, cilt, sayı, sayfa alan bazında karşılaştırılır; yazarı farklı aynı başlık eşleşme sayılmaz |
+| AC-W3.06-4 | Z | Katalogdaki değer kayda yalnız kullanıcı alan alan "Kataloğunkini al" ya da "Bu baskı" dediğinde yazılır; doğrulama kaydı kendiliğinden değiştirmez |
+| AC-W3.06-5 | Z | Aynı eserin birden çok baskısı varken kayıt birini ayırt edemiyorsa "Baskısı belirsiz" ve baskı listesi; açıkça birine uyuyorsa o baskıyla karşılaştırılır |
+| AC-W3.06-6 | Z | Kayıt düzenleyicide (⋯ → Kataloğa göre doğrula) ve Denetim sekmesinde (belgedeki, kütüphanedeki, koleksiyondaki, işaretli kaynaklar) çalışır; dışarıya istek gitmez |
+| AC-W3.06-7 |  | İsteğe bağlı haricî kaynaklar (DOI kayıt ajansı, ISBN servisleri) kullanıcı açıkça istediğinde |
+| AC-W3.06-8 |  | Bağımsız test envanterinde doğru eşleşme ve yanlış eşleşme oranı ölçülmüş |
+
+#### W3.01 — Katalog parçaları ve kaynaklar arası fark
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.01-1 | Z | Toplama dosyaları ve kayıt kimlikleri değişmeden yalnız paketleme değişir; 30 sorguluk ölçümde sonuçlar ve toplamlar öncekiyle aynı (`scripts/bench-katalog.mjs`, `test/katalog-parca.test.ts`) |
+| AC-W3.01-2 | Z | Sorgu başına indirilen veri ölçülüp önce/sonra yazılmış (`docs/BENCHMARKS.md`); site Pages denetimi (950 MB) altında |
+| AC-W3.01-3 | Z | Önbellekte kalmış eski meta yeni dosyalarla başka kayıt gösteremez (kayıt parçaları boyuta göre ayrı klasörde) |
+| AC-W3.01-4 | Z | Kaynaklar arası çelişen alanlar yayımlanmış kayıtta saklanır (her kaynağın değeri ve adı), arama sonucunda "ihtilaflı" diye ve kayda eklenince ek bilgide gösterilir; kaynak doğrulama ihtilaflı alanı doğrulanmış saymaz (`test/catalog.test.ts`, `test/dogrulama.test.ts`, `test/katalog-parca.test.ts`). Yayımlanmış veri toplama oturumunun yeniden dışa aktarımıyla dolar; taklit Word testi ihtilaflı kayıt içermez |
+| AC-W3.01-5 |  | Gerçek ağda (Word, Pages) arama süresi önce/sonra ölçülmüş |
+
+#### W3.02 — Üç katmanlı arama
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.02-1 | Z | Atıf arama kutusu üç katmanı ayrı başlıklarla gösterir: kütüphane, yerleşik katalog ("kütüphanede yok"), haricî kaynaklar ("doğrulanmadı") |
+| AC-W3.02-2 | Z | Haricî isteğe yalnız kullanıcı "Çevrimiçi ara"ya basınca gidilir; gönderilen tek şey arama sözcükleridir ve düğmede yazılıdır; çevrimdışıyken düğme yerine açıklama çıkar |
+| AC-W3.02-3 | Z | Kaynaklar: Crossref (makale, kitap, bölüm; DOI'li) ve K10plus (kitap). Bir kaynağın hatası ya da zaman aşımı (15 sn) ötekini durdurmaz, hangi kaynağın yanıt vermediği yazılır |
+| AC-W3.02-4 | Z | Belirleyici süzgeç: sorgunun her sözcüğü başlık, yazar, dergi ya da yayınevinde (önek olarak), yıl verilmişse yayım yılında geçmeyen sonuç gösterilmez; kaç sonucun atıldığı yazılır |
+| AC-W3.02-5 | Z | Kütüphanede ya da bu sorguda yerleşik katalogda bulunan kayıt (DOI, ISBN, başlık+yıl) ve iki kaynağın aynı kaydı tekrar önerilmez |
+| AC-W3.02-6 | Z | Sonuç tek tıkla İSNAD düzeltmeleriyle kütüphaneye girer ve atıfa konur ("doğrulanmadı" uyarısıyla) ya da "Düzenle" ile önce düzeltilir; DOI ya da K10plus kaydı bağlantısı satırda |
+| AC-W3.02-7 | Z | Gerçek servislerle 10 genel sorguda süre ölçülmüş (`scripts/bench-haricarama.mjs`, `docs/BENCHMARKS.md`) |
+| AC-W3.02-8 |  | TR Dizin, DergiPark, İSAM, YÖK Tez gibi Türkçe kaynaklar: erişim ve yeniden kullanım şartları incelenmeden eklenmez |
+| AC-W3.02-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; ağ istekleri Word'ün tarayıcı bileşeninde ölçülmüş |
+
+#### W3.04 — Künye ID Word yüzeyi
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.04-1 | Z | Atıf aramasında kitap sonucunun "Baskılar"ı: kütüphanedeki ve Künye kitap kataloğundaki, başlık (alt başlıksız) ve müellif soyadı iskeletine göre aynı eser olabilecek bütün baskılar; doğrulanmış ve doğrulanmamış katalog kayıtları ayrı işaretli; tahkik/neşir ve tercüme kayıttaki katkı rollerinden ayrılır |
+| AC-W3.04-2 | Z | Her katalog baskısında Künye baskı kimliği (katalog numarasından belirlenimci) ve katalog numarası görünür |
+| AC-W3.04-3 | Z | Hiçbir kayıt birleştirilmez; "aynı eser olabilir" diye önerilir (AC-11D-2). Başka müellifin aynı başlıklı kitabı ayrı kalır |
+| AC-W3.04-4 | Z | "Bu belgede bu baskıyı kullan": tercih belge durumuna yazılır (belgeyle taşınır), kaldırılabilir; katalog baskısı seçilirse İSNAD düzeltmeleriyle kütüphaneye girer |
+| AC-W3.04-5 | Z | Tercih var olan atıfları değiştirmez (kayıt, cilt, sayfa, belge metni); yalnız sepete başka bir baskı konunca uyarılır ve "Tercih edilen baskıya geç" yalnız sepeti değiştirir |
+| AC-W3.04-6 | Z | Denetim (belge kapsamı): aynı eserin birden çok baskısına ya da tercih dışı baskıya atıf bildirilir, atıf sayılarıyla; düzeltme kendiliğinden yapılmaz |
+| AC-W3.04-7 | Z | Otorite kodu açılışta yüklenmez (derleme denetimi); tercih olmayan belgede sepet çizimi modül yüklemez. Süre ölçülmüş (`scripts/bench-baskilar.mjs`) |
+| AC-W3.04-10 | Z | İSNAD § 2.8 (s. 74) ve § 2.9 (s. 75): belgede aynı eserin farklı neşirleri / tahkikleri / tercümeleri kullanılınca sonraki atıflarda "nşr. / thk. / çev." ve tam ad ("Teftâzânî, Şerḥu’l-ʿAḳāʾid, nşr. Ahmed Hicâzî es-Sekkā, 73."); tek neşirde hiçbir şey eklenmez |
+| AC-W3.04-11 | Z | Aynı neşir/tahkikin farklı baskıları: kısa başlıktan sonra parantez içinde basım yılı, yıl da aynıysa basım numarası ("Gazzâlî, el-Müstaṣfâ (1993), 125."). Kılavuzda açık kural yok; kullanıcı kararı (2026-12-19) |
+| AC-W3.04-12 | Z | İkinci neşir belgeye sonradan girince öncekinin var olan kısa atıfları da güncellenir, çıkınca eski hâline döner; ilk atıf, kaynakça ve kayıtlar değişmez; her baskı kaynakçada ayrı kayıt |
+| AC-W3.04-8 |  | Soyut eser, metin versiyonu, yazma nüsha ve pasaj kimlikleri; şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme ilişkileri ve ihtilaflı nispet Word'de gösterilip düzenlenebilir (çekirdekte var, Word yüzeyi ve saklama yeri yok) |
+| AC-W3.04-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş |
+
+#### W3.05 — Künye Istılah
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.05-1 | Z | Sözlük kaynaklıdır: yalnız DİA'nın kendi tanımında terim, tabir, kavram, ilim ya da şer'î delil dediği maddeler; terimin kimliği DİA madde numarası; tanım, cilt/sayfa, yıl ve madde bağlantısı gösterilir. Ayrı veri dosyası yok (yerleşik `dia.json`) |
+| AC-W3.05-2 | Z | Disiplin DİA'nın başlığından ve tanımından okunur (fıkıh, usûl, kelâm, hadis, tefsir, felsefe, mantık, tasavvuf, ahlâk, belâgat, tarih); okunamazsa boş kalır |
+| AC-W3.05-3 | Z | Belgede (metin ve dipnotlar) bir terimin farklı yazılışları bulunur (usul/usûl, istihsan/istihsân, kelam/kelâm), ekli ve kesme işaretli biçimler dahil; ı/i gibi ayrı harfler birleştirilmez |
+| AC-W3.05-4 | Z | Yazılışları aynı anahtara düşen farklı kavramlar birleştirilmez: DİA aynı anahtar için birden çok yazılış kullanıyorsa tek yazım önerilmez, "farklı kavramlar olabilir" denir |
+| AC-W3.05-5 | Z | Belge sözlüğü: bu belgede tercih edilen yazılış ve yok sayılan terimler belgeyle kaydedilir; sıfırlanabilir |
+| AC-W3.05-6 | Z | Belge metni kendiliğinden değiştirilmez; "Göster" her yazılışın geçtiği yeri sırayla seçer; denetim yalnız istendiğinde çalışır |
+| AC-W3.05-7 | Z | 4,1 milyon karakterlik metinde denetim süresi ölçülmüş (`scripts/bench-istilah.mjs`, `docs/BENCHMARKS.md`) |
+| AC-W3.05-8 | K | Arapça aslı, İngilizce karşılık ve alternatif adlar kaynaklı olarak eklenmiş. Kısmen: Wikidata (CC0, P7314 DİA kimliğiyle birebir eşleşen öğeler) 1.713 terimin 653'ünde; etiketler EI3 ile denetlenmedi ve arayüzde böyle yazılır; DİA sitesinden toplu alım kullanım şartları gereği yapılmadı |
+| AC-W3.05-10 | Z | Tanımı "terim" demeyen kavramlar (Hads, Nesih, Fetvâ…) ikinci ölçütle sözlüktedir; şahıs, yer ve eser maddeleri girmez |
+| AC-W3.05-11 | Z | Türkçe ses düşmesi tanınır (fıkıh → fıkhı, fıkhın); düşmüş kök başka bir terimse (hads) ona bağlanmaz; uzun ünlülü kökler dışarıda |
+| AC-W3.05-12 | Z | Atıf ve kaynakça metni sayımdan çıkarılır |
+| AC-W3.05-13 | Z | Toplu değiştirme önizlemeyle: "önce → sonra (sayı)" onay kutuları, yalnız seçilenler, tam sözcük ve büyük/küçük harf korunur, Künye içerik denetimlerindeki (atıf, kaynakça) metne dokunulmaz, eş yazımlı terimde tercih seçilmeden önerilmez |
+| AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
 
 ## E0.01 — Proje hafızası
 

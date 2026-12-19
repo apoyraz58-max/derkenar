@@ -7,6 +7,28 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 
 
+## 2026-12-19 — İhtilaflı baskılar da yayımlanır (kullanıcı kararı: "İşaretleyip yayımla")
+
+- **Toplama oturumu için yapılacak:** `npm run catalog -- builtin-export --db <DB>` yeniden çalıştırılıp `data/builtin/kitap-N.jsonl.gz` yenilenmeli. Bu oturumda üretim veri tabanı yok; dosyalar yeniden üretilmedi, yayımlanmış veride henüz ihtilaflı kayıt yok.
+- `builtinBooks` artık künye ya da katkı çelişkisi açık kalan baskıları atlamıyor (önceki sayımda 1.548). Bu baskılarda `BookRec`'in 15. öğesi ihtilaflı alanlar: `[alan, [[değer, kaynaklar], …]]`, ilk değer kayıtta gösterilen (kaynak önceliğiyle seçilen). Yalnız yerleşik kayda giren alanlar (başlık, yayınevi, yer, yıl, baskı, cilt, sayfa sayısı, dil) ve `creators:<rol>` ("Soyadı, Adı; …"). İki bağımsız kaynaklı ihtilaflı baskının `how` değeri `ihtilaf`.
+- Kimlik çelişkisi (`identifier-conflict`, inceleme kuyruğu) değişmedi: o ham kayıtlar baskıya bağlanmadığı için yayımlanmaz.
+- `builtin-export` çıktısına `disputed` sayısı eklendi. Kayıt numaraları (KTP…) değişmez; yalnız yeni baskılar eklenir.
+
+## 2026-12-19 — Yayın paketlemesi: daha küçük parçalar (kullanıcı onayıyla, W3.01)
+
+- Toplama dosyalarına (`data/builtin/*.jsonl.gz`, `data/catalog/`, toplayıcılar) dokunulmadı; kayıtlar, sıraları ve kimlikleri aynı. Değişen yalnız `scripts/builtin.ts` paketleyicisi ve aramanın okuyuşu (`src/core/sharded.ts`).
+- Kayıt parçası 250 yerine 50 kayıt ve `r50/` klasöründe (`meta.records`); 64 KB'ı aşan dizin parçası bir harf uzun öneklere bölünür (`meta.split`). Eski meta okunmaya devam eder.
+- Ölçüm (`scripts/bench-katalog.mjs`, 30 sorgu): sorgu başına ortanca 1.189 → 354 KB gzip; sonuçlar aynı. Site 629 → 700 MB (Pages denetimi 950 MB). Ayrıntı `docs/BENCHMARKS.md`.
+- Toplama oturumu için: yeni kayıt eklemek değişmedi; derleme yeni düzeni kendisi üretir.
+
+## 2026-12-17 — Şamile kartlarından eksik yayınevi ve yer (kullanıcı onayıyla)
+
+- Sorun (kullanıcı örneği: İbn Emîru Hâc, et-Takrîr ve't-tahbîr, Şamile no. 21605): katalogda yalnız "1318/1900" vardı; kart "الطبعة: الأولى، بالمطبعة الكبرى الأميرية، ببولاق مصر ١٣١٦ - ١٣١٨ هـ" diyor (yayınevi ayrı alanda değil, baskı satırında). Dâru'l-Kütübi'l-İlmiyye'nin bu baskıyı ofsetle çoğalttığı kartta ayrıca yazılı.
+- Tarihi olup yayınevi olmayan Şamile kayıtları (tez ve dergi dışında 269) shamela.ws kartlarından yeniden okundu. Çoğu gerçekten "بدون ناشر" / "-" / "*" / "حقوق الطبع للمؤلف" / "طبع على نفقة …": boş kaldı.
+- 29 kayıtta kartta açıkça yazılı yayınevi ya da yer dolduruldu; yalnız boş alanlar, mevcut yazımlarla (ör. "el-Matbaatü’l-Kübra’l-Emîriyye", "Dâru İbn Kesîr", çok yayıncı " - " ile). Tahmin yok: "مصر" gibi yalnız ülke yazan yerler ve "طبع على نفقة" gibi yayıncı olmayanlar boş bırakıldı; birden çok baskı listeleyen kart (9231), tez kartı (13595) ve "شركة إس بي" (151045, yalnız yer) dokunulmadı.
+- Tarih biçimi değişmedi (aralık yazılan kartlarda son yıl kalıyor, ör. 1318/1900); aralığı göstermek ayrı karar.
+- Test: Takrîr kaydının yer/yayınevi/tarih/cilt sayısı. typecheck, 1.375 test geçti.
+
 ## 2026-12-06 — ISAM hukuk sınıfındaki İslam hukuku (kullanıcı kararı)
 
 - Sorun (kullanıcı örneği: Sabri Erturhan): ISAM'da İslam hukuku kitaplarının bir kısmı 3xx sınıfında ("347.22 ERT.İ 2008" İslam ceza hukuku etrafındaki tartışmalar; "347.22 ERT.İ 2003" İslam ceza hukukunda içtima). Toplama sorgusu yalnız 2xx'i alıyordu. "Zina" ve "Temel Fıkıh Bilgileri" ISAM, K10plus ve DNB'de yok (yayınevi sitesi ya da Millî Kütüphane gerekir; Millî Kütüphane engelli).

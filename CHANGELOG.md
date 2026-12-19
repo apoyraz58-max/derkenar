@@ -1,5 +1,130 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.20 — Evre 3: doğrulama, Istılah, çevrimiçi arama, baskılar, neşir ayrımı
+
+- **Kaynak doğrulama** (Evre 3): bir kayıt Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla
+  alan alan karşılaştırılır (kayıt düzenleyicide ⋯ → Kataloğa göre doğrula; Denetim sekmesinde
+  bütün kaynaklar). Sonuç: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı
+  belirsiz, İnceleme gerekli ya da Doğrulanamadı. Katalogdaki değer yalnız "Kataloğunkini al" ile
+  kayda yazılır. Katalogda bulunmamak kaynağın yanlış olduğu anlamına gelmez.
+- **Aynı eserin farklı neşirleri** (İSNAD § 2.8-2.9): belgede bir eserin birden çok neşri, tahkiki
+  ya da tercümesi kullanılınca sonraki atıflarda neşredenin, muhakkikin ya da mütercimin adı yazılır
+  ("Teftâzânî, Şerḥu’l-ʿAḳāʾid, nşr. Ahmed Hicâzî es-Sekkā, 73."). Aynı tahkikin farklı baskılarında
+  basım yılı parantez içinde ("Gazzâlî, el-Müstaṣfâ (1993), 125."); yıl da aynıysa basım numarası.
+  Önceden yalnız virgülle yıl ekleniyordu. Tek neşir kullanılan belgede değişiklik yok.
+- **Baskılar** (Künye ID): atıf aramasında bir kitabın yanında "Baskılar". Kütüphanede ve Künye
+  kitap kataloğunda aynı eser olabilecek baskılar listelenir: yer, yayınevi, yıl, tahkik/neşir ya da
+  tercüme, katalogda doğrulanmış olup olmadığı ve baskı kimliği. "Bu belgede bu baskıyı kullan" ile
+  belgeye özgü baskı seçilir; sonra başka bir baskı atıfa konursa uyarılır. Denetim, belgede aynı
+  eserin birden çok baskısına atıf yapıldığını bildirir. Var olan atıflar hiçbir zaman kendiliğinden
+  değişmez; kayıtlar birleştirilmez.
+- **Çevrimiçi arama** (üç katmanlı arama): atıf arama kutusunda aranan kaynak kütüphanede ve
+  yerleşik katalogda yoksa "Çevrimiçi ara: Crossref ve K10plus". Yalnız basınca, yalnız arama
+  sözcükleri gönderilir. Sonuçlar "doğrulanmadı" başlığıyla, kaynağıyla ve DOI/katalog bağlantısıyla
+  gelir; aramanın bütün sözcüklerini içermeyen ve kütüphanede olan kayıtlar gösterilmez. Tek tıkla
+  kütüphaneye eklenir ve atıfa girer.
+- **Terimler (Istılah)**: Denetim sekmesinde "Terimler (DİA'ya göre)". Belgede bir terimin farklı
+  yazılışlarını bulur (usul / usûl, istihsan / istihsân) ve DİA'nın yazımını gösterir; DİA aynı
+  yazılışı farklı kavramlar için kullanıyorsa tek yazım önermez. Bu belge için yazılış seçilebilir ya
+  da terim yok sayılabilir (belgeyle kaydedilir). "Göster" o yazılışın geçtiği yeri seçer; metin
+  kendiliğinden değiştirilmez. Sözlükte arama: DİA'nın tanımı, disiplini ve maddesi.
+  Ayrıca: "Hepsini … yap" önce değişecek sözcükleri onay kutularıyla listeler, yalnız seçilenleri
+  değiştirir (atıf ve kaynakçaya dokunmaz; Word'de Geri Al ile geri alınır). Ses düşmesi tanınır
+  (fıkıh / fıkhı). Tanımı "terim" demeyen kavramlar da sözlükte (Hads gibi; 1.713 terim). 653
+  terimin Arapça ve İngilizce adı Wikidata'dan (topluluk etiketi, EI3 ile denetlenmedi; kaynak
+  bağlantısıyla gösterilir).
+- **Daha hızlı katalog araması**: yerleşik kitap ve makale kataloğu daha küçük parçalarla
+  yayımlanır; bir arama ortalama üçte bir kadar veri indirir (ölçüm: ortanca 1,2 MB → 354 KB).
+  Sonuçlar aynıdır. Bu değişiklik kararlı sürümle yayımlanınca geçerli olur.
+- **Kaynakları ayrılan kitaplar**: kaynakların bazı alanlarda (yıl, yayınevi, çevirmen…) farklı
+  bilgi verdiği baskılar artık katalogda da görünür; sonuçta "ihtilaflı: yıl" gibi işaretlenir,
+  her kaynağın değeri gösterilir ve kayda eklenince ek bilgiye yazılır. Kaynak doğrulama bu
+  alanları "kaynaklarda ihtilaflı" diye bildirir, doğrulanmış saymaz.
+
+## 0.5.0-beta.3.19 — Boş kaynakça
+
+- Kaynakça: belgede Künye atıfı yokken (ya da atıflar düz metne çevrilmişken) eklenen
+  kaynakça "Kaynakça hazırlanıyor…" yazısında kalıyordu; artık "(Kaynakça boş: belgede
+  atıf yok.)" yazılır ve atıf eklenince kendiliğinden dolar.
+
+## 0.5.0-beta.3.18 — İç göndermelerde hedefe gitme
+
+- İç göndermeler: hedef listesinde metne basınca belgede o başlığa ya da dipnota gidilir
+  (belge değişmez); gönderme yalnız satırdaki **Gönderme koy** ile yazılır. Eskiden
+  satıra basmak doğrudan imlecin yerine gönderme yazıyordu.
+
+## 0.5.0-beta.3.17 — Şamile bağlantısı
+
+- Şamile kataloğundaki kitaplarda, makalelerdeki PDF bağlantısı gibi **Şamile** bağlantısı:
+  kitabın Şamile sitesindeki sayfası (kartı, fihristi, metni) tarayıcıda açılır. Katalog
+  satırında ve katalogdan eklenmiş kütüphane kaydında görünür; atıfa yazılmaz.
+
+## 0.5.0-beta.3.16 — Şamile kataloğunda baskı bilgisi
+
+- Şamile kataloğu: kartında yayınevi ya da yer açıkça yazılı olup katalogda eksik
+  kalan 29 kayıt tamamlandı (ör. et-Takrîr ve’t-tahbîr: Bulak, el-Matbaatü’l-Kübra’l-Emîriyye).
+  Kütüphaneye önceden eklenmiş kayıtlar değişmez.
+
+## 0.5.0-beta.3.15 — Atıf aramasında cilt/sayfa
+
+- Atıf aramasında eser adından sonra cilt/sayfa yazınca ("takrir 1/45") katalogdaki
+  eserler kaybolmuyor; tıklanınca cilt ve sayfa atıfa girer.
+
+## 0.5.0-beta.3.14 — Atıfta Düzenle, otomatik güncelleme hep açık
+
+- Otomatik güncelleme her belge açılışında açık başlar; kutuyu kapatmak yalnız o
+  oturum için geçerlidir. (Eskiden kapatılınca belgeye kaydediliyor ve dipnot
+  eklenip silinince kaynakça kendiliğinden güncellenmiyordu.)
+- Atıf sekmesindeki kütüphane sonuçlarında **Düzenle** bağlantısı (sağ tık da olur):
+  katalogdan eklenmiş bir kitabın künyesi, müellif adı dahil, oradan düzeltilir.
+- Künye Komut: eşleşme yokken açıklama iki kez yazılmaz.
+
+## 0.5.0-beta.3.13 — Künye Komut, dipnot hafızası, pusula, iç göndermeler, görevler
+
+- **Künye Komut** (Ctrl+K ya da başlıktaki ⌨): eser ve sayfa yazıp Enter ile atıf
+  ("tahrir 1/45"), yalnız sayfa yazınca son eser, `>` komutlar, `!` denetim, `+` yeni,
+  `?` kütüphane ve katalog araması, `@` şahıs. Son ve favori komutlar; Arapça harekesiz
+  ve çift harf hatalı aramada da bulur. Kısayol manifestinde Atıf kısayoluna iki kez basınca.
+- **Dipnot hafızası**: önceki çalışmalarda sık kullanılan eserler, eserin son cilt/sayfası
+  (görerek seçilir, kendiliğinden yazılmaz), önceki dipnotun kaynağı, esere kendi
+  kısayolunuz ("th 1/45"), belgenin favori eserleri.
+- **Atıf pusulası** (Belge sekmesi): her eserin atıf sayısı, ciltleri, aynı yerin tekrarı,
+  ilk ve son atıfı; istenince bölümleri.
+- **İç göndermeler**: başlığa, tablo/şekil yazısına ve dipnota Word alanı olarak gönderme;
+  "Güncelle ve doğrula" silinmiş hedefi bulur; elle yazılmış "bk. dn. 45" gibi göndermeler
+  taranır.
+- **Kaynaklandırma görevleri**: sekiz tür, öncelik, metne bağlı; belgeyle saklanır, teslimden
+  önce raporlanır.
+
+- Kaynakça oluşturma uzun belgede pencereyi dondurmaz: kaynakça parça parça
+  hazırlanır (taklit Word, 700 sayfa: en uzun donma 0,9 sn → 0,16 sn). Çıktı
+  aynıdır (testle). Gerçek Word'de ölçülmedi.
+- Şamile kataloğundan eklenen eserlerde müellif DİA tam adıyla gelir: ilk
+  dipnotta "Ebü’l-Hüseyn Ahmed b. Fâris … el-Hemedânî İbn Fâris", sonraki
+  dipnotlarda "İbn Fâris", kaynakçada "İbn Fâris, Ebü’l-Hüseyn Ahmed …".
+  "İbn Hacer el-Askalânî" gibi adlar kısa atıfta artık bütün yazılır. Ad,
+  katalog satırındaki Düzenle ile kayıtta kısaltılabilir. Daha önce eklenmiş
+  kayıtlar değişmez.
+- Teslim öncesi temizle artık Künye'nin atıflarını ve kaynakçasını da düz
+  metne çevirir; teslim kopyası tek düğmeyle hazırlanır. Görünen metin
+  değişmez.
+
+## 0.5.0-beta.3.12 — Büyük belgede hızlı atıf motoru
+
+- Uzun belgelerde atıf ekleme, silme ve taşıma sonrası güncelleme hızlandı.
+  İSNAD'da ilk dipnotu silmek ya da belgenin başına atıf eklemek artık bütün
+  atıfları yeniden biçimlendirmez. Çıktı eskisiyle aynıdır (testle).
+- Belgede kaynakça yoksa her güncellemede kaynakça hesaplanmaz. Kaynakça
+  düğmesine ilk basış bu yüzden biraz daha uzun sürer.
+- Atıf Word'e tek seferde yazılır.
+- İSNAD metin içi: tarihte "Kabul", ileti saati ve mevsim adı yazılmaz.
+- Serbest künyede "Kelly, John D." gibi baş harflerin noktası korunur.
+- Güvenlik: içe aktarılan kayıtlardaki görünmez denetim karakterleri Word'e
+  yazılmaz; aşırı uzun bir alan pencereyi dondurmaz.
+- Ölçümler taklit Word'de yapıldı; gerçek Word'de büyük belge ölçümü henüz
+  yok. Bilinen: kaynakça oluşturma ve uzun belgenin açılışı yarım saniyeyi
+  aşan kısa donmalar yapabilir (KI-051).
+
 ## 0.5.0-beta.3.11 — Eski kütüphane yedekleri
 
 - Künye açıldığında, eski bir kütüphane yedeğinin tüm kayıtları hem yerel

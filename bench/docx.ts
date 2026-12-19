@@ -26,7 +26,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
 import { execSync } from "node:child_process";
 import { PAGE_PROFILES, type PageProfile } from "./lib/corpus.js";
-import { expectations, expectationsMarkdown, layout, plan, type Layout, type Plan } from "./lib/realword.js";
+import { zararliBibtex, zararliCslJson, zararliRis } from "./lib/zararli.js";
+import { expectations, expectationsMarkdown, freshWorksJson, layout, plan, type Layout, type Plan } from "./lib/realword.js";
 
 /** Real-Word profiles beyond the page profiles: the 700-page thesis with 5.000 citations (Adım 6). */
 const EXTRA_PROFILES: readonly PageProfile[] = [{ id: "s700-5000", pages: 700, citations: 5000 }];
@@ -93,6 +94,10 @@ function build(p: PageProfile): { bytes: Uint8Array; words: number; refs: number
 }
 
 mkdirSync("dist/bench-docs", { recursive: true });
+// Güvenlik denetimi G8 (docs/GERCEK-WORD-KONTROL.md): sentetik zararlı kaynakça dosyaları.
+writeFileSync("dist/bench-docs/zararli.json", zararliCslJson());
+writeFileSync("dist/bench-docs/zararli.ris", zararliRis());
+writeFileSync("dist/bench-docs/zararli.bib", zararliBibtex());
 for (const p of profiles) {
   const t0 = performance.now();
   const d = build(p);
@@ -119,6 +124,7 @@ for (const p of profiles) {
     })();
     const E = expectations(d.layout, d.plan, readFileSync(new URL("isnad-dipnotlu.csl", styles), "utf8"), locales);
     writeFileSync(`dist/bench-docs/beklenen-${p.id}.md`, expectationsMarkdown(d.layout, E, commit));
+    writeFileSync(`dist/bench-docs/ek-kaynaklar-${p.id}.json`, freshWorksJson(d.plan));
     writeFileSync(`dist/bench-docs/beklenen-${p.id}.json`, JSON.stringify(E.map((e) => ({ id: e.step.id, totalNotes: e.totalNotes, changed: e.changed, bibliography: e.bibliography })), null, 1));
     console.log(`  beklenen-${p.id}.md: ${E.length} adım, ${Math.round(performance.now() - t1)} ms`);
   }

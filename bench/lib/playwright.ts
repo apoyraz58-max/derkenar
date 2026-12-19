@@ -16,6 +16,7 @@ export interface PwPage {
   click(sel: string, o?: { timeout?: number }): Promise<void>;
   fill(sel: string, value: string, o?: { timeout?: number }): Promise<void>;
   press(sel: string, key: string, o?: { timeout?: number }): Promise<void>;
+  selectOption(sel: string, value: string, o?: { timeout?: number }): Promise<unknown>;
   keyboard: { press(key: string): Promise<void> };
   on(event: "pageerror", fn: (e: Error) => void): void;
 }

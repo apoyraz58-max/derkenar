@@ -319,3 +319,44 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 #work-list details { border-top: 1px solid var(--border); padding: 5px 0; overflow-wrap: anywhere; }
 #work-list .link { display: block; text-align: left; white-space: normal; padding: 5px 0; }
 #work-list .muted { display: block; font-weight: normal; margin-top: 3px; }
+
+/* Künye Komut (W2.01): an input over the pane; nothing is typed into the document. */
+#komut { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .25); display: flex; align-items: flex-start; justify-content: center; padding: 48px 8px 8px; }
+#komut .komut-box { width: 100%; max-width: 560px; background: var(--page); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); padding: 8px; display: flex; flex-direction: column; max-height: calc(100vh - 64px); }
+#komut-q { width: 100%; font-size: 14px; }
+#komut-list { list-style: none; margin: 6px 0 0; padding: 0; overflow-y: auto; flex: 1 1 auto; }
+#komut-list li[role="option"] { padding: 5px 8px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
+#komut-list li[aria-selected="true"] { background: var(--surface); border-color: var(--accent); }
+#komut-list li.disabled { opacity: .6; cursor: default; }
+#komut-list .r-more { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+#komut-preview { margin: 6px 0 0; font-size: 12px; min-height: 1.2em; overflow-wrap: anywhere; }
+.komut-hint { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+.place-hint { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.place-hint button { font-size: 11px; padding: 1px 6px; }
+.pusula div + div { margin-top: 2px; }
+.task-row { padding: 4px 0; border-bottom: 1px solid var(--border); }
+.task-row.done .task-title { text-decoration: line-through; color: var(--muted); }
+.task-row .task-title { font-weight: 600; }
+.task-row .task-meta { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.task-row .actions { margin-top: 2px; }
+.xref-row { padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 12px; overflow-wrap: anywhere; }
+.xref-row.bad { color: var(--error); }
+/* Atıf sonuçlarında Düzenle: kütüphanedeki (katalogdan eklenmiş) kaydı düzeltmek için. */
+.results .r-edit { font-size: 11px; font-weight: normal; margin-left: 4px; }
+
+/* Kaynak doğrulama (W3.06) */
+.verify { border-left: 3px solid var(--border, #ccc); padding-left: 8px; }
+.verify-dogrulanmis { border-left-color: var(--success, #2e7d32); }
+.verify-celisen, .verify-inceleme { border-left-color: var(--error); }
+.verify-baski-belirsiz, .verify-muhtemel { border-left-color: var(--warning); }
+.v-fields { border-collapse: collapse; width: 100%; }
+.v-fields th, .v-fields td { text-align: left; vertical-align: top; padding: 2px 4px; overflow-wrap: anywhere; }
+.v-fields .v-farkli td:nth-child(4) { color: var(--error); }
+.v-fields .v-ihtilafli td:nth-child(4) { color: var(--warning); }
+.verify-row { margin: 6px 0; padding-left: 6px; border-left: 3px solid var(--border, #ccc); }
+.ext-fail { color: var(--warning); }
+.editions { border: 1px solid var(--border, #ccc); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.editions .ed-list { max-height: 360px; overflow: auto; }
+.ed-row { display: block; padding: 4px 0; border-bottom: 1px solid var(--border, #ddd); cursor: default; }
+.ed-row.ed-pref { background: var(--warning-bg); }
+.ed-hint { color: var(--warning); margin: 4px 0; }

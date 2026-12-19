@@ -111,11 +111,20 @@ async function dnb(forms: string[], f: Fetch): Promise<Item | null> {
 /** "İstanbul :" → "İstanbul", "[2015]" → "2015", "Ahmet Yılmaz /" → "Ahmet Yılmaz". */
 const trimMarc = (s: string) => s.replace(/\s*[/:;,=]\s*$/, "").replace(/^\[(.*)\]$/, "$1").replace(/[[\]]/g, "").replace(/\s*\.$/, (m) => (/\b\p{Lu}\.$/u.test(s) ? m : "")).trim();
 
+/** MARC records of an SRU response, in order. */
+export function marcRecords(xml: string): Element[] {
+  const doc = new DOMParser().parseFromString(xml, "text/xml");
+  return Array.from(doc.getElementsByTagName("*")).filter((e) => /(^|:)record$/.test(e.nodeName) && Array.from(e.childNodes).some((c) => /(^|:)(leader|datafield)$/.test(c.nodeName))) as unknown as Element[];
+}
+
 /** First MARC record of an SRU response → book item; null when there is none. */
 export function marcToItem(xml: string): Item | null {
-  const doc = new DOMParser().parseFromString(xml, "text/xml");
-  const record = Array.from(doc.getElementsByTagName("*")).find((e) => /(^|:)record$/.test(e.nodeName) && Array.from(e.childNodes).some((c) => /(^|:)(leader|datafield)$/.test(c.nodeName)));
-  if (!record) return null;
+  const record = marcRecords(xml)[0];
+  return record ? marcRecordToItem(record) : null;
+}
+
+/** One MARC record → book item; null without a title. */
+export function marcRecordToItem(record: Element): Item | null {
   const fields = Array.from(record.childNodes).filter((n): n is Element => /(^|:)datafield$/.test(n.nodeName));
   const df = (tag: string) => fields.filter((e) => e.getAttribute("tag") === tag);
   const sub = (e: Element | undefined, code: string) =>
@@ -302,7 +311,7 @@ function plainName(name: string): { lastName?: string; firstName?: string; name?
 }
 
 /** "MARANGOZOĞLU" → "Marangozoğlu"; names already in mixed case stay. */
-function unCaps(s: string): string {
+export function unCaps(s: string): string {
   if (!s || s !== s.toLocaleUpperCase("tr") || !/\p{L}{2}/u.test(s)) return s;
   return s.toLocaleLowerCase("tr").replace(/(^|[\s\-'’.])(\p{L})/gu, (_, a: string, b: string) => a + b.toLocaleUpperCase("tr"));
 }

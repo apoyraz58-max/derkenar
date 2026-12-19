@@ -54,7 +54,11 @@ export interface Suggestion {
   count: number;
 }
 
-export function suggestWorks(usage: ReadonlyMap<string, number>, recent: readonly string[], lookup: (key: string) => Item | undefined, newest: readonly Item[]): Suggestion[] {
+/**
+ * Empty search: the document's favorites, the last used works, the document's frequent and other
+ * works, the works the user cites most in other documents (dipnot hafızası), then new records.
+ */
+export function suggestWorks(usage: ReadonlyMap<string, number>, recent: readonly string[], lookup: (key: string) => Item | undefined, newest: readonly Item[], extra: { favorites?: readonly string[]; memory?: readonly string[] } = {}): Suggestion[] {
   const rows: Suggestion[] = [];
   const seen = new Set<string>();
   function add(item: Item | undefined, group: string) {
@@ -62,6 +66,7 @@ export function suggestWorks(usage: ReadonlyMap<string, number>, recent: readonl
     seen.add(item.key);
     rows.push({ item, group, count: usage.get(item.key) ?? 0 });
   }
+  for (const key of extra.favorites ?? []) add(lookup(key), "Belgenin favorileri");
   for (const key of recent) if (usage.has(key)) add(lookup(key), "Son kullanılanlar");
   // Stable ties follow the first occurrence in the document.
   const active = [...usage].sort((a, b) => b[1] - a[1]);
@@ -70,6 +75,7 @@ export function suggestWorks(usage: ReadonlyMap<string, number>, recent: readonl
     if (rows.length >= 40 - Math.min(5, additions.length)) break;
     add(lookup(key), n >= 2 ? "Bu belgede sık kullanılanlar" : "Bu belgede kullanılanlar");
   }
+  for (const key of (extra.memory ?? []).slice(0, 5)) add(lookup(key), "Önceki çalışmalarda sık kullanılanlar");
   for (const item of additions) add(item, "Yeni eklenenler");
   return rows;
 }

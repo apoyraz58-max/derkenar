@@ -1,0 +1,90 @@
+{
+  "actions": [
+    {
+      "id": "kunye_atif",
+      "type": "ExecuteFunction",
+      "name": "Atıf penceresi"
+    },
+    {
+      "id": "kunye_duzenle",
+      "type": "ExecuteFunction",
+      "name": "İmleçteki atıfı düzenle"
+    },
+    {
+      "id": "kunye_son",
+      "type": "ExecuteFunction",
+      "name": "Son kaynağı an"
+    },
+    {
+      "id": "kunye_kaynakca",
+      "type": "ExecuteFunction",
+      "name": "Kaynakçayı güncelle"
+    },
+    {
+      "id": "kunye_denetim",
+      "type": "ExecuteFunction",
+      "name": "Belgeyi denetle"
+    },
+    {
+      "id": "vefeyat_ara",
+      "type": "ExecuteFunction",
+      "name": "Şahıs ara (Vefeyât)"
+    },
+    {
+      "id": "vefeyat_ekle",
+      "type": "ExecuteFunction",
+      "name": "Ölüm tarihi ekle (Vefeyât)"
+    }
+  ],
+  "shortcuts": [
+    {
+      "action": "kunye_atif",
+      "key": {
+        "default": "Alt+Shift+Z",
+        "mac": "Command+Option+Shift+Z"
+      }
+    },
+    {
+      "action": "kunye_duzenle",
+      "key": {
+        "default": "Alt+Shift+Y",
+        "mac": "Command+Option+Shift+Y"
+      }
+    },
+    {
+      "action": "kunye_son",
+      "key": {
+        "default": "Alt+Shift+S",
+        "mac": "Command+Option+Shift+S"
+      }
+    },
+    {
+      "action": "kunye_kaynakca",
+      "key": {
+        "default": "Alt+Shift+Q",
+        "mac": "Command+Option+Shift+Q"
+      }
+    },
+    {
+      "action": "kunye_denetim",
+      "key": {
+        "default": "Alt+Shift+H",
+        "mac": "Command+Option+Shift+H"
+      }
+    },
+    {
+      "action": "vefeyat_ara",
+      "key": {
+        "default": "Alt+Shift+J",
+        "mac": "Command+Option+J"
+      }
+    },
+    {
+      "action": "vefeyat_ekle",
+      "key": {
+        "default": "Alt+Shift+V",
+        "mac": "Command+Option+V"
+      }
+    }
+  ]
+}

@@ -10,11 +10,13 @@ import * as word from "../word.js";
 import { ageCount, checkCitations, type CitationIssue } from "../../core/citecheck.js";
 import { keepEdited, revertEdited, type FoundCitation } from "../../core/docstate.js";
 import { refresh } from "./document.js";
-import { $, S, copyText, doc, h, putItems, run, serial, setMessage, takeSnapshot } from "./core.js";
+import { $, S, copyText, doc, h, putItems, run, serial, setMessage, showView, takeSnapshot } from "./core.js";
 import { openEditor } from "./editor.js";
 import { inCurrentView } from "./library.js";
 import { personIssues } from "./persons.js";
 import { fieldVariants, unifyField } from "../../core/library.js";
+import { openTaskReport } from "../../core/gorev.js";
+import { type Verdict, VERDICT_LABEL } from "../../core/dogrulama.js";
 
 /** Fixes applied by "Önerilen düzeltmeleri uygula"; case changes stay manual. */
 /** "Önerilen düzeltmeleri uygula": the mechanical fixes also made when a work is added, and a few more. */
@@ -32,9 +34,33 @@ function scopeItems(order: readonly FoundCitation[]): Item[] {
 }
 
 let generation = 0;
+/** "!denetle-atif" (Künye Komut): only the works of the citation at the cursor, once. */
+let only: string[] | null = null;
+
+export async function checkCitationAtCursor(): Promise<void> {
+  const id = await serial(() => word.citationAtSelection());
+  const refs = id ? doc().citations[id]?.items : undefined;
+  if (!refs?.length) return setMessage("İmleç bir Künye atıfının içinde değil; imleci atıfın üzerine getirip yeniden deneyin.", "info");
+  only = [...new Set(refs.map((r) => r.id))];
+  showView("denetim");
+  runCheck();
+}
 
 export function runCheck(): void {
   const token = ++generation;
+  const focus = only;
+  only = null;
+  if (focus) {
+    $("chk-list").replaceChildren();
+    void run("Denetleniyor", async () => {
+      const withInfo = $<HTMLInputElement>("chk-info").checked;
+      lastItems = focus.map((k) => S.byKey.get(k) ?? doc().items[k]).filter((x): x is Item => Boolean(x));
+      lastIssues = lastItems.flatMap((i) => [...checkItem(i), ...personIssues(i)]).filter((i) => withInfo || i.level !== "info");
+      render([], 0);
+      $("chk-summary").textContent = `İmleçteki atıf: ${$("chk-summary").textContent}`;
+    });
+    return;
+  }
   const scope = $<HTMLSelectElement>("chk-scope").value;
   const withInfo = $<HTMLInputElement>("chk-info").checked;
   $("chk-list").replaceChildren();
@@ -48,13 +74,30 @@ export function runCheck(): void {
       lastIssues = lastItems.flatMap((i) => [...checkItem(i), ...personIssues(i)]).filter((i) => withInfo || i.level !== "info");
       const cites = checkCitations(order, doc()).filter(c => withInfo || c.level !== "info");
       render(cites, order.length);
-      if (scope === "document") void checkAge(order, token);
+      if (scope === "document") {
+        const tasks = openTaskReport(doc().tasks);
+        if (tasks) $("chk-summary").textContent += ` ${tasks}`;
+        void checkAge(order, token);
+        void checkEditions(order, token);
+      }
     } catch (error) {
       if (token !== generation) return;
       $("chk-summary").textContent = "Denetim tamamlanamadı. Yeniden deneyin.";
       throw error;
     }
   });
+}
+
+/** Künye ID (W3.04): aynı eserin birden çok baskısına ya da tercih dışı baskıya atıf. */
+async function checkEditions(order: readonly FoundCitation[], token: number): Promise<void> {
+  const d = doc();
+  const refs = order.flatMap(({ id }) => d.citations[id]?.items ?? []);
+  if (!refs.length) return;
+  const { editionFindings } = await import("./baskilar.js");
+  const rows = await editionFindings(refs);
+  if (token !== generation || !rows.length) return;
+  $("chk-list").prepend(...rows);
+  $("chk-summary").textContent += ` ${rows.length} eserde birden çok baskı.`;
 }
 
 async function checkAge(order: readonly FoundCitation[], token: number): Promise<void> {
@@ -296,7 +339,37 @@ async function fix(issues: Issue[]): Promise<void> {
   runCheck();
 }
 
+/**
+ * Kataloğa göre doğrula over the chosen records, one after another (each reads a few catalog pieces).
+ * Nothing in the records changes; a record opens in the editor with its comparison.
+ */
+async function verifyAll(): Promise<void> {
+  const token = ++generation;
+  const scope = $<HTMLSelectElement>("chk-scope").value;
+  const order = scope === "document" ? await serial(() => word.readOrder()) : [];
+  const items = scopeItems(order).filter((i) => i.itemType !== "note" && i.itemType !== "attachment");
+  for (const id of ["chk-copy", "chk-fixall", "chk-review"]) $(id).hidden = true;
+  const { verify, verificationRow } = await import("./dogrulama.js");
+  const { verifyCurrent } = await import("./editor.js");
+  const list = $("chk-list");
+  list.replaceChildren();
+  const counts = new Map<Verdict, number>();
+  const summary = () => [...counts].map(([k, n]) => `${VERDICT_LABEL[k]} ${n}`).join(" · ");
+  for (const [i, item] of items.entries()) {
+    if (token !== generation) return;
+    $("chk-summary").textContent = `Kataloğa göre doğrulanıyor: ${i + 1}/${items.length}. ${summary()}`;
+    const v = await verify(item);
+    counts.set(v.verdict, (counts.get(v.verdict) ?? 0) + 1);
+    list.append(verificationRow(item, v, () => {
+      openEditor(item.key);
+      void run("Kataloğa göre doğrulanıyor", verifyCurrent);
+    }));
+  }
+  $("chk-summary").textContent = `${items.length} kaynak kataloğa göre karşılaştırıldı: ${summary() || "—"}. "Doğrulanamadı" yalnız Künye'nin kataloglarında karşılığı olmadığını söyler, kaynağın yanlış olduğunu değil.`;
+}
+
 export function wireCheck(): void {
+  $("chk-verify").onclick = () => void run("Kataloğa göre doğrulanıyor", verifyAll);
   $("chk-scope").onchange = runCheck;
   $("chk-run").onclick = runCheck;
   $<HTMLInputElement>("chk-info").onchange = runCheck;

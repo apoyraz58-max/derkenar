@@ -19,7 +19,7 @@ import { htmlToText } from "../../src/core/html.js";
 import { Renderer } from "../../src/core/engine.js";
 import type { CiteRef, DocState } from "../../src/core/types.js";
 import { parseZoteroField } from "../../src/core/zoterodoc.js";
-import { fromCsl, type Item } from "../../src/core/zotero.js";
+import { fromCsl, toCsl, type Item } from "../../src/core/zotero.js";
 import { paragraph, rng, thesis, WORDS_PER_PAGE, type PageProfile, type Thesis } from "./corpus.js";
 
 export type Piece = { readonly text: string } | { readonly note: number };
@@ -110,7 +110,7 @@ export function layout(p: PageProfile): Layout {
 
 export type Op =
   | { readonly kind: "edit-by-hand"; readonly note: number }
-  | { readonly kind: "insert"; readonly beforePara: number; readonly refs: CiteRef[] }
+  | { readonly kind: "insert"; readonly beforePara: number; readonly refs: CiteRef[]; readonly fresh?: boolean }
   | { readonly kind: "delete"; readonly note: number }
   | { readonly kind: "move"; readonly para: number; readonly beforePara: number }
   | { readonly kind: "locator"; readonly note: number; readonly refs: CiteRef[] }
@@ -135,6 +135,34 @@ export interface Marker {
 export interface Plan {
   readonly steps: Step[];
   readonly markers: Marker[];
+  /**
+   * Works not cited anywhere in the document (K13, K14): the user imports them into both
+   * programs first (`ek-kaynaklar-<belge>.json`, CSL JSON). Synthetic, like the document.
+   */
+  readonly freshWorks: Item[];
+}
+
+/**
+ * Two new works of the author the document cites with the most different books: the first
+ * citation of a work (K13) and another work of the same author right after it (K14).
+ */
+function freshWorksFor(t: Thesis): Item[] {
+  const byAuthor = new Map<string, Item[]>();
+  for (const w of t.works) {
+    const a = w.creators[0]?.lastName;
+    if (a && w.itemType === "book") byAuthor.set(a, [...(byAuthor.get(a) ?? []), w]);
+  }
+  const model = [...byAuthor.values()].sort((a, b) => b.length - a.length || a[0]!.key.localeCompare(b[0]!.key))[0]![0]!;
+  return ["Birinci", "İkinci"].map((n, i) => ({
+    ...model,
+    key: `YENI${i + 1}`,
+    fields: { ...model.fields, title: `Deneme ${n} Yeni Risâle`, date: String(1995 + i), numberOfVolumes: "" },
+  }));
+}
+
+/** The fresh works as CSL JSON, the format both programs import. */
+export function freshWorksJson(P: Plan): string {
+  return JSON.stringify(P.freshWorks.map((w) => ({ ...toCsl(w), id: w.key })), null, 1);
 }
 
 /**
@@ -259,11 +287,21 @@ export function plan(L: Layout): Plan {
   const k8b = pick((k, ns) => ns.length >= 2 && ns[0]! < n8 - 20 && !items(n8).some((r) => r.id === k), "K8b");
   add({ id: "K8", title: "Bir dipnota birden fazla kaynak", op: { kind: "insert", beforePara: p8, refs: [cite(k8a, "30"), cite(k8b, "31")] }, instruction: `İmleci bu satırın sonuna koyun; tek dipnotta iki kaynak: ${where(cite(k8a, "30"))} ve ${where(cite(k8b, "31"))}.` }, { beforePara: p8 });
 
+  // K13, K14: a work cited for the first time (~55%), then another work of the same author
+  // in the next paragraph (~57%). The works come from ek-kaynaklar-<belge>.json.
+  const freshWorks = freshWorksFor(t);
+  const [f1, f2] = freshWorks as [Item, Item];
+  const freshName = (w: Item) => `«${w.fields.title}» (${w.creators[0]?.lastName ?? "—"})`;
+  const p13 = paraAt(0.55);
+  const p14 = Math.max(p13 + 1, paraAt(0.57));
+  add({ id: "K13", title: "Bir esere ilk atıf", op: { kind: "insert", beforePara: p13, refs: [{ id: f1.key, locator: "40" }], fresh: true }, instruction: `Önce (bir kez, K0'dan önce) ek-kaynaklar dosyasını kütüphaneye aktarın. İmleci bu satırın sonuna koyun; ${freshName(f1)} s. 40 ile atıf yapın. Bu eser belgede ilk kez geçer: tam künye yazılmalıdır.` }, { beforePara: p13 });
+  add({ id: "K14", title: "Aynı müellifin başka eseri", op: { kind: "insert", beforePara: p14, refs: [{ id: f2.key, locator: "41" }], fresh: true }, instruction: `İmleci bu satırın sonuna koyun; ${freshName(f2)} s. 41 ile atıf yapın. Aynı müellifin K13'teki eserinden sonra gelir; müellif adı ve kısaltma kuralı beklenen dosyadaki gibi olmalıdır.` }, { beforePara: p14 });
+
   add({ id: "K11", title: "Kaynakça güncelleme", op: { kind: "bibliography" }, instruction: "Belgenin sonundaki kaynakçayı güncelleyin." });
   add({ id: "K12", title: "Nihai denetim", op: { kind: "check" }, instruction: "Bütün atıfları ve kaynakçayı baştan doğrulayın (Künye: Nihai denetim; diğer program: Refresh)." });
 
   markers.push({ beforePara: paraAt(0.52), text: "⟦YAZ⟧ Uzun süreli yazım denemesi: imleci bu satırın sonuna koyup yazın." });
-  return { steps, markers };
+  return { steps, markers, freshWorks };
 }
 
 // ---------------------------------------------------------------- expected texts
@@ -329,7 +367,8 @@ export function expectations(L: Layout, P: Plan, styleXml: string, locales: (l: 
     const idAt = (note: number) => ids[note - 1]!;
     if (op.kind === "insert") {
       const id = `y${next++}`;
-      putCitation(state, id, op.refs.map((r) => ({ ...r, id: keyOf(r.id) })), {});
+      const fresh = op.fresh ? Object.fromEntries(P.freshWorks.map((w) => [keyOf(w.key), { ...w, key: keyOf(w.key) }])) : {};
+      putCitation(state, id, op.refs.map((r) => ({ ...r, id: keyOf(r.id) })), fresh);
       order.splice(positionBefore(op.beforePara), 0, { id, para: op.beforePara - 0.5 });
     } else if (op.kind === "delete") {
       order = order.filter((o) => o.id !== idAt(op.note));

@@ -29,13 +29,23 @@ export interface StyleMeta {
   readonly hasBibliography: boolean;
   /** An İSNAD style: Künye's İSNAD rules (a.mlf., b.y./y.y., output tidying) apply only to these. */
   readonly isnad: boolean;
+  /**
+   * The output depends on note numbers: ibid. ("a.g.e."), near-note or the number of the
+   * first note. Without them (both İSNAD styles) only the order counts, and citeproc is
+   * given one note number for every footnote: deleting or adding a note near the start
+   * then no longer makes it re-evaluate every later citation (docs/BENCHMARKS.md).
+   */
+  readonly noteNumbers: boolean;
 }
+
+/** Positions and variables through which note numbers reach a style's output. */
+const NOTE_NUMBER_USE = /\bposition="[^"]*\b(?:ibid|ibid-with-locator|near-note)\b|first-reference-note-number/;
 
 export function styleMeta(xml: string): StyleMeta {
   const title = /<title>([^<]*)<\/title>/.exec(xml)?.[1]?.trim() ?? "Adsız stil";
   const cls = /<style\b[^>]*\bclass="([^"]+)"/.exec(xml)?.[1];
   const defaultLocale = /<style\b[^>]*\bdefault-locale="([^"]+)"/.exec(xml)?.[1];
-  return { title: decodeXml(title), note: cls === "note", defaultLocale, hasBibliography: /<bibliography\b/.test(xml), isnad: /İSNAD|ISNAD/i.test(title) };
+  return { title: decodeXml(title), note: cls === "note", defaultLocale, hasBibliography: /<bibliography\b/.test(xml), isnad: /İSNAD|ISNAD/i.test(title), noteNumbers: NOTE_NUMBER_USE.test(xml) };
 }
 
 function decodeXml(text: string): string {
@@ -66,7 +76,7 @@ interface Engine {
   opt: { development_extensions: Record<string, boolean>; xclass?: string };
   rebuildProcessorState(citations: unknown[], mode: string, uncited?: string[]): [string, number, string][];
   processCitationCluster(citation: unknown, pre: [string, number][], post: [string, number][], flag?: unknown): [{ bibchange: boolean }, [number, string, string][]];
-  makeBibliography(): false | [Record<string, unknown>, string[]];
+  makeBibliography(section?: Record<string, unknown>): false | [Record<string, unknown>, string[]];
   previewCitationCluster(citation: unknown, pre: unknown[], post: unknown[], mode: string): string;
   updateItems(ids: string[]): void;
   updateUncitedItems(ids: string[]): void;
@@ -130,10 +140,17 @@ export class Renderer {
   private uncitedSig = "";
   /** Bibliography of the held state; null: to be made again. */
   private bib: Bibliography | null | undefined = undefined;
+  /** Bumped whenever citeproc's state may change: a bibliography being made in slices is then stale. */
+  private stateVersion = 0;
   /** Numbered styles and unsorted bibliographies: the order of first citations is the bibliography's order. */
   private readonly numbered: boolean;
   /** The style's output does not depend on what order citeproc saw the citations in. */
   readonly incrementalSafe: boolean;
+  /**
+   * citeproc's paged bibliography gives the same entries as one call: not when an entry depends
+   * on the one before it (subsequent-author-substitute) or on parallel or consolidated entries.
+   */
+  private readonly pageable: boolean;
   /** How the last renderCitations worked. */
   lastRun: RenderRun = { mode: "none", calls: 0, rendered: 0 };
 
@@ -160,6 +177,7 @@ export class Renderer {
     // Given-name disambiguation ("Ş. Doğan") comes out differently citation by citation than in
     // a full run (an editor's surname counts): such styles render in full (test/incremental.test.ts).
     this.incrementalSafe = !/disambiguate-add-givenname="true"/.test(styleXml);
+    this.pageable = !/subsequent-author-substitute|parallel-first|parallel-last|consolidate-containers/.test(styleXml);
     this.engine = this.newEngine();
   }
 
@@ -176,6 +194,7 @@ export class Renderer {
   }
 
   setItems(items: Record<string, CslItem>): void {
+    this.stateVersion++;
     this.items = {};
     for (const [id, item] of Object.entries(items)) {
       const view = this.view(id, item);
@@ -204,7 +223,7 @@ export class Renderer {
   }
 
   private view(id: string, item: CslItem): CslItem {
-    const view: CslItem = { ...item, id };
+    const view = clampLong({ ...item, id }) as CslItem;
     // İSNAD 2, Kitap-Elektronik: the format precedes the publisher.
     // The publication place stays in the catalog and exchange data.
     if (this.meta.isnad && view.type === "book" && typeof view.medium === "string" && /^(pdf|epub)$/i.test(view.medium.trim())) {
@@ -219,14 +238,19 @@ export class Renderer {
   }
 
   private prepare(citations: readonly OrderedCitation[]): Prepared[] {
+    const numbers = this.meta.noteNumbers;
     return citations.map((c) => {
       const citationItems = c.items.map((r, i) => this.citeItem(r, i === 0));
-      return { id: c.id, noteIndex: c.noteIndex, sig: JSON.stringify(citationItems), citation: { citationID: c.id, citationItems, properties: { noteIndex: c.noteIndex } }, itemIds: c.items.map((r) => r.id) };
+      // Notes stay notes (1) and text stays text (0); the number itself only where the style reads it.
+      const noteIndex = numbers || c.noteIndex <= 0 ? c.noteIndex : 1;
+      return { id: c.id, noteIndex, sig: JSON.stringify(citationItems), citation: { citationID: c.id, citationItems, properties: { noteIndex } }, itemIds: c.items.map((r) => r.id) };
     });
   }
 
   private finish(raw: string): string {
-    return this.meta.isnad ? noRepeatedName(this.tidy(raw)) : this.tidy(raw);
+    if (!this.meta.isnad) return this.tidy(raw);
+    const html = noRepeatedName(this.tidy(raw));
+    return this.meta.note ? html : isnadInTextDates(html);
   }
 
   /**
@@ -242,6 +266,7 @@ export class Renderer {
    * uncited list, too many changes, an error) renders everything from the start.
    */
   renderCitations(citations: readonly OrderedCitation[], uncited: readonly string[] = [], full = false): Map<string, string> {
+    this.stateVersion++;
     const next = this.prepare(citations);
     let reason = this.reasonFor(next, uncited, full);
     if (!reason) {
@@ -294,6 +319,7 @@ export class Renderer {
    * another run replaced the processor meanwhile (citeproc then holds that run's state).
    */
   async rebuildSliced(citations: readonly OrderedCitation[], uncited: readonly string[], pause: Yield, cancelled: () => boolean = () => false, budgetMs = 12): Promise<boolean> {
+    this.stateVersion++;
     const next = this.prepare(citations);
     this.held = null;
     this.outputs.clear();
@@ -468,10 +494,54 @@ export class Renderer {
     return this.bib;
   }
 
+  /**
+   * Makes the bibliography in pages of a few dozen entries, pausing between them, so a long
+   * bibliography (≈1.000 works: 0,6–0,9 s in one piece) does not freeze the pane (KI-051).
+   * The result is what bibliography() then returns. Styles whose entries depend on the entry
+   * before them, and whose paged output citeproc does not support, are made in one piece.
+   * If citeproc's state changes meanwhile (another refresh), nothing is kept.
+   */
+  async prepareBibliography(pause: Yield, pageLength = 50): Promise<void> {
+    if (!this.meta.hasBibliography || (this.bib !== undefined && this.held !== null) || this.held === null) return;
+    if (!this.pageable) return;
+    const version = this.stateVersion;
+    const section = this.defaultSection();
+    const ids: string[][] = [];
+    const entries: string[] = [];
+    let first: Record<string, unknown> | null = null;
+    let start: true | string = true;
+    for (;;) {
+      const result = this.engine.makeBibliography({ ...section, page_start: start, page_length: pageLength });
+      if (!result) return;
+      const [params, page] = result;
+      first ??= params;
+      const pageIds = (params.entry_ids as string[][]) ?? [];
+      ids.push(...pageIds);
+      entries.push(...page);
+      const last = pageIds.at(-1)?.at(-1);
+      if (params.done || last === undefined) break;
+      start = last;
+      await pause();
+      if (this.stateVersion !== version) return;
+    }
+    if (this.stateVersion !== version || this.held === null) return;
+    this.bib = this.finishBibliography({ ...first, entry_ids: ids }, entries);
+  }
+
+  /** citeproc's own exclusions (exclude types / fields), which it applies only to an unpaged call. */
+  private defaultSection(): Record<string, unknown> {
+    const opt = (this.engine as unknown as { bibliography: { opt: { exclude_types?: string[]; exclude_with_fields?: string[] } } }).bibliography.opt;
+    const exclude = [...(opt.exclude_types ?? []).map((value) => ({ field: "type", value })), ...(opt.exclude_with_fields ?? []).map((field) => ({ field, value: true }))];
+    return exclude.length ? { exclude } : {};
+  }
+
   private makeBibliography(): Bibliography | null {
     const result = this.engine.makeBibliography();
     if (!result) return null;
-    const [params, entries] = result;
+    return this.finishBibliography(result[0], result[1]);
+  }
+
+  private finishBibliography(params: Record<string, unknown>, entries: readonly string[]): Bibliography {
     const ids = (params.entry_ids as string[][]) ?? [];
     // İSNAD: several entries of one dictionary are one bibliography line (madde names are not listed).
     const seen = new Set<string>();
@@ -509,7 +579,7 @@ export class Renderer {
 function ambiguityKey(item: CslItem): string {
   const out: Record<string, unknown> = { type: item.type };
   for (const [k, v] of Object.entries(item)) {
-    if (Array.isArray(v) || /title|date|issued|year/.test(k) || (v && typeof v === "object" && "date-parts" in (v as object))) out[k] = v;
+    if (Array.isArray(v) || /title|date|issued|year|^references$|^annote$/.test(k) || (v && typeof v === "object" && "date-parts" in (v as object))) out[k] = v;
   }
   return JSON.stringify(out);
 }
@@ -517,6 +587,46 @@ function ambiguityKey(item: CslItem): string {
 export function noRepeatedName(html: string): string {
   // The given name ends with the nisba's article ("… b. el-Haccâc"): "İmam Mâlik" after "… el-Asbahî" is a surname of two words, not a repeat.
   return html.replace(/(^|;\s|(?:^|>))((?:[^,;<>]*?\s)?(\p{Lu}[\p{L}’'ʿʾ-]+)(?:\s[^,;<>]*?)?\s(?:b\.|bin|bt\.)\s(?:[^,;<>]*?\s)?\p{Ll}{1,3}-[^\s,;<>]+)\s\3(?=,|<)/gu, "$1$2");
+}
+
+/**
+ * İSNAD metin içi: the date of an in-text citation is what identifies the work, not the
+ * record's full date phrase (guide s. 139-205): a standard's "Kabul 5 Haziran 2012" is
+ * "(TSE, 5 Haziran 2012)", a post's "12 Mart 2019, 20:30" loses the time, a journal's
+ * "Güz 2013" is the year. Only after a comma, only before a year or a day: titles keep
+ * their words. Footnotes and the bibliography keep the record's phrase.
+ */
+/**
+ * Longest text a field may give citeproc. Its formatting time grows faster than
+ * the text (a 200.000-character title took seconds), so a broken or hostile
+ * record could freeze the pane (W1.08). No real title, name or place comes near
+ * it; the library keeps the whole value, only the rendered text ends in "…".
+ */
+export const FIELD_RENDER_LIMIT = 10_000;
+
+function clampLong(value: unknown): unknown {
+  if (typeof value === "string") return value.length > FIELD_RENDER_LIMIT ? `${value.slice(0, FIELD_RENDER_LIMIT)}…` : value;
+  if (Array.isArray(value)) return value.some(isLong) ? value.map(clampLong) : value;
+  if (value && typeof value === "object") {
+    if (!isLong(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clampLong(v)]));
+  }
+  return value;
+}
+
+function isLong(value: unknown): boolean {
+  if (typeof value === "string") return value.length > FIELD_RENDER_LIMIT;
+  if (Array.isArray(value)) return value.some(isLong);
+  if (value && typeof value === "object") return Object.values(value).some(isLong);
+  return false;
+}
+
+export function isnadInTextDates(html: string): string {
+  const sp = "(?:\\s|&#160;)+";
+  return html
+    .replace(new RegExp(`(,${sp})Kabul${sp}(?=\\d{1,2}${sp}\\p{L})`, "gu"), "$1")
+    .replace(new RegExp(`(,${sp})(?:Güz|Bahar|Yaz|Kış|İlkbahar|Sonbahar)${sp}(?=\\d{4}(?:\\)|,|;))`, "gu"), "$1")
+    .replace(new RegExp(`(\\d{4}),${sp}\\d{1,2}:\\d{2}(?=\\)|,|;)`, "gu"), "$1");
 }
 
 export function isnadTidy(html: string): string {
