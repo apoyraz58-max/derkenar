@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.20 — Evre 3: doğrulama, Istılah, çevrimiçi arama, baskılar, neşir ayrımı
 
 - **Kaynak doğrulama** (Evre 3): bir kayıt Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla
   alan alan karşılaştırılır (kayıt düzenleyicide ⋯ → Kataloğa göre doğrula; Denetim sekmesinde
