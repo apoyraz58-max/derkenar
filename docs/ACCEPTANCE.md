@@ -209,6 +209,20 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.01-4 | Z | Kaynaklar arası çelişen alanlar yayımlanmış kayıtta saklanır (her kaynağın değeri ve adı), arama sonucunda "ihtilaflı" diye ve kayda eklenince ek bilgide gösterilir; kaynak doğrulama ihtilaflı alanı doğrulanmış saymaz (`test/catalog.test.ts`, `test/dogrulama.test.ts`, `test/katalog-parca.test.ts`). Yayımlanmış veri toplama oturumunun yeniden dışa aktarımıyla dolar; taklit Word testi ihtilaflı kayıt içermez |
 | AC-W3.01-5 |  | Gerçek ağda (Word, Pages) arama süresi önce/sonra ölçülmüş |
 
+#### W3.02 — Üç katmanlı arama
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.02-1 | Z | Atıf arama kutusu üç katmanı ayrı başlıklarla gösterir: kütüphane, yerleşik katalog ("kütüphanede yok"), haricî kaynaklar ("doğrulanmadı") |
+| AC-W3.02-2 | Z | Haricî isteğe yalnız kullanıcı "Çevrimiçi ara"ya basınca gidilir; gönderilen tek şey arama sözcükleridir ve düğmede yazılıdır; çevrimdışıyken düğme yerine açıklama çıkar |
+| AC-W3.02-3 | Z | Kaynaklar: Crossref (makale, kitap, bölüm; DOI'li) ve K10plus (kitap). Bir kaynağın hatası ya da zaman aşımı (15 sn) ötekini durdurmaz, hangi kaynağın yanıt vermediği yazılır |
+| AC-W3.02-4 | Z | Belirleyici süzgeç: sorgunun her sözcüğü başlık, yazar, dergi ya da yayınevinde (önek olarak), yıl verilmişse yayım yılında geçmeyen sonuç gösterilmez; kaç sonucun atıldığı yazılır |
+| AC-W3.02-5 | Z | Kütüphanede ya da bu sorguda yerleşik katalogda bulunan kayıt (DOI, ISBN, başlık+yıl) ve iki kaynağın aynı kaydı tekrar önerilmez |
+| AC-W3.02-6 | Z | Sonuç tek tıkla İSNAD düzeltmeleriyle kütüphaneye girer ve atıfa konur ("doğrulanmadı" uyarısıyla) ya da "Düzenle" ile önce düzeltilir; DOI ya da K10plus kaydı bağlantısı satırda |
+| AC-W3.02-7 | Z | Gerçek servislerle 10 genel sorguda süre ölçülmüş (`scripts/bench-haricarama.mjs`, `docs/BENCHMARKS.md`) |
+| AC-W3.02-8 |  | TR Dizin, DergiPark, İSAM, YÖK Tez gibi Türkçe kaynaklar: erişim ve yeniden kullanım şartları incelenmeden eklenmez |
+| AC-W3.02-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; ağ istekleri Word'ün tarayıcı bileşeninde ölçülmüş |
+
 #### W3.05 — Künye Istılah
 
 | No | Durum | Kriter |

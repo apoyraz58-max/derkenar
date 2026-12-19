@@ -354,3 +354,4 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .v-fields .v-farkli td:nth-child(4) { color: var(--error); }
 .v-fields .v-ihtilafli td:nth-child(4) { color: var(--warning); }
 .verify-row { margin: 6px 0; padding-left: 6px; border-left: 3px solid var(--border, #ccc); }
+.ext-fail { color: var(--warning); }

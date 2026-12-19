@@ -1239,3 +1239,27 @@ ses düşmesi tablosu ve atıf/kaynakça metninin sayımdan çıkarılması ekle
 
 Toplu değiştirmenin (`replaceWords`) Word'deki süresi ölçülmedi.
 
+## 19 Aralık 2026 — Haricî arama: Crossref + K10plus (W3.02)
+
+Komut: `node scripts/bench-haricarama.mjs`. Bu geliştirme kapsayıcısından gerçek servislere, 10 genel
+konu sorgusu (kullanıcı verisi yok), kaynak başına en çok 10 sonuç, iki kaynak paralel. Tek çalıştırma.
+
+| Sorgu | ms | Crossref | K10plus | Süzgeçte atılan |
+|---|---:|---:|---:|---:|
+| usul fıkıh tarihi | 1.722 | 2 | 0 | 8 |
+| istihsan | 1.927 | 8 | 10 | 0 |
+| gazzali kelam | 1.651 | 1 | 1 | 9 |
+| hadis tenkidi | 862 | 10 | 2 | 0 |
+| tasavvuf tarihi | 1.092 | 9 | 6 | 4 |
+| kuran tefsir usul | 1.189 | 1 | 1 | 9 |
+| maturidi | 1.423 | 1 | 8 | 11 |
+| islam hukuku 2015 | 2.214 | 1 | 3 | 9 |
+| ibn sina metafizik | 1.957 | 0 | 4 | 12 |
+| osmanlı medrese | 1.132 | 10 | 9 | 0 |
+
+Ortanca 1.651 ms, en çok 2.214 ms (iki servisin yavaş olanı belirler). Süre ağa ve servise bağlıdır;
+Word'ün tarayıcı bileşeninde ölçülmedi. İlk denemede Crossref `select=language` alanını reddetti
+(HTTP 400) ve K10plus `pica.all` konu başlıklarını da taradığı için sonuçların çoğu süzgeçte atıldı;
+ikisi düzeltildikten sonraki ölçüm yukarıdadır. Haricî arama yalnız istenince çalışır; yerel aramaya
+maliyeti yoktur (modül istek üzerine yüklenir).
+

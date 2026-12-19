@@ -67,6 +67,7 @@ kütüphanesine girer. Pencerenin bağlanabildiği adresler CSP ile bu listeyle 
 | www.googleapis.com | ISBN (anahtarla ya da anahtarsız) | Google Books şartları sonuçların saklanmasını sınırlar; sonuç yalnız kullanıcının kütüphanesine girer, Künye yayımlamaz |
 | api.zotero.org, localhost:23119 | Kullanıcının kendi kütüphane kimliği ve anahtarı | Yalnız kullanıcı eşitleme yapınca |
 | www.wikidata.org, query.wikidata.org | Vefeyât'ta aranan şahıs adı | KI-042: arayüzde belirtilmiyor |
+| api.crossref.org, sru.k10plus.de | Atıf arama kutusundaki sözcükler (W3.02) | Yalnız "Çevrimiçi ara"ya basınca; düğmede yazılı. Sonuç yalnız kullanıcının kütüphanesine girer |
 
 ## 3. Karar bekleyenler (kullanıcı)
 

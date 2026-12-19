@@ -53,6 +53,14 @@ arasındaki fark ancak toplama oturumunun raporuyla kesinleşir** (W3.01 görevi
   kayıt kendiliğinden değişmez, alınca doğrulanır, toplu doğrulama).
 - Açık: haricî kaynaklar ve ölçüm (KI-158, KI-159).
 
+### W3.02 Üç katmanlı arama — otomatik testleri başarılı (2026-12-19)
+
+- Atıf arama kutusu: kütüphane, yerleşik katalog ("kütüphanede yok") ve istenince haricî kaynaklar
+  (Crossref, K10plus; "doğrulanmadı"). Çekirdek `src/core/haricarama.ts`: belirleyici süzgeç,
+  DOI/ISBN/başlık+yıl ile mükerrer ayıklama, kaynak başına hata ve zaman aşımı.
+- Testler: `test/haricarama.test.ts` (7), smoke (istek yalnız düğmeyle, süzgeç, ekleme, tekrar
+  önerilmeme). Gerçek servis ölçümü `docs/BENCHMARKS.md`. Açık: Türkçe dizinler (KI-163).
+
 ## 3. Sıra ve kararlar
 
 | Sıra | Paket | Ne yapılacak | Engel / karar |

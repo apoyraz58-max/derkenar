@@ -1163,6 +1163,46 @@ try {
   await page.fill("#q", "");
   await page.click("#clear-basket");
 
+  // Üç katmanlı arama (W3.02): haricî kaynaklara istek yalnız "Çevrimiçi ara" ile gider; süzülür, eklenince atıfa girer.
+  {
+    const extCalls = [];
+    const cors = { "Access-Control-Allow-Origin": "*" };
+    await page.route("https://api.crossref.org/works?**", (r) => {
+      extCalls.push(r.request().url());
+      r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ message: { items: [
+        { DOI: "10.9999/zumrut.1", type: "journal-article", title: ["Zümrütanka Deneme Makalesi"], author: [{ family: "Örnekoğlu", given: "Deniz" }], "container-title": ["Yapay Dergi"], issued: { "date-parts": [[2021]] }, volume: "3", page: "1-20" },
+        { DOI: "10.9999/alakasiz", type: "journal-article", title: ["Başka Konu"], issued: { "date-parts": [[2020]] } },
+      ] } }) });
+    });
+    await page.route("https://sru.k10plus.de/**", (r) => {
+      extCalls.push(r.request().url());
+      r.fulfill({ contentType: "application/xml", headers: cors, body: '<searchRetrieveResponse><records><record><recordData><record xmlns="http://www.loc.gov/MARC21/slim"><leader>00000nam a2200000 c 4500</leader><controlfield tag="001">123456789</controlfield><datafield tag="245" ind1="1" ind2="0"><subfield code="a">Zümrütanka deneme kitabı</subfield></datafield><datafield tag="264" ind1=" " ind2="1"><subfield code="a">Ankara :</subfield><subfield code="b">Yapay Yayınları,</subfield><subfield code="c">2010</subfield></datafield></record></recordData></record></records></searchRetrieveResponse>' });
+    });
+    await page.fill("#q", "zümrütanka deneme");
+    await page.locator("#outside-offer .ext-search").waitFor();
+    await page.waitForTimeout(300);
+    if (extCalls.length) fail("external search ran before the user asked");
+    await page.click("#outside-offer .ext-search");
+    await page.locator("#outside-offer .ext-row").first().waitFor();
+    if (extCalls.length !== 2) fail(`external search: ${extCalls.length} requests`);
+    const extText = await page.textContent("#outside-offer");
+    if (!extText.includes("Haricî kaynaklar · doğrulanmadı") || !extText.includes("Zümrütanka Deneme Makalesi") || !extText.includes("Zümrütanka deneme kitabı") || extText.includes("Başka Konu")) fail(`external results: ${extText}`);
+    if ((await page.locator("#outside-offer .outside-row", { hasText: "Zümrütanka Deneme Makalesi" }).locator("a").first().getAttribute("href")) !== "https://doi.org/10.9999/zumrut.1") fail("external row without its DOI link");
+    await page.locator("#outside-offer .ext-row", { hasText: "Zümrütanka Deneme Makalesi" }).click();
+    await page.waitForSelector("#message:has-text('Crossref kaydından eklendi')");
+    if (!(await page.textContent("#basket"))?.includes("Zümrütanka")) fail("external record not in the citation");
+    // Kütüphanede olan haricî sonuçta yeniden önerilmez; sorgu değişince düğme yeniden çıkar.
+    await page.fill("#q", "zümrütanka deneme");
+    await page.locator("#outside-offer .ext-row").first().waitFor();
+    if (await page.locator("#outside-offer .ext-row", { hasText: "Zümrütanka Deneme Makalesi" }).count()) fail("external record offered again after it was added");
+    await page.fill("#q", "zümrütanka deneme kitabı");
+    await page.locator("#outside-offer .ext-search").waitFor();
+    await page.unroute("https://api.crossref.org/works?**");
+    await page.unroute("https://sru.k10plus.de/**");
+    await page.fill("#q", "");
+    await page.click("#clear-basket");
+  }
+
   // 9a. Yeni kaynak: ekleme yolları; RIS metni yapıştırarak ekleme.
   await page.click("#tab-kutuphane");
   await page.selectOption("#lib-new", "__ways");

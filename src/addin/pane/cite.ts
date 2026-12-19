@@ -395,6 +395,90 @@ function outsideOffer(): HTMLElement | null {
   return li;
 }
 
+// ---------------------------------------------------------------- haricî kaynaklar (W3.02, üçüncü katman)
+
+type Haric = typeof import("../../core/haricarama.js");
+/** Son haricî arama: yalnız aynı sorgu için gösterilir; sorgu değişince düğme yeniden çıkar. */
+let external: { query: string; loading: boolean; result?: import("../../core/haricarama.js").ExternalResult; error?: string } | null = null;
+/** Bu oturumda kütüphaneye alınan haricî sonuçlar (kaynak:kimlik): önbellekteki sonuçta yeniden önerilmez. */
+const externalTaken = new Set<string>();
+
+/** Kütüphanenin ve bu sorguda yerleşik katalogdan gelen kayıtların anahtarları (DOI, ISBN, başlık+yıl). */
+function knownKeys(m: Haric, q: string): Set<string> {
+  const keys = new Set<string>();
+  for (const it of S.items) if (!it.deleted) for (const k of m.itemKeys(it)) keys.add(k);
+  const hits = builtinHits(q);
+  for (const r of hits.books) for (const k of m.itemKeys(bookItem(r))) keys.add(k);
+  for (const r of hits.articles) for (const k of m.itemKeys(articleItem(r))) keys.add(k);
+  return keys;
+}
+
+function externalSearch(q: string): void {
+  external = { query: q, loading: true };
+  renderResults();
+  void (async () => {
+    const t0 = performance.now();
+    try {
+      const m = await import("../../core/haricarama.js");
+      const result = await m.searchExternal(q, knownKeys(m, q));
+      if (external?.query === q) external = { query: q, loading: false, result };
+      record({ name: "haricî arama", at: Math.round(t0), ms: performance.now() - t0, wordMs: 0, syncs: 0, detail: { sonuç: result.hits.length, süzülen: result.dropped, hata: result.failed.length } });
+    } catch (e) {
+      if (external?.query === q) external = { query: q, loading: false, error: e instanceof Error ? e.message : String(e) };
+    }
+    if (external?.query === q) renderResults();
+  })();
+}
+
+const EXTERNAL_NAME: Record<string, string> = { crossref: "Crossref", k10plus: "K10plus" };
+
+function externalOpen(source: string, id: string): { url: string; title: string } | undefined {
+  if (source === "crossref") return { url: `https://doi.org/${encodeURI(id)}`, title: "Yayıncı sayfası (DOI)" };
+  if (/^\d{8,10}[\dXx]?$/.test(id)) return { url: `https://opac.k10plus.de/DB=2.1/PPNSET?PPN=${id}`, title: "K10plus kaydı" };
+  return undefined;
+}
+
+/** Üçüncü katman: düğme, bekleme satırı ya da sonuçlar. Haricî istek yalnız düğmeyle gider. */
+function externalBlock(q: string): HTMLElement[] {
+  if (!q || cleanDoi(q) || (/^[\dXx\s-]{10,17}$/.test(q) && cleanIsbn(q)) || q.length > 120) return [];
+  if (!external || external.query !== q) {
+    if (!q.match(/\p{L}{2,}/gu) || (q.match(/\p{L}{2,}/gu)!.length < 2 && !/\p{L}{5,}/u.test(q))) return [];
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return [h("div", { class: "r-more muted small ext-offline" }, "Çevrimdışı: haricî kaynaklarda arama yapılamıyor.")];
+    const b = h("button", { type: "button", class: "outside ext-search" }, h("div", { class: "r-title" }, "Çevrimiçi ara: Crossref ve K10plus"), h("div", { class: "r-more" }, "Aradığınız burada yoksa. Yalnız arama sözcükleri bu iki servise gönderilir; sonuçlar doğrulanmamıştır."));
+    b.onclick = () => externalSearch(q);
+    return [b];
+  }
+  if (external.loading) return [h("div", { class: "r-more muted small ext-wait", role: "status" }, "Crossref ve K10plus'ta aranıyor…")];
+  if (external.error) return [h("div", { class: "r-more warning small ext-fail" }, `Haricî arama yapılamadı: ${external.error}`)];
+  const r = external.result!;
+  const rows = r.hits.filter((hit) => !externalTaken.has(`${hit.source}:${hit.id}`)).map((hit) => {
+    const it = hit.item;
+    const name = EXTERNAL_NAME[hit.source] ?? hit.source;
+    const where = [containerOf(it), [it.fields.place, it.fields.publisher].filter(Boolean).join(": ")].filter(Boolean).join(" · ");
+    const more = `${creatorLine(it) || "—"}${where ? ` · ${where}` : ""}${yearOf(it) ? ` (${yearOf(it)})` : ""} · ${itemTypeLabel(it.itemType)} · ${name}`;
+    const make = () => {
+      externalTaken.add(`${hit.source}:${hit.id}`);
+      return structuredClone(it);
+    };
+    const b = h("button", { type: "button", class: "outside ext-row" }, h("div", { class: "r-title" }, `＋ ${titleOf(it)}`), h("div", { class: "r-more" }, `${more} · doğrulanmadı`));
+    b.onclick = () =>
+      void run("Ekleniyor", async () => {
+        const io = await import("./io.js");
+        const [item] = await io.addParsed([make()]);
+        if (!item) return;
+        addSearchResult(item);
+        $<HTMLInputElement>("q").value = "";
+        search();
+        setMessage(`${name} kaydından eklendi: ${creatorLine(item) || "—"}, ${titleOf(item)}. Kayıt doğrulanmadı; künyeyi kaynağın kendisinden denetleyin. Sayfayı yazıp Ekle'ye basın.`, "warning");
+      });
+    return editableRow(b, make, `${name} kaydı`, externalOpen(hit.source, hit.id));
+  });
+  const notes: HTMLElement[] = [];
+  for (const f of r.failed) notes.push(h("div", { class: "r-more warning small ext-fail" }, `${EXTERNAL_NAME[f.source] ?? f.source} yanıt vermedi (${f.error}).`));
+  if (!rows.length) notes.push(h("div", { class: "r-more muted small ext-none" }, `Haricî kaynaklarda yeni sonuç yok${r.dropped ? ` (${r.dropped} sonuç arama sözcüklerinin hepsini içermediği için gösterilmedi)` : ""}.`));
+  return [groupHead("Haricî kaynaklar · doğrulanmadı", rows.length, "div"), ...rows, ...notes];
+}
+
 function renderResults(): void {
   const inBasket = new Set(S.basket.map((b) => b.id));
   const offer = results.length < 3 ? outsideOffer() : null;
@@ -403,7 +487,8 @@ function renderResults(): void {
   const books = [...catalogRows(), ...built.books];
   const rows = (el: HTMLElement[]) => el.filter((x) => !x.classList.contains("r-more")).length;
   const section = (title: string, el: HTMLElement[]) => (rows(el) ? [groupHead(`${title} · kütüphanede yok`, rows(el), "div"), ...el] : []);
-  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia));
+  const extQ = parseQuick($<HTMLInputElement>("q").value).words.trim();
+  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia), ...(offer ? [] : externalBlock(extQ)));
   // Keep headings outside the selectable options for keyboard navigation.
   const grouped = Boolean($<HTMLInputElement>("q").value.trim());
   const count = new Map<string, number>();

@@ -7,6 +7,11 @@
   bütün kaynaklar). Sonuç: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı
   belirsiz, İnceleme gerekli ya da Doğrulanamadı. Katalogdaki değer yalnız "Kataloğunkini al" ile
   kayda yazılır. Katalogda bulunmamak kaynağın yanlış olduğu anlamına gelmez.
+- **Çevrimiçi arama** (üç katmanlı arama): atıf arama kutusunda aranan kaynak kütüphanede ve
+  yerleşik katalogda yoksa "Çevrimiçi ara: Crossref ve K10plus". Yalnız basınca, yalnız arama
+  sözcükleri gönderilir. Sonuçlar "doğrulanmadı" başlığıyla, kaynağıyla ve DOI/katalog bağlantısıyla
+  gelir; aramanın bütün sözcüklerini içermeyen ve kütüphanede olan kayıtlar gösterilmez. Tek tıkla
+  kütüphaneye eklenir ve atıfa girer.
 - **Terimler (Istılah)**: Denetim sekmesinde "Terimler (DİA'ya göre)". Belgede bir terimin farklı
   yazılışlarını bulur (usul / usûl, istihsan / istihsân) ve DİA'nın yazımını gösterir; DİA aynı
   yazılışı farklı kavramlar için kullanıyorsa tek yazım önermez. Bu belge için yazılış seçilebilir ya
