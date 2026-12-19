@@ -33,6 +33,8 @@ async function json<T>(p: string): Promise<T> {
 
 let dia: Promise<DiaData | null> | null = null;
 const loadDia = () => (dia ??= json<DiaData>("dia.json").catch(() => null));
+/** DİA maddeleri (Istılah sözlüğü bunlardan türer; dosya bir kez iner). */
+export const diaEntries = async (): Promise<DiaEntry[]> => (await loadDia())?.entries ?? [];
 
 const articleCatalog = new ShardedCatalog<ArticleRec>("makale", json);
 const bookCatalog = new ShardedCatalog<BookRec>("kitap", json);

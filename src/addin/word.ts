@@ -875,6 +875,33 @@ export async function replaceInSelection(pairs: readonly { from: string; to: str
   });
 }
 
+/**
+ * Istılah (W3.05): selects the `nth` place (counted over the body, then the footnotes and endnotes)
+ * where a word starts with `stem`, any case. Returns how many places there are (0: none, nothing selected).
+ */
+export async function goToWordStart(stem: string, nth: number): Promise<number> {
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    const opts = { matchCase: false, matchPrefix: true };
+    const text = wordSearchText(stem);
+    if (!text || text.length > 255) return 0;
+    const found: Word.RangeCollection[] = [body.search(text, opts)];
+    if (footnotesSupported()) {
+      const notes = [body.footnotes, body.endnotes];
+      for (const n of notes) n.load("items");
+      await context.sync();
+      for (const n of notes) for (const item of n.items) found.push(item.body.search(text, opts));
+    }
+    for (const f of found) f.load("items");
+    await context.sync();
+    const all = found.flatMap((f) => f.items);
+    if (!all.length) return 0;
+    all[((nth % all.length) + all.length) % all.length]!.select();
+    await context.sync();
+    return all.length;
+  });
+}
+
 /** The main text only (no notes). */
 export async function bodyText(): Promise<string> {
   return Word.run(async (context) => {

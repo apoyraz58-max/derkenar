@@ -7,6 +7,11 @@
   bütün kaynaklar). Sonuç: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı
   belirsiz, İnceleme gerekli ya da Doğrulanamadı. Katalogdaki değer yalnız "Kataloğunkini al" ile
   kayda yazılır. Katalogda bulunmamak kaynağın yanlış olduğu anlamına gelmez.
+- **Terimler (Istılah)**: Denetim sekmesinde "Terimler (DİA'ya göre)". Belgede bir terimin farklı
+  yazılışlarını bulur (usul / usûl, istihsan / istihsân) ve DİA'nın yazımını gösterir; DİA aynı
+  yazılışı farklı kavramlar için kullanıyorsa tek yazım önermez. Bu belge için yazılış seçilebilir ya
+  da terim yok sayılabilir (belgeyle kaydedilir). "Göster" o yazılışın geçtiği yeri seçer; metin
+  kendiliğinden değiştirilmez. Sözlükte arama: DİA'nın tanımı, disiplini ve maddesi.
 - **Daha hızlı katalog araması**: yerleşik kitap ve makale kataloğu daha küçük parçalarla
   yayımlanır; bir arama ortalama üçte bir kadar veri indirir (ölçüm: ortanca 1,2 MB → 354 KB).
   Sonuçlar aynıdır. Bu değişiklik kararlı sürümle yayımlanınca geçerli olur.

@@ -33,7 +33,7 @@ tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur.
 | W3.02 | Üç katmanlı arama | Başlanmadı | E4.02 |
 | W3.03 | Vefeyât şahıs otoritesi Word'de | Geliştiriliyor | E4.04, E4.07, E4.08 kanıtları (Şahıslarım, şahıs kartı, alfabeler arası arama taklit Word'de) |
 | W3.04 | Künye ID Word yüzeyi | Geliştiriliyor | E4.05, E4.06 çekirdekte; Word yüzeyi yok |
-| W3.05 | Istılah: terim ve transkripsiyon denetimi | Başlanmadı | |
+| W3.05 | Istılah: terim ve transkripsiyon denetimi | Otomatik testleri başarılı | 2026-12-19: sözlük yerleşik DİA verisinden (DİA'nın terim/ilim dediği 1.649 madde, kimlik DİA madde no.), Denetim → Terimler: karışık yazım, eş yazımlı kavramlar ayrı, belge sözlüğü, yer gösterme, sözlük araması. `test/istilah.test.ts`, smoke. Arapça/İngilizce karşılık ve EI3 yok (KI-162). Gerçek Word'de denenmedi |
 | W3.06 | Kaynak doğrulama | Otomatik testleri başarılı | 2026-12-18: çekirdek `src/core/dogrulama.ts` (altı sonuç, alan bazında karşılaştırma, baskı ayrımı), kayıt düzenleyicide ve Denetim'de; `test/dogrulama.test.ts`, smoke. Haricî kaynak ve ölçüm yok (KI-158, KI-159). Gerçek Word'de denenmedi |
 | W4.01–W4.05 | Fiş, Pasaj, Şâmile, Meclis, Radar | Başlanmadı | Meclis ve Radar kapsamı kullanıcıyla kesinleşecek |
 | W5.01–W5.05 | Köprü, Tahkik, baskı eşleştirme, nakil zinciri, Mizan | Başlanmadı | E5.07 çekirdeği var (W5.04). Köprü ve Mizan kapsamı kullanıcıyla kesinleşecek |

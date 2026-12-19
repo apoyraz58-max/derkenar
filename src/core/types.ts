@@ -114,6 +114,8 @@ export interface DocState {
   favorites?: string[];
   /** Kaynaklandırma görevleri (W2.05), anchored by hidden bookmarks. */
   tasks?: import("./gorev.js").Gorev[];
+  /** Istılah (W3.05) belge sözlüğü: terim anahtarı → bu belgede tercih edilen yazılış; yok sayılan terimler. */
+  terms?: import("./istilah.js").DocTerms;
 }
 
 /** Formatted run of text produced from citeproc HTML. */

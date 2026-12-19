@@ -200,7 +200,7 @@ export const FAKE = String.raw`
         ccs.getByTag = (tag) => collection(x.fn.controls.filter((c) => c.tag === tag));
         return {
           type: "Footnote",
-          body: { getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
+          body: { getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, search(t, o) { const hay = o && o.matchCase === false ? x.fn.text.toLocaleLowerCase("tr") : x.fn.text; const needle = o && o.matchCase === false ? t.toLocaleLowerCase("tr") : t; const out = []; let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if (!(o && o.matchPrefix) || i === 0 || !/[\p{L}\p{M}]/u.test(hay[i - 1])) { const off = i; out.push({ select() { doc.searchSelected = { text: x.fn.text.slice(off, off + t.length), note: true }; } }); } i += t.length; } return collection(out); }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
           delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
           reference: { select() { doc.selected = null; doc.noteCursor = null; doc.cursor = posOf(x); }, get start() { return posOf(x); }, get end() { return posOf(x) + 1; }, compareLocationWith(o) { return range(posOf(x), posOf(x) + 1).compareLocationWith(o); }, insertBookmark(name) { doc.bookmarks[name] = { fn: x.fn }; }, getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => b.fn === x.fn).map(([n]) => n) }; }, getRange() { return { expandTo: cursorGap }; }, insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
         };
@@ -208,12 +208,16 @@ export const FAKE = String.raw`
     },
     get endnotes() { return collection([]); },
     // Word's search over the plain text of the body (not inside controls); a range re-finds its occurrence when replaced.
-    search(t) {
+    search(t, o) {
       // Real Word: at most 255 characters, else the sync fails; "^^" is a literal "^".
       if (t.length > 255) throw new Error("SearchStringInvalidOrTooLong");
       t = t.replace(/\^\^/g, "^");
-      const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; let i = 0; while ((i = x.text.indexOf(t, i)) >= 0) { out.push({ x, off: i }); i += t.length; } return out; });
+      // matchCase: false folds case (Turkish); matchPrefix: the text must start a word.
+      const fold = (s) => (o && o.matchCase === false ? s.toLocaleLowerCase("tr") : s);
+      const startsWord = (s, i) => !(o && o.matchPrefix) || i === 0 || !/[\p{L}\p{M}]/u.test(s[i - 1]);
+      const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; const hay = fold(x.text), needle = fold(t); let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if (startsWord(hay, i)) out.push({ x, off: i }); i += t.length; } return out; });
       return collection(occurrences().map((_, n) => ({
+        select() { const { x, off } = occurrences()[n]; doc.searchSelected = { text: x.text.slice(off, off + t.length), n }; },
         parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } },
         insertText(nt, where) {
           const { x, off } = occurrences()[n];

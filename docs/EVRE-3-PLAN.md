@@ -35,7 +35,7 @@ arasındaki fark ancak toplama oturumunun raporuyla kesinleşir** (W3.01 görevi
 | Şahıs/eser otoritesi (`src/core/otorite`, ≈2.900 satır) | Kimlik, tarih rivayetleri, kaynak, ad varyantları, teşhis, ilişkiler, eser modeli, kart verisi çekirdekte var. Word'de Şahıslarım, şahıs kartı ve alfabeler arası arama kullanıyor (W3.03 "Geliştiriliyor") |
 | Vefeyât (gömülü) | Ölüm tarihi, ad yazımı, döküm, şahıs dizini, teslim temizliği çalışıyor; korunacak |
 | Künye ID (eser, baskı, nüsha, pasaj) | Çekirdekte var, Word yüzeyi yok (W3.04) |
-| Istılah | Yok (W3.05) |
+| Istılah | **2026-12-19 başlandı** (W3.05): DİA kaynaklı sözlük, terim yazımı denetimi, belge sözlüğü; Arapça/İngilizce yok (KI-162) |
 | Kaynak doğrulama | **Bu evrede başlandı** (W3.06, aşağıda) |
 
 ## 2. Yapılanlar

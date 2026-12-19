@@ -1214,3 +1214,18 @@ Bölünmüş önekin kendisi aranınca ("türk" → `turk`) önek araması büt�
 | umdetul kari | 50 / 1438 KB | 65 / 389 KB |
 | takrir | 56 / 934 KB | 61 / 256 KB |
 
+## 19 Aralık 2026 — Istılah terim yazımı denetimi (W3.05)
+
+Komut: `node scripts/bench-istilah.mjs` (5 çalıştırmanın ortancası; bu geliştirme kapsayıcısı, Node 22,
+4 çekirdek). Metin: DİA kısa tanımlarının art arda eklenmesiyle 4,13 milyon karakter (≈2.000 sayfa);
+kullanıcı verisi yok.
+
+| Ölçüm | Ortanca |
+|---|---|
+| Sözlüğü kurma (17.601 DİA maddesinden 1.649 terim, 1.360 kök) | 96 ms |
+| Terim yazımı denetimi (4,13 M karakter) | 823 ms |
+
+Yalnız Künye'nin kendi işlem maliyetidir. **Word'ün belge metnini okuma süresi (`documentText`) ve
+gerçek Word'de görev bölmesindeki süre ölçülmedi.** Denetim yalnız "Terim yazımını denetle"ye
+basılınca çalışır; atıf ve kaynakça yoluna kod eklenmedi.
+

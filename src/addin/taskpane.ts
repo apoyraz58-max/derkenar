@@ -6,6 +6,7 @@ import { BUILTIN_STYLES } from "../core/styles.js";
 import * as word from "./word.js";
 import { citeLast, clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
+import { wireIstilah } from "./pane/istilah.js";
 import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
 import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
 import { wireEditor } from "./pane/editor.js";
@@ -198,6 +199,7 @@ Office.onReady(async () => {
   wireEditor();
   wireDocument();
   wireCheck();
+  wireIstilah();
   wireIo();
   wireScan();
   wireHandNotes();

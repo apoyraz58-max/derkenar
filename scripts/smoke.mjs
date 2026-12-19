@@ -1098,6 +1098,39 @@ try {
     await page.selectOption("#chk-scope", "document");
     await page.click("#tab-atif");
   }
+  // Istılah (W3.05): terim yazımı DİA sözlüğüne göre; yer gösterme, belge sözlüğü; belge metni değişmez.
+  {
+    const sentence = "Hanefîler istihsân ile istihsanı delil sayar; kelâm ve kelam. Usûl-i fıkıh ve usul.";
+    await page.evaluate((t) => window.__doc.flow.push({ kind: "text", text: t, istilah: true }), sentence);
+    await page.click("#tab-denetim");
+    await page.click("#terms-box summary");
+    await page.click("#terms-run");
+    await page.waitForSelector("#terms-summary:has-text('terim kökü')", { timeout: 30000 }).catch(async () => fail(`terim denetimi: ${await page.textContent("#terms-summary")}`));
+    const row = page.locator("#terms-list .term-finding", { hasText: /Karışık yazım istihsan \(/ });
+    const rowText = (await row.textContent()) ?? "";
+    if (!rowText.includes("DİA'nın yazımı: istihsan") || !rowText.includes("Karışık yazım")) fail(`istihsan bulgusu: ${rowText}`);
+    const usul = (await page.locator("#terms-list .term-finding", { hasText: /Karışık yazım usul \(/ }).textContent()) ?? "";
+    if (!usul.includes("farklı kavramlar olabilir") || usul.includes("DİA'nın yazımı")) fail(`usul/usûl eş yazım olarak bildirilmedi: ${usul}`);
+    // Göster: belgede o yazılışla başlayan kelime seçilir ("istihsanı" içinde "istihsan").
+    await row.locator(".t-go").first().click();
+    await page.waitForFunction(() => window.__doc.searchSelected?.text?.toLocaleLowerCase("tr") === "istihsan", null, { timeout: 8000 }).catch(async () => fail(`terim yeri seçilmedi: ${JSON.stringify(await page.evaluate(() => window.__doc.searchSelected))}`));
+    // Belge sözlüğü: bu belgede "istihsân"; öteki yazılış "tercih dışı" kalır ve belgeye kaydedilir.
+    await row.locator(".t-prefer", { hasText: "istihsân" }).click();
+    await page.waitForSelector("#terms-list .term-finding:has-text('Tercih dışı'):has-text('Bu belge için seçilen yazılış: istihsân')", { timeout: 8000 }).catch(async () => fail(`belge tercihi: ${await page.textContent("#terms-list")}`));
+    if (!(await page.evaluate(() => JSON.parse(window.__doc.settings.derkenar ?? "{}").terms?.prefer?.istihsan)) ) fail("belge sözlüğü belgeye kaydedilmedi");
+    await page.locator("#terms-list .term-finding", { hasText: /yazım kelâm \(/ }).locator(".t-ignore").click();
+    await page.waitForFunction(() => !document.querySelector("#terms-list")?.textContent?.includes("kelam ("), null, { timeout: 8000 }).catch(async () => fail(`yok sayılan terim hâlâ listede: ${await page.textContent("#terms-list")}`));
+    if ((await page.evaluate(() => window.__doc.flow.find((x) => x.istilah)?.text)) !== sentence) fail("terim denetimi belge metnini değiştirdi");
+    // Sözlük araması: DİA maddesi, tanımı ve disiplini.
+    await page.fill("#terms-q", "istihsan");
+    await page.waitForSelector("#terms-list .term:has-text('İstihsan'):has-text('fıkıh')", { timeout: 8000 }).catch(async () => fail(`sözlük araması: ${await page.textContent("#terms-list")}`));
+    await page.fill("#terms-q", "");
+    await page.click("#terms-run");
+    await page.locator("#terms-list .t-reset").click();
+    await page.waitForFunction(() => !JSON.parse(window.__doc.settings.derkenar ?? "{}").terms, null, { timeout: 8000 }).catch(() => fail("belge sözlüğü sıfırlanmadı"));
+    await page.evaluate(() => { const d = window.__doc; d.flow.splice(d.flow.findIndex((x) => x.istilah), 1); });
+    await page.click("#tab-atif");
+  }
   await page.fill("#q", "");
   await page.click("#clear-basket");
   // Yerleşik veritabanı: DİA maddesi hiçbir dosya yüklenmeden aranır, tek tıkla eklenir ve atıfa girer.

@@ -209,6 +209,20 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.01-4 | Z | Kaynaklar arası çelişen alanlar yayımlanmış kayıtta saklanır (her kaynağın değeri ve adı), arama sonucunda "ihtilaflı" diye ve kayda eklenince ek bilgide gösterilir; kaynak doğrulama ihtilaflı alanı doğrulanmış saymaz (`test/catalog.test.ts`, `test/dogrulama.test.ts`, `test/katalog-parca.test.ts`). Yayımlanmış veri toplama oturumunun yeniden dışa aktarımıyla dolar; taklit Word testi ihtilaflı kayıt içermez |
 | AC-W3.01-5 |  | Gerçek ağda (Word, Pages) arama süresi önce/sonra ölçülmüş |
 
+#### W3.05 — Künye Istılah
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.05-1 | Z | Sözlük kaynaklıdır: yalnız DİA'nın kendi tanımında terim, tabir, kavram, ilim ya da şer'î delil dediği maddeler; terimin kimliği DİA madde numarası; tanım, cilt/sayfa, yıl ve madde bağlantısı gösterilir. Ayrı veri dosyası yok (yerleşik `dia.json`) |
+| AC-W3.05-2 | Z | Disiplin DİA'nın başlığından ve tanımından okunur (fıkıh, usûl, kelâm, hadis, tefsir, felsefe, mantık, tasavvuf, ahlâk, belâgat, tarih); okunamazsa boş kalır |
+| AC-W3.05-3 | Z | Belgede (metin ve dipnotlar) bir terimin farklı yazılışları bulunur (usul/usûl, istihsan/istihsân, kelam/kelâm), ekli ve kesme işaretli biçimler dahil; ı/i gibi ayrı harfler birleştirilmez |
+| AC-W3.05-4 | Z | Yazılışları aynı anahtara düşen farklı kavramlar birleştirilmez: DİA aynı anahtar için birden çok yazılış kullanıyorsa tek yazım önerilmez, "farklı kavramlar olabilir" denir |
+| AC-W3.05-5 | Z | Belge sözlüğü: bu belgede tercih edilen yazılış ve yok sayılan terimler belgeyle kaydedilir; sıfırlanabilir |
+| AC-W3.05-6 | Z | Belge metni kendiliğinden değiştirilmez; "Göster" her yazılışın geçtiği yeri sırayla seçer; denetim yalnız istendiğinde çalışır |
+| AC-W3.05-7 | Z | 4,1 milyon karakterlik metinde denetim süresi ölçülmüş (`scripts/bench-istilah.mjs`, `docs/BENCHMARKS.md`) |
+| AC-W3.05-8 |  | Arapça aslı, İngilizce karşılık (EI3) ve alternatif adlar kaynaklı olarak eklenmiş |
+| AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
+
 ## E0.01 — Proje hafızası
 
 | Kimlik | Z | Kriter |
