@@ -824,3 +824,21 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Sıradaki adım: "tsh." / "tashih" (musahhih) ve "şerh/şrh." (şârih) için İSNAD'ın rol kısaltmalarının doğrulanması ve
   Künye atıf biçimlendiricisinde karşılıkları olup olmadığının denetimi (o kod katalog oturumunun alanı dışında; gerekirse
   kullanıcıya sorulacak).
+
+## 19 Aralık 2026 (TR) — zamanlanmış çalıştırma (sabah 10:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Not: musahhih ("tashih", "tsh.") ve şârih ("şerh", "şrh.") rolleri Künye atıf biçimlendiricisinde (src/core) tanımlı değil;
+  katalog bu rolleri üretirse atıfta görünmez. Eklemek katalog dışı koda dokunmayı gerektirir; kullanıcıya sorulmadan yapılmadı.
+- Kullanıcı sorusu (19 Aralık): Kitapyurdu'nun künye verisi kaynak yapılabilir mi — açık arayüz yok, toplu toplama zamanlanmış
+  kural ve lisans gereği yapılmıyor; kullanıcı açıkça isterse önce kullanım koşulları ve robots.txt incelenip raporlanacak.
+- Kalite işi: incelemedeki "multiple-isbn" kayıtlarının 56'sında aynı kaydın ISBN-10'u bir de önüne 979 konarak yazılmıştı
+  ("9752634788" / "9799752634786"). 978 biçimiyle aynı dokuz haneli çekirdeği taşıyan 979 biçimi artık ikinci ISBN sayılmıyor
+  (iddia ham kayıtta kalır). Farklı çekirdekli iki ISBN (ciltli/karton, takım/cilt) yine incelemede.
+- Yeniden kurulum: baskı 222.084 → 222.127, ilahiyat 39.488 → 39.490. multiple-isbn 1.271 → 1.215; K10plus inceleme
+  13.318 → 13.283; yayınevi inceleme 1.126 → 1.111; ISAM eşleşen 5.177, inceleme 5.282; identifier-conflict 9.479;
+  field-conflict 2.767; possible-duplicate 7.635; geçersiz ISBN 999.
+- Yerleşik kitap verisi dalda 219.140 kayıt; main'de 219.227 (yayın kullanıcı onayı bekliyor).
+- typecheck, test (1.310) ve build geçti.
+- Sıradaki adım: kalan multiple-isbn (1.112 iki farklı çekirdek): ISBN'lerden biri katalogda zaten bir baskıya bağlıysa ve
+  başlık/yazar/yayınevi/yıl uyuşuyorsa o baskıya güvenli bağlama ölçümü.
