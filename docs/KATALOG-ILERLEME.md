@@ -881,3 +881,14 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   possible-duplicate 7.635; geçersiz ISBN 999. Yerleşik kitap verisi dalda 219.140; main'de 219.227.
 - Sıradaki adım: kullanıcı kimliksiz çiftler önerisini onaylarsa kuralı yaz ve yeniden kur; onaylamazsa ISAM başlıklarında
   Arapça/Osmanlıca transkripsiyon tutarlılığı.
+
+## 19 Aralık 2026 (TR) — kimliksiz çiftler kuralı ve main'e alma
+
+- Kullanıcı kararı ("Evet", 19 Aralık): ortak kimliksiz kayıt, başlık/yazar/yayınevi/baskı/tarih uyuşan tek adaya ayrıca yıl,
+  yer ve sayfa sayısı da iki tarafta yazılı ve birebir aynıysa bağlanır (`unidentified-match` bilgi notu).
+- Yeniden kurulum: baskı 222.127 → 222.125, ilahiyat 39.490 → 39.657. unidentified-match 2.044; possible-duplicate 7.635 → 5.371.
+  Eşleşen: ISAM 5.177 → 6.073, K10plus 3.359 → 4.663, DNB 784 → 801. İnceleme: ISAM 5.282 → 4.385, K10plus 13.283 → 11.980.
+  field-conflict 2.767 → 2.843, contributor-conflict 1.422 → 1.764 (yeni eşleşmelerin gerçek alan/katkı farkları); geçersiz ISBN 999.
+- main'deki W3.01 (ihtilaflı baskılar işaretlenerek yayımlanır) dala birleştirildi; store.ts'deki içe aktarma çakışması elle
+  çözüldü. builtin-export artık bütün baskıları verir: 222.125 kitap, 3.272'si ihtilaflı işaretli.
+- Kullanıcı onayıyla ("maine al") main'e alındı. typecheck, test (1.442), build ve taklit Word smoke (202/202) geçti.
