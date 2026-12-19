@@ -234,6 +234,9 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.04-5 | Z | Tercih var olan atıfları değiştirmez (kayıt, cilt, sayfa, belge metni); yalnız sepete başka bir baskı konunca uyarılır ve "Tercih edilen baskıya geç" yalnız sepeti değiştirir |
 | AC-W3.04-6 | Z | Denetim (belge kapsamı): aynı eserin birden çok baskısına ya da tercih dışı baskıya atıf bildirilir, atıf sayılarıyla; düzeltme kendiliğinden yapılmaz |
 | AC-W3.04-7 | Z | Otorite kodu açılışta yüklenmez (derleme denetimi); tercih olmayan belgede sepet çizimi modül yüklemez. Süre ölçülmüş (`scripts/bench-baskilar.mjs`) |
+| AC-W3.04-10 | Z | İSNAD § 2.8 (s. 74) ve § 2.9 (s. 75): belgede aynı eserin farklı neşirleri / tahkikleri / tercümeleri kullanılınca sonraki atıflarda "nşr. / thk. / çev." ve tam ad ("Teftâzânî, Şerḥu’l-ʿAḳāʾid, nşr. Ahmed Hicâzî es-Sekkā, 73."); tek neşirde hiçbir şey eklenmez |
+| AC-W3.04-11 | Z | Aynı neşir/tahkikin farklı baskıları: kısa başlıktan sonra parantez içinde basım yılı, yıl da aynıysa basım numarası ("Gazzâlî, el-Müstaṣfâ (1993), 125."). Kılavuzda açık kural yok; kullanıcı kararı (2026-12-19) |
+| AC-W3.04-12 | Z | İkinci neşir belgeye sonradan girince öncekinin var olan kısa atıfları da güncellenir, çıkınca eski hâline döner; ilk atıf, kaynakça ve kayıtlar değişmez; her baskı kaynakçada ayrı kayıt |
 | AC-W3.04-8 |  | Soyut eser, metin versiyonu, yazma nüsha ve pasaj kimlikleri; şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme ilişkileri ve ihtilaflı nispet Word'de gösterilip düzenlenebilir (çekirdekte var, Word yüzeyi ve saklama yeri yok) |
 | AC-W3.04-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş |
 

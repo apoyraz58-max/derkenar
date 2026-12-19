@@ -579,7 +579,7 @@ export class Renderer {
 function ambiguityKey(item: CslItem): string {
   const out: Record<string, unknown> = { type: item.type };
   for (const [k, v] of Object.entries(item)) {
-    if (Array.isArray(v) || /title|date|issued|year/.test(k) || (v && typeof v === "object" && "date-parts" in (v as object))) out[k] = v;
+    if (Array.isArray(v) || /title|date|issued|year|^references$|^annote$/.test(k) || (v && typeof v === "object" && "date-parts" in (v as object))) out[k] = v;
   }
   return JSON.stringify(out);
 }

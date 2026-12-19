@@ -4,6 +4,7 @@
  * decides which ones change, and the Word layer writes only those.
  */
 import { plainTranscription } from "./transcription.js";
+import { applyEditionMarks, editionMarks } from "./nesir.js";
 import { type Bibliography, type OrderedCitation, Renderer } from "./engine.js";
 import type { CiteRef, CslItem, DocState, StoredCitation } from "./types.js";
 import { sameAuthors } from "./names.js";
@@ -197,7 +198,11 @@ export function renderInput(state: DocState, found: readonly FoundCitation[], re
     ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(refs, state.items, renderer.language) : refs, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
   }
   lap("order");
-  renderer.setItems(citationMap(state.items, ordered.flatMap((c) => c.items), renderer.meta.isnad, renderer.language, state.plainTitles === true));
+  const cited = ordered.flatMap((c) => c.items);
+  const csl = citationMap(state.items, cited, renderer.meta.isnad, renderer.language, state.plainTitles === true);
+  // İSNAD dipnotlu: aynı eserin farklı neşir/tahkik/tercüme/baskıları sonraki atıflarda ayrılır (§ 2.8, 2.9).
+  if (renderer.meta.isnad && renderer.meta.note) applyEditionMarks(csl, editionMarks(state.items, csl, cited.map((r) => r.id), /^en/.test(renderer.language)));
+  renderer.setItems(csl);
   lap("items");
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
   return { ordered, uncited, orphans, duplicates };

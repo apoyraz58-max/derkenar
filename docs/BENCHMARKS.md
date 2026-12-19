@@ -1277,3 +1277,24 @@ Katalog araması (`builtinCandidates`, parça indirme) bu ölçüme girmez; W3.0
 maliyetiyle aynıdır ve yalnız "Baskılar" açılınca yapılır. Otorite çekirdeği açılışta yüklenmez
 (derleme denetimi, AC-11P-1); tercih olmayan belgede atıf sepeti modül yüklemez. Word'de ölçülmedi.
 
+## 19 Aralık 2026 — Neşir/tahkik ayrımı kısa atıfta (İSNAD § 2.8-2.9)
+
+`node scripts/bench.mjs core` (5.000 atıf, 1.000 eser), değişiklikten önce (07296d9) ve sonra; aynı
+kapsayıcı, ardışık çalıştırma. Sonuç dosyaları `bench/results/core-202612191639-07296d9.*` (önce) ve
+`core-202612191652-07296d9.*` (sonra).
+
+| Ölçüm (p50) | Önce | Sonra |
+|---|---:|---:|
+| ilk güncelleme (hepsi yazılır) | 49.776 ms | 57.688 ms |
+| değişiklik yok (izleyici) | 74,2 ms | 71,1 ms |
+| ortaya yeni dipnot | 101 ms | 95,1 ms |
+| ortadan dipnot silme | 103 ms | 91,8 ms |
+| dipnot düzenleme (sayfa) | 99,1 ms | 99,2 ms |
+| kayıt hazırlama (`items`, ilk güncellemede) | 14,8 ms | 16,4 ms |
+
+Olağan güncellemelerde fark gürültü düzeyinde. İlk güncellemedeki fark citeproc'un `citations`
+adımındadır (51,6 → 57,2 sn, n=3); bu belgede işaret alan kayıt yoktur ve Künye'nin eklediği hesap
+`items` adımındadır (+1,6 ms), bu yüzden fark çalıştırmalar arası oynama olarak değerlendirildi;
+kesinleştirmek için tekrar ölçümü gerekir. Ayrı ölçüm (yapay): 6.000 atıf, 2.000 kayıtta işaret
+hesabı 5,2 ms (işaret yok) ile 13,2 ms (1.000 işaret).
+

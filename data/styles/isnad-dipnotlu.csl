@@ -603,6 +603,12 @@
   <macro name="date-disambiguate">
     <choose>
       <if locator="verse"/>
+      <!-- Künye: aynı eserin farklı neşir/tahkik/tercümesi belgede birlikte kullanılınca (İSNAD § 2.8-2.9) "nşr./thk./çev. Ad" -->
+      <else-if variable="references">
+        <text variable="references"/>
+      </else-if>
+      <!-- Künye: aynı neşrin farklı baskıları: yıl kısa başlığın yanında parantez içinde (title-short-print) -->
+      <else-if variable="annote"/>
       <else-if disambiguate="true" type="personal_communication" match="any">
         <text macro="issued"/>
       </else-if>
@@ -1872,7 +1878,10 @@
             <text macro="contributors-short"/>
             <group delimiter=" ">
               <group delimiter=", ">
-                <text macro="title-short"/>
+                <group delimiter=" ">
+                  <text macro="title-short"/>
+                  <text variable="annote" prefix="(" suffix=")"/>
+                </group>
                 <text macro="date-disambiguate"/>
                 <text macro="case-locator-subsequent"/>
               </group>

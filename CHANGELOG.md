@@ -7,6 +7,11 @@
   bütün kaynaklar). Sonuç: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı
   belirsiz, İnceleme gerekli ya da Doğrulanamadı. Katalogdaki değer yalnız "Kataloğunkini al" ile
   kayda yazılır. Katalogda bulunmamak kaynağın yanlış olduğu anlamına gelmez.
+- **Aynı eserin farklı neşirleri** (İSNAD § 2.8-2.9): belgede bir eserin birden çok neşri, tahkiki
+  ya da tercümesi kullanılınca sonraki atıflarda neşredenin, muhakkikin ya da mütercimin adı yazılır
+  ("Teftâzânî, Şerḥu’l-ʿAḳāʾid, nşr. Ahmed Hicâzî es-Sekkā, 73."). Aynı tahkikin farklı baskılarında
+  basım yılı parantez içinde ("Gazzâlî, el-Müstaṣfâ (1993), 125."); yıl da aynıysa basım numarası.
+  Önceden yalnız virgülle yıl ekleniyordu. Tek neşir kullanılan belgede değişiklik yok.
 - **Baskılar** (Künye ID): atıf aramasında bir kitabın yanında "Baskılar". Kütüphanede ve Künye
   kitap kataloğunda aynı eser olabilecek baskılar listelenir: yer, yayınevi, yıl, tahkik/neşir ya da
   tercüme, katalogda doğrulanmış olup olmadığı ve baskı kimliği. "Bu belgede bu baskıyı kullan" ile
