@@ -131,6 +131,13 @@ function readIdentities(claims: readonly ClaimRow[], invalidIsbn?: (value: strin
       if (doi && !identities.has(doi)) identities.set(doi, { scheme: "DOI", claimId: claim.id });
     }
   }
+  // "9752634788 | 9799752634786": a converter that put 979 in front of an ISBN-10 of the same record. The 979 form
+  // with the same nine-digit core as a 978 ISBN of the record is that slip, not a second edition; the claim is kept.
+  for (const value of [...identities.keys()]) {
+    if (value.startsWith("979") && [...identities.keys()].some(other => other.startsWith("978") && other.slice(3, 12) === value.slice(3, 12))) {
+      identities.delete(value);
+    }
+  }
   return identities;
 }
 

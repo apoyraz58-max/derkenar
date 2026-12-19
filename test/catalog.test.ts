@@ -167,6 +167,23 @@ describe("bibliyografik katalog", () => {
     expect(db.approveTitleVariant(2, 1, "Kural eşleştirmeden önce verilmiş karar")).toEqual({ raw: 2, edition: 1, changed: false });
   });
 
+  it("aynı kayıttaki ISBN-10'un önüne 979 konmuş biçimini ikinci baskı saymaz", () => {
+    const db = catalog();
+    const make = (id: string, isbns: string[]): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Kaya", firstName: "Ali" }, path: "100" }],
+      fields: [...Object.entries({ title: "Bir Kitap", place: "İstanbul", publisher: "Yayınevi", date: "1998" }),
+        ...isbns.map(v => ["ISBN", v] as const)].map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("a", ["9752634788", "9799752634786"]), make("b", ["9789752634787"]),
+      make("c", ["9786258431827", "9786258431834"])], true);
+    expect(db.stats().counts.editions).toBe(1);
+    const review = db.review(0, 10);
+    expect(review).not.toContainEqual(expect.objectContaining({ external_id: "a" }));
+    expect(review).not.toContainEqual(expect.objectContaining({ external_id: "b" }));
+    // Two different cores are two ISBNs of the record (hardcover/paperback, set/volume): still not guessed.
+    expect(review).toContainEqual(expect.objectContaining({ external_id: "c", code: "multiple-isbn" }));
+  });
+
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {
     const db = catalog();
     const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
