@@ -20,6 +20,8 @@ import { $, S, copyText } from "./core.js";
 import { openEditor } from "./editor.js";
 import { personTable } from "./persons.js";
 import { currentAdditions, currentDecisions, details } from "./sahislarim.js";
+import { type RelationHooks, currentRelations, relationsSection } from "./iliskiler.js";
+import { datedText } from "../../core/otorite/iliski-kayit.js";
 
 /** Kart açık bırakıldıysa sonraki seçimde de açık çizilir. */
 let keepOpen = false;
@@ -71,9 +73,10 @@ export function renderPersonCard(container: HTMLElement, ctx: PersonCardContext,
   const fill = async () => {
     const run = ++generation;
     body.replaceChildren(el("p", { className: "muted", textContent: "Hazırlanıyor…" }));
-    const [additions, decisions] = await Promise.all([currentAdditions(), currentDecisions()]);
+    const [additions, decisions, relations] = await Promise.all([currentAdditions(), currentDecisions(), currentRelations()]);
     if (run !== generation || !box.open || !box.isConnected) return;
-    const entry = personEntry({ catalog: ctx.catalog, table: personTable()?.persons ?? [], local: ctx.locals, decisions, additions }, ctx.person);
+    const input = { catalog: ctx.catalog, table: personTable()?.persons ?? [], local: ctx.locals, decisions, additions };
+    const entry = personEntry(input, ctx.person);
     if (!entry) {
       body.replaceChildren(el("p", { className: "muted", textContent: "Şahıs tek bir kayıtla eşleştirilemedi. Şahıslarım bölümünde tam adı, tarihi ve bağlantıyı kontrol edin." }));
       return;
@@ -81,7 +84,8 @@ export function renderPersonCard(container: HTMLElement, ctx: PersonCardContext,
     const bib = cardBibliography(entry.record, S.items.filter((i) => !i.deleted).map(libraryWork));
     const proposals = cardEditions(entry.id, bib.authored);
     const groups = proposals.length ? parseEditionChoices(await getMeta("otorite:baski-gruplari")) : [];
-    if (run === generation) body.replaceChildren(...cardBody(entry, bib, ctx, hooks, fill, groups, proposals));
+    const rel: RelationHooks = { say: hooks.say, catalog: ctx.catalog, redraw: fill, resolve: (row) => personEntry(input, row) };
+    if (run === generation) body.replaceChildren(...cardBody(entry, bib, ctx, hooks, fill, groups, proposals, relationsSection(entry, relations, rel)));
   };
   box.addEventListener("toggle", () => {
     keepOpen = box.open;
@@ -91,14 +95,17 @@ export function renderPersonCard(container: HTMLElement, ctx: PersonCardContext,
   drawn = { key, box };
 }
 
-function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, hooks: CardHooks, redraw: () => Promise<void>, groups: string[], proposals: ReturnType<typeof cardEditions>): Node[] {
+function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, hooks: CardHooks, redraw: () => Promise<void>, groups: string[], proposals: ReturnType<typeof cardEditions>, relations: HTMLElement): Node[] {
   const head = el("p", { className: "meta" });
   head.append(el("strong", { textContent: e.name }));
   if (e.origins.length) head.append(el("span", { className: "muted", textContent: ` · ${e.origins.join(" · ")}` }));
   head.append(el("br"), el("span", { className: "muted", textContent: e.id, title: "Künye ID: değişmez şahıs kimliği" }));
   if (e.otherNames.length) head.append(el("br"), el("span", { className: "muted", textContent: e.otherNames.slice(0, 4).join(" · ") }));
+  const lifespan = lifeLine(e);
+  if (lifespan) head.append(el("br"), lifespan);
   const out: Node[] = [head];
   if (e.variants.length > 1) out.push(spellings(e, hooks));
+  out.push(relations);
 
   out.push(el("strong", { textContent: "Kütüphanenizdeki eserleri" }));
   const own = bib.authored.filter((w) => w.role === "muellif");
@@ -185,6 +192,21 @@ function cardBody(e: OwnEntry, bib: CardBibliography, ctx: PersonCardContext, ho
   // Rivayetler, kaynaklı bilgiler ve ekleme formu (Şahıslarım'daki panelin aynısı) en altta.
   out.push(details(e, hooks, redraw));
   return out;
+}
+
+/**
+ * Başlıkta doğum ve ölüm: geçerli rivayetler " / " ile, ihtilaf açıkça. Kartta gösterilir;
+ * Künye atıflarına girmez.
+ */
+function lifeLine(e: OwnEntry): HTMLElement | null {
+  const live = (field: "death" | "birth") => [...new Set(e.rivayet.filter((r) => r.field === field && !r.rejected).map((r) => r.text))];
+  const deaths = live("death"), births = live("birth");
+  if (!deaths.length && !births.length) return null;
+  const line = el("span", { className: "card-life" });
+  const parts = [births.map((t) => datedText(t, "d.")).join(" / "), deaths.map((t) => datedText(t, "ö.")).join(" / ")].filter(Boolean);
+  line.append(parts.join(" · "));
+  if (deaths.length > 1 || births.length > 1) line.append(" ", el("span", { className: "warn", textContent: "ihtilaflı", title: "Rivayetler aşağıda kaynaklarıyla; birini reddetmek silmez" }));
+  return line;
 }
 
 /**

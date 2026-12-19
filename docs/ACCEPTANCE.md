@@ -223,6 +223,23 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.02-8 |  | TR Dizin, DergiPark, İSAM, YÖK Tez gibi Türkçe kaynaklar: erişim ve yeniden kullanım şartları incelenmeden eklenmez |
 | AC-W3.02-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; ağ istekleri Word'ün tarayıcı bileşeninde ölçülmüş |
 
+#### W3.03 — Vefeyât şahıs otoritesi Word'de: ilmî ilişkiler ve kronoloji (2026-12-19)
+
+Önceki kanıtlar: Şahıslarım, şahıs kartı, alfabeler arası arama (Adım 11, 11D, 11H; E4.04, E4.07,
+E4.08). Bu iş paketinde eklenen:
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.03-1 | Z | Seçili addan açılan şahıs kartının başlığında doğum ve ölüm tarihleri geçerli rivayetleriyle ("ö. 505/1111"); birden çok rivayet varsa "ihtilaflı" açıkça yazılır. Reddedilen rivayet başlıkta görünmez. Künye atıflarına tarih girmez |
+| AC-W3.03-2 | Z | Kartta "İlmî ilişkiler": hocası, talebesi, icâzet, eser okuma, şerh/hâşiye, reddiye, mütalaa, münazara, aynı kurum, seyahat, belgelenmiş karşılaşma; yönlü ilişkilerde karşı tarafın yeri kartın şahsına göre yazılır |
+| AC-W3.03-3 | Z | Kaynaksız ilişki, şahsın kendisiyle ilişkisi ve okunan esersiz eser okuma kaydedilmez; kaynak cilt ve sayfasıyla görünür |
+| AC-W3.03-4 | Z | Kronoloji: imkânsız ilişki (ör. ilişkinin tarihi karşı tarafın ölümünden sonra, hoca talebe doğmadan ölmüş) sebebiyle reddedilir; şüpheli ve denetlenemeyen ilişki kaydedilir, hükmü fişte görünür. İhtilaflı tarihte tek rivayete dayanarak "imkânsız" denmez; rivayet reddedilince hüküm yeniden hesaplanır |
+| AC-W3.03-5 | Z | Karşı taraf yalnız çalışma kataloğundan seçilir (bütün sözcükler, harf işaretsiz arama); aynı ad ve tarihli kayıtlar kaynaklarıyla (DİA, Wikidata Q…) ayrı gösterilir; hiçbir kayıt birleştirilmez, tahmin yapılmaz; tek kayda inmeyen seçim reddedilir |
+| AC-W3.03-6 | Z | Fişler IndexedDB'nin mevcut meta deposunda (`otorite:iliskiler`); şema değişmez. Kaldırma yalnız fişi kaldırır. Yedeğe yazılır, yedekten yalnız burada fiş yoksa döner; bozuk ve kaynaksız fiş okunurken düşer |
+| AC-W3.03-7 | Z | Kart açılmadan iş yapılmaz; otorite kodu açılışta yüklenmez (derleme denetimi). Katalog araması ve kartın fiş hesabı ölçülmüş (`scripts/bench-iliskiler.mjs`) |
+| AC-W3.03-8 | A | Masaüstü ilişki fişleriyle (Atlas) eşitleme: masaüstü askıda (ADR-0007), yapılmadı (KI-166) |
+| AC-W3.03-9 | A | Gerçek Word'de (Windows, Mac, Online) kart, form ve kayıt denenmedi |
+
 #### W3.04 — Künye ID Word yüzeyi
 
 | No | Durum | Kriter |

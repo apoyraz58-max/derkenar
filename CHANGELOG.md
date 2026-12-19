@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- **Şahıs kartında ilmî ilişkiler** (Vefeyât otoritesi): seçili addan açılan şahıs kartında
+  hocası, talebesi, icâzet, eser okuma, şerh/hâşiye, reddiye, münazara … kaynağıyla (cilt, sayfa)
+  eklenir. Karşı taraf katalogdan seçilir; aynı adlı kayıtlar DİA/Wikidata diye ayrı görünür, hiçbir
+  kayıt birleştirilmez. Her fişte kronoloji hükmü: imkânsız ilişki sebebiyle reddedilir (ör. tarih
+  karşı tarafın ölümünden sonra), şüpheli olan uyarıyla kaydedilir. Kaynaksız ilişki eklenemez.
+  Fişler bu bilgisayarda kalır ve yedeğe yazılır.
+- Kartın başlığında doğum ve ölüm tarihleri; birden çok rivayet varsa "ihtilaflı". Atıflara tarih
+  girmez.
+
 ## 0.5.0-beta.3.20 — Evre 3: doğrulama, Istılah, çevrimiçi arama, baskılar, neşir ayrımı
 
 - **Kaynak doğrulama** (Evre 3): bir kayıt Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla

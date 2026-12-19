@@ -244,6 +244,7 @@ const FAKE_OFFICE = String.raw`
 const checks = [];
 const check = (label, condition, detail = "") => {
   checks.push({ label, ok: Boolean(condition), detail });
+  if (process.env.SMOKE_DEBUG && !condition) console.error("FAIL", label, String(detail).slice(0, 800));
 };
 
 // In EMBED mode every selector and in-page lookup goes into Vefeyât's shadow root.
@@ -1387,6 +1388,39 @@ try {
     await cf().locator("button[type=submit]").click();
     await card.waitForSelector("#person-card :text('Mezhep: Şâfiî')", { timeout: 5000 }).catch(() => {});
     check("person card: sourced information can be added from the card", ((await card.textContent("#person-card")) ?? "").includes("Mezhep: Şâfiî (kaynak: Yapay Tabakat"), await card.textContent("#person-card"));
+    // W3.03: sourced scholarly relations with a chronology verdict; the other party only from the catalog.
+    const rel = () => card.locator("#person-card .card-relations");
+    check("person card: dates in the header and an empty relations section", /ö\. 60[56]\/12(09|10)/.test(await part(".card-life").textContent()) && (await rel().textContent()).includes("Kaynaklı ilişki eklenmemiş"), await part(".meta").first().textContent());
+    await rel().locator(".rel-add summary").click();
+    const rf = () => rel().locator(".rel-add form");
+    await rf().locator("select[name=relation]").selectOption("karsilasma:from");
+    await rf().locator("input[name=other]").fill("Pezdevî");
+    const offered = await rf().locator("datalist option").evaluateAll((os) => os.map((o) => o.value));
+    check("person card: the other party is offered from the catalog with its date", offered.includes("Pezdevî, Ebü’l-Usr (ö. 482/1089)") && offered.includes("Pezdevî, Ebü’l-Yüsr (ö. 493/1100)"), offered.join(" | "));
+    await rf().locator("input[name=other]").fill("Pezdevî, Ebü’l-Usr (ö. 482/1089)");
+    await rf().locator("input[name=source]").fill("Yapay Tabakat");
+    await rf().locator("input[name=date]").fill("600/1203");
+    await rf().locator("button[type=submit]").click();
+    await card.raw.waitForTimeout(300);
+    const refused = (await card.raw.textContent("#message")) ?? "";
+    check("person card: a chronologically impossible relation is refused with its reason", refused.includes("imkânsız") && refused.includes("ölümünden sonra") && (await rel().locator("li").count()) === 1, refused);
+    await rf().locator("select[name=relation]").selectOption("reddiye:to");
+    await rf().locator("input[name=date]").fill("");
+    await rf().locator("input[name=source]").fill("");
+    await rf().locator("button[type=submit]").click();
+    await card.raw.waitForTimeout(300);
+    check("person card: an unsourced relation is refused", ((await card.raw.textContent("#message")) ?? "").includes("kaynaksız"), await card.raw.textContent("#message"));
+    await rf().locator("input[name=source]").fill("Yapay Tabakat");
+    await rf().locator("input[name=page]").fill("12");
+    await rf().locator("button[type=submit]").click();
+    await card.waitForSelector("#person-card .card-relations li:has-text('Reddiye yazdığı')", { timeout: 5000 }).catch(() => {});
+    const relText = (await rel().textContent()) ?? "";
+    check("person card: a sourced relation is listed with its direction, source and chronology", relText.includes("Reddiye yazdığı: Pezdevî, Ebü’l-Usr (ö. 482/1089)") && relText.includes("kaynak: Yapay Tabakat, 12") && relText.includes("Kronoloji: Kronolojik çelişki bulunmadı."), relText);
+    const stored = await card.raw.evaluate(() => new Promise((res) => { const r = indexedDB.open("derkenar"); r.onsuccess = () => { const db = r.result; const names = [...db.objectStoreNames]; const st = names.includes("meta") ? "meta" : names[0]; const g = db.transaction(st).objectStore(st).get("otorite:iliskiler"); g.onsuccess = () => res(JSON.stringify(g.result ?? null)); g.onerror = () => res("hata"); }; r.onerror = () => res("hata"); }));
+    check("person card: the relation is kept in the existing meta store", stored.includes("reddiye") && stored.includes("Yapay Tabakat"), stored.slice(0, 300));
+    await rel().locator("li", { hasText: "Reddiye yazdığı" }).locator("button", { hasText: "Kaldır" }).click();
+    await card.waitForSelector("#person-card .card-relations li:has-text('Kaynaklı ilişki eklenmemiş')", { timeout: 5000 }).catch(() => {});
+    check("person card: a relation slip can be removed", (await rel().textContent()).includes("Kaynaklı ilişki eklenmemiş"), await rel().textContent());
     await select(card, "Bu konuda");
     await select(card, "Fahreddin er-Râzî");
     await card.raw.waitForTimeout(400);

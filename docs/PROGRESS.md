@@ -31,7 +31,7 @@ tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur.
 | W2.05 | Kaynaklandırma görevleri | Otomatik testleri başarılı | Evre 2: sekiz tür, öncelik, gizli yer imiyle bağ, süzgeç, Git/doğrula, teslim raporu; belge ayarında; `test/gorev.test.ts`, smoke. KI-155. Gerçek Word'de denenmedi (G1–G9) |
 | W3.01 | Katalog kökeni ve hata bildirimi | Kısmen tamamlandı | 2026-12-19 (kullanıcı onayıyla): parça düzeni küçültüldü, sorgu başına ortanca 1.189 → 354 KB gzip, sonuçlar aynı (`docs/BENCHMARKS.md`). İhtilaflı baskılar işaretlenerek dışa aktarılır (AC-W3.01-4; veri toplama oturumunun yeniden dışa aktarımını bekliyor). Gerçek ağ ölçümü yok. E4.01; KI-030 (lisans) beta'yı engeller |
 | W3.02 | Üç katmanlı arama | Otomatik testleri başarılı | 2026-12-19: atıf arama kutusunda kütüphane, yerleşik katalog ve (istenince) Crossref + K10plus; belirleyici süzgeç, mükerrer ayıklama, tek tıkla ekleme. `src/core/haricarama.ts`, `test/haricarama.test.ts`, smoke; gerçek servislerle ölçüm (ortanca 1,65 sn). Türkçe dizinler (TR Dizin, DergiPark, İSAM) yok (KI-163). Gerçek Word'de denenmedi. E4.02 |
-| W3.03 | Vefeyât şahıs otoritesi Word'de | Geliştiriliyor | E4.04, E4.07, E4.08 kanıtları (Şahıslarım, şahıs kartı, alfabeler arası arama taklit Word'de) |
+| W3.03 | Vefeyât şahıs otoritesi Word'de | Otomatik testleri başarılı | 2026-12-19: şahıs kartında kaynaklı ilmî ilişkiler (hoca-talebe, icâzet, reddiye, şerh …) ve her fişte kronoloji hükmü (imkânsız olan reddedilir), karşı taraf yalnız katalogdan ve aynı adlılar ayrı; başlıkta doğum/ölüm ve "ihtilaflı". Meta deposunda `otorite:iliskiler` (şema değişmedi), yedekte. `src/core/otorite/iliski-kayit.ts`, `test/otorite/iliski-kayit.test.ts`, Vefeyât smoke; ölçüm `scripts/bench-iliskiler.mjs`. Önceki kanıtlar: E4.04, E4.07, E4.08 (Şahıslarım, şahıs kartı, alfabeler arası arama, bağlamsal teşhis açıklaması, dış kimlik bağlantıları). Masaüstü Atlas eşitlemesi yok (KI-166). Gerçek Word'de denenmedi |
 | W3.04 | Künye ID Word yüzeyi | Geliştiriliyor | 2026-12-19: baskı katmanı Word'de, otomatik testleri başarılı: atıf aramasında "Baskılar" (kütüphane + katalog, doğrulanmışlık, tahkik/tercüme, baskı kimliği), belgeye özgü baskı tercihi, sepette tercih dışı baskı uyarısı, Denetim'de karışık baskı. `src/core/baskilar.ts`, `test/baskilar.test.ts`, smoke. Eser/versiyon/nüsha/pasaj kimlikleri ve eser ilişkileri Word'de yok (AC-W3.04-8, KI-164). Gerçek Word'de denenmedi. E4.05, E4.06 |
 | W3.05 | Istılah: terim ve transkripsiyon denetimi | Otomatik testleri başarılı | 2026-12-19: sözlük yerleşik DİA verisinden (DİA'nın terim/ilim dediği 1.649 madde, kimlik DİA madde no.), Denetim → Terimler: karışık yazım, eş yazımlı kavramlar ayrı, belge sözlüğü, yer gösterme, sözlük araması. `test/istilah.test.ts`, smoke. Eksikler giderildi: ikinci ölçüt (1.713 terim, Hads), ses düşmesi, atıf/kaynakça sayılmaz, önizlemeli toplu değiştirme, 653 terimde Wikidata Arapça/İngilizce adı (EI3 değil, KI-162). Gerçek Word'de denenmedi |
 | W3.06 | Kaynak doğrulama | Otomatik testleri başarılı | 2026-12-18: çekirdek `src/core/dogrulama.ts` (altı sonuç, alan bazında karşılaştırma, baskı ayrımı), kayıt düzenleyicide ve Denetim'de; `test/dogrulama.test.ts`, smoke. Haricî kaynak ve ölçüm yok (KI-158, KI-159). Gerçek Word'de denenmedi |
@@ -101,6 +101,14 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-19 — W3.03: şahıs kartında ilmî ilişkiler
+
+Dal `claude/evre-1-atif-motoru`, birleştirilmedi. Kriterler AC-W3.03-1…9 (8 ve 9 açık).
+
+- Kaynaklı ilişki fişleri ve kronoloji hükmü Word şahıs kartında; masaüstü kuralları (`checkRelation`, `checkChronology`) aynen kullanıldı. Karşı taraf yalnız katalogdan, aynı adlılar kaynaklarıyla ayrı; birleştirme yok.
+- Depolama mevcut meta deposunda (`otorite:iliskiler`), IndexedDB şeması değişmedi; yedek/geri yükleme eklendi. Yeni Office.js çağrısı yok.
+- `npm test` 96 dosya / 1.446 test, typecheck, build (açılış otorite denetimi), smoke (Künye + Vefeyât 209/209) geçti. Ölçüm `docs/BENCHMARKS.md`. Gerçek Word'de denenmedi. Açık: KI-166.
 
 ### 2026-12-17 — Evre 2: klavye merkezli yazım
 

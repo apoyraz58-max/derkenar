@@ -112,6 +112,15 @@ async function restoreExtra(extra: BackupExtra): Promise<string[]> {
       done.push(`${n} şahıs bilgisi (Şahıslarım)`);
     }
   }
+  if (extra.personRelations && (await getMeta<unknown>("otorite:iliskiler")) === undefined) {
+    const { parseRelations } = await import("../../core/otorite/iliski-kayit.js");
+    const list = parseRelations(extra.personRelations);
+    if (list.length) {
+      await setMeta("otorite:iliskiler", list);
+      (await import("./iliskiler.js")).resetRelations();
+      done.push(`${list.length} ilmî ilişki fişi (şahıs kartı)`);
+    }
+  }
   return done;
 }
 
@@ -522,10 +531,10 @@ async function exportText(only?: readonly Item[]): Promise<{ name: string; text:
     case "backup": {
       if ($<HTMLSelectElement>("ex-scope").value === "library") {
         // The whole library, losslessly: trash too, and what is kept beside the records (no API keys, no files).
-        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari"].map((k) => getMeta<unknown>(k)));
+        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices, personRelations] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari", "otorite:iliskiler"].map((k) => getMeta<unknown>(k)));
         return {
           name: `kunye-yedek-${date}.json`,
-          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices }),
+          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices, personRelations }),
           type: "application/json",
         };
       }
