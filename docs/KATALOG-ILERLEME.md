@@ -842,3 +842,20 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - typecheck, test (1.310) ve build geçti.
 - Sıradaki adım: kalan multiple-isbn (1.112 iki farklı çekirdek): ISBN'lerden biri katalogda zaten bir baskıya bağlıysa ve
   başlık/yazar/yayınevi/yıl uyuşuyorsa o baskıya güvenli bağlama ölçümü.
+
+## 19 Aralık 2026 (TR) — zamanlanmış çalıştırma (akşam 22:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi. Kod değişikliği yok; yeniden kurulum gerekmedi.
+- Ölçüm (uygulanmadı): kalan multiple-isbn kayıtlarından (1.215) ISBN'lerinden biri tek bir baskıya bağlı ve başlık/yazar/
+  yayınevi/yıl uyuşan yalnız 34 kayıt var; bir kısmı aynı yayınevinin ciltli/karton gibi gerçekten farklı ISBN'leri. Kazanç
+  küçük, baskı karıştırma riski var.
+- Ölçüm — kullanıcı kararı bekliyor (kimliksiz çiftler): ortak ISBN/DOI'siz "possible-duplicate" kayıtlarında başlık, yazar,
+  yayınevi ve baskı zaten uyuşuyor. Bunlardan tek adaylı olup ayrıca yayın yılı, yayın yeri ve sayfa sayısı da birebir aynı
+  olanlar: ISAM 897, K10plus 1.314, DNB 17, yayınevi 1 (toplam 2.229). Örnek: "Din Üstüne", Kültür Bakanlığı, Ankara 1979,
+  201 s. (ISAM ve K10plus). Belgedeki ilke ("kimliksiz benzerlik inceleme gerektirir") gereği bu kayıtlar otomatik
+  bağlanmadı. Öneri: bu dar ölçütle eşleştirip `unidentified-match` bilgi notu düşmek; yer ya da sayfa farkı olanlar
+  ("Kur'an'da İki Mesele" İstanbul/Konya, "Fener Patrikhanesi" 273/277 s.) incelemede kalır.
+- Sayılar (değişmedi): baskı 222.127, ilahiyat 39.490; ISAM eşleşen 5.177, inceleme 5.282; K10plus inceleme 13.283;
+  possible-duplicate 7.635; geçersiz ISBN 999. Yerleşik kitap verisi dalda 219.140; main'de 219.227.
+- Sıradaki adım: kullanıcı kimliksiz çiftler önerisini onaylarsa kuralı yaz ve yeniden kur; onaylamazsa ISAM başlıklarında
+  Arapça/Osmanlıca transkripsiyon tutarlılığı.
