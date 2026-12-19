@@ -29,7 +29,7 @@ tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur.
 | W2.03 | Atıf pusulası | Otomatik testleri başarılı | Evre 2: eser kullanım haritası pusulaya genişletildi (toplam, cilt, yer, tekrar, ilk/son, bölüm); eldeki atıf sırasından kurulur; `test/pusula.test.ts`, smoke. KI-152, KI-153. Gerçek Word'de denenmedi (P1–P5) |
 | W2.04 | Akıllı iç atıflar | Otomatik testleri başarılı | Evre 2: REF/PAGEREF/NOTEREF alanları, gizli yer imleri, güncelle ve doğrula, elle yazılmış gönderme taraması; `test/icatif.test.ts`, smoke (taklit Word modeli). KI-156 (P1: gerçek Word doğrulaması şart). Gerçek Word'de denenmedi (I1–I8) |
 | W2.05 | Kaynaklandırma görevleri | Otomatik testleri başarılı | Evre 2: sekiz tür, öncelik, gizli yer imiyle bağ, süzgeç, Git/doğrula, teslim raporu; belge ayarında; `test/gorev.test.ts`, smoke. KI-155. Gerçek Word'de denenmedi (G1–G9) |
-| W3.01 | Katalog kökeni ve hata bildirimi | Başlanmadı | E4.01; KI-030 (lisans) beta'yı engeller |
+| W3.01 | Katalog kökeni ve hata bildirimi | Kısmen tamamlandı | 2026-12-19 (kullanıcı onayıyla): parça düzeni küçültüldü, sorgu başına ortanca 1.189 → 354 KB gzip, sonuçlar aynı (`docs/BENCHMARKS.md`). Çelişen alanlar (AC-W3.01-4) ve gerçek ağ ölçümü yok. E4.01; KI-030 (lisans) beta'yı engeller |
 | W3.02 | Üç katmanlı arama | Başlanmadı | E4.02 |
 | W3.03 | Vefeyât şahıs otoritesi Word'de | Geliştiriliyor | E4.04, E4.07, E4.08 kanıtları (Şahıslarım, şahıs kartı, alfabeler arası arama taklit Word'de) |
 | W3.04 | Künye ID Word yüzeyi | Geliştiriliyor | E4.05, E4.06 çekirdekte; Word yüzeyi yok |

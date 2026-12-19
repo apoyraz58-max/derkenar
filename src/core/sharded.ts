@@ -35,7 +35,7 @@ export class ShardedCatalog<R> {
     }
     return p;
   }
-  chunk(n: number): Promise<R[]> {
+  chunk(n: number, dir = "r"): Promise<R[]> {
     let p = this.chunks.get(n);
     if (p) {
       // En son kullanılan sona: taşma olunca en eski parça bırakılır.
@@ -43,7 +43,7 @@ export class ShardedCatalog<R> {
       this.chunks.set(n, p);
       return p;
     }
-    p = this.load<R[]>(`${this.dir}/r/${n}.json`).catch(() => {
+    p = this.load<R[]>(`${this.dir}/${dir}/${n}.json`).catch(() => {
       this.chunks.delete(n);
       return [];
     });
@@ -55,6 +55,19 @@ export class ShardedCatalog<R> {
   get heldChunks(): number {
     return this.chunks.size;
   }
+}
+
+/**
+ * Sözcüğün öneklerini taşıyan dizin parçaları. Bölünmüş parçada sözcüğün bir harf uzun öneki
+ * izlenir; sözcük bölünmüş önekin kendisiyse (ör. "tur") önek araması için bütün alt parçalar
+ * gerekir. `split` olmayan eski yayınlarda her sözcük için tek, üç harflik parça.
+ */
+export function shardsFor(word: string, m: Pick<ArticleMeta, "shards" | "split">): string[] {
+  const split = new Set(m.split ?? []);
+  let p = shardOf(word);
+  while (split.has(p) && word.length > p.length) p = word.slice(0, p.length + 1);
+  if (!split.has(p)) return m.shards.includes(p) ? [p] : [];
+  return m.shards.filter((s) => s.startsWith(p));
 }
 
 export async function shardedSearch<R>(
@@ -69,9 +82,9 @@ export async function shardedSearch<R>(
   if (!words.length) return { recs: [], total: 0 };
   const m = await cat.loadMeta();
   if (!m) return { recs: [], total: 0 };
-  const have = new Set(m.shards);
-  if (words.some((w) => !have.has(shardOf(w)))) return { recs: [], total: 0 };
-  const shards = await Promise.all(words.map((w) => cat.term(shardOf(w))));
+  const parts = words.map((w) => shardsFor(w, m));
+  if (parts.some((p) => !p.length)) return { recs: [], total: 0 };
+  const shards = await Promise.all(parts.map(async (p) => (p.length === 1 ? cat.term(p[0]!) : Object.assign({}, ...(await Promise.all(p.map((s) => cat.term(s))))))));
   const inter = (lists: number[][]) => {
     const l = [...lists].sort((a, b) => a.length - b.length);
     return l.slice(1).reduce((acc, x) => intersect(acc, x), l[0] ?? []);
@@ -83,7 +96,7 @@ export async function shardedSearch<R>(
   const ordered = [...exact, ...ids.filter((id) => !ex.has(id))];
   // Sıralama için ilk 40 aday indirilir (aynı parçadakiler tek istekte), tam tutan yazar/başlık öne alınır.
   const top = ordered.slice(0, 40);
-  const get = async (id: number) => (await cat.chunk(Math.floor(id / m.per)))[id % m.per]!;
+  const get = async (id: number) => (await cat.chunk(Math.floor(id / m.per), m.records))[id % m.per]!;
   const recs = (await Promise.all(top.map(get))).filter(Boolean);
   const ranked = rank(q, recs);
   // Az sonuç: yazar adı kaynakta baş harfle yazılmış olabilir ("sabri erturhan" -> "Erturhan, S.").

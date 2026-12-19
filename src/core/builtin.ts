@@ -284,6 +284,13 @@ export interface ArticleMeta {
   per: number;
   /** Var olan dizin parçaları. */
   shards: string[];
+  /** Bir harf daha uzun öneklere bölünmüş parçalar (yoksa hepsi üç harflik; eski yayınlar). */
+  split?: string[];
+  /**
+   * Kayıt parçalarının klasörü (yoksa "r"). Parça boyutu değişince klasör de değişir: önbellekte
+   * kalmış eski meta yeni dosyaları yanlış bölmeyle okuyup başka kaydı göstermesin, bulamasın.
+   */
+  records?: string;
 }
 
 /** Sıralı kayıt numaraları, art arda farkları 36 tabanında: [3, 10, 47] → "3,7,11". */

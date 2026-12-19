@@ -199,6 +199,16 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.06-7 |  | İsteğe bağlı haricî kaynaklar (DOI kayıt ajansı, ISBN servisleri) kullanıcı açıkça istediğinde |
 | AC-W3.06-8 |  | Bağımsız test envanterinde doğru eşleşme ve yanlış eşleşme oranı ölçülmüş |
 
+#### W3.01 — Katalog parçaları ve kaynaklar arası fark
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W3.01-1 | Z | Toplama dosyaları ve kayıt kimlikleri değişmeden yalnız paketleme değişir; 30 sorguluk ölçümde sonuçlar ve toplamlar öncekiyle aynı (`scripts/bench-katalog.mjs`, `test/katalog-parca.test.ts`) |
+| AC-W3.01-2 | Z | Sorgu başına indirilen veri ölçülüp önce/sonra yazılmış (`docs/BENCHMARKS.md`); site Pages denetimi (950 MB) altında |
+| AC-W3.01-3 | Z | Önbellekte kalmış eski meta yeni dosyalarla başka kayıt gösteremez (kayıt parçaları boyuta göre ayrı klasörde) |
+| AC-W3.01-4 |  | Kaynaklar arası çelişen alanlar yayımlanmış kayıtta saklanır ve kayıt bilgisinde gösterilir; veri yoksa uydurulmaz |
+| AC-W3.01-5 |  | Gerçek ağda (Word, Pages) arama süresi önce/sonra ölçülmüş |
+
 ## E0.01 — Proje hafızası
 
 | Kimlik | Z | Kriter |

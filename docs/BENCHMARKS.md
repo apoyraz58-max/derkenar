@@ -1159,3 +1159,58 @@ Gerçek Word'de gecikme ölçülmedi.
 içinde konumu bir `context.sync()` çağrısıyla doğruladı. Düzenleme ekranından
 kaynak eklenirken bu kontrol kaydetme anında yapılır. Önceki paragrafı veya
 belgenin kalanını aramaz. Gerçek Word'de süre ölçülmedi.
+
+## 19 Aralık 2026 — Yerleşik katalog parçaları (W3.01)
+
+Komut: `node scripts/bench-katalog.mjs dist/v-base dist/addin/data` (30 sabit sorgu; her sorgu
+soğuk önbellekle, makale ve kitap kataloğunda birlikte; meta sayılmaz). Ölçülen, istenen dosya
+sayısı ve dosyaların gzip boyutudur (GitHub Pages gzip ile sunar). **Ağ süresi ölçülmedi**; yerel
+diskte okuma süresi anlamlı olmadığından yazılmadı.
+
+| Düzen | Toplam istek | Toplam gzip | Ortanca / en çok (sorgu başına) | Site (`du -sm`) |
+|---|---|---|---|---|
+| Önce: 250 kayıtlık parça, dizin 3 harf | 1.617 | 35.100 KB | 1.189 KB / 1.958 KB | 629 MB |
+| Yalnız dizin bölme (64 KB) | 1.729 | 33.312 KB | 1.162 KB / 1.958 KB | — |
+| 50 kayıt + dizin bölme (**seçilen**) | 2.078 | 10.505 KB | 354 KB / 662 KB | 700 MB |
+| 25 kayıt + dizin bölme | 2.156 | 6.489 KB | 217 KB / 501 KB | ≈745 MB |
+
+Sonuç kimlikleri ve toplamlar 30 sorgunun hepsinde öncekiyle aynı (betik karşılaştırır).
+Yükün çoğu dizin değil kayıt parçalarıdır: ilk 40 aday dağınık parçalarda durduğundan her aday
+ayrı bir parça indirtir. 25 kayıtlık parça daha az bayt indirir ama Pages sınırına (950 MB
+denetimi) payı azaltır; katalog büyüdükçe pay gerektiğinden 50 seçildi.
+Bölünmüş önekin kendisi aranınca ("türk" → `turk`) önek araması bütün alt parçaları ister:
+"türk tarihi" 68 yerine 157 istek (gzip 1.797 → 661 KB).
+
+| Sorgu | Önce: istek / gzip | Sonra: istek / gzip |
+|---|---|---|
+| kur'an tefsir | 56 / 1344 KB | 61 / 364 KB |
+| türk tarihi | 68 / 1797 KB | 157 / 661 KB |
+| hadis usulü | 63 / 1249 KB | 78 / 385 KB |
+| gazali ihya | 83 / 1957 KB | 97 / 562 KB |
+| ibn teymiyye | 59 / 1132 KB | 63 / 296 KB |
+| tasavvuf | 28 / 703 KB | 61 / 351 KB |
+| islam hukuku | 44 / 1020 KB | 63 / 395 KB |
+| osmanlı medrese | 63 / 1303 KB | 74 / 379 KB |
+| fıkıh usulü | 63 / 1266 KB | 74 / 375 KB |
+| kelam | 47 / 961 KB | 70 / 359 KB |
+| mutezile | 58 / 1189 KB | 70 / 339 KB |
+| eş'ari | 61 / 1243 KB | 76 / 377 KB |
+| maturidi te'vilat | 40 / 834 KB | 44 / 224 KB |
+| beyzavi | 51 / 1098 KB | 55 / 283 KB |
+| buhari sahih | 55 / 1156 KB | 60 / 285 KB |
+| zemahşeri keşşaf | 43 / 879 KB | 48 / 227 KB |
+| fahreddin razi | 64 / 1237 KB | 74 / 353 KB |
+| ibn sina | 61 / 1352 KB | 74 / 398 KB |
+| farabi | 58 / 1261 KB | 68 / 333 KB |
+| ibn rüşd | 60 / 1174 KB | 69 / 342 KB |
+| taftazani | 41 / 659 KB | 47 / 179 KB |
+| siyer | 52 / 1092 KB | 72 / 374 KB |
+| kerbela | 69 / 1326 KB | 72 / 345 KB |
+| din eğitimi | 39 / 888 KB | 84 / 382 KB |
+| değerler eğitimi | 55 / 1344 KB | 60 / 331 KB |
+| türkiye | 23 / 799 KB | 67 / 331 KB |
+| karar | 72 / 1757 KB | 77 / 391 KB |
+| sabri erturhan | 35 / 693 KB | 37 / 222 KB |
+| umdetul kari | 50 / 1438 KB | 65 / 389 KB |
+| takrir | 56 / 934 KB | 61 / 256 KB |
+

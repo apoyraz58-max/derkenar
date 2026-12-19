@@ -7,6 +7,9 @@
   bütün kaynaklar). Sonuç: Doğrulanmış, Muhtemel eşleşme, Bibliyografik bilgileri çelişkili, Baskısı
   belirsiz, İnceleme gerekli ya da Doğrulanamadı. Katalogdaki değer yalnız "Kataloğunkini al" ile
   kayda yazılır. Katalogda bulunmamak kaynağın yanlış olduğu anlamına gelmez.
+- **Daha hızlı katalog araması**: yerleşik kitap ve makale kataloğu daha küçük parçalarla
+  yayımlanır; bir arama ortalama üçte bir kadar veri indirir (ölçüm: ortanca 1,2 MB → 354 KB).
+  Sonuçlar aynıdır. Bu değişiklik kararlı sürümle yayımlanınca geçerli olur.
 
 ## 0.5.0-beta.3.19 — Boş kaynakça
 

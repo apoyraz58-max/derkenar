@@ -7,6 +7,13 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 
 
+## 2026-12-19 — Yayın paketlemesi: daha küçük parçalar (kullanıcı onayıyla, W3.01)
+
+- Toplama dosyalarına (`data/builtin/*.jsonl.gz`, `data/catalog/`, toplayıcılar) dokunulmadı; kayıtlar, sıraları ve kimlikleri aynı. Değişen yalnız `scripts/builtin.ts` paketleyicisi ve aramanın okuyuşu (`src/core/sharded.ts`).
+- Kayıt parçası 250 yerine 50 kayıt ve `r50/` klasöründe (`meta.records`); 64 KB'ı aşan dizin parçası bir harf uzun öneklere bölünür (`meta.split`). Eski meta okunmaya devam eder.
+- Ölçüm (`scripts/bench-katalog.mjs`, 30 sorgu): sorgu başına ortanca 1.189 → 354 KB gzip; sonuçlar aynı. Site 629 → 700 MB (Pages denetimi 950 MB). Ayrıntı `docs/BENCHMARKS.md`.
+- Toplama oturumu için: yeni kayıt eklemek değişmedi; derleme yeni düzeni kendisi üretir.
+
 ## 2026-12-17 — Şamile kartlarından eksik yayınevi ve yer (kullanıcı onayıyla)
 
 - Sorun (kullanıcı örneği: İbn Emîru Hâc, et-Takrîr ve't-tahbîr, Şamile no. 21605): katalogda yalnız "1318/1900" vardı; kart "الطبعة: الأولى، بالمطبعة الكبرى الأميرية، ببولاق مصر ١٣١٦ - ١٣١٨ هـ" diyor (yayınevi ayrı alanda değil, baskı satırında). Dâru'l-Kütübi'l-İlmiyye'nin bu baskıyı ofsetle çoğalttığı kartta ayrıca yazılı.
