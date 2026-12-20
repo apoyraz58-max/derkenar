@@ -2,6 +2,12 @@
 
 ## Yayımlanmamış
 
+- **Versiyon, yazma nüsha ve pasaj** (Künye ID, "Baskılar" paneli): her baskıda metin versiyonu
+  (ör. "Arapça asıl", "Türkçe tercüme"; dil kayıtta yoksa "dil bilinmiyor"). Eserin yazma nüshaları
+  kütüphane, demirbaş, varak, müstensih ve istinsah tarihiyle; bilginin katalogdan mı, kendi
+  incelemenizden mi geldiği ayrı yazılır, aynı ciltteki başka eserler gösterilir. Pasajlar bir
+  baskıda cilt/sayfa ya da bir nüshada varakla (12a) kısa alıntı ve notla saklanır; baskıdaki pasaj
+  "Atıfa ekle" ile sepete cilt ve sayfasıyla girer. Fişler bu bilgisayarda kalır ve yedeğe yazılır.
 - Kitap kataloğunda kaynakları ayrılan baskılar (3.272 kayıt): arama satırının ipucunda her
   kaynağın değeri. Kaynak doğrulama, atıfa girmeyen bir alanda (ör. sayfa sayısı) kaynaklar
   ayrılıyorsa bunu sonucun notunda açıkça yazar.

@@ -1091,7 +1091,21 @@ function wireTemplates(): void {
 }
 
 export function wireCite(): void {
-  wireEditions({ cite: (item) => addToBasket(item), redraw: () => (renderBasket(), renderResults()) });
+  wireEditions({
+    cite: (item, at) => {
+      addToBasket(item);
+      // Pasaj: cilt ve sayfa sepetteki atıfa yazılır (belgeye Ekle'yle girer).
+      const ref = at && [...S.basket].reverse().find((b) => b.id === item.key);
+      if (ref && at) {
+        ref.locator = at.locator;
+        if (at.volume) ref.volume = at.volume;
+        else delete ref.volume;
+        S.basketDirty = true;
+        renderBasket();
+      }
+    },
+    redraw: () => (renderBasket(), renderResults()),
+  });
   wireTemplates();
   void loadHafiza().then(() => {
     rankedOrder = undefined;

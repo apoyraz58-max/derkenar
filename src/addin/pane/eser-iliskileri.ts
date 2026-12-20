@@ -16,6 +16,7 @@ import type { Certainty, SourceRef } from "../../core/otorite/kaynak.js";
 import type { Item } from "../../core/zotero.js";
 import { getMeta, setMeta } from "../store.js";
 import { S, h, setMessage } from "./core.js";
+import { type CiteAt, manuscriptAndPassageSection } from "./nusha-pasaj.js";
 
 let relations: StoredWorkRelation[] | null = null;
 let attributions: StoredAttribution[] | null = null;
@@ -67,11 +68,11 @@ function certaintySelect(name: string): HTMLSelectElement {
 }
 
 /** Açık eserin ilişkileri ve nispetleri; eser anahtarı yoksa null. */
-export async function workSection(item: Item, redraw: () => void): Promise<HTMLElement | null> {
+export async function workSection(item: Item, redraw: () => void, cite: CiteAt): Promise<HTMLElement | null> {
   const self = workRefOfItem(item);
   if (!self) return null;
   await load();
-  const box = h("section", { class: "work-records", "aria-label": "Eser ilişkileri ve nispet" });
+  const box = h("section", { class: "work-records", "aria-label": "Eser ilişkileri, nispet, nüsha ve pasajlar" });
   box.append(h("p", { class: "muted small ed-workid" }, `Eser kimliği: ${self.id} (başlık ve müellif soyadından; aynı eserin baskıları ortak)`));
 
   // Nispet rivayetleri.
@@ -109,6 +110,8 @@ export async function workSection(item: Item, redraw: () => void): Promise<HTMLE
     rList.append(h("li", {}, h("strong", {}, `${viewLabel(r, self.id)}: `), workRefLabel(o), h("span", { class: "muted" }, ` (kaynak: ${r.sources.map(sourceText).join("; ")} · ${CERTAINTY_LABEL[r.certainty]})`), r.note ? h("span", { class: "muted" }, ` ${r.note}`) : "", " ", remove));
   }
   box.append(rList, relationForm(self, redraw));
+  // Yazma nüshalar ve pasajlar (AC-W3.04-13).
+  box.append(...(await manuscriptAndPassageSection(self, redraw, cite)));
   return box;
 }
 

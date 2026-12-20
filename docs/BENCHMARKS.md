@@ -1327,3 +1327,15 @@ kod değişmedi, fark kapsayıcı gürültüsü).
 
 Fişler yalnız "Baskılar" açılınca okunur; modül o zaman yüklenir. Word'de ölçülmedi.
 
+## 20 Aralık 2026 — Versiyon, nüsha, pasaj (W3.04, AC-W3.04-13)
+
+`node scripts/bench-baskilar.mjs` (5 çalıştırmanın ortancası; aynı kapsayıcı; 10.000 yapay kayıt).
+
+| Ölçüm | Ortanca |
+|---|---|
+| Pasaj formu: eserin kütüphanedeki baskıları (her panel çiziminde) | 18,9 ms |
+| 64 baskının versiyonu (KV) | 0,37 ms |
+
+İlk sürüm baskıları eser kimliğiyle (her kayıt için SHA-256) karşılaştırıyordu: 125,7 ms; eser
+anahtarıyla karşılaştırmaya geçildi (aynı sonuç). Yalnız "Baskılar" açılınca çalışır. Word'de ölçülmedi.
+

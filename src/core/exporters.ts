@@ -38,6 +38,9 @@ export interface BackupExtra {
   /** Eser ilişkileri ve nispet rivayetleri (W3.04). */
   workRelations?: unknown;
   workAttributions?: unknown;
+  /** Yazma nüsha ve pasaj fişleri (W3.04). */
+  manuscripts?: unknown;
+  passages?: unknown;
 }
 
 export function backup(items: readonly Item[], collections: readonly Collection[], extra?: BackupExtra): string {
