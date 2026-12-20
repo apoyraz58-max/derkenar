@@ -908,3 +908,19 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Yerleşik kitap verisi dalda 222.131 kayıt (3.256 ihtilaflı işaretli); main'de 222.125.
 - typecheck, test (1.442) ve build geçti.
 - Sıradaki adım: kimliksiz eşleşmelerdeki 186 yazar katkı çakışmasının örneklenmesi (ad yazımı mı, gerçekten farklı kişi mi).
+
+## 20 Aralık 2026 (TR) — zamanlanmış çalıştırma (akşam 22:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Denetim: kimliksiz eşleşmelerdeki yazar katkı çakışmalarından 25 örneğin hepsi aynı kişinin başka yazımıydı (harf/aksan:
+  "Salahî"/"Salâhî", K10plus'un ǧ'si "Divitçioǧlu"/"Divitçioğlu", "Ates"/"Ateş"; sıra: "Kemal, Yaşar"/"Yaşar Kemal").
+  Yanlış eşleşme görülmedi.
+- Kalite işi: harfleri birebir aynı olup yalnız ad sırası ya da alan bölünüşü (soyadı/ad ya da tek alan) farklı katkı artık
+  `contributor-spelling` bilgi notu; aksan ve harf farkı mevcut test ve ilke gereği ("Derin"/"Dérin") çakışma kalır.
+- Yeniden kurulum: baskı 222.131, ilahiyat 39.658; contributor-conflict 1.764 → 1.543, contributor-spelling 221;
+  ihtilaflı işaretli yerleşik kayıt 3.256 → 3.140. ISAM eşleşen 6.073, inceleme 4.385; K10plus eşleşen 4.660, inceleme 11.977;
+  field-conflict 2.820; possible-duplicate 5.371; geçersiz ISBN 999.
+- Yerleşik kitap verisi dalda 222.131 kayıt; main'de 222.125.
+- typecheck, test (1.443) ve build geçti.
+- Kullanıcıya sorulacak: aksan/harf farkı yalnız transkripsiyon ya da K10plus kodlaması olan adlar (ǧ/ğ, â/a, î/i) da bilgi notu
+  sayılsın mı? (Kalan 1.543 katkı çakışmasının büyük kısmı bu tür.)
