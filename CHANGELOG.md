@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.21 — Şahıs kartında ilmî ilişkiler, eser ilişkileri ve nispet
 
 - **Eser ilişkileri ve nispet** (Künye ID): "Baskılar" panelinde eserin Künye kimliği (aynı eserin
   baskıları ortak), şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme, zeyl … ilişkileri ve nispet
