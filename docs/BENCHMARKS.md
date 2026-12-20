@@ -1314,3 +1314,16 @@ Node 22). Katalog `vefeyat/data/catalog.csv` (7.934 şahıs); fişler yapay.
 Anahtar kurma çalışma kataloğu başına bir kez, ilk yazışta yapılır; ek kataloglarla büyüyen
 katalogda doğrusal artar (ölçülmedi). Kart kapalıyken hiçbir iş yapılmaz. Word'de ölçülmedi.
 
+## 19 Aralık 2026 — Eser ilişkileri: karşı eser araması (W3.04, AC-W3.04-8)
+
+`node scripts/bench-baskilar.mjs` (5 çalıştırmanın ortancası; aynı kapsayıcı). 10.000 yapay kayıtlık
+kütüphane. Aynı çalıştırmada önceki iki ölçüm 15,0 ve 10,4 ms çıktı (önceki ölçüm 21,0 ve 16,7 ms;
+kod değişmedi, fark kapsayıcı gürültüsü).
+
+| Ölçüm | Ortanca |
+|---|---|
+| Karşı eser araması, her tuşta (4 baskı → 1 eser) | 6,1 ms |
+| Sonuçsuz arama (bütün kütüphane taranır) | 3,9 ms |
+
+Fişler yalnız "Baskılar" açılınca okunur; modül o zaman yüklenir. Word'de ölçülmedi.
+

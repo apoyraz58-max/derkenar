@@ -121,6 +121,19 @@ async function restoreExtra(extra: BackupExtra): Promise<string[]> {
       done.push(`${list.length} ilmî ilişki fişi (şahıs kartı)`);
     }
   }
+  if (extra.workRelations || extra.workAttributions) {
+    const m = await import("../../core/otorite/eser-kayit.js");
+    let restored = false;
+    for (const [value, key, parse, label] of [[extra.workRelations, m.WORK_RELATIONS_KEY, m.parseWorkRelations, "eser ilişkisi"], [extra.workAttributions, m.ATTRIBUTIONS_KEY, m.parseAttributions, "nispet rivayeti"]] as const) {
+      if (!value || (await getMeta<unknown>(key)) !== undefined) continue;
+      const list = parse(value);
+      if (!list.length) continue;
+      await setMeta(key, list);
+      restored = true;
+      done.push(`${list.length} ${label}`);
+    }
+    if (restored) (await import("./eser-iliskileri.js")).resetWorkRecords();
+  }
   return done;
 }
 
@@ -531,10 +544,10 @@ async function exportText(only?: readonly Item[]): Promise<{ name: string; text:
     case "backup": {
       if ($<HTMLSelectElement>("ex-scope").value === "library") {
         // The whole library, losslessly: trash too, and what is kept beside the records (no API keys, no files).
-        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices, personRelations] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari", "otorite:iliskiler"].map((k) => getMeta<unknown>(k)));
+        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari", "otorite:iliskiler", "otorite:eser-iliskileri", "otorite:nispetler"].map((k) => getMeta<unknown>(k)));
         return {
           name: `kunye-yedek-${date}.json`,
-          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices, personRelations }),
+          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions }),
           type: "application/json",
         };
       }

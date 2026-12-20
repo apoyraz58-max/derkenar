@@ -2,6 +2,11 @@
 
 ## Yayımlanmamış
 
+- **Eser ilişkileri ve nispet** (Künye ID): "Baskılar" panelinde eserin Künye kimliği (aynı eserin
+  baskıları ortak), şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme, zeyl … ilişkileri ve nispet
+  rivayetleri. Her ilişki ve nispet kaynağıyla eklenir; eser birden çok şahsa nispet ediliyorsa
+  "ihtilaflı" yazılır, bir rivayeti reddetmek onu silmez. Karşı eser kütüphaneden seçilir; kayıtlar
+  birleştirilmez, atıflar değişmez. Fişler bu bilgisayarda kalır ve yedeğe yazılır.
 - **Şahıs kartında ilmî ilişkiler** (Vefeyât otoritesi): seçili addan açılan şahıs kartında
   hocası, talebesi, icâzet, eser okuma, şerh/hâşiye, reddiye, münazara … kaynağıyla (cilt, sayfa)
   eklenir. Karşı taraf katalogdan seçilir; aynı adlı kayıtlar DİA/Wikidata diye ayrı görünür, hiçbir

@@ -131,3 +131,11 @@ describe("karşı tarafı katalogdan seçme", () => {
     expect([...labels.values()].every((rows) => rows.length === 1)).toBe(true);
   });
 });
+
+describe("harf-i tarif bitişik yazılınca", () => {
+  it("\"ebul usr\" Ebü’l-Usr'u bulur", async () => {
+    const { findPersons } = await import("../../src/core/otorite/iliski-kayit.js");
+    const row = { shortName: "Yapay, Ebü’l-Usr", fullName: "", originalName: "", deathDate: "", description: "", source: "x" };
+    expect(findPersons([row], "ebul usr")).toHaveLength(1);
+  });
+});

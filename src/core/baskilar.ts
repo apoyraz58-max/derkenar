@@ -14,6 +14,8 @@
 import { type BookRec, BOOK_VERIFIED_HOW, bookCreators, bookDisputes } from "./builtin.js";
 import { nameKey, skeleton } from "./otorite/ad.js";
 import { catalogIdOfItem, manifestationIdOf } from "./otorite/katalog.js";
+import { type WorkRef, workIdOfKey } from "./otorite/eser-kayit.js";
+import { normalize } from "../../vefeyat/src/core/normalize.js";
 import type { CiteRef } from "./types.js";
 import { type Creator, type Item, titleOf, yearOf } from "./zotero.js";
 
@@ -212,3 +214,37 @@ export function mixedEditions(refs: readonly CiteRef[], lookup: (key: string) =>
   }
   return out;
 }
+
+/** Kütüphane kaydının eseri (W3.04 eser ilişkileri): eser anahtarından türetilen KE. */
+export function workRefOfItem(item: Item): WorkRef | null {
+  const key = workKeyOfItem(item);
+  if (!key) return null;
+  const a = item.creators.find((c) => c.creatorType === "author" && (c.lastName || c.name));
+  return { id: workIdOfKey(key), key, title: titleOf(item).replace(/\s*[:;].*$/, "").trim(), author: a ? (a.lastName ?? a.name ?? "") : "" };
+}
+
+/**
+ * İlişkinin karşı tarafı için kütüphanedeki eserler: yazılan sözcüklerin hepsi başlıkta ya da
+ * müellifte; aynı eserin baskıları tek satır. `except` açık eserin kimliği.
+ */
+export function findLibraryWorks(items: readonly Item[], q: string, except: string, limit = 8): WorkRef[] {
+  const words = normalize(q).split(/\s+/).filter((w) => w.length > 1);
+  if (!words.length) return [];
+  const seen = new Set<string>([except]);
+  const out: WorkRef[] = [];
+  for (const it of items) {
+    if (it.deleted || it.itemType !== "book") continue;
+    // Boşluksuz karşılaştırma: "Kitâbü'l-Metin" (kitabu l metin) "kitabul" ile de bulunur.
+    const hay = normalize(`${it.fields.title ?? ""} ${it.creators.map((c) => c.lastName ?? c.name ?? "").join(" ")}`).replace(/ /g, "");
+    if (!words.every((w) => hay.includes(w))) continue;
+    const ref = workRefOfItem(it);
+    if (!ref || seen.has(ref.id)) continue;
+    seen.add(ref.id);
+    out.push(ref);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export const workRefLabel = (w: WorkRef): string => `${w.title}${w.author ? ` — ${w.author}` : ""}`;
+

@@ -195,7 +195,7 @@ const keyCache = new WeakMap<readonly Person[], string[]>();
 function keysOf(catalog: readonly Person[]): string[] {
   let keys = keyCache.get(catalog);
   if (!keys) {
-    keys = catalog.map((p) => normalize(`${p.shortName} ${p.fullName}`));
+    keys = catalog.map((p) => normalize(`${p.shortName} ${p.fullName}`).replace(/ /g, ""));
     keyCache.set(catalog, keys);
   }
   return keys;
