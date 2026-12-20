@@ -333,6 +333,35 @@ export function unkeptWords(text: string, refs: readonly HandRef[]): string[] {
   return [...new Set(lost)];
 }
 
+/**
+ * The library's record with what a bibliography line adds to it ("4 Cilt", an article's pages:
+ * a footnote does not give them). Only empty fields and missing roles are filled; a value the
+ * record has is never changed. Null when the line adds nothing or describes another kind of work.
+ */
+export function completeFromLine(old: Item, read: Item): Item | null {
+  if (old.itemType !== read.itemType) return null;
+  const fields = { ...old.fields };
+  let added = false;
+  for (const [k, v] of Object.entries(read.fields)) {
+    if (!v || fields[k] || k === "title" || k === "shortTitle" || k === "citationKey") continue;
+    fields[k] = v;
+    added = true;
+  }
+  const roles = new Set(old.creators.map((c) => c.creatorType));
+  const creators = read.creators.filter((c) => c.creatorType !== "author" && !roles.has(c.creatorType));
+  return added || creators.length ? { ...old, fields, creators: [...old.creators, ...creators] } : null;
+}
+
+/**
+ * Words of a line that the library's record would not keep: those no reading of the line has a
+ * place for, and numbers the record contradicts (another volume count, other pages).
+ */
+export function lostBeside(line: string, kept: Item, read: Item): string[] {
+  const lostIn = (item: Item) => unkeptWords(line, [{ item, isNew: false, form: "full" }]);
+  const unread = new Set(lostIn(read));
+  return lostIn(kept).filter((w) => unread.has(w) || /\d/.test(w));
+}
+
 export function readHandNotes(notes: readonly string[], library: readonly Item[]): HandNote[] {
   const created: Item[] = [];
   const copies = copyFinder(library);
@@ -515,6 +544,9 @@ export interface HandInText {
 
 const YEAR = /\b((?:1[5-9]|20)\d{2})([a-z])?\b/;
 
+/** "2005a" as the record's own date. */
+const hasLetteredYear = (it: Item, year: string): boolean => new RegExp(`\\b${year}\\b`, "i").test(it.fields.date ?? "");
+
 function yearsOfItem(it: Item): string[] {
   return (it.fields.date ?? "").match(/\b\d{4}\b/g) ?? [];
 }
@@ -522,7 +554,8 @@ function yearsOfItem(it: Item): string[] {
 /**
  * "(Kara, 2005: 45)", "(Kara 2005, s. 45-47)", "(Kara ve Uludağ, 2010)", "(Kara vd., 2012; Ocak, 1996)":
  * each is matched to a work of the library by its first author's surname and the year
- * (2005a, 2005b: in the library's order). A parenthesis with any part that is not such a reference is left.
+ * (2005a, 2005b: in the library's order). A parenthesis with any part that is not such a reference is left;
+ * so is "2005a" when the library has one work of that year: the letter says there is another.
  */
 export function readInText(text: string, library: readonly Item[]): HandInText[] {
   const out: HandInText[] = [];
@@ -547,8 +580,10 @@ export function readInText(text: string, library: readonly Item[]): HandInText[]
         break;
       }
       const year = r[2]!;
-      const hits = library.filter((it) => !it.deleted && yearsOfItem(it).includes(year) && surnames(it)[0] !== undefined && (surnames(it)[0] === who || surnames(it)[0]!.endsWith(` ${who}`)));
-      const pick = r[3] ? hits[r[3].toLowerCase().charCodeAt(0) - 97] : hits.length === 1 ? hits[0] : undefined;
+      const own = library.filter((it) => !it.deleted && surnames(it)[0] !== undefined && (surnames(it)[0] === who || surnames(it)[0]!.endsWith(` ${who}`)));
+      const hits = own.filter((it) => yearsOfItem(it).includes(year));
+      const lettered = r[3] ? own.filter((it) => hasLetteredYear(it, year + r[3])) : [];
+      const pick = lettered.length === 1 ? lettered[0] : r[3] ? (hits.length > 1 ? hits[r[3].toLowerCase().charCodeAt(0) - 97] : undefined) : hits.length === 1 ? hits[0] : undefined;
       if (!pick) {
         ok = false;
         break;
@@ -561,6 +596,19 @@ export function readInText(text: string, library: readonly Item[]): HandInText[]
     }
   }
   return out;
+}
+
+/**
+ * Author–year citations typed by hand that readInText leaves as they are, as they stand in the text:
+ * "(Kara, 2005a: 12)" with one work of 2005, a work not in the library, and "Kara (2005: 60)",
+ * whose author's name is part of the sentence.
+ */
+export function leftInText(text: string, found: readonly HandInText[]): string[] {
+  const done = new Set(found.map((f) => f.match));
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\(([^()]{4,240})\)/g)) if (!done.has(m[0]) && inTextAuthorYears(m[0]).length) out.add(m[0]);
+  for (const c of inTextAuthorYears(text)) if (/^\p{Lu}[^()]*\([^()]*\)$/u.test(c.at)) out.add(c.at);
+  return [...out];
 }
 
 // ---------------------------------------------------------------- footnotes against the bibliography

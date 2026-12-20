@@ -4,7 +4,7 @@
  */
 import type { SavedSearch } from "../../core/searchquery.js";
 import { type BackupExtra, backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
-import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, mergeReimport, parseFile, pushToZotero, syncZotero } from "../../core/importers.js";
+import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, mergeReimport, parseFile, pushToZotero, splitPasted, syncZotero } from "../../core/importers.js";
 import { AUTO, autoFix, checkItem } from "../../core/isnad.js";
 import { exportLosses, lossSummary } from "../../core/exportloss.js";
 import { report, zoteroCsv, zoteroRdf } from "../../core/zoteroexport.js";
@@ -245,21 +245,29 @@ async function pasteRecords(): Promise<void> {
   if (!text) throw new Error("Künyeyi ya da künye listesini yapıştırın (İSNAD, APA …; RIS, BibTeX, DİA Atıf metni de olur).");
   const { isDia, parseDia } = await import("../../core/dia.js");
   const dia = isDia(text) ? parseDia(text) : null;
-  let items: Item[];
+  let items: Item[] = [];
   let source = "manual";
   let left: string[] = [];
   const unsureNotes: string[] = [];
+  // References written out may stand beside the records: both are read.
+  let plain = "";
   if (dia) {
     items = [dia];
     source = "dia";
   } else if (detectFormat(text) !== "unknown") {
-    const r = await parseFile(text, "yapıştırılan");
+    const parts = splitPasted(text);
+    plain = parts.plain;
+    const r = await parseFile(parts.records, "yapıştırılan");
     items = r.items;
   } else {
+    plain = text;
+    source = "serbest";
+  }
+  const fromRecords = items.length;
+  if (plain) {
     // Serbest künye: each line a reference in İSNAD, APA … — split into fields.
     const { expandSameAuthor, parseReference, splitReferences } = await import("../../core/freetext.js");
-    items = [];
-    for (const line of expandSameAuthor(splitReferences(text))) {
+    for (const line of expandSameAuthor(splitReferences(plain))) {
       const r = parseReference(line);
       if (!r) {
         left.push(line);
@@ -268,12 +276,11 @@ async function pasteRecords(): Promise<void> {
       items.push(r.item);
       if (r.unsure.length) unsureNotes.push(`${creatorLine(r.item) || titleOf(r.item).slice(0, 30)}: ${r.unsure.join(", ")}`);
     }
-    source = "serbest";
     if (!items.length) throw new Error("Künye okunamadı. Her satıra bir künye yazın (ör. İSNAD: \"Ad Soyad, Başlık (Yer: Yayınevi, Yıl).\" ya da \"Soyad, Ad. Başlık. Yer: Yayınevi, Yıl.\").");
   }
   if (!items.length) throw new Error("Metinde kaynak bulunamadı.");
   const v = currentView();
-  items = items.map((i) => ({ ...i, source, collections: v.kind === "collection" ? [v.key] : i.collections }));
+  items = items.map((i, n) => ({ ...i, source: n < fromRecords ? source : "serbest", collections: v.kind === "collection" ? [v.key] : i.collections }));
   const fixedNote = isnadFix(items);
   const { fresh, already } = splitExisting(items);
   box.value = left.join("\n");

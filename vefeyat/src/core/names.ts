@@ -224,6 +224,11 @@ export function prominence(shortName: string, query: string): number {
     buhari: "buhari muhammed b ismail",
     muslim: "muslim b haccac",
     taberi: "taberi muhammed b cerir",
+    // English spellings ("Al-Ghazālī").
+    ghazali: "gazzali",
+    alghazali: "gazzali",
+    alrazi: "fahreddin er razi",
+    arrazi: "fahreddin er razi",
   };
   let value = 0;
   const wanted = preferred[collapseLetters(query)];
@@ -288,6 +293,14 @@ export function headNisbaAliases(shortName: string, fullName: string): string[] 
     .slice(-2);
   const own = normalize(head);
   return nisbas.filter((n) => normalize(n) !== own).map((n) => `${head} ${n}`);
+}
+
+/**
+ * "İbn Hacer el-Askalânî" → "İbn Hacer": the way texts mostly write it. Several persons may share
+ * it (el-Heytemî is an İbn Hacer too), so it only finds the mention; the identity is not settled by it.
+ */
+export function ibnAlias(shortName: string): string {
+  return /^(İbn\s\p{Lu}[\p{L}‘’'ʿʾ]+)\s(?:el|er|es|et|ez|en|ed|eş)[-‐]\p{Lu}[\p{L}‘’'ʿʾ]+$/u.exec(shortName.trim())?.[1] ?? "";
 }
 
 /**

@@ -299,6 +299,11 @@ export class Renderer {
     // With no remaining cluster citeproc cannot unregister the last cited works incrementally.
     if (held.length && !next.length) return "son atıf silindi";
     if (JSON.stringify(uncited) !== this.uncitedSig) return "kaynakçaya eklenen";
+    // No citation brings a work that is only in the bibliography: its new data needs a full run.
+    if (this.changedItems.size) {
+      const cited = new Set(next.flatMap((c) => c.itemIds));
+      if (uncited.some((id) => this.changedItems.has(id) && !cited.has(id))) return "kaynak bilgisi";
+    }
     // citeproc re-disambiguates only the changed work: another work's "Ş. Doğan" could stay
     // "Ş. Doğan" where a full run writes "Doğan" (test/incremental.test.ts found it).
     if (this.ambiguityChanged) {
@@ -402,6 +407,17 @@ export class Renderer {
     if (!work.length) {
       const pivot = next.find((c, i) => cites(c) || held[i]?.id !== c.id || held[i]?.noteIndex !== c.noteIndex) ?? next[0];
       if (pivot) work.push(pivot);
+    }
+    // A call re-reads only the works of its own citation: each other work whose data changed
+    // needs one too, else the bibliography keeps its old entry (two records completed at once).
+    if (dataChanged) {
+      const covered = new Set(work.flatMap((c) => c.itemIds));
+      for (const c of next) {
+        if (!c.itemIds.some((id) => changedItems.has(id) && !covered.has(id))) continue;
+        work.push(c);
+        for (const id of c.itemIds) covered.add(id);
+      }
+      if (work.length > INCREMENTAL_LIMIT) return false;
     }
     const known = new Set(held.filter((c) => nextIds.has(c.id)).map((c) => c.id));
     let rendered = 0;
