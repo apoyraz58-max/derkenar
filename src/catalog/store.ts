@@ -4,7 +4,7 @@ import type { Authority } from "./authority.js";
 import type { BookDispute, BookRec } from "../core/builtin.js";
 import { authorKey, cleanClaim, digest, equivalent, isbnTypo, isTheologyCode, otherVolume, sameAuthorNames, sameHouse, sameMainTitle, sameTitleSpelling, sameVolumeTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
 import { checkItem } from "../core/isnad.js";
-import { emptyItem, type Creator, type Item } from "../core/zotero.js";
+import { creatorFull, emptyItem, type Creator, type Item } from "../core/zotero.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
 
@@ -540,7 +540,14 @@ export class Catalog {
         JOIN claims c ON c.id=k.claim_id JOIN raw_records r ON r.id=c.raw_id JOIN sources s ON s.id=r.source
         WHERE k.edition_id=? AND k.role=? ORDER BY k.position`, edition, role);
       if (old.length && JSON.stringify(old.map(c => creatorKey(c.value))) !== JSON.stringify(group.map(c => creatorKey(c.value)))) {
-        this.issue(raw, edition, "contributor-conflict", role);
+        // The same people in the same order, letter for letter, only split into fields or ordered otherwise ("Kemal,
+        // Yaşar" / "Yaşar Kemal", "Adnan-Adıvar" / "Adnan Adıvar"): a note, not a dispute. Any other letter, an accent
+        // included ("Derin" / "Dérin", "Salahî" / "Salâhî"), stays a contributor conflict.
+        const people = (rows: readonly ClaimRow[]) => rows.map(c => creatorFull(JSON.parse(c.value) as Creator)
+          .toLocaleLowerCase("tr").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()).join("|");
+        if (sameAuthorNames(people(old), people(group))) {
+          this.issue(raw, edition, "contributor-spelling", role, null, "info");
+        } else this.issue(raw, edition, "contributor-conflict", role);
       }
       if (!old.length || (!keepSelected && group[0]!.priority > old[0]!.priority)) {
         this.put("DELETE FROM contributions WHERE edition_id=? AND role=?", edition, role);

@@ -952,6 +952,25 @@ describe("bibliyografik katalog", () => {
     expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "contributor-conflict", detail: "author" }));
   });
 
+  it("yalnız ad sırası ya da alan bölünüşü farklı katkıyı bilgi notu sayar, harf farkını çakışma bırakır", () => {
+    const db = catalog();
+    const make = (id: string, creator: string): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: JSON.parse(creator), path: "100", kind: "person" as const }],
+      fields: Object.entries({ title: "Bir Kitap", ISBN: "9789751604439", place: "İstanbul", date: "1970" })
+        .map(([field, value]) => ({ field, value, path: field })),
+    });
+    db.job("ozgur-kunye", "a", "a");
+    db.batch("ozgur-kunye", "a", 0, [make("a", '{"creatorType":"author","lastName":"Kemal","firstName":"Yaşar"}')], true);
+    db.job("ozgur", "b", "b");
+    db.batch("ozgur", "b", 0, [make("b", '{"creatorType":"author","name":"Yaşar Kemal"}')], true);
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "contributor-spelling", detail: "author", level: "info" }));
+    expect(db.details(1)?.validation.map(v => (v as { code: string }).code)).not.toContain("contributor-conflict");
+    db.job("ttk", "c", "c");
+    db.batch("ttk", "c", 0, [make("c", '{"creatorType":"author","lastName":"Kemâl","firstName":"Yaşar"}')], true);
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "contributor-conflict", detail: "author" }));
+  });
+
   it("ISBN ve DOI ayrı baskıları gösteriyorsa kaydı tek baskıya bağlamaz", () => {
     const db = catalog();
     const record = (id: string, fields: Record<string, string>): RecordInput => ({
