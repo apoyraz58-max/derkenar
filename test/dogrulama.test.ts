@@ -123,3 +123,23 @@ describe("kaynaklar arasında ihtilaflı katalog kaydı (W3.01)", () => {
     expect(verifyItem(book({ title: "Deneme Kitabı", ISBN: "9789756794071", date: "2004" }), [cand(shown)]).verdict).toBe("dogrulanmis");
   });
 });
+
+describe("karşılaştırılmayan ihtilaflı alan (KI-161)", () => {
+  it("atıf alanları tutunca doğrulanmış, ama ayrılık notta yazılır", async () => {
+    const { verifyItem } = await import("../src/core/dogrulama.js");
+    const { emptyItem } = await import("../src/core/zotero.js");
+    const mk = () => {
+      const it = emptyItem("book");
+      Object.assign(it.fields, { title: "Yapay Kitap", publisher: "Yapay Yayınları", place: "İstanbul", date: "2011", ISBN: "9789759014292" });
+      it.creators = [{ creatorType: "author", lastName: "Yapayoğlu", firstName: "Ali" }];
+      return it;
+    };
+    const mine = mk();
+    const cat = mk();
+    cat.key = "CAT";
+    const v = verifyItem(mine, [{ item: cat, source: "katalog", disputes: { numPages: ["88", "87"] } }]);
+    expect(v.verdict).toBe("dogrulanmis");
+    expect(v.note).toContain("sayfa sayısı (88 / 87)");
+    expect(verifyItem(mine, [{ item: cat, source: "katalog" }]).note).not.toContain("ayrılıyor");
+  });
+});

@@ -1203,6 +1203,36 @@ try {
     await page.click("#clear-basket");
   }
 
+  // KI-161 (W3.01): yayımlanmış veride gerçek bir ihtilaflı baskı: arama satırında işaret ve uyarı,
+  // kayda eklenince ek bilgide, kaynak doğrulamada "Muhtemel eşleşme" (ihtilaflı alan doğrulanmış sayılmaz).
+  {
+    await page.fill("#q", "çelen islam hukukunda icma");
+    const drow = page.locator("#outside-offer .outside-row", { hasText: "İslam Hukukunda İcma" }).first();
+    await drow.waitFor({ timeout: 15000 }).catch(async () => fail(`disputed catalog book not offered: ${await page.textContent("#outside-offer")}`));
+    const dtext = (await drow.textContent()) ?? "";
+    console.log("İhtilaflı katalog satırı:", dtext.replace(/\s+/g, " ").trim().slice(0, 200));
+    const dtitle = (await drow.locator("button.outside").first().getAttribute("title")) ?? "";
+    if (!/ihtilaflı: sayfa sayısı/.test(dtext) || !dtitle.includes("88 (isam) / 87 (isam)")) fail(`disputed row: ${dtext} | ${dtitle}`);
+    await drow.locator("button.outside").first().click();
+    await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
+    const dmsg = (await page.textContent("#message")) ?? "";
+    if (!dmsg.includes("Kontrol edilecek: kaynaklar ayrılıyor") || !(await page.getAttribute("#message", "class"))?.includes("warning")) fail(`disputed record message: ${dmsg}`);
+    await page.click("#clear-basket");
+    await page.fill("#q", "islam hukukunda icma");
+    await page.locator("#results li", { hasText: "İslam Hukukunda İcma" }).first().locator(".r-edit").click();
+    await page.waitForSelector("#view-kaynak:visible");
+    const extra = await page.inputValue('[data-field="extra"]').catch(() => "");
+    if (!extra.includes("Kaynaklar arasında ihtilaf")) fail(`disputed record without the note in extra: ${extra}`);
+    await page.click("#view-kaynak details.menu > summary");
+    await page.click("#ed-verify");
+    await page.waitForSelector("#ed-verify-box .v-verdict", { timeout: 15000 }).catch(() => {});
+    const vbox = (await page.textContent("#ed-verify-box")) ?? "";
+    // Sayfa sayısı atıf alanı değildir: karşılaştırılan alanlar tutar, ayrılık notta açıkça yazılır.
+    if ((await page.textContent("#ed-verify-box .v-verdict")) !== "Doğrulanmış" || !vbox.includes("karşılaştırılmayan şu alanda ayrılıyor: sayfa sayısı (88 / 87)")) fail(`disputed record verification: ${vbox}`);
+    await page.click("#tab-atif");
+    await page.fill("#q", "");
+  }
+
   // Künye ID (W3.04): bir eserin baskıları (kütüphane + katalog), belgeye özgü tercih, sepette uyarı.
   {
     // Katalogdan bir baskı kütüphaneye alınır; sonra o kaydın "Baskılar"ı açılır.

@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- Kitap kataloğunda kaynakları ayrılan baskılar (3.272 kayıt): arama satırının ipucunda her
+  kaynağın değeri. Kaynak doğrulama, atıfa girmeyen bir alanda (ör. sayfa sayısı) kaynaklar
+  ayrılıyorsa bunu sonucun notunda açıkça yazar.
+
 ## 0.5.0-beta.3.22 — Hata düzeltmeleri: Vefeyât, dipnot-metin içi geçişi, elle yazılmış künyeler
 
 - **Atıf motoru:** İki kaydın bilgisi aynı anda değişince (ör. kaynakçadan iki kayıt tamamlanınca)

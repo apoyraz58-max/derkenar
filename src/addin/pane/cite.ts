@@ -293,7 +293,7 @@ function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HT
   if (!hits.dia.length && !hits.articles.length && !hits.books.length) return out;
   const have = new Set(S.items.filter((i) => !i.deleted).map((i) => builtinSource(i)).filter(Boolean));
   const row = (title: string, more: string, make: () => Item, warn?: string, open?: ArticleLink) => {
-    const b = h("button", { type: "button", class: "outside" }, h("div", { class: "r-title" }, `＋ ${title}`), h("div", { class: "r-more" }, more + (warn ? " · kontrol edilecek" : "")));
+    const b = h("button", { type: "button", class: "outside", title: warn ? `Kontrol edilecek: ${warn}` : undefined }, h("div", { class: "r-title" }, `＋ ${title}`), h("div", { class: "r-more" }, more + (warn ? " · kontrol edilecek" : "")));
     b.onclick = () =>
       void run("Ekleniyor", async () => {
         const io = await import("./io.js");
