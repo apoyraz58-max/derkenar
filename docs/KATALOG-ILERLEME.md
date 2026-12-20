@@ -892,3 +892,19 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - main'deki W3.01 (ihtilaflı baskılar işaretlenerek yayımlanır) dala birleştirildi; store.ts'deki içe aktarma çakışması elle
   çözüldü. builtin-export artık bütün baskıları verir: 222.125 kitap, 3.272'si ihtilaflı işaretli.
 - Kullanıcı onayıyla ("maine al") main'e alındı. typecheck, test (1.442), build ve taklit Word smoke (202/202) geçti.
+
+## 20 Aralık 2026 (TR) — zamanlanmış çalıştırma (sabah 10:48)
+
+- ISAM toplayıcısı boşta: onaylı kapsam tamam, yeni sorgu verilmedi.
+- Denetim: dünkü kimliksiz eşleşmelerde (2.044) çıkan baskı alan çakışmalarının çoğu aynı numaranın başka yazımıydı
+  ("(2. bs.)" / "2", "2. basılışı", "<6. basım>"); bir kısmında da ayrıştırılamayan ifade baskı yokmuş gibi sayılıp
+  farklı baskı eşleşmesine izin veriyordu ("Alan Yayıncılık'ta 1. Baskı" / "2., erw. Aufl").
+- Kalite işi: `parseEditionNumber` ayraçları ("(2. bs.)", "[2.] … baskı", "<6. basım>") yok sayar; ifadeyi açan sıra
+  sayısı sonda bir baskı sözcüğüyle kapanıyorsa ("2., gözden geçirilmiş baskı", "2., erw. Aufl.") onu okur; "basılışı",
+  "basımı", "printing", "éd" eklendi. "defa", "tab", Arapça "aṭ-Ṭabʿa" ve sözcüksüz "Revised new edition" bilinmez kalır.
+- Yeniden kurulum: baskı 222.125 → 222.131, ilahiyat 39.657 → 39.658. field-conflict 2.843 → 2.820 (baskı çakışması 55);
+  unidentified-match 2.044 → 2.042 (iki yanlış eşleşme ayrıldı); K10plus eşleşen 4.663 → 4.660, inceleme 11.977;
+  ISAM eşleşen 6.073, inceleme 4.385; possible-duplicate 5.371; identifier-conflict 9.488; geçersiz ISBN 999.
+- Yerleşik kitap verisi dalda 222.131 kayıt (3.256 ihtilaflı işaretli); main'de 222.125.
+- typecheck, test (1.442) ve build geçti.
+- Sıradaki adım: kimliksiz eşleşmelerdeki 186 yazar katkı çakışmasının örneklenmesi (ad yazımı mı, gerçekten farklı kişi mi).
