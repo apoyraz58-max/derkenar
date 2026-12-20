@@ -46,7 +46,11 @@ describe("bibliyografik katalog", () => {
       ["II. basım", "2"], ["IV. Baskı", "4"], ["ikinci baskı", "2"], ["Üçüncü Basım", "3"], ["3. Aufl.", "3"], ["2nd ed.", undefined],
       ["2. ed.", "2"], ["1. tab'ı", undefined], ["Çapa ewil", undefined], ["Genişletilmiş baskı", undefined], ["2 Editör", undefined],
       ["1. basımevi", undefined], ["", undefined], ["7. bas", "7"], ["1. bas.", "1"], ["1. Auf", "1"], ["1. Auflage", "1"],
-      ["4. Basim", "4"], ["2 bastı", undefined], ["10. bası", "10"], ["11. Bası", "11"], ["3. bs", "3"], ["1. bs.", "1"], ["2. basılış", "2"], ["3 bsk", undefined]];
+      ["4. Basim", "4"], ["2 bastı", undefined], ["10. bası", "10"], ["11. Bası", "11"], ["3. bs", "3"], ["1. bs.", "1"], ["2. basılış", "2"], ["3 bsk", undefined],
+      ["(2. bs.)", "2"], ["<6. basım>", "6"], ["2. [Aufl.]", "2"], ["[2.] Gözden geçirilmiş ve genişletilmiş yeni baskı", "2"],
+      ["2., gözden geçirilmiş baskı", "2"], ["2., erw. Aufl.", "2"], ["2. basılışı", "2"], ["Birinci basımı", "1"],
+      ["İkinci [2.] basılış", "2"], ["3. éd", "3"], ["1. printing", "1"], ["First printing", "1"],
+      ["3. cilt, 2. baskı", "2"], ["2. defa", undefined], ["Revised new edition", undefined], ["2. Gözden geçirilmiş", undefined]];
     for (const [value, expected] of cases) expect(parseEditionNumber(value), value).toBe(expected);
   });
 

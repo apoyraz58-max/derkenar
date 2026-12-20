@@ -219,7 +219,7 @@ function turkeyPlaceText(place: string): boolean {
 const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
 const ORDINAL_WORDS: Record<string, number> = { birinci: 1, ilk: 1, ikinci: 2, ucuncu: 3, dorduncu: 4, besinci: 5, altinci: 6,
   yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
-const EDITION_WORD = "(?:bas(?:[ıi]m|k[ıi]|[ıi]l[ıi][şs]|[ıi])?\\.?|bs\\.?|tab[ıi]|auf(?:l(?:age)?)?\\.?|ed(?:ition|ition\\.|\\.)?|[çc]ap)(?![\\p{L}])";
+const EDITION_WORD = "(?:bas(?:[ıi]m[ıi]?|k[ıi]|[ıi]l[ıi][şs][ıi]?|[ıi])?\\.?|bs\\.?|tab[ıi]|auf(?:l(?:age)?)?\\.?|ed(?:ition|ition\\.|\\.)?|éd(?:ition)?\\.?|printing|[çc]ap)(?![\\p{L}])";
 
 /**
  * Edition number stated in a source's edition statement: "2", "2. baskı",
@@ -227,10 +227,15 @@ const EDITION_WORD = "(?:bas(?:[ıi]m|k[ıi]|[ıi]l[ıi][şs]|[ıi])?\\.?|bs\\.?
  * Anything else ("Çapa ewil", "Genişletilmiş baskı") stays unknown.
  */
 export function parseEditionNumber(value: string): string | undefined {
-  const text = value.trim();
+  // Cataloguers' brackets and parentheses do not change the statement: "(2. bs.)", "[2.] … baskı", "<6. basım>".
+  const text = value.replace(/[()[\]<>]/g, " ").replace(/\s+/g, " ").trim();
   if (/^\d+$/.test(text)) return String(Number(text));
   const digits = new RegExp(`(?:^|\\s)(\\d+)\\s*\\.?\\s*${EDITION_WORD}`, "iu").exec(text);
   if (digits) return String(Number(digits[1]));
+  // "2., gözden geçirilmiş baskı", "2., erw. Aufl.", "2. Gözden geçirilmiş ve genişletilmiş baskı": the ordinal opens
+  // the statement and an edition word closes it.
+  const opening = new RegExp(`^(\\d+)\\s*\\.,?\\s+(?:[^\\d]*\\s)?${EDITION_WORD}`, "iu").exec(text);
+  if (opening) return String(Number(opening[1]));
   const roman = new RegExp(`(?:^|\\s)([IVXLC]+)\\s*\\.\\s*${EDITION_WORD}`, "iu").exec(text);
   if (roman && roman[1] === roman[1]!.toUpperCase()) {
     const n = [...roman[1]!].reduce((sum, ch, i, all) => {
