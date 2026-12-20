@@ -46,6 +46,53 @@ export function detectFormat(text: string, fileName = ""): FileFormat {
   return "unknown";
 }
 
+/**
+ * A pasted text may hold BibTeX or RIS records and, around them, references written out
+ * ("Kara, Mustafa. Tasavvuf …"). The record parser skips those without a word, so they are
+ * taken apart here: `records` for the parser, `plain` for the reference reader.
+ * Anything else, or an entry whose braces do not close, stays whole in `records`.
+ */
+export function splitPasted(text: string): { records: string; plain: string } {
+  const format = detectFormat(text);
+  if (format !== "bibtex" && format !== "ris") return { records: text, plain: "" };
+  const lines = text.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n").split("\n");
+  const records: string[] = [];
+  const plain: string[] = [];
+  if (format === "ris") {
+    let inside = false;
+    for (const l of lines) {
+      if (/^TY {2}- /.test(l)) inside = true;
+      (inside ? records : plain).push(l);
+      if (/^ER {2}-/.test(l)) inside = false;
+    }
+    if (inside) return { records: text, plain: "" };
+  } else {
+    const src = lines.join("\n");
+    const start = /^@\w+\s*([{(])/gm;
+    let at = 0;
+    for (let m = start.exec(src); m; m = start.exec(src)) {
+      const close = m[1] === "{" ? "}" : ")";
+      let depth = 0;
+      let i = m.index + m[0].length;
+      for (; i < src.length; i++) {
+        const c = src[i];
+        if (c === "\\") i++;
+        else if (c === close && depth === 0) break;
+        else if (c === "{") depth++;
+        else if (c === "}") depth--;
+      }
+      if (i >= src.length) return { records: text, plain: "" };
+      plain.push(src.slice(at, m.index));
+      records.push(src.slice(m.index, i + 1));
+      at = start.lastIndex = i + 1;
+    }
+    plain.push(src.slice(at));
+  }
+  // "% Encoding: UTF-8" is a comment of the BibTeX file; a lone comma or bracket is no reference.
+  const rest = plain.join("\n").split("\n").map((l) => l.trim()).filter((l) => /\p{L}/u.test(l) && !(format === "bibtex" && l.startsWith("%")));
+  return { records: records.join("\n"), plain: rest.join("\n") };
+}
+
 export interface ImportResult {
   items: Item[];
   collections: Collection[];
