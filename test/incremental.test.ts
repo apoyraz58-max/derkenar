@@ -485,3 +485,36 @@ describe("belgede kaynakça yokken kaynakça hesaplanmaz (W1.02)", () => {
     expect(now.bibliography?.entries.map((e) => e.html)).toEqual(full(doc.state, doc.found, new Renderer(style("isnad-dipnotlu"), locales)).bibliography);
   });
 });
+
+// Several records can change at once (a bibliography read in completes them): every one must show.
+describe("several works change at once", () => {
+  const work = (key: string, lastName: string, title: string, fields: Record<string, string> = {}): Item => ({ key, itemType: "journalArticle", fields: { title, publicationTitle: "Dergi", volume: "3", date: "1997", ...fields }, creators: [{ creatorType: "author", lastName, firstName: "Ali" }], tags: [], collections: [], relations: [], notes: [], dateAdded: "", dateModified: "", source: "test", attachments: [] }) as unknown as Item;
+  const names = ["Kara", "Kutlu", "Uludağ"];
+  const found: FoundCitation[] = names.map((n, i) => ({ id: `c${i}`, noteIndex: i + 1, text: "" }));
+  const make = (cited: number) => {
+    const state = emptyState();
+    names.forEach((n, i) => {
+      const w = work(`W${i}`, n, `${n} makalesi`);
+      if (i < cited) putCitation(state, `c${i}`, [{ id: w.key, locator: "20", label: "page" }], { [w.key]: w });
+      else {
+        state.items[w.key] = w;
+        state.bibUncited = [...(state.bibUncited ?? []), w.key];
+      }
+    });
+    return state;
+  };
+  for (const id of STYLES)
+    for (const cited of [3, 2])
+      it(`${id}: the bibliography shows all of them (${cited} cited)`, () => {
+        const state = make(cited);
+        const notes = found.slice(0, cited);
+        const warm = new Renderer(style(id), locales, "tr-TR");
+        planRefresh(state, notes, warm);
+        names.forEach((n, i) => (state.items[`W${i}`] = work(`W${i}`, n, `${n} makalesi`, { pages: `${i + 1}17-${i + 1}31` })));
+        const plan = planRefresh(state, notes, warm);
+        const fresh = planRefresh(state, notes, new Renderer(style(id), locales, "tr-TR"));
+        const entries = (p: typeof plan) => p.bibliography?.entries.map((e) => e.html) ?? [];
+        expect(entries(plan)).toEqual(entries(fresh));
+        expect(entries(plan).filter((e) => /\d17\D+\d?31/.test(e)).length).toBe(3);
+      });
+});
