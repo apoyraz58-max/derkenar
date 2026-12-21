@@ -929,7 +929,22 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 - Kullanıcı kararı ("Aksan farkı not olsun"): ortak kimlikli kayıtlarda katkı adları yalnız aksan ya da
   harf kodlamasıyla (ǧ/ğ, â/a, ş/s vb.) ayrılıyorsa `contributor-spelling` bilgi notu verilir; harf farkı
-  (ör. Darin/Dérin değil Darin/Derin) incelemede kalır. Test beklentileri bu karara göre güncellendi.
+  (ör. Derin/Darin) incelemede kalır. Test beklentileri bu karara göre güncellendi.
 - Yeniden kurulum: contributor-conflict 1.543 → 800, contributor-spelling 221 → 964.
 - Yerleşik veri: 222.131 kitap; ihtilaflı baskı 3.140 → 2.666. typecheck, 1.443 test ve derleme geçti.
 - Toplayıcı boşta (yeni ISAM sorgusu yok). main değişmedi; birleştirme kullanıcı onayıyla.
+
+## 21 Aralık 2026 (TR) — sabah 10:48
+
+- Bekleyen düzeltme yok; 21 Aralık kurulumu güncel (yeniden kurulum yapılmadı). ISAM toplayıcısı boşta
+  (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.658 (doğrudan 38.281, eser üzerinden 1.377). Yerleşik veri 222.131
+  kitap, ihtilaflı 2.666. Geçersiz ISBN 999; olası mükerrer 5.371; kimlik çelişkisi 9.488.
+- Kalite incelemesi (kod değişikliği yok): kalan 800 katkı çelişkisinin 545'i gerçek ad farkı değil,
+  aynı roldeki adlardan biri ötekinin alt kümesi (bir kaynak katkıcıların bir kısmını yazmamış:
+  472 yeni kayıt eksik, 73 yeni kayıt fazla). 255'i farklı ad ya da kurum adı (ör. Devlet İstatistik
+  Enstitüsü / Türkiye İstatistik Kurumu, "Türkei" / "Turkey") ve incelemede kalmalı.
+- Açık soru (kullanıcı kararı gerekir): alt küme durumları, eksik katkıcı birleştirilerek bilgi notuna
+  çevrilsin mi? Karar verilmeden kural değiştirilmeyecek.
+- Sıradaki adım: kullanıcı onaylarsa alt küme kuralı ve testi; aksi hâlde geçersiz ISBN'lerden
+  ilahiyat baskılarını gözden geçirmek.
