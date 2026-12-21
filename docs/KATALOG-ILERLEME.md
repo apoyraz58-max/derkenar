@@ -948,3 +948,13 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   çevrilsin mi? Karar verilmeden kural değiştirilmeyecek.
 - Sıradaki adım: kullanıcı onaylarsa alt küme kuralı ve testi; aksi hâlde geçersiz ISBN'lerden
   ilahiyat baskılarını gözden geçirmek.
+
+## 21 Aralık 2026 (TR) — alt küme kararı
+
+- Kullanıcı kararı ("Alt küme not olsun"): bir kaynak aynı roldeki kişilerin yalnız bir kısmını yazıyorsa
+  `contributor-subset` bilgi notu verilir; daha dolu liste kaynak önceliğinden bağımsız seçili kalır ya da seçilir.
+  Başka kişi ya da başka harf `contributor-conflict` kalır. Test ve BIBLIYOGRAFIK-KATALOG.md güncellendi.
+- Yeniden kurulum: contributor-conflict 800 → 317, contributor-subset 486. Baskı 222.131, ilahiyat 39.658
+  (değişmedi). isnad:name-caps 849 → 851 (dolu listeden gelen büyük harfli iki ad; İSNAD denetimi işaretliyor).
+- Yerleşik veri: 222.131 kitap, ihtilaflı 2.666 → 2.332. typecheck, 1.444 test ve derleme geçti.
+- Kalan 317 çelişki gerçek farklı ad ya da kurum adı; incelemede. main değişmedi.
