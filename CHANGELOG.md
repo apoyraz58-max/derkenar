@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.24 — Katalog sonuçlarını sıralama
 
 - **Katalog sonuçlarını sıralama** (Atıf arama): katalogdan kitap ya da makale çıkınca "Katalog
   sonuçları" seçicisiyle ilgiye, yazara ya da başlığa (A–Z, Türkçe alfabe; "el-" ve ayn sayılmaz)
