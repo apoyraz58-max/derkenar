@@ -963,3 +963,17 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 - Kullanıcı onayıyla ("maine al") aksan ve alt küme kuralları main'e alındı (ac74334): 222.131 kitap, ihtilaflı 2.332.
   Birleştirme sonrası 1.477 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
+
+## 21 Aralık 2026 (TR) — akşam 22:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı (sabahki alt küme kurulumu güncel). ISAM toplayıcısı boşta
+  (yeni kullanıcı sorgusu yok). main 21 Aralık'ta canlıya alındı (ac74334).
+- Benzersiz baskı 222.131; ilahiyat 39.658. İncelemede 18.747 ham kayıt (kimlik çelişkisi 9.488, olası mükerrer
+  5.371); geçersiz ISBN 999. Yerleşik veri 222.131 kitap, ihtilaflı 2.332.
+- Kalite incelemesi (kod değişikliği yok): ISAM'ın incelemedeki 3.402 kimlik çelişkisi sınıflandırıldı. ISBN'i tek
+  bir baskıya giden ve yıl, yer, yayınevi, sayfa, cilt aynı olan 343 kayıt var; bunların yalnız 20'sinde başlık
+  ötekinin uzantısı ve yazar aynı (birkaçı "Kitap 1" gibi cilt ekiyle ayrılıyor). Geri kalanında yazar adı gerçekten
+  farklı ("Bayzan/Baykan", "Radloff/Radlov", "Hanım" unvanı, ek yazar) ya da başlık farklı. Kazanç küçük, risk
+  gerçek ad farkını gizlemek olduğundan yeni kural yazılmadı; kayıtlar incelemede kalıyor.
+- Sıradaki adım: 1.504 kayıtta yıl/yer/yayınevi/sayfa ayrılıyor (aynı ISBN'in sonraki baskılarda kullanılması
+  bekleniyor); ayrı baskı olarak açılabilecek güvenli alt grubu ölçmek.
