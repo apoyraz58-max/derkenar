@@ -1163,6 +1163,33 @@ try {
   await page.fill("#q", "");
   await page.click("#clear-basket");
 
+  // Katalog sonuçlarının sıralaması: seçici yalnız katalog sonucu varken görünür; yıla göre yeni önce, seçim hatırlanır.
+  {
+    await page.fill("#q", "tasavvuf");
+    await page.locator("#catalog-sort").waitFor({ timeout: 8000 }).catch(() => fail("no catalog sort control"));
+    const shownBefore = await page.locator("#outside-offer .outside").count();
+    await page.selectOption("#catalog-sort", "yil");
+    const books = await page.evaluate(() => {
+      const out = [];
+      let section = "";
+      for (const el of document.getElementById("outside-offer").children) {
+        if (!el.querySelector(".outside") && !el.classList.contains("outside-row")) { section = el.textContent ?? ""; continue; }
+        if (section.startsWith("Kitaplar")) out.push(el.querySelector(".r-more")?.textContent ?? "");
+      }
+      return { rows: out, note: document.getElementById("outside-offer").textContent };
+    });
+    const years = books.rows.map((t) => Number(t.match(/\([^)]*?(\d{4})[^)]*\)/)?.[1] ?? NaN));
+    const dated = years.filter((y) => !Number.isNaN(y));
+    if (books.rows.length < 2) fail(`sorted catalog: too few book rows (${books.rows.length})`);
+    if (dated.some((y, i) => i && y > dated[i - 1])) fail(`catalog books not newest first: ${dated.join(",")}`);
+    if (years.findIndex((y) => Number.isNaN(y)) !== -1 && years.slice(years.findIndex((y) => Number.isNaN(y))).some((y) => !Number.isNaN(y))) fail(`undated catalog book before a dated one: ${books.rows.slice(0, 5).join(" | ")}`);
+    if (books.rows.length <= 15 && !books.note.includes("sıralandı") && (await page.locator("#outside-offer .outside").count()) <= shownBefore) fail("sorted catalog shows no more candidates and says nothing");
+    if (await page.evaluate(() => localStorage.getItem("derkenar.katalogSirasi")) !== "yil") fail("catalog sort not remembered");
+    await page.selectOption("#catalog-sort", "ilgi");
+    await page.fill("#q", "");
+    if (await page.locator("#catalog-sort").count()) fail("catalog sort control without catalog results");
+  }
+
   // Üç katmanlı arama (W3.02): haricî kaynaklara istek yalnız "Çevrimiçi ara" ile gider; süzülür, eklenince atıfa girer.
   {
     const extCalls = [];

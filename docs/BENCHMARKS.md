@@ -1339,3 +1339,15 @@ Fişler yalnız "Baskılar" açılınca okunur; modül o zaman yüklenir. Word'd
 İlk sürüm baskıları eser kimliğiyle (her kayıt için SHA-256) karşılaştırıyordu: 125,7 ms; eser
 anahtarıyla karşılaştırmaya geçildi (aynı sonuç). Yalnız "Baskılar" açılınca çalışır. Word'de ölçülmedi.
 
+
+## 21 Aralık 2026 — Katalog sonuçlarını sıralama (W3.02, AC-W3.02-10)
+
+Vitest içinde `sortBooks`, yerleşik kitap verisinin ilk 4.000 kaydından 40'lık dilimlerle (100 tekrar ortalaması; aynı kapsayıcı).
+
+| Ölçüm (40 kayıt) | Ortalama |
+|---|---|
+| Yazara göre | 0,45 ms |
+| Başlığa göre | 0,14 ms |
+| Yıla göre | 0,03 ms |
+
+İndirme değişmedi: `shardedSearch` önceden de 40 adayı indirip sıralıyordu, yalnız ilk 15'i dönüyordu; şimdi 40'ı döner. Başka sıralamada 15 yerine en çok 40 satır çizilir; çizim süresi ölçülmedi. Word'de ölçülmedi.

@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## Yayımlanmamış
+
+- **Katalog sonuçlarını sıralama** (Atıf arama): katalogdan kitap ya da makale çıkınca "Katalog
+  sonuçları" seçicisiyle ilgiye, yazara ya da başlığa (A–Z, Türkçe alfabe; "el-" ve ayn sayılmaz)
+  veya yıla (yeni önce) göre sıralanır; seçim hatırlanır. Sıralama aramanın en uygun 40 adayı
+  içindedir; daha çok kayıt eşleşmişse yazılır.
+
 ## 0.5.0-beta.3.23 — Versiyon, yazma nüsha ve pasaj; Windows kalıcı kurulum
 
 - **Windows kalıcı kurulum**: Künye sekmesi Word her açıldığında kayboluyorsa (bildirilen: Word

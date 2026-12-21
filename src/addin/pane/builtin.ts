@@ -66,8 +66,9 @@ async function searchAll(q: string): Promise<void> {
     () =>
       Promise.all([
         loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
-        shardedSearch(articleCatalog, rankArticles, q, 15, initialMatch),
-        shardedSearch(bookCatalog, rankBooks, q, 15),
+        // Sıralanmış aday kümesinin hepsi (indirme aynı): ilgi sırasında ilk 15'i, başka sıralamada hepsi gösterilir.
+        shardedSearch(articleCatalog, rankArticles, q, CANDIDATES, initialMatch),
+        shardedSearch(bookCatalog, rankBooks, q, CANDIDATES),
       ]),
     ([dd, aa, bb]) => ({ dia: dd.length, makale: aa.recs.length, kitap: bb.recs.length }),
   );
@@ -104,6 +105,8 @@ export function builtinHits(q: string): BuiltinHits {
 }
 
 const SEARCH_DELAY = 220;
+/** shardedSearch'ün indirip sıraladığı aday sayısı (sharded.ts'deki ilk 40). */
+const CANDIDATES = 40;
 let searchTimer = 0;
 
 /** Kütüphane listesindeki bağlantı aramaları sırayla, en çok ikisi aynı anda yapılır. */

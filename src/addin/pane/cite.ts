@@ -5,7 +5,7 @@
 import { catalogHits } from "./catalog.js";
 import { editionHint, openEditions, wireEditions } from "./baskilar.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
-import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
+import { type ArticleLink, type ArticleRec, type CatalogSort, ARTICLE_CATALOG, BOOK_CATALOG, CATALOG_SORT_LABEL, sortArticles, sortBooks, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
 import { canExtend, citationAdditions, newCitationId, previewMap, putCitation } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
@@ -285,10 +285,41 @@ function catalogRows(): HTMLElement[] {
     });
 }
 
+/** İlgi sırasında gösterilen katalog sonucu; başka sıralamada aday kümesinin hepsi gösterilir. */
+const SHOWN = 15;
+const SORT_KEY = "derkenar.katalogSirasi";
+let catalogSort: CatalogSort = (() => {
+  try {
+    const v = localStorage.getItem(SORT_KEY);
+    return v && v in CATALOG_SORT_LABEL ? (v as CatalogSort) : "ilgi";
+  } catch {
+    return "ilgi";
+  }
+})();
+
+/** Katalog sonuçlarının sıralama seçicisi (yalnız katalogdan kitap ya da makale çıkınca görünür). */
+function sortControl(): HTMLElement {
+  const sel = h("select", { id: "catalog-sort", "aria-label": "Katalog sonuçlarını sırala" }, ...(Object.keys(CATALOG_SORT_LABEL) as CatalogSort[]).map((k) => h("option", { value: k }, CATALOG_SORT_LABEL[k]))) as HTMLSelectElement;
+  sel.value = catalogSort;
+  sel.onchange = () => {
+    catalogSort = sel.value as CatalogSort;
+    try {
+      localStorage.setItem(SORT_KEY, catalogSort);
+    } catch {
+      /* yalnız bu oturum için */
+    }
+    renderResults();
+    $("catalog-sort").focus();
+  };
+  return h("label", { class: "catalog-sort small muted" }, "Katalog sonuçları: ", sel);
+}
+
 /** Yerleşik veritabanının (DİA, Künye makale ve kitap katalogları) kütüphanede olmayan kayıtları: tek tıkla eklenir ve atıfa konur. */
 function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HTMLElement[] } {
   const q = parseQuick($<HTMLInputElement>("q").value).words;
-  const hits = builtinHits(q);
+  const found = builtinHits(q);
+  const sorted = catalogSort !== "ilgi";
+  const hits = { ...found, books: sortBooks(found.books, catalogSort).slice(0, sorted ? undefined : SHOWN), articles: sortArticles(found.articles, catalogSort).slice(0, sorted ? undefined : SHOWN) };
   const out = { books: [] as HTMLElement[], articles: [] as HTMLElement[], dia: [] as HTMLElement[] };
   if (!hits.dia.length && !hits.articles.length && !hits.books.length) return out;
   const have = new Set(S.items.filter((i) => !i.deleted).map((i) => builtinSource(i)).filter(Boolean));
@@ -333,10 +364,15 @@ function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HT
       : tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined;
     out.books.push(row(r[2], `${who} · ${imprint || "kitap"}${r[5] ? ` (${r[5]})` : ""}${r[9] ? " · ISBN" : ""}${disputes.length ? ` · ihtilaflı: ${disputes.map((d) => disputeLabel(d[0]).toLocaleLowerCase("tr")).join(", ")}` : tek ? " · tek kaynak" : ""}`, () => bookItem(r), warn));
   }
-  if (hits.bookTotal > hits.books.length)
-    out.books.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.bookTotal.toLocaleString("tr-TR")} kitap eşleşti; ilk ${hits.books.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
-  if (hits.total > hits.articles.length)
-    out.articles.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.total.toLocaleString("tr-TR")} makale eşleşti; ilk ${hits.articles.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
+  // Sıralama yalnız en uygun adaylar içinde yapılır: eşleşen kaydın hepsi değilse açıkça söylenir.
+  const more = (total: number, shown: number, what: string) =>
+    total > shown
+      ? h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${total.toLocaleString("tr-TR")} ${what} eşleşti; ${sorted ? `en uygun ${shown} aday ${CATALOG_SORT_LABEL[catalogSort].toLocaleLowerCase("tr")} sıralandı` : `ilk ${shown} gösteriliyor`}. Daraltmak için başlıktan bir sözcük ekleyin.`)
+      : null;
+  const mb = more(hits.bookTotal, hits.books.length, "kitap");
+  if (mb) out.books.push(mb);
+  const ma = more(hits.total, hits.articles.length, "makale");
+  if (ma) out.articles.push(ma);
   return out;
 }
 
@@ -489,7 +525,8 @@ function renderResults(): void {
   const rows = (el: HTMLElement[]) => el.filter((x) => !x.classList.contains("r-more")).length;
   const section = (title: string, el: HTMLElement[]) => (rows(el) ? [groupHead(`${title} · kütüphanede yok`, rows(el), "div"), ...el] : []);
   const extQ = parseQuick($<HTMLInputElement>("q").value).words.trim();
-  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia), ...(offer ? [] : externalBlock(extQ)));
+  const sortable = built.books.length + built.articles.length > 0;
+  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...(sortable ? [sortControl()] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia), ...(offer ? [] : externalBlock(extQ)));
   // Keep headings outside the selectable options for keyboard navigation.
   const grouped = Boolean($<HTMLInputElement>("q").value.trim());
   const count = new Map<string, number>();

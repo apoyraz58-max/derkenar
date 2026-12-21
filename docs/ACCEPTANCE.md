@@ -222,6 +222,7 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.02-7 | Z | Gerçek servislerle 10 genel sorguda süre ölçülmüş (`scripts/bench-haricarama.mjs`, `docs/BENCHMARKS.md`) |
 | AC-W3.02-8 |  | TR Dizin, DergiPark, İSAM, YÖK Tez gibi Türkçe kaynaklar: erişim ve yeniden kullanım şartları incelenmeden eklenmez |
 | AC-W3.02-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; ağ istekleri Word'ün tarayıcı bileşeninde ölçülmüş |
+| AC-W3.02-10 | Z | Katalog sonuçları (kitap, makale) ilgi, yazar, başlık (A–Z, Türkçe alfabe, harf-i tarif ve ayn sayılmaz) ya da yıla (yeni önce) göre sıralanır. Seçici yalnız katalog sonucu varken görünür, seçim hatırlanır. Ek indirme yok: sıralama arama sırasında zaten indirilen en uygun 40 aday içindedir; daha çok kayıt eşleşmişse bu açıkça yazılır. Eksik yazar/yıl sona (kullanıcı bildirimi 2026-12-21) |
 
 #### W3.03 — Vefeyât şahıs otoritesi Word'de: ilmî ilişkiler ve kronoloji (2026-12-19)
 

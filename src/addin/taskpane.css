@@ -283,6 +283,8 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .hand-src { color: var(--muted); }
 .hand-to { color: var(--accent); }
 .hand-keep { font-style: italic; }
+#outside-offer .catalog-sort { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
+#outside-offer .catalog-sort select { font-size: 11px; padding: 1px 4px; }
 #outside-offer .outside-row { display: flex; align-items: flex-start; gap: 6px; }
 #outside-offer .outside-row .outside { flex: 1; min-width: 0; }
 #outside-offer .outside-edit { margin-top: 10px; font-size: 11px; white-space: nowrap; }
