@@ -44,6 +44,17 @@ kbd{font:13px Consolas,Menlo,monospace;border:1px solid var(--line);border-botto
   <p>"Künye … hazır" yazısı çıkınca Word'ü açın: şeritte <b>Künye</b> sekmesi görünür.</p>
   <p class="note">Satır manifesti indirir, Künye'yi yalnız sizin kullanıcınız için Word'e tanıtır (yönetici izni gerekmez) ve Word'ün eklenti önbelleğini temizler. Künye'yi daha önce paylaşılan bir klasörden kurduysanız oradaki dosyayı yeniler. Kütüphanenize dokunmaz. İndirilen bir kurulum dosyası yerine bu satır kullanılır, çünkü Windows 11'in Akıllı Uygulama Denetimi internetten inen betik dosyalarını engeller.</p>
 
+  <h3>Sekme Word her açıldığında kayboluyorsa</h3>
+  <p>Bazı Word sürümleri (ör. Word 2021) yukarıdaki kurulumu oturum sonunda unutabilir. O zaman Künye'yi kalıcı olarak kurun:</p>
+  <ol>
+    <li>Word'ü kapatın.</li>
+    <li>Başlat düğmesine sağ tıklayın → <b>Terminal (Yönetici)</b>.</li>
+    <li>Şu satırı yapıştırın:</li>
+  </ol>
+  <div class="cmd"><code id="win-cat">$env:KUNYE_KATALOG=1; irm {{BASE_URL}}kur-windows.txt | iex</code><button data-copy="win-cat">Kopyala</button></div>
+  <p>Word'ü açın → <b>Ekle → Eklentilerim → Paylaşılan Klasör → Künye</b>. Bu bir kez yapılır.</p>
+  <p class="note">Satır, Künye'nin manifest klasörünü yalnız sizin kullanıcınıza okuma izniyle paylaştırır ve Word'e güvenilen eklenti kataloğu olarak tanıtır. Bu yüzden yönetici izni ister. Kaldırma satırı paylaşımı da kaldırır (yönetici Terminal'de).</p>
+
   <h2>Mac</h2>
   <ol>
     <li>Word'ü kapatın (<kbd>Cmd</kbd>+<kbd>Q</kbd>).</li>

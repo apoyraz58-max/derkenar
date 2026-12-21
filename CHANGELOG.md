@@ -2,6 +2,9 @@
 
 ## Yayımlanmamış
 
+- **Windows kalıcı kurulum**: Künye sekmesi Word her açıldığında kayboluyorsa (bildirilen: Word
+  2021) kurulum sayfasındaki yönetici satırı Künye'yi paylaşılan klasör kataloğu olarak kurar; Word'de
+  bir kez Ekle → Eklentilerim → Paylaşılan Klasör → Künye. Gerçek Word 2021'de henüz denenmedi (KI-170).
 - **Versiyon, yazma nüsha ve pasaj** (Künye ID, "Baskılar" paneli): her baskıda metin versiyonu
   (ör. "Arapça asıl", "Türkçe tercüme"; dil kayıtta yoksa "dil bilinmiyor"). Eserin yazma nüshaları
   kütüphane, demirbaş, varak, müstensih ve istinsah tarihiyle; bilginin katalogdan mı, kendi
