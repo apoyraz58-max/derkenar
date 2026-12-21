@@ -958,6 +958,35 @@ describe("bibliyografik katalog", () => {
     expect(db.review(0, 10)).toContainEqual(expect.objectContaining({ external_id: "d", code: "identifier-conflict" }));
   });
 
+  it("aynı kişilerin bir kısmını yazan katkı listesini not sayar, dolu listeyi korur, başka adı çakışma bırakır", () => {
+    const db = catalog();
+    const author = '{"creatorType":"author","lastName":"Zeh","firstName":"Juli"}';
+    const make = (id: string, translators: string[]): RecordInput => ({
+      id, raw: id, url: `https://example.org/${id}`,
+      creators: [author, ...translators.map(lastName => JSON.stringify({ creatorType: "translator", lastName, firstName: "Ayşe" }))]
+        .map(value => ({ creator: JSON.parse(value), path: "700", kind: "person" as const })),
+      fields: Object.entries({ title: "Bir Kitap", ISBN: "9789751604439", place: "İstanbul", date: "2010" })
+        .map(([field, value]) => ({ field, value, path: field })),
+    });
+    const codes = () => db.details(1)?.validation.map(v => (v as { code: string }).code) ?? [];
+    const translators = () => db.item(1)!.creators.filter(c => c.creatorType === "translator").map(c => c.lastName);
+    db.job("ozgur-kunye", "a", "a");
+    db.batch("ozgur-kunye", "a", 0, [make("a", ["Sarısayın"])], true);
+    db.job("ozgur", "b", "b");
+    db.batch("ozgur", "b", 0, [make("b", ["Sarısayın", "Kayaoğlu"])], true);
+    // User decision, 21 December 2026: a list that omits some of the same people is a note; the fuller list is kept.
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "contributor-subset", detail: "translator", level: "info" }));
+    expect(translators()).toEqual(["Sarısayın", "Kayaoğlu"]);
+    db.job("ttk", "c", "c");
+    db.batch("ttk", "c", 0, [make("c", ["Kayaoğlu"])], true);
+    expect(translators()).toEqual(["Sarısayın", "Kayaoğlu"]);
+    expect(codes()).not.toContain("contributor-conflict");
+    db.job("dnb", "d", "d");
+    db.batch("dnb", "d", 0, [make("d", ["Altınçekiç"])], true);
+    expect(codes()).toContain("contributor-conflict");
+    expect(translators()).toEqual(["Sarısayın", "Kayaoğlu"]);
+  });
+
   it("yalnız ad sırası, alan bölünüşü ya da aksanla ayrılan katkıyı bilgi notu sayar, başka harfi çakışma bırakır", () => {
     const db = catalog();
     const make = (id: string, creator: string): RecordInput => ({

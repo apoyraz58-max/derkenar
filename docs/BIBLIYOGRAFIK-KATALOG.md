@@ -232,6 +232,12 @@ incelemede kalmasın diye üç dar kural uygulanır. Hepsi yalnız ortak kimlik 
   en az 12 harflik anahtarda tek harflik yazım hatası. Sayıya ya da Roma rakamına dokunan fark kabul edilmez.
   Bu eşleşmelerde başlık farkı `title-spelling` (bilgi) notu olarak görünür, baskıyı yerleşik katalogdan alıkoymaz.
 
+Baskıya bağlanan kaydın katkı listesi (yazar dışındaki roller dâhil) seçili listeden farklıysa iki bilgi notu vardır
+(kullanıcı kararları, 20–21 Aralık 2026). `contributor-spelling`: aynı kişiler aynı sırada, yalnız aksan, harf kodlaması
+(ǧ/ğ, â/a, ş/s), alan bölünüşü ya da ad sırasıyla ayrılır. `contributor-subset`: bir liste ötekinin kişilerinin bir
+kısmını yazar; daha dolu liste seçili kalır ya da seçilir, kaynak önceliği bunu değiştirmez. Başka bir harf ya da başka
+bir kişi `contributor-conflict` olarak kalır ve baskıyı ihtilaflı işaretler.
+
 ### Kimliksiz çiftlerin dar eşleştirmesi (kullanıcı kararı, 19 Aralık 2026)
 
 Ortak ISBN/DOI'si olmayan bir kayıt, başlığı, yazarları, yayınevi, baskısı ve tarihi uyuşan **tek** bir adaya, ayrıca

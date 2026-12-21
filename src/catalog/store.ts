@@ -539,16 +539,23 @@ export class Catalog {
       const old = this.rows<ClaimRow>(`SELECT c.id,c.value,s.priority FROM contributions k
         JOIN claims c ON c.id=k.claim_id JOIN raw_records r ON r.id=c.raw_id JOIN sources s ON s.id=r.source
         WHERE k.edition_id=? AND k.role=? ORDER BY k.position`, edition, role);
+      const people = (rows: readonly ClaimRow[]) => rows.map(c => equivalent(creatorFull(JSON.parse(c.value) as Creator)));
+      // +1: the new list holds every person of the selected one and more; -1: the reverse; 0: neither.
+      const within = (small: string[], large: string[]) => small.length < large.length && small.every(a => large.some(b => sameAuthorNames(a, b)));
+      const fuller = !old.length ? 0 : within(people(old), people(group)) ? 1 : within(people(group), people(old)) ? -1 : 0;
       if (old.length && JSON.stringify(old.map(c => creatorKey(c.value))) !== JSON.stringify(group.map(c => creatorKey(c.value)))) {
         // The same people in the same order, differing only by accents or letter coding ("Salahî" / "Salâhî",
         // "Divitçioǧlu" / "Divitçioğlu", "Ates" / "Ateş"), field split or name order ("Kemal, Yaşar" / "Yaşar Kemal"):
         // a note, not a dispute (user decision, 20 December 2026). Another letter ("Derin" / "Darin") stays a conflict.
-        const people = (rows: readonly ClaimRow[]) => rows.map(c => equivalent(creatorFull(JSON.parse(c.value) as Creator))).join("|");
-        if (sameAuthorNames(people(old), people(group))) {
+        if (sameAuthorNames(people(old).join("|"), people(group).join("|"))) {
           this.issue(raw, edition, "contributor-spelling", role, null, "info");
+        } else if (fuller) {
+          // One catalogue lists only some of the same people ("Rudel" / "Rudel, Ebert"): the fuller list is kept and
+          // the shorter one is a note, not a dispute (user decision, 21 December 2026).
+          this.issue(raw, edition, "contributor-subset", role, null, "info");
         } else this.issue(raw, edition, "contributor-conflict", role);
       }
-      if (!old.length || (!keepSelected && group[0]!.priority > old[0]!.priority)) {
+      if (!old.length || (!keepSelected && (fuller > 0 || (!fuller && group[0]!.priority > old[0]!.priority)))) {
         this.put("DELETE FROM contributions WHERE edition_id=? AND role=?", edition, role);
         group.forEach((c, i) => this.put("INSERT INTO contributions VALUES (?,?,?,?)", edition, role, i, c.id));
       }
