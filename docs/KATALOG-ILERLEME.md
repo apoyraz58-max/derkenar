@@ -958,3 +958,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   (değişmedi). isnad:name-caps 849 → 851 (dolu listeden gelen büyük harfli iki ad; İSNAD denetimi işaretliyor).
 - Yerleşik veri: 222.131 kitap, ihtilaflı 2.666 → 2.332. typecheck, 1.444 test ve derleme geçti.
 - Kalan 317 çelişki gerçek farklı ad ya da kurum adı; incelemede. main değişmedi.
+
+## 21 Aralık 2026 (TR) — main'e alındı
+
+- Kullanıcı onayıyla ("maine al") aksan ve alt küme kuralları main'e alındı (ac74334): 222.131 kitap, ihtilaflı 2.332.
+  Birleştirme sonrası 1.477 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
