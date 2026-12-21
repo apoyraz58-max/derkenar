@@ -31,6 +31,12 @@ export const FAKE = String.raw`
           return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; fn.controls.push(n); return n; } }; } }; } } };
         },
         expandTo: cursorGap,
+        // The space before a citation in the text (it goes when the citation moves into a note).
+        get paragraphs() { return { getFirst: () => ({ getRange: () => ({ expandTo: () => {
+          const x = doc.flow[doc.flow.findIndex((y) => y.cc === cc) - 1];
+          const text = x && typeof x.text === "string" ? x.text : "";
+          return { text, load() { return this; }, search: () => collection(/ $/.test(text) ? [{ delete() { x.text = x.text.slice(0, -1); } }] : []) };
+        } }) }) }; },
       }; },
       select() { doc.selected = cc; },
       clear() { cc.paras = [[]]; cc.runs = []; },
@@ -202,7 +208,7 @@ export const FAKE = String.raw`
           type: "Footnote",
           body: { getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, search(t, o) { const hay = o && o.matchCase === false ? x.fn.text.toLocaleLowerCase("tr") : x.fn.text; const needle = o && o.matchCase === false ? t.toLocaleLowerCase("tr") : t; const letter = (c) => c !== undefined && /[\p{L}\p{M}]/u.test(c); const out = []; let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if ((!(o && (o.matchPrefix || o.matchWholeWord)) || !letter(hay[i - 1])) && (!(o && o.matchWholeWord) || !letter(hay[i + t.length]))) { const off = i; out.push({ parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } }, select() { doc.searchSelected = { text: x.fn.text.slice(off, off + t.length), note: true }; }, insertText(nt) { x.fn.text = x.fn.text.slice(0, off) + nt + x.fn.text.slice(off + t.length); return {}; } }); } i += t.length; } return collection(out); }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
           delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
-          reference: { select() { doc.selected = null; doc.noteCursor = null; doc.cursor = posOf(x); }, get start() { return posOf(x); }, get end() { return posOf(x) + 1; }, compareLocationWith(o) { return range(posOf(x), posOf(x) + 1).compareLocationWith(o); }, insertBookmark(name) { doc.bookmarks[name] = { fn: x.fn }; }, getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => b.fn === x.fn).map(([n]) => n) }; }, getRange() { return { expandTo: cursorGap }; }, insertText(t) { return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; doc.flow.splice(doc.flow.indexOf(x), 0, { cc: n }); return n; } }; } },
+          reference: { select() { doc.selected = null; doc.noteCursor = null; doc.cursor = posOf(x); }, get start() { return posOf(x); }, get end() { return posOf(x) + 1; }, compareLocationWith(o) { return range(posOf(x), posOf(x) + 1).compareLocationWith(o); }, insertBookmark(name) { doc.bookmarks[name] = { fn: x.fn }; }, getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => b.fn === x.fn).map(([n]) => n) }; }, getRange() { return { expandTo: cursorGap }; }, insertText(t) { const at = () => doc.flow.indexOf(x); const put = (s) => ({ insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: s, font: {} }]; doc.flow.splice(at(), 0, { cc: n }); return n; } }); if (t.trim()) return put(t); doc.flow.splice(at(), 0, { kind: "text", text: t }); return { font: {}, insertText: put }; } },
         };
       }));
     },

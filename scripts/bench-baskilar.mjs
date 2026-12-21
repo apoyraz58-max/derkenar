@@ -16,3 +16,7 @@ const [msE, eds] = med(() => B.editionsFor(key, lib, recs));
 const [msM, mixed] = med(() => B.mixedEditions(refs, (k) => byKey.get(k)));
 console.log(`baskılar: ${LIB} kayıtlık kütüphane + 60 katalog kaydı → ${eds.length} baskı, ortanca ${msE.toFixed(1)} ms`);
 console.log(`karışık baskı denetimi: ${REFS} atıf → ${mixed.length} eser, ortanca ${msM.toFixed(1)} ms`);
+// AC-W3.04-8: eser ilişkisinde karşı eser araması (10.000 kayıtlık kütüphane).
+const [msW, found] = med(() => B.findLibraryWorks(lib, "deneme eseri 2499", ""));
+const [msMiss] = med(() => B.findLibraryWorks(lib, "yokboyle", ""));
+console.log(`karşı eser araması: ${found.length} eser, ortanca ${msW.toFixed(1)} ms; sonuçsuz (bütün kütüphane) ${msMiss.toFixed(1)} ms`);

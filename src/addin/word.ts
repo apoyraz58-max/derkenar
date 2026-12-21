@@ -385,11 +385,66 @@ function fillBibliography(cc: Word.ContentControl, entries: readonly Segment[][]
 }
 
 /**
+ * Runs `insert`, which puts a heading and a placeholder paragraph into the document and wraps the
+ * placeholder in a control. Word sometimes refuses the wrapping with a bare GeneralException after
+ * the paragraphs are already in. The placeholder's content range is wrapped then; if that fails too,
+ * both paragraphs are taken away. Each try is a Word.run of its own: after a failed sync, real Word
+ * gives the same batch back with nothing.
+ */
+async function insertedBlock(insert: () => Promise<"created" | "exists">, placeholder: string, heading: string, dress: (cc: Word.ContentControl) => void): Promise<"created" | "exists"> {
+  let failure: unknown;
+  try {
+    return await insert();
+  } catch (e) {
+    failure = e;
+  }
+  /** The placeholder left outside any control, and the heading right above it. */
+  const leftover = async (context: Word.RequestContext): Promise<{ p: Word.Paragraph; title: Word.Paragraph | null } | null> => {
+    const paragraphs = context.document.body.paragraphs;
+    paragraphs.load("items/text");
+    await context.sync();
+    const at = paragraphs.items.map((x) => x.text).lastIndexOf(placeholder);
+    if (at < 0) return null;
+    const above = at > 0 ? paragraphs.items[at - 1]! : null;
+    return { p: paragraphs.items[at]!, title: heading && above?.text === heading ? above : null };
+  };
+  try {
+    const wrapped = await Word.run(async (context) => {
+      const found = await leftover(context);
+      if (!found) return false;
+      dress(found.p.getRange("Content").insertContentControl());
+      await context.sync();
+      return true;
+    });
+    if (wrapped) return "created";
+  } catch {
+    /* taken away below */
+  }
+  try {
+    await Word.run(async (context) => {
+      const found = await leftover(context);
+      found?.p.delete();
+      found?.title?.delete();
+      await context.sync();
+    });
+  } catch {
+    /* the first error is the one to report */
+  }
+  throw failure;
+}
+
+/**
  * Places an empty bibliography after the paragraph with the cursor (unless
  * one exists), under a "Başlık 1" heading when a title is given.
  */
 export async function ensureBibliography(title = "Kaynakça"): Promise<"created" | "exists"> {
-  return Word.run(async (context) => {
+  const dress = (cc: Word.ContentControl): void => {
+    cc.tag = TAG_BIBLIOGRAPHY;
+    cc.title = "Kaynakça";
+    cc.appearance = "BoundingBox";
+  };
+  const placeholder = "Kaynakça hazırlanıyor…";
+  const insert = () => Word.run(async (context): Promise<"created" | "exists"> => {
     const existing = context.document.body.contentControls.getByTag(TAG_BIBLIOGRAPHY);
     existing.load("items");
     await context.sync();
@@ -403,15 +458,13 @@ export async function ensureBibliography(title = "Kaynakça"): Promise<"created"
       para = para.insertParagraph(title.trim(), "After");
       para.styleBuiltIn = "Heading1" as Word.BuiltInStyleName;
     }
-    const p = para.insertParagraph("Kaynakça hazırlanıyor…", "After");
+    const p = para.insertParagraph(placeholder, "After");
     p.styleBuiltIn = "Normal" as Word.BuiltInStyleName;
-    const cc = p.insertContentControl();
-    cc.tag = TAG_BIBLIOGRAPHY;
-    cc.title = "Kaynakça";
-    cc.appearance = "BoundingBox";
+    dress(p.insertContentControl());
     await context.sync();
     return "created";
   });
+  return insertedBlock(insert, placeholder, title.trim(), dress);
 }
 
 // ---------------------------------------------------------------- documents of another citation program
@@ -452,7 +505,13 @@ export async function goToForeign(code:string, inNote:boolean): Promise<void> {
 
 /** The Kısaltmalar listesi under a heading after the cursor's paragraph (unless one exists). */
 export async function ensureAbbreviations(title = "Kısaltmalar"): Promise<"created" | "exists"> {
-  return Word.run(async (context) => {
+  const dress = (cc: Word.ContentControl): void => {
+    cc.tag = TAG_ABBREVIATIONS;
+    cc.title = "Kısaltmalar";
+    cc.appearance = "BoundingBox";
+  };
+  const placeholder = "Kısaltmalar hazırlanıyor…";
+  const insert = () => Word.run(async (context): Promise<"created" | "exists"> => {
     const existing = context.document.body.contentControls.getByTag(TAG_ABBREVIATIONS);
     existing.load("items");
     await context.sync();
@@ -462,15 +521,13 @@ export async function ensureAbbreviations(title = "Kısaltmalar"): Promise<"crea
       para = para.insertParagraph(title.trim(), "After");
       para.styleBuiltIn = "Heading1" as Word.BuiltInStyleName;
     }
-    const p = para.insertParagraph("Kısaltmalar hazırlanıyor…", "After");
+    const p = para.insertParagraph(placeholder, "After");
     p.styleBuiltIn = "Normal" as Word.BuiltInStyleName;
-    const cc = p.insertContentControl();
-    cc.tag = TAG_ABBREVIATIONS;
-    cc.title = "Kısaltmalar";
-    cc.appearance = "BoundingBox";
+    dress(p.insertContentControl());
     await context.sync();
     return "created";
   });
+  return insertedBlock(insert, placeholder, title.trim(), dress);
 }
 
 /** The document's whole text: body, footnotes, endnotes (to find abbreviations typed by hand). */
@@ -570,8 +627,19 @@ export async function convertPlacement(toNotes: boolean, merge?: (ids: string[])
       });
       await context.sync();
       for (const c of noteSets) for (const cc of c.items) inNotes.add(cc.id);
-      for (const cc of controls.items) {
-        if (!citationIdFromTag(cc.tag) || inNotes.has(cc.id)) continue;
+      const mine = controls.items.filter((cc) => citationIdFromTag(cc.tag) && !inNotes.has(cc.id));
+      // "metin (Kara, 2005)" → "metin¹": the space before the citation goes with it.
+      const gaps = mine.map((cc) => {
+        const at = cc.getRange("Start");
+        const before = at.paragraphs.getFirst().getRange("Start").expandTo(at);
+        before.load("text");
+        const spaces = before.search(" ");
+        spaces.load("items");
+        return { before, spaces };
+      });
+      if (gaps.length) await context.sync();
+      for (const { before, spaces } of gaps) if (/\S $/.test(before.text)) spaces.items[spaces.items.length - 1]?.delete();
+      for (const cc of mine) {
         const note = cc.getRange("End").insertFootnote("");
         const nc = note.body.getRange("End").insertText(cc.text || "…", "End").insertContentControl();
         nc.tag = cc.tag;
@@ -605,7 +673,10 @@ export async function convertPlacement(toNotes: boolean, merge?: (ids: string[])
         kept++;
         continue;
       }
-      const r = n.reference.insertText(` ${mine.map((cc) => cc.text).join("; ")}`, "After");
+      // The space stands outside the control: inside it, the next update would write over it.
+      const gap = n.reference.insertText(" ", "After");
+      gap.font.superscript = false;
+      const r = gap.insertText(mine.map((cc) => cc.text).join("; "), "After");
       const nc = r.insertContentControl();
       nc.tag = `${TAG_CITATION}${into}`;
       nc.title = "Atıf";

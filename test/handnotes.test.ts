@@ -562,3 +562,39 @@ describe("standart künyesi (İSNAD 23)", () => {
     }
   });
 });
+
+import { completeFromLine, leftInText, lostBeside } from "../src/core/handnotes.js";
+
+describe("gerçek Word denemesinde bulunanlar (2026-12-20)", () => {
+  const book = (last: string, year: string, title: string) => {
+    const i = emptyItem("book");
+    i.creators = [{ creatorType: "author", firstName: "Mustafa", lastName: last }];
+    i.fields = { title, date: year };
+    return i;
+  };
+  it("2005a: o yıldan tek eser varsa çevrilmez ve bildirilir", () => {
+    const text = "Biri (Kara, 2005a: 12), öteki (Kara, 2005: 45). Kara (2005: 60) der ki. Olmayan (Yılmaz, 2001: 3).";
+    const one = [book("Kara", "2005", "Tasavvuf")];
+    const found = readInText(text, one);
+    expect(found.map((f) => f.match)).toEqual(["(Kara, 2005: 45)"]);
+    expect(leftInText(text, found)).toEqual(["(Kara, 2005a: 12)", "(Yılmaz, 2001: 3)", "Kara (2005: 60)"]);
+    expect(readInText(text, [...one, book("Kara", "2005", "Tekkeler")]).map((f) => `${f.match} ${f.refs[0]!.item.fields.title}`)).toEqual(["(Kara, 2005a: 12) Tasavvuf"]);
+    // The letter written in the record's own date decides.
+    expect(readInText("(Kara, 2005b: 12)", [book("Kara", "2005b", "Tekkeler")]).map((f) => f.refs[0]!.item.fields.title)).toEqual(["Tekkeler"]);
+  });
+  it("kaynakça satırı kütüphanedeki kaydın boş alanlarını doldurur, dolu alanı değiştirmez", () => {
+    const line = "Gazzâlî, Ebû Hâmid. İhyâʾü ʿulûmi’d-dîn. 4 Cilt. Beyrut: Dâru’l-Maʿrife, 1982.";
+    const read = parseReference(line)!.item;
+    const { numberOfVolumes, ...without } = read.fields;
+    expect(numberOfVolumes).toBe("4");
+    const old = { ...read, key: "ESKI0001", fields: { ...without, publisher: "Dâru’l-Maʿrife Yayınevi" } };
+    const done = completeFromLine(old, read)!;
+    expect([done.key, done.fields.numberOfVolumes, done.fields.publisher]).toEqual(["ESKI0001", "4", "Dâru’l-Maʿrife Yayınevi"]);
+    expect(lostBeside(line, done, read)).toEqual([]);
+    expect(completeFromLine(done, read)).toBeNull();
+    // A number the record contradicts is reported, not overwritten.
+    const other = { ...done, fields: { ...done.fields, numberOfVolumes: "5" } };
+    expect(completeFromLine(other, read)).toBeNull();
+    expect(lostBeside(line.replace("4 Cilt", "14 Cilt"), other, { ...read, fields: { ...read.fields, numberOfVolumes: "14" } })).toEqual(["14"]);
+  });
+});

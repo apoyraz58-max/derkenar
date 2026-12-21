@@ -4,7 +4,7 @@
  */
 import type { SavedSearch } from "../../core/searchquery.js";
 import { type BackupExtra, backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
-import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, mergeReimport, parseFile, pushToZotero, syncZotero } from "../../core/importers.js";
+import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, mergeReimport, parseFile, pushToZotero, splitPasted, syncZotero } from "../../core/importers.js";
 import { AUTO, autoFix, checkItem } from "../../core/isnad.js";
 import { exportLosses, lossSummary } from "../../core/exportloss.js";
 import { report, zoteroCsv, zoteroRdf } from "../../core/zoteroexport.js";
@@ -111,6 +111,28 @@ async function restoreExtra(extra: BackupExtra): Promise<string[]> {
       await setMeta("otorite:ekler", adds);
       done.push(`${n} şahıs bilgisi (Şahıslarım)`);
     }
+  }
+  if (extra.personRelations && (await getMeta<unknown>("otorite:iliskiler")) === undefined) {
+    const { parseRelations } = await import("../../core/otorite/iliski-kayit.js");
+    const list = parseRelations(extra.personRelations);
+    if (list.length) {
+      await setMeta("otorite:iliskiler", list);
+      (await import("./iliskiler.js")).resetRelations();
+      done.push(`${list.length} ilmî ilişki fişi (şahıs kartı)`);
+    }
+  }
+  if (extra.workRelations || extra.workAttributions) {
+    const m = await import("../../core/otorite/eser-kayit.js");
+    let restored = false;
+    for (const [value, key, parse, label] of [[extra.workRelations, m.WORK_RELATIONS_KEY, m.parseWorkRelations, "eser ilişkisi"], [extra.workAttributions, m.ATTRIBUTIONS_KEY, m.parseAttributions, "nispet rivayeti"]] as const) {
+      if (!value || (await getMeta<unknown>(key)) !== undefined) continue;
+      const list = parse(value);
+      if (!list.length) continue;
+      await setMeta(key, list);
+      restored = true;
+      done.push(`${list.length} ${label}`);
+    }
+    if (restored) (await import("./eser-iliskileri.js")).resetWorkRecords();
   }
   return done;
 }
@@ -223,21 +245,29 @@ async function pasteRecords(): Promise<void> {
   if (!text) throw new Error("Künyeyi ya da künye listesini yapıştırın (İSNAD, APA …; RIS, BibTeX, DİA Atıf metni de olur).");
   const { isDia, parseDia } = await import("../../core/dia.js");
   const dia = isDia(text) ? parseDia(text) : null;
-  let items: Item[];
+  let items: Item[] = [];
   let source = "manual";
   let left: string[] = [];
   const unsureNotes: string[] = [];
+  // References written out may stand beside the records: both are read.
+  let plain = "";
   if (dia) {
     items = [dia];
     source = "dia";
   } else if (detectFormat(text) !== "unknown") {
-    const r = await parseFile(text, "yapıştırılan");
+    const parts = splitPasted(text);
+    plain = parts.plain;
+    const r = await parseFile(parts.records, "yapıştırılan");
     items = r.items;
   } else {
+    plain = text;
+    source = "serbest";
+  }
+  const fromRecords = items.length;
+  if (plain) {
     // Serbest künye: each line a reference in İSNAD, APA … — split into fields.
     const { expandSameAuthor, parseReference, splitReferences } = await import("../../core/freetext.js");
-    items = [];
-    for (const line of expandSameAuthor(splitReferences(text))) {
+    for (const line of expandSameAuthor(splitReferences(plain))) {
       const r = parseReference(line);
       if (!r) {
         left.push(line);
@@ -246,12 +276,11 @@ async function pasteRecords(): Promise<void> {
       items.push(r.item);
       if (r.unsure.length) unsureNotes.push(`${creatorLine(r.item) || titleOf(r.item).slice(0, 30)}: ${r.unsure.join(", ")}`);
     }
-    source = "serbest";
     if (!items.length) throw new Error("Künye okunamadı. Her satıra bir künye yazın (ör. İSNAD: \"Ad Soyad, Başlık (Yer: Yayınevi, Yıl).\" ya da \"Soyad, Ad. Başlık. Yer: Yayınevi, Yıl.\").");
   }
   if (!items.length) throw new Error("Metinde kaynak bulunamadı.");
   const v = currentView();
-  items = items.map((i) => ({ ...i, source, collections: v.kind === "collection" ? [v.key] : i.collections }));
+  items = items.map((i, n) => ({ ...i, source: n < fromRecords ? source : "serbest", collections: v.kind === "collection" ? [v.key] : i.collections }));
   const fixedNote = isnadFix(items);
   const { fresh, already } = splitExisting(items);
   box.value = left.join("\n");
@@ -522,10 +551,10 @@ async function exportText(only?: readonly Item[]): Promise<{ name: string; text:
     case "backup": {
       if ($<HTMLSelectElement>("ex-scope").value === "library") {
         // The whole library, losslessly: trash too, and what is kept beside the records (no API keys, no files).
-        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari"].map((k) => getMeta<unknown>(k)));
+        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari", "otorite:iliskiler", "otorite:eser-iliskileri", "otorite:nispetler"].map((k) => getMeta<unknown>(k)));
         return {
           name: `kunye-yedek-${date}.json`,
-          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices }),
+          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions }),
           type: "application/json",
         };
       }

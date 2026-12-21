@@ -71,6 +71,38 @@ interface Inspection {
   audit?: boolean;
 }
 
+/**
+ * Word may save a field with plain text in it as one w:fldSimple element. It says the same as
+ * the begin / code / separate / result / end runs, so it is written out that way and read below.
+ * One that holds anything but plain runs, or stands inside another field, is left (and refused).
+ */
+export function expandSimpleFields(d: Document): void {
+  let depth = 0;
+  for (const n of all(d, "*")) {
+    if (n.localName === "fldChar") {
+      const kind = n.getAttributeNS(W, "fldCharType");
+      if (kind === "begin") depth++;
+      else if (kind === "end") depth--;
+    }
+    const code = n.localName === "fldSimple" ? (n.getAttributeNS(W, "instr") ?? "") : "";
+    if (!isZoteroFieldCode(code) || depth || n.parentElement?.localName !== "p") continue;
+    const runs = Array.from(n.children);
+    if (!runs.length || runs.some((r) => r.namespaceURI !== W || r.localName !== "r") || all(n, "fldChar").length || all(n, "fldSimple").length) continue;
+    const run = (name: string, type?: string) => {
+      const r = d.createElementNS(W, "w:r");
+      const e = d.createElementNS(W, `w:${name}`);
+      if (type) e.setAttributeNS(W, "w:fldCharType", type);
+      else {
+        e.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+        e.textContent = code;
+      }
+      r.append(e);
+      return r;
+    };
+    n.replaceWith(run("fldChar", "begin"), run("instrText"), run("fldChar", "separate"), ...runs, run("fldChar", "end"));
+  }
+}
+
 /** Accept only complete, unnested fields. Do not consume surrounding text, bookmarks or reviews. */
 function scan(
   d: Document,
@@ -98,6 +130,7 @@ function scan(
       else notes.set(note, notes.size + 1);
     }
   }
+  expandSimpleFields(d);
   let order = 0;
   for (const n of all(d, "*")) {
     order++;

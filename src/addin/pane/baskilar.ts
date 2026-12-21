@@ -121,7 +121,13 @@ export function openEditions(item: Item): void {
       const pref = doc().editions?.[key];
       status.textContent = `${list.length} baskı: ${list.filter((e) => e.item).length} kütüphanede, ${verified} katalogda doğrulanmış, ${list.length - verified - list.filter((e) => e.item).length} katalogda doğrulanmamış.${pref ? ` Bu belgede tercih edilen: ${pref.label}.` : ""}`;
       const note = h("p", { class: "muted small" }, "Başlık ve müellife göre aynı eser olabilecek baskılar; aynı eser oldukları kesinleşmiş değildir ve hiçbir kayıt birleştirilmez. Tercih yalnız bu belgede, sonraki atıflar için geçerlidir; var olan atıfların baskısı ve sayfası değişmez. Farklı başlıklı tercüme ve neşirler burada görünmeyebilir.");
-      box.replaceChildren(head, status, note, h("ol", { class: "results ed-list" }, ...list.map((e) => editionRow(e, key, c, draw))));
+      const records = h("div", { class: "ed-records" });
+      box.replaceChildren(head, status, note, h("ol", { class: "results ed-list" }, ...list.map((e) => editionRow(e, key, c, draw))), records);
+      // Eser ilişkileri ve nispet (AC-W3.04-8): ayrı modül, panel açılınca.
+      void import("./eser-iliskileri.js")
+        .then((m) => m.workSection(item, draw))
+        .then((section) => { if (section && records.isConnected) records.replaceChildren(section); })
+        .catch((e: unknown) => records.replaceChildren(h("p", { class: "warn small" }, `Eser ilişkileri okunamadı: ${e instanceof Error ? e.message : String(e)}`)));
     };
     draw();
   })();

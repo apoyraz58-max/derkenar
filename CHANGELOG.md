@@ -1,5 +1,45 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.22 — Hata düzeltmeleri: Vefeyât, dipnot-metin içi geçişi, elle yazılmış künyeler
+
+- **Atıf motoru:** İki kaydın bilgisi aynı anda değişince (ör. kaynakçadan iki kayıt tamamlanınca)
+  kaynakçada yalnız ilki güncelleniyordu; ikincisi belge yeniden açılana kadar eski kalıyordu.
+  Yalnız kaynakçada duran (atıf yapılmamış) bir eserin değişikliği de yansımıyordu. Düzeltildi.
+- **Elle yazılmış kaynakça:** Kaynakçayı okutmak kütüphanedeki kayıtların boş alanlarını da
+  doldurur (cilt sayısı, sayfa aralığı); dolu bir alan hiç değişmez. Metin içi taramada "2005a"
+  gibi yılda harf olan atıf, o yılda tek eser varsa çevrilmez. Çevrilmeyen atıflar ("Kara (2005:
+  60)") listelenir.
+- **Dipnot ↔ metin içi:** Stil değiştirilince araya giren boşluk atıf denetiminin dışında kalır;
+  gidiş dönüşte atıflar sözcüğe bitişmez, boşluk çoğalmaz.
+- **Kısaltmalar / Kaynakça ekle:** Word denetimi ilk denemede reddederse (GeneralException)
+  yer tutucu ayrıca sarılır; o da olmazsa başlık ve yer tutucu geri alınır, belgede artık kalmaz.
+- **Zotero alanlı belgeler:** Kaydedilmiş belgedeki basit alanlar (`w:fldSimple`) da okunur.
+- **Kütüphane → yapıştır:** Aynı kutuya düz künyeler ile BibTeX/RIS birlikte yapıştırılınca
+  hepsi alınır.
+- **Vefeyât:** "Gazali" gibi yalnız soyadıyla eşleşen bir Wikidata kaydı, DİA'daki şahsın önüne
+  geçmez; ad belgede başka yerde geçiyorsa bağlamdan bulunur. Arkasında vefat tarihi olan ad
+  ("Eş‘arî (ö. 324/935-36)") eşleşir. "İbn Hacer el-Askalânî" kısa adıyla da bulunur; İngilizce
+  "Al-Ghazālī" yazımında ilk aday Gazzâlî'dir.
+- Bilinen sorunlar: âyet dipnotu önce bir meal atfı yoksa çevrilmez; şahıs dökümü dizin
+  girdilerini de sayar; Word'ün ara sıra verdiği GeneralException'ın nedeni bilinmiyor (yalnız
+  toparlama eklendi).
+
+## 0.5.0-beta.3.21 — Şahıs kartında ilmî ilişkiler, eser ilişkileri ve nispet
+
+- **Eser ilişkileri ve nispet** (Künye ID): "Baskılar" panelinde eserin Künye kimliği (aynı eserin
+  baskıları ortak), şerh, hâşiye, ta‘lîka, ihtisar, reddiye, tercüme, zeyl … ilişkileri ve nispet
+  rivayetleri. Her ilişki ve nispet kaynağıyla eklenir; eser birden çok şahsa nispet ediliyorsa
+  "ihtilaflı" yazılır, bir rivayeti reddetmek onu silmez. Karşı eser kütüphaneden seçilir; kayıtlar
+  birleştirilmez, atıflar değişmez. Fişler bu bilgisayarda kalır ve yedeğe yazılır.
+- **Şahıs kartında ilmî ilişkiler** (Vefeyât otoritesi): seçili addan açılan şahıs kartında
+  hocası, talebesi, icâzet, eser okuma, şerh/hâşiye, reddiye, münazara … kaynağıyla (cilt, sayfa)
+  eklenir. Karşı taraf katalogdan seçilir; aynı adlı kayıtlar DİA/Wikidata diye ayrı görünür, hiçbir
+  kayıt birleştirilmez. Her fişte kronoloji hükmü: imkânsız ilişki sebebiyle reddedilir (ör. tarih
+  karşı tarafın ölümünden sonra), şüpheli olan uyarıyla kaydedilir. Kaynaksız ilişki eklenemez.
+  Fişler bu bilgisayarda kalır ve yedeğe yazılır.
+- Kartın başlığında doğum ve ölüm tarihleri; birden çok rivayet varsa "ihtilaflı". Atıflara tarih
+  girmez.
+
 ## 0.5.0-beta.3.20 — Evre 3: doğrulama, Istılah, çevrimiçi arama, baskılar, neşir ayrımı
 
 - **Kaynak doğrulama** (Evre 3): bir kayıt Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla

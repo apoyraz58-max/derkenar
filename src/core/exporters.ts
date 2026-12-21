@@ -33,6 +33,11 @@ export interface BackupExtra {
   /** Şahıs kayıtlarına eklenen kaynaklı bilgiler (Adım 11). */
   personAdditions?: unknown;
   editionChoices?: unknown;
+  /** Şahıs kartındaki kaynaklı ilmî ilişki fişleri (W3.03). */
+  personRelations?: unknown;
+  /** Eser ilişkileri ve nispet rivayetleri (W3.04). */
+  workRelations?: unknown;
+  workAttributions?: unknown;
 }
 
 export function backup(items: readonly Item[], collections: readonly Collection[], extra?: BackupExtra): string {

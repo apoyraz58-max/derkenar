@@ -1298,3 +1298,32 @@ adımındadır (51,6 → 57,2 sn, n=3); bu belgede işaret alan kayıt yoktur ve
 kesinleştirmek için tekrar ölçümü gerekir. Ayrı ölçüm (yapay): 6.000 atıf, 2.000 kayıtta işaret
 hesabı 5,2 ms (işaret yok) ile 13,2 ms (1.000 işaret).
 
+## 19 Aralık 2026 — Şahıs kartında ilmî ilişkiler (W3.03)
+
+Komut: `node scripts/bench-iliskiler.mjs` (7 çalıştırmanın ortancası; bu geliştirme kapsayıcısı,
+Node 22). Katalog `vefeyat/data/catalog.csv` (7.934 şahıs); fişler yapay.
+
+| Ölçüm | Süre |
+|---|---|
+| Karşı taraf araması, ilk yazış (arama anahtarları kurulur) | 46,0 ms |
+| Sonraki arama (2 sonuç) | 0,6 ms (ortanca) |
+| Sonuçsuz arama (bütün katalog taranır) | 0,3 ms (ortanca) |
+| 353 fişten kartın şahsına ait 66 fiş + kronoloji | 0,53 ms (ortanca) |
+| 353 fişi depodan okuma ve denetleme | 1,9 ms (ortanca) |
+
+Anahtar kurma çalışma kataloğu başına bir kez, ilk yazışta yapılır; ek kataloglarla büyüyen
+katalogda doğrusal artar (ölçülmedi). Kart kapalıyken hiçbir iş yapılmaz. Word'de ölçülmedi.
+
+## 19 Aralık 2026 — Eser ilişkileri: karşı eser araması (W3.04, AC-W3.04-8)
+
+`node scripts/bench-baskilar.mjs` (5 çalıştırmanın ortancası; aynı kapsayıcı). 10.000 yapay kayıtlık
+kütüphane. Aynı çalıştırmada önceki iki ölçüm 15,0 ve 10,4 ms çıktı (önceki ölçüm 21,0 ve 16,7 ms;
+kod değişmedi, fark kapsayıcı gürültüsü).
+
+| Ölçüm | Ortanca |
+|---|---|
+| Karşı eser araması, her tuşta (4 baskı → 1 eser) | 6,1 ms |
+| Sonuçsuz arama (bütün kütüphane taranır) | 3,9 ms |
+
+Fişler yalnız "Baskılar" açılınca okunur; modül o zaman yüklenir. Word'de ölçülmedi.
+

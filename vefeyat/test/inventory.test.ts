@@ -249,3 +249,39 @@ describe("names inside Künye citations", () => {
     expect(bulkSuggestions(rows, settings).map((s) => s.row.segment)).toEqual([1]);
   });
 });
+
+describe("gerçek Word denemesinde bulunanlar (2026-12-20)", () => {
+  const p = (shortName: string, deathDate: string, source: string, fullName = ""): Person => ({ shortName, fullName, originalName: "", deathDate, description: "", source });
+  const dia = (slug: string) => `https://islamansiklopedisi.org.tr/${slug}`;
+  const gazzali = p("Gazzâlî", "(ö. 505/1111)", dia("gazzali"), "Ebû Hâmid Muhammed b. Muhammed el-Gazzâlî et-Tûsî");
+  const politician = p("Seyyid Ahmed Gazâlî", "(1937-2025)", "https://www.wikidata.org/wiki/Q327010#16", "Seyyid Ahmed Gazâli | Sayyid Ahmed Ghazali");
+  const esari = p("Eş‘arî, Ebü’l-Hasan", "(ö. 324/935-36)", dia("esari-ebul-hasan"));
+  const maturidi = p("Mâtürîdî", "(ö. 333/944)", dia("maturidi"));
+  const askalani = p("İbn Hacer el-Askalânî", "(ö. 852/1449)", dia("ibn-hacer-el-askalani"));
+  const heytemi = p("İbn Hacer el-Heytemî", "(ö. 974/1567)", dia("ibn-hacer-el-heytemi"));
+  const catalog = new Catalog([gazzali, politician, esari, maturidi, askalani, heytemi]);
+  const rows = (text: string) => buildInventory([{ part: "main", anchor: 0, order: 0, text }], catalog);
+
+  it("\"Gazali\" yalnız soyadı tutan Wikidata kaydına bağlanmaz", () => {
+    const row = rows("Bu konuda Gazali farklı düşünür.")[0]!;
+    expect(row.person).toBeNull();
+    expect(row.status).toBe("choose");
+    expect(row.candidates.map((c) => c.shortName)).toContain("Gazzâlî");
+    // Named for certain elsewhere, Gazzâlî is meant.
+    expect(rows("Gazzâlî bunu savunur. Bu konuda Gazali farklı düşünür.").map((r) => r.person?.shortName)).toEqual(["Gazzâlî", "Gazzâlî"]);
+    // The politician's own full name still finds him.
+    expect(rows("Seyyid Ahmed Gazâlî istifa etti.")[0]!.person?.shortName).toBe("Seyyid Ahmed Gazâlî");
+  });
+  it("tarihi yazılı Eş‘arî bir mezhep adından sonra da şahıstır", () => {
+    const found = rows("Mâtürîdî (ö. 333/944) ve Eş‘arî (ö. 324/935-36) kelâmın iki büyük ismidir.");
+    expect(found.map((r) => [r.person?.shortName, r.date])).toEqual([["Mâtürîdî", "(ö. 333/944)"], ["Eş‘arî, Ebü’l-Hasan", "(ö. 324/935-36)"]]);
+    expect(rows("Onlardan sonra Eş‘arî (324/935-36) yeni bir yol açtı.")).toHaveLength(1);
+    // A school stays a school.
+    expect(rows("Eş‘arî mezhebi ve Mâtürîdî mezhebi yaygındır.")).toEqual([]);
+  });
+  it("İbn Hacer nisbesiz de bulunur; kim olduğu sorulur, yazılı tarih ayırır", () => {
+    const row = rows("Aynı rivayeti sonradan İbn Hacer sahih sayar.")[0]!;
+    expect([row.text, row.person, row.status, row.candidates.length]).toEqual(["İbn Hacer", null, "choose", 2]);
+    expect(rows("Aynı görüşü İbn Hacer (ö. 974/1567) de söyler.")[0]!.person?.shortName).toBe("İbn Hacer el-Heytemî");
+  });
+});
