@@ -924,3 +924,12 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - typecheck, test (1.443) ve build geçti.
 - Kullanıcıya sorulacak: aksan/harf farkı yalnız transkripsiyon ya da K10plus kodlaması olan adlar (ǧ/ğ, â/a, î/i) da bilgi notu
   sayılsın mı? (Kalan 1.543 katkı çakışmasının büyük kısmı bu tür.)
+
+## 21 Aralık 2026 (TR) — aksan farkı kararı
+
+- Kullanıcı kararı ("Aksan farkı not olsun"): ortak kimlikli kayıtlarda katkı adları yalnız aksan ya da
+  harf kodlamasıyla (ǧ/ğ, â/a, ş/s vb.) ayrılıyorsa `contributor-spelling` bilgi notu verilir; harf farkı
+  (ör. Darin/Dérin değil Darin/Derin) incelemede kalır. Test beklentileri bu karara göre güncellendi.
+- Yeniden kurulum: contributor-conflict 1.543 → 800, contributor-spelling 221 → 964.
+- Yerleşik veri: 222.131 kitap; ihtilaflı baskı 3.140 → 2.666. typecheck, 1.443 test ve derleme geçti.
+- Toplayıcı boşta (yeni ISAM sorgusu yok). main değişmedi; birleştirme kullanıcı onayıyla.
