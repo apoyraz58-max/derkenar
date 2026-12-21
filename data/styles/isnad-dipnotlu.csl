@@ -416,7 +416,10 @@
       <else-if type="entry-dictionary">
         <choose>
           <if variable="author editor" match="none">
-            <text variable="title" text-case="title" quotes="true"/>
+            <choose>
+              <if locator="sub-verbo"><text variable="locator"/></if>
+              <else><text variable="title" text-case="title" quotes="true"/></else>
+            </choose>
           </if>
         </choose>
       </else-if>
@@ -585,7 +588,10 @@
       <else-if type="entry-dictionary">
         <choose>
           <if variable="author editor" match="none">
-            <text variable="title" text-case="title" quotes="true"/>
+            <choose>
+              <if locator="sub-verbo"><text variable="locator"/></if>
+              <else><text variable="title" text-case="title" quotes="true"/></else>
+            </choose>
           </if>
         </choose>
       </else-if>
@@ -597,6 +603,12 @@
   <macro name="date-disambiguate">
     <choose>
       <if locator="verse"/>
+      <!-- Künye: aynı eserin farklı neşir/tahkik/tercümesi belgede birlikte kullanılınca (İSNAD § 2.8-2.9) "nşr./thk./çev. Ad" -->
+      <else-if variable="references">
+        <text variable="references"/>
+      </else-if>
+      <!-- Künye: aynı neşrin farklı baskıları: yıl kısa başlığın yanında parantez içinde (title-short-print) -->
+      <else-if variable="annote"/>
       <else-if disambiguate="true" type="personal_communication" match="any">
         <text macro="issued"/>
       </else-if>
@@ -1019,6 +1031,7 @@
       <if type="entry-dictionary">
         <choose>
           <if variable="author editor" match="none"/>
+          <else-if locator="sub-verbo"><text variable="locator"/></else-if>
           <else-if variable="title" match="all">
             <group delimiter=", ">
               <text variable="title" text-case="title" quotes="true"/>
@@ -1865,7 +1878,10 @@
             <text macro="contributors-short"/>
             <group delimiter=" ">
               <group delimiter=", ">
-                <text macro="title-short"/>
+                <group delimiter=" ">
+                  <text macro="title-short"/>
+                  <text variable="annote" prefix="(" suffix=")"/>
+                </group>
                 <text macro="date-disambiguate"/>
                 <text macro="case-locator-subsequent"/>
               </group>
@@ -1902,7 +1918,19 @@
                         <text macro="secondary-contributors-note"/>
                         <text macro="container-translator"/>
                         <text macro="container-title-note"/>
-                        <text macro="container-contributors"/>
+                        <choose>
+                          <!-- Ansiklopedi-Web (İSNAD 11.3): ilk atıfta editör yok; kaynakçada var. -->
+                          <if type="entry-encyclopedia" variable="accessed" match="all">
+                            <choose>
+                              <if variable="publisher">
+                                <text macro="container-contributors"/>
+                              </if>
+                            </choose>
+                          </if>
+                          <else>
+                            <text macro="container-contributors"/>
+                          </else>
+                        </choose>
                       </group>
                       <text macro="locators-note-join-with-space"/>
                     </group>

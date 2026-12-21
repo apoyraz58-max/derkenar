@@ -3,18 +3,19 @@
  * citations in place (the note, its number and its place stay). First a
  * look at what would change; then the change, which Word's Undo takes back.
  */
-import { type HandInText, type HandNote, SHORT_UNKNOWN, unkeptWords, bibliographyLines, sectionHeadings, checkBibliography, checkInTextBibliography, inTextAuthorYears, readHandNotes, readInText } from "../../core/handnotes.js";
+import { type HandInText, type HandNote, SHORT_UNKNOWN, unkeptWords, bibliographyLines, sectionHeadings, checkBibliography, checkInTextBibliography, inTextAuthorYears, readHandNotes, readInText, completeFromLine, leftInText, lostBeside } from "../../core/handnotes.js";
 import { newCitationId, putCitation } from "../../core/docstate.js";
 import type { CiteRef } from "../../core/types.js";
 import { type Item, creatorLine, titleOf } from "../../core/zotero.js";
 import * as word from "../word.js";
-import { $, S, copyText, doc, getRenderer, h, putItems, run, serial, setMessage } from "./core.js";
+import { $, S, copyText, doc, getRenderer, h, putItems, run, serial, setMessage, touched } from "./core.js";
 import { refresh } from "./document.js";
 import { isnadFix } from "./io.js";
 import { copyFinder } from "../../core/library.js";
 import { parseReference } from "../../core/freetext.js";
 
-let plan: HandNote[] = [];
+/** Scanned notes with the text read at scan time (checked again before writing). */
+let plan: (HandNote & { original: string })[] = [];
 
 const short = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
@@ -31,7 +32,7 @@ async function scan(): Promise<void> {
   }
   // The notes are read in order, so "a.g.e." and short forms find the work cited before them.
   const read = readHandNotes(notes.map((n) => n.text), S.items);
-  plan = read.map((r, i) => ({ ...r, index: notes[i]!.index }));
+  plan = read.map((r, i) => ({ ...r, index: notes[i]!.index, original: notes[i]!.text }));
   const ok = plan.filter((p) => p.refs);
   const kept = plan.filter((p) => !p.refs && p.text);
   const fresh = new Set(ok.flatMap((p) => p.refs!.filter((r) => r.isNew).map((r) => r.item)));
@@ -62,20 +63,27 @@ async function convert(): Promise<void> {
   const fixedNote = isnadFix(fixed);
   const byKey = new Map<string, Item>(fixed.map((i) => [i.key, i]));
   if (fixed.length) await putItems(fixed);
-  const writes: { index: number; id: string; segments: { text: string }[] }[] = [];
+  const writes: { index: number; id: string; expect: string; segments: { text: string }[] }[] = [];
   for (const p of ok) {
     const refs: CiteRef[] = p.refs!.map((r) => ({ id: r.item.key, ...(r.volume ? { volume: r.volume } : {}), ...(r.locator ? { locator: r.locator } : {}), ...(r.label ? { label: r.label } : {}), ...(r.kitap ? { kitap: r.kitap, bab: r.bab, cumle: r.cumle } : {}), ...(r.kitab ? { kitab: r.kitab, ...(r.bab ? { bab: r.bab } : {}), ...(r.hadisNo ? { hadisNo: r.hadisNo } : {}) } : {}), ...(r.sure ? { sure: r.sure, ayet: r.ayet } : {}), ...(r.madde ? { madde: r.madde } : {}), ...(r.prefix ? { prefix: r.prefix } : {}) }));
     const works = Object.fromEntries(refs.map((r) => [r.id, byKey.get(r.id) ?? S.byKey.get(r.id) ?? d.items[r.id]!]));
     const id = newCitationId();
     putCitation(d, id, refs, works);
-    writes.push({ index: p.index, id, segments: [{ text: p.text }] });
+    writes.push({ index: p.index, id, expect: p.original, segments: [{ text: p.text }] });
   }
-  const done = await serial(() => word.replaceNotes(writes));
+  const { written, skipped } = await serial(() => word.replaceNotes(writes));
+  // Notes that changed since the scan were not touched: their citations are dropped again.
+  for (const id of skipped) delete d.citations[id];
+  const done = written.length;
   await word.saveState(d);
   // İSNAD's first full, then short references (never a.g.e.) are written by the refresh.
   await refresh(false, true);
   plan = [];
   $("hand-result").replaceChildren();
+  if (skipped.length) {
+    setMessage(`${done} dipnot çevrildi. ${skipped.length} dipnot taramadan sonra değiştiği (dipnot eklendi, silindi ya da düzeltildi) için hiç dokunulmadı; yeniden Tara ile sırayı tazeleyip tekrar çevirin.`, "warning");
+    return;
+  }
   const others = ok.flatMap((p) => p.refs!.filter((r) => r.unsure?.length)).length;
   setMessage(`${done} dipnot Künye atıfına çevrildi; ilk geçişler tam, sonrakiler kısa künye oldu (İSNAD gereği a.g.e. kullanılmaz).${fresh.length ? ` ${fresh.length} eser kütüphaneye eklendi.` : ""}${fixedNote} ${others ? ` ${others} eser "vd." ile anılmıştı: diğer yazarlarını kütüphanede ekleyin, yoksa atıfta "vd." çıkmaz.` : ""} Eski elle yazılmış kaynakçayı silip Kaynakça ekle ile Künye'ninkini koyabilirsiniz.`, others ? "warning" : "success");
 }
@@ -88,12 +96,15 @@ interface BibLine {
   isNew: boolean;
   /** Words of the line the record would not keep: the work is taken, the typed list stays in place. */
   lost?: string[];
+  /** The library had the work; the line fills fields its record left empty (volumes, pages). */
+  completed?: boolean;
 }
 let bib: { text: string; lines: BibLine[] } | null = null;
 
 function readBibliography(text: string): BibLine[] {
   const created: Item[] = [];
   const copies = copyFinder(S.items);
+  const completed = new Map<string, Item>();
   return bibliographyLines(text)
     .map((l) => {
       const r = parseReference(l);
@@ -101,8 +112,13 @@ function readBibliography(text: string): BibLine[] {
       const lostIn = (it: Item) => unkeptWords(l, [{ item: it, isNew: false, form: "full" }]);
       const old = copies.find(r.item);
       if (old) {
-        const lost = lostIn(old).filter((w) => lostIn(r.item).includes(w));
-        return { text: l, item: old, isNew: created.includes(old), ...(lost.length ? { lost } : {}) };
+        const isNew = created.includes(old);
+        const base = completed.get(old.key) ?? old;
+        const more = isNew ? null : completeFromLine(base, r.item);
+        if (more) completed.set(old.key, more);
+        const item = more ?? base;
+        const lost = lostBeside(l, item, r.item);
+        return { text: l, item, isNew, ...(completed.has(old.key) ? { completed: true } : {}), ...(lost.length ? { lost } : {}) };
       }
       const item = { ...r.item, source: "kaynakca" };
       created.push(item);
@@ -121,12 +137,13 @@ async function scanBibliography(): Promise<void> {
   // A line whose words the record would not all keep counts as not read for replacing the typed list.
   const unread = lines.filter((l) => !l.item || l.lost);
   const fresh = read.filter((l) => l.isNew).length;
+  const filled = new Set(read.filter((l) => l.completed).map((l) => l.item!.key)).size;
   $("hand-bib-result").replaceChildren(
-    h("p", { class: "small" }, `${lines.length} künyeden ${read.length} tanesi okundu${fresh ? ` (${fresh} eser kütüphanede yok, eklenecek)` : ""}.${unread.length ? ` ${unread.length} satır okunamadı ya da kaydına tam sığmıyor; seçili metin bu yüzden yerinde bırakılacak, okunan eserler yine de kütüphaneye ve kaynakçaya girer.` : " Seçili metnin yerine Künye kaynakçası gelecek."}`),
+    h("p", { class: "small" }, `${lines.length} künyeden ${read.length} tanesi okundu${fresh ? ` (${fresh} eser kütüphanede yok, eklenecek)` : ""}.${filled ? ` Kütüphanedeki ${filled} kaydın boş alanları (cilt sayısı, sayfa aralığı …) kaynakçadan doldurulacak.` : ""}${unread.length ? ` ${unread.length} satır okunamadı ya da kaydına tam sığmıyor; seçili metin bu yüzden yerinde bırakılacak, okunan eserler yine de kütüphaneye ve kaynakçaya girer.` : " Seçili metnin yerine Künye kaynakçası gelecek."}`),
     h(
       "ol",
       { class: "hand-list small" },
-      ...lines.slice(0, 300).map((l) => h("li", { class: l.item ? "" : "muted" }, h("div", { class: "hand-src" }, short(l.text, 140)), h("div", { class: l.item ? "hand-to" : "hand-keep" }, l.item ? `→ ${creatorLine(l.item) || "—"}, ${short(titleOf(l.item), 60)}${l.isNew ? " (yeni)" : ""}${l.lost ? ` — kayıtta yeri olmayan: ${l.lost.slice(0, 4).join(", ")}` : ""}` : "okunamadı"))),
+      ...lines.slice(0, 300).map((l) => h("li", { class: l.item ? "" : "muted" }, h("div", { class: "hand-src" }, short(l.text, 140)), h("div", { class: l.item ? "hand-to" : "hand-keep" }, l.item ? `→ ${creatorLine(l.item) || "—"}, ${short(titleOf(l.item), 60)}${l.isNew ? " (yeni)" : l.completed ? " (kaydı tamamlanacak)" : ""}${l.lost ? ` — kayıtta yeri olmayan: ${l.lost.slice(0, 4).join(", ")}` : ""}` : "okunamadı"))),
     ),
     ...(lines.length > 300 ? [h("p", { class: "muted small" }, `Listede ilk 300 künye gösteriliyor; ${read.length} künyenin hepsi alınır.`)] : []),
     read.length ? h("button", { type: "button", class: "primary", onclick: () => void run("Kaynakça çevriliyor", convertBibliography) }, unread.length ? `${read.length} eseri kütüphaneye ve kaynakçaya al` : "Künye kaynakçasına çevir") : h("p", { class: "muted small" }, "Okunan künye yok."),
@@ -146,6 +163,10 @@ async function convertBibliography(): Promise<void> {
   const fresh = [...new Set(read.filter((l) => l.isNew).map((l) => l.item!))];
   const fixedNote = isnadFix(fresh);
   if (fresh.length) await putItems(fresh);
+  // The last line of a work holds all that its lines added. A record changed since the scan is completed from its present state.
+  const filled = [...new Map(read.filter((l) => l.completed).map((l) => [l.item!.key, l.item!])).values()].map((i) => touched(completeFromLine(S.byKey.get(i.key) ?? i, i) ?? S.byKey.get(i.key) ?? i));
+  if (filled.length) await putItems(filled, [], true);
+  for (const i of filled) if (d.items[i.key]) d.items[i.key] = S.byKey.get(i.key) ?? i;
   const fixed = new Map(fresh.map((i) => [i.key, i]));
   // Works listed though not cited stay in the bibliography.
   const cited = new Set(Object.values(d.citations).flatMap((c) => c.items.map((r) => r.id)));
@@ -171,7 +192,7 @@ async function convertBibliography(): Promise<void> {
   bib = null;
   $("hand-bib-result").replaceChildren();
   setMessage(
-    `${read.length} eser kaynakçaya alındı${fresh.length ? `, ${fresh.length} tanesi kütüphaneye eklendi` : ""}.${fixedNote}${sectioned ? " Elle yazılmış kaynakça ara başlıklarla bölünmüştü; Künye'ninki de türlere ayrıldı (Belge → Kaynakçayı türlere ayır)." : ""} ${replaced ? "Elle yazılmış kaynakçanın yerinde artık Künye kaynakçası var." : unread ? `Okunamayan ya da kaydına tam sığmayan ${unread} satır yüzünden elle yazılmış kaynakça yerinde bırakıldı; Kaynakça ekle ile Künye'ninkini koyup eskisini, o satırları karşılaştırarak silin.` : "Belgede zaten bir Künye kaynakçası var; elle yazılmış olanı silebilirsiniz."}`,
+    `${read.length} eser kaynakçaya alındı${fresh.length ? `, ${fresh.length} tanesi kütüphaneye eklendi` : ""}${filled.length ? `, kütüphanedeki ${filled.length} kaydın boş alanları dolduruldu` : ""}.${fixedNote}${sectioned ? " Elle yazılmış kaynakça ara başlıklarla bölünmüştü; Künye'ninki de türlere ayrıldı (Belge → Kaynakçayı türlere ayır)." : ""} ${replaced ? "Elle yazılmış kaynakçanın yerinde artık Künye kaynakçası var." : unread ? `Okunamayan ya da kaydına tam sığmayan ${unread} satır yüzünden elle yazılmış kaynakça yerinde bırakıldı; Kaynakça ekle ile Künye'ninkini koyup eskisini, o satırları karşılaştırarak silin.` : "Belgede zaten bir Künye kaynakçası var; elle yazılmış olanı silebilirsiniz."}`,
     unread ? "warning" : "success",
   );
 }
@@ -185,8 +206,14 @@ async function scanInText(): Promise<void> {
   if (r.meta.note) throw new Error("Belgenin stili dipnotlu. Metin içi atıfları çevirmek için önce Belge → Atıf stili'ni metin içi bir stile (İSNAD metin içi, APA …) çevirin.");
   const text = await serial(() => word.documentText());
   const found = readInText(text, S.items);
+  // Künye's own citations are in the text too: theirs are not "left".
+  const own = Object.values(doc().rendered ?? {}).map((x) => JSON.stringify(x)).join("\n");
+  const left = leftInText(text, found).filter((x) => !own.includes(JSON.stringify(x).slice(1, -1)));
+  const leftList = left.length
+    ? [h("p", { class: "notice small" }, `${left.length} atıf çevrilmeyecek: eser kütüphanede yok, yıldaki harf (2005a) tek esere uyuyor ya da yazar adı cümlenin içinde ("Kara (2005: 60)"). Bunları elle değiştirin:`), h("ul", { class: "hand-list small" }, ...left.slice(0, 100).map((x) => h("li", {}, short(x, 140))))]
+    : [];
   if (!found.length) {
-    $("hand-intext-result").replaceChildren(h("p", { class: "muted small" }, "Kütüphanedeki bir eserle eşleşen elle yazılmış metin içi atıf bulunamadı. Eserler kütüphanede değilse önce kaynakçayı okutun (yukarıda)."));
+    $("hand-intext-result").replaceChildren(h("p", { class: "muted small" }, "Kütüphanedeki bir eserle eşleşen elle yazılmış metin içi atıf bulunamadı. Eserler kütüphanede değilse önce kaynakçayı okutun (yukarıda)."), ...leftList);
     return;
   }
   const counts = await serial(() => word.countInBody(found.map((f) => f.match)));
@@ -197,6 +224,7 @@ async function scanInText(): Promise<void> {
     h("p", { class: "small" }, `${total} metin içi atıf kütüphanedeki eserlerle eşleşti.`),
     h("ol", { class: "hand-list small" }, ...usable.slice(0, 200).map((f) => h("li", {}, h("div", { class: "hand-src" }, `${f.match}${counts[f.match]! > 1 ? ` (${counts[f.match]} yerde)` : ""}`), h("div", { class: "hand-to" }, `→ ${f.refs.map((x) => `${x.prefix ? `${x.prefix} ` : ""}${creatorLine(x.item) || "—"}, ${short(titleOf(x.item), 50)}${x.locator ? `, s. ${x.locator}` : ""}`).join("; ")}`)))),
     ...(usable.length > 200 ? [h("p", { class: "muted small" }, `Listede ilk 200 atıf gösteriliyor; çeviri hepsine uygulanır.`)] : []),
+    ...leftList,
     total ? h("button", { type: "button", class: "primary", onclick: () => void run("Atıflar çevriliyor", convertInText) }, `${total} atıfı çevir`) : h("p", { class: "muted small" }, "Çevrilecek atıf yok."),
   );
 }

@@ -3,7 +3,7 @@
  * logic.ts; these functions only read or write the document.
  */
 import type { NameIndex, Person } from "../core/index.js";
-import { ENDNOTE_BASE, type InventoryRow, type Segment } from "./inventory.js";
+import { ENDNOTE_BASE, type InventoryRow, type Segment, kunyeLines, kunyeSpans } from "./inventory.js";
 import { parseSpellings } from "./prefs.js";
 import { type LocalPerson, parseLocalPersons } from "./persons.js";
 import { DATE_TAG_PREFIX, type DateControl, type LegacyResolution, isLegacyDateField, legacyPerson } from "./health.js";
@@ -13,24 +13,75 @@ import { type SettingName, type Settings, parseConfirmations, parseExclusions, s
 export interface SelectionText {
   /** Selected text as Word returns it. */
   readonly text: string;
+  readonly fallback?: unknown;
   /** Rest of the paragraph after the selection. */
   readonly following: string;
   /** Paragraph text before the selection. */
   readonly preceding: string;
 }
 
-export async function readSelection(): Promise<SelectionText> {
-  return Word.run(async (context) => {
-    const selection = context.document.getSelection();
-    selection.load("text");
-    const paragraphEnd = selection.paragraphs.getLast().getRange("End");
-    const following = selection.getRange("End").expandTo(paragraphEnd);
-    following.load("text");
-    const preceding = selection.paragraphs.getFirst().getRange("Start").expandTo(selection.getRange("Start"));
-    preceding.load("text");
-    await context.sync();
-    return { text: selection.text, following: following.text, preceding: preceding.text };
+/** The selected text through the older, simpler document interface: no ranges, no surroundings. */
+export function plainSelectedText(): Promise<string> {
+  return new Promise((resolve, reject) => {
+    Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, (result) => {
+      if (result.status === Office.AsyncResultStatus.Succeeded) resolve(typeof result.value === "string" ? result.value : "");
+      else reject(new Error(result.error?.message ?? "Seçim okunamadı"));
+    });
   });
+}
+
+/** Only a lookup can rely on plain text. Mutations need a readable Word range. */
+export async function readSelection(forLookup = false): Promise<SelectionText> {
+  let failure: unknown;
+  try {
+    const result = await readSelectionInWord();
+    if (!forLookup || result.text.trim()) return result;
+  } catch (error) {
+    if (!forLookup) throw error;
+    failure = error;
+  }
+  try {
+    const text = await plainSelectedText();
+    if (!text.trim() && failure) throw failure;
+    return { text, following: "", preceding: "", fallback: failure };
+  } catch (error) {
+    if (failure) throw failure;
+    // A collapsed caret is normal, even on hosts without the common API.
+    return { text: "", preceding: "", following: "" };
+  }
+}
+
+async function readSelectionInWord(): Promise<SelectionText> {
+  // What was read is kept here, not taken from Word.run's result: in real Word (a long
+  // thesis, inside Künye) Word.run came back with nothing once a read in the batch had
+  // failed, and the name already read was lost with it.
+  const read: { value?: SelectionText } = {};
+  try {
+    await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load("text");
+      await context.sync();
+      const text = selection.text ?? "";
+      read.value = { text, following: "", preceding: "" };
+      // Empty selections need no paragraph ranges or second Word sync.
+      if (!text.trim()) return;
+      // The text around the name only helps choose between bearers. Word refuses these
+      // ranges in some places (a footnote mark, a field result, a table cell edge): the
+      // selected name is still read then, without its surroundings.
+      const paragraphEnd = selection.paragraphs.getLast().getRange("End");
+      const following = selection.getRange("End").expandTo(paragraphEnd);
+      following.load("text");
+      const preceding = selection.paragraphs.getFirst().getRange("Start").expandTo(selection.getRange("Start"));
+      preceding.load("text");
+      await context.sync();
+      read.value = { text, following: following.text ?? "", preceding: preceding.text ?? "" };
+    });
+  } catch (error) {
+    if (!read.value) throw error;
+    console.warn("Seçimin çevresi okunamadı:", error);
+  }
+  if (!read.value || typeof read.value.text !== "string") throw new Error("Word seçimi bildirmedi");
+  return read.value;
 }
 
 /**
@@ -41,6 +92,7 @@ async function selectedName(context: Word.RequestContext): Promise<Word.Range> {
   const selection = context.document.getSelection();
   selection.load("text");
   await context.sync();
+  if (!selection.text?.trim()) throw new Error("Seçim boş. Adı yeniden seçin.");
   const trimmed = selection.text.replace(/[\s\u00a0]+$/, "");
   if (trimmed === selection.text || trimmed.length === 0 || trimmed.length > 250) return selection;
   const hits = selection.search(searchText(trimmed), { matchCase: true, matchWholeWord: false });
@@ -50,11 +102,34 @@ async function selectedName(context: Word.RequestContext): Promise<Word.Range> {
 }
 
 /**
+ * Künye's citations, bibliography and abbreviation list are content controls
+ * tagged DERKENAR:…; Künye writes them from its library and writes them again on
+ * every update. A death date never goes into a citation, and a change of
+ * spelling there would only be undone: Vefeyât writes nothing inside them.
+ */
+export const isKunyeTag = (tag: string | null | undefined): boolean => Boolean(tag?.startsWith("DERKENAR:"));
+
+export class InKunyeCitation extends Error {
+  constructor() {
+    super("Bu ad bir Künye atıfının içinde. Atıfları Künye kütüphaneden yazar: vefat tarihi atıfa girmez, yazım değişikliği de atıfa yapılmaz (kaynağın kaydını Künye'de düzeltin).");
+    this.name = "InKunyeCitation";
+  }
+}
+
+async function inKunyeControl(context: Word.RequestContext, range: Word.Range): Promise<boolean> {
+  const owner = range.parentContentControlOrNullObject;
+  owner.load("tag");
+  await context.sync();
+  return !owner.isNullObject && isKunyeTag(owner.tag);
+}
+
+/**
  * Writes " <date>" as a hidden, tagged Vefeyât control right after `name`,
  * keeps a space between the date and a following word ("(ö. 646/1249) farklı")
  * and puts the caret after it.
  */
 async function writeDateAfter(context: Word.RequestContext, name: Word.Range, dateText: string, tag: string, title: string): Promise<number> {
+  if (await inKunyeControl(context, name)) throw new InKunyeCitation();
   // The name stops being underlined as a misspelling: its right-click menu then carries Vefeyât.
   if (Office.context.requirements.isSetSupported("WordApiDesktop", "1.3")) name.hasNoProofing = true;
   const inserted = name.getRange("End").insertText(` ${dateText}`, "After");
@@ -94,6 +169,7 @@ export async function replaceNameInSelection(name: string, text: string): Promis
     await context.sync();
     const target = hits.items[0];
     if (!target) return false;
+    if (await inKunyeControl(context, target)) throw new InKunyeCitation();
     const replaced = target.insertText(text, "Replace");
     replaced.select("Select");
     await context.sync();
@@ -104,6 +180,7 @@ export async function replaceNameInSelection(name: string, text: string): Promis
 /** Replaces the selected text and keeps the new text selected. */
 export async function replaceSelection(text: string): Promise<void> {
   await Word.run(async (context) => {
+    if (await inKunyeControl(context, context.document.getSelection())) throw new InKunyeCitation();
     const replaced = context.document.getSelection().insertText(text, "Replace");
     replaced.select("Select");
     await context.sync();
@@ -292,9 +369,7 @@ export function writeSetting(name: SettingName, value: string): Promise<void> {
   });
 }
 
-export function onSelectionChanged(handler: () => void): void {
-  Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
-}
+export { onSelectionChanged } from "./selection-hub.js";
 
 // ---- Whole-document reading for Şahıs dökümü and Belgeyi denetle ----
 
@@ -325,9 +400,55 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 60));
 
 export type Progress = (done: number, total: number) => void;
 
+/**
+ * The texts of Künye's controls (citations, bibliography, abbreviation list), as
+ * lines to find in the segments. Word lists the controls of the text with
+ * body.contentControls and those of each note in its own body; a document
+ * without Künye costs two small reads.
+ */
+/**
+ * In a batch of its own: when Word refuses this reading, a failed sync inside a larger
+ * batch would make real Word give that batch's Word.run back with nothing.
+ */
+async function kunyeLinesInDocument(notes: boolean): Promise<Set<string>> {
+  const read: { lines: Set<string> } = { lines: new Set() };
+  try {
+    await Word.run(async (context) => {
+      read.lines = await kunyeLinesIn(context, notes);
+    });
+  } catch {
+    /* no Künye citations read: names in them are then not told apart */
+  }
+  return read.lines;
+}
+
+async function kunyeLinesIn(context: Word.RequestContext, notes: boolean): Promise<Set<string>> {
+  const texts: string[] = [];
+  const body = context.document.body.contentControls;
+  body.load("items/tag,items/text");
+  const sets: Word.NoteItemCollection[] = notes ? [context.document.body.footnotes, context.document.body.endnotes] : [];
+  for (const set of sets) set.load("items");
+  await context.sync();
+  for (const c of body.items) if (isKunyeTag(c.tag)) texts.push(c.text);
+  const inNotes = sets.flatMap((set) => set.items.map((n) => n.body.contentControls));
+  for (const c of inNotes) c.load("items/tag,items/text");
+  if (inNotes.length) await context.sync();
+  for (const list of inNotes) for (const c of list.items) if (isKunyeTag(c.tag)) texts.push(c.text);
+  return kunyeLines(texts);
+}
+
+/** Segments with the spans of Künye's citations in them. */
+function withCitations(segments: Segment[], pieces: Set<string>): Segment[] {
+  if (pieces.size === 0) return segments;
+  return segments.map((segment) => {
+    const spans = kunyeSpans(segment.text, pieces);
+    return spans.length ? { ...segment, citations: spans } : segment;
+  });
+}
+
 /** Main-text paragraphs and, where WordApi 1.5 is available, footnotes and endnotes. */
 export async function readSegments(progress: Progress = () => {}): Promise<{ segments: Segment[]; footnotes: boolean }> {
-  return Word.run(async (context) => {
+  const read = await Word.run(async (context) => {
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items/text,items/styleBuiltIn");
     await context.sync();
@@ -353,6 +474,7 @@ export async function readSegments(progress: Progress = () => {}): Promise<{ seg
     }
     return { segments, footnotes };
   });
+  return { segments: withCitations(read.segments, await kunyeLinesInDocument(read.footnotes)), footnotes: read.footnotes };
 }
 
 function occurrenceBefore(text: string, literal: string, start: number): number {
@@ -431,9 +553,17 @@ export async function replaceMentions(items: ReadonlyArray<{ segment: Segment; s
         return results;
       });
       await context.sync();
-      for (const item of [...list].sort((a, b) => b.start - a.start)) {
+      const targets = [...list].sort((a, b) => b.start - a.start).map((item) => {
         const target = found[literals.indexOf(item.literal)]?.items[occurrenceBefore(segment.text, item.literal, item.start)];
+        const owner = target?.parentContentControlOrNullObject;
+        owner?.load("tag");
+        return { item, target, owner };
+      });
+      await context.sync();
+      for (const { item, target, owner } of targets) {
         if (!target) continue;
+        // A Künye citation keeps its spelling: Künye writes it from the library.
+        if (owner && !owner.isNullObject && isKunyeTag(owner.tag)) continue;
         target.insertText(item.text, "Replace");
         done++;
       }
@@ -656,7 +786,10 @@ async function clearOldIndex(): Promise<void> {
 
 /** Step 2: an XE mark before every certain mention, in chunks; a failing chunk is retried one by one. */
 async function insertMarks(segments: readonly Segment[], rows: readonly InventoryRow[], progress: Progress): Promise<number> {
-  return Word.run(async (context) => {
+  // The count is kept outside Word.run: after a refused mark (caught below) real Word
+  // may give Word.run back with nothing (see readSelectionInWord).
+  const count = { marks: 0 };
+  await Word.run(async (context) => {
     const paragraphs = context.document.body.paragraphs;
     paragraphs.load("items");
     await context.sync();
@@ -730,10 +863,11 @@ async function insertMarks(segments: readonly Segment[], rows: readonly Inventor
       cache.clear(); // ranges of this chunk are done with
       done += chunk.length;
       progress(done, ordered.length);
+      count.marks = marks;
       await breathe();
     }
-    return marks;
   });
+  return count.marks;
 }
 
 /**
@@ -1511,23 +1645,27 @@ export async function readDocument(progress: Progress = () => {}): Promise<{ seg
       return { paragraph, foot, end };
     });
     await context.sync();
-    return items.map(({ paragraph, foot, end }) => ({
-      text: paragraph.text,
-      style: paragraph.styleBuiltIn as string,
-      foot: cache?.footnotes ? foot.items.map((n) => n.body.text) : [],
-      end: cache?.footnotes ? end.items.map((n) => n.body.text) : [],
-    }));
+    return {
+      items: items.map(({ paragraph, foot, end }) => ({
+        text: paragraph.text,
+        style: paragraph.styleBuiltIn as string,
+        foot: cache?.footnotes ? foot.items.map((n) => n.body.text) : [],
+        end: cache?.footnotes ? end.items.map((n) => n.body.text) : [],
+      })),
+    };
   });
   const replaced = new Set(anchors);
   const kept = cache.segments.filter((s) => !replaced.has(s.anchor));
   anchors.forEach((anchor, k) => {
-    const f = fresh[k] as { text: string; style: string; foot: string[]; end: string[] };
+    const f = fresh.items[k] as { text: string; style: string; foot: string[]; end: string[] };
     kept.push({ part: "main", anchor, order: 0, text: f.text, style: f.style });
     f.foot.forEach((text, i) => kept.push({ part: "note", anchor, order: i + 1, text }));
     f.end.forEach((text, i) => kept.push({ part: "note", anchor, order: ENDNOTE_BASE + i + 1, text }));
   });
-  kept.sort((a, b) => a.anchor - b.anchor || a.order - b.order);
-  cache = { ...cache, segments: kept };
+  // A citation added or removed elsewhere changes other segments' spans too: all are placed again.
+  const placed = withCitations(kept.map(({ citations: _, ...segment }) => segment), await kunyeLinesInDocument(Boolean(cache.footnotes)));
+  placed.sort((a, b) => a.anchor - b.anchor || a.order - b.order);
+  cache = { ...cache, segments: placed };
   readVersion++;
   return cache;
 }
@@ -1655,4 +1793,20 @@ export function hasPendingChanges(): boolean {
 /** Whether the document has been read once since the pane opened (with paragraph events). */
 export function documentRead(): boolean {
   return watching && cache !== null;
+}
+
+/** Only the selected paragraph, including its own note references. Never called by polling. */
+export function readMentionContext() {
+  return Word.run(async (context) => {
+    const selected = context.document.getSelection();
+    const paragraph = selected.paragraphs.getFirst().getRange("Content");
+    selected.load("text");
+    paragraph.load("text");
+    const supported = Office.context.requirements.isSetSupported("WordApi", "1.5");
+    const sets = supported ? [paragraph.footnotes, paragraph.endnotes] : [];
+    for (const notes of sets) notes.load("items/body/text");
+    await context.sync();
+    const notes = sets.flatMap((set) => set.items.map((n) => n.body.text));
+    return { selection: selected.text, text: [paragraph.text, ...notes].join("\n"), count: notes.length, supported };
+  });
 }

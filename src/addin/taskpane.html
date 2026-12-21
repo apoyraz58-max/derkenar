@@ -14,8 +14,17 @@
         <h1 class="brand-row"><img src="assets/logo/kunye-mark.svg" alt="" class="brand" width="22" height="22">Künye</h1>
         <p id="summary" class="summary"></p>
       </div>
+      <button id="komut-open" type="button" class="icon-btn" title="Künye Komut: eser ve sayfa yazarak atıf, komutlar, arama (Ctrl+K)" aria-label="Künye Komut (Ctrl+K)">⌨</button>
       <button id="translit-toggle" type="button" class="icon-btn" title="Transkripsiyon harfleri (ʿ ʾ â ḥ ṣ …)" aria-pressed="false">ʿâ</button>
     </header>
+    <div id="komut" role="dialog" aria-modal="true" aria-label="Künye Komut" hidden>
+      <div class="komut-box">
+        <input id="komut-q" type="search" autocomplete="off" spellcheck="false" aria-label="Künye Komut" aria-controls="komut-list" />
+        <ul id="komut-list" role="listbox" aria-label="Sonuçlar"></ul>
+        <p id="komut-preview" aria-live="polite"></p>
+        <p class="komut-hint">↑↓ seç · Enter çalıştır · Ctrl+D favori · Esc kapat</p>
+      </div>
+    </div>
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-view="atif" id="tab-atif" title="Atıf (Alt+1)">Atıf</button>
       <button type="button" role="tab" data-view="kutuphane" id="tab-kutuphane" title="Kütüphane (Alt+2)">Kütüphane</button>
@@ -26,17 +35,33 @@
     </nav>
 
     <p id="message" class="message" hidden role="status"></p>
+    <div id="copy-offer" class="message warning ribbon-update" hidden role="status">
+      <span id="copy-offer-text"></span>
+      <span>
+        <button id="copy-offer-show" type="button" class="link-btn">Göster ve seç</button>
+        <button id="copy-offer-close" type="button" class="link-btn" title="Bu yedek için bir daha gösterme">Yok say</button>
+      </span>
+    </div>
+    <div id="ribbon-update" class="message warning ribbon-update" hidden role="status">
+      <span>Künye'nin şeridi (düğmeler, simgeler) yenilendi; Word eski şeridi gösteriyor. Görmek için Word'ü kapatıp <a id="ribbon-update-link" href="kur.html" target="_blank" rel="noopener">kurulum adımını</a> yeniden yapın; kütüphaneniz ve atıflarınız yerinde kalır.</span>
+      <button id="ribbon-update-close" type="button" class="link-btn" title="Bu sürüm için bir daha gösterme">Kapat</button>
+    </div>
+    <div id="pending" class="message warning ribbon-update" hidden role="status">
+      <span id="pending-text"></span>
+      <button id="pending-now" type="button" class="link-btn">Şimdi kesinleştir</button>
+    </div>
     <div id="busy" class="busy" hidden role="status"><span id="busy-text">Çalışıyor…</span></div>
 
     <!-- ============================== Vefeyât (vefeyat/ alt ağacı, gölge kökte) -->
     <div id="view-vefeyat" class="view" role="tabpanel" hidden>
       <div id="vefeyat-host"></div>
+      <p class="hint"><button id="vefeyat-import" type="button" class="link">Eski Vefeyât eklentisinin bu belgedeki verilerini al</button></p>
     </div>
 
     <!-- ============================== Atıf -->
     <div id="view-atif" class="view" role="tabpanel">
       <section id="edit-bar" class="notice" hidden>
-        <span>İmleçteki atıf düzenleniyor.</span>
+        <span>Bu atfı düzenleyebilir veya sonuna yeni kaynak ekleyebilirsiniz.</span>
         <span><button id="edit-delete" type="button" class="link danger-text">Atıfı sil</button> · <button id="edit-new" type="button" class="link">Yeni atıf</button></span>
       </section>
       <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Yazar, başlık, yıl; sayfayla: gazzali 1/45" aria-label="Kütüphanede ara" />
@@ -51,6 +76,7 @@
         <button id="person-ei3" type="button" class="link">Seçili metindeki adları EI3 yazımına çevir (İngilizce özet için)</button>
         <p class="muted small">Seçili metinde tablodaki kişilerin DİA yazımıyla geçen adları EI3 biçimine çevrilir ("Gazzâlî’nin" → "al-Ghazālī"). Vefat tarihleri için Vefeyât eklentisini kullanın.</p>
       </details>
+      <section id="editions" class="editions" hidden aria-label="Baskılar"></section>
       <div id="outside-offer"></div>
       <ol id="results" class="results" role="listbox" aria-label="Sonuçlar"></ol>
       <p id="empty-library" class="notice" hidden>
@@ -159,6 +185,7 @@
         <details class="menu">
           <summary class="icon-btn" title="Diğer">⋯</summary>
           <div class="menu-body">
+            <button type="button" id="ed-verify" title="Kaydı Künye'nin kitap, makale, DİA ve Şamile kataloglarıyla alan alan karşılaştırır; kayıt siz almadıkça değişmez">Kataloğa göre doğrula</button>
             <button type="button" id="ed-same">Aynı yayından yeni kayıt</button>
             <button type="button" id="ed-duplicate">Çoğalt</button>
             <button type="button" id="ed-trash" class="danger-text">Çöpe at</button>
@@ -180,6 +207,7 @@
         <div><span class="muted small">Kaynakça</span><p id="ed-prev-bib"></p></div>
       </section>
       <div id="ed-issues"></div>
+      <div id="ed-verify-box"></div>
       <section>
         <label id="ed-type-box">Kaynak türü <select id="ed-type"></select></label>
         <div id="ed-fields"></div>
@@ -278,24 +306,80 @@
         </label>
         <label>Kaynakça başlığı <input id="bib-title" placeholder="Boş: başlık eklenmez" /></label>
         <label>Kitap adları
-          <select id="title-form"><option value="transcribed">Transkripsiyonlu (Câmiʿu’ṣ-ṣaḥîḥ)</option><option value="plain">Transkripsiyonsuz (Câmiu’s-sahîh)</option></select>
+          <select id="title-form"><option value="transcribed">Transkripsiyonlu (Câmiʿu’ṣ-ṣaḥîḥ)</option><option value="plain">Transkripsiyonsuz (Câmiʿu’s-sahîh)</option></select>
         </label>
         <label class="inline"><input type="checkbox" id="bib-sections" /> Kaynakçayı türlere ayır (Arşiv Belgeleri, Yazma Eserler, Kitaplar, Makaleler, Tezler …)</label>
-        <label class="inline"><input type="checkbox" id="keep-library" checked /> Kütüphanenin bir kopyasını bu belgede sakla (önbellek silinse de kaybolmaz)</label>
-        <label class="inline"><input type="checkbox" id="auto" checked /> Otomatik güncelle (dipnot eklenince, silinince, taşınınca)</label>
+        <p class="muted small">Ana kütüphane bu bilgisayarda kalır. Belgeye yalnız atıflar ve kaynakça için gereken künyeler yazılır. Düzenli olarak ayrı bir Künye yedeği alın (Aktar sekmesi).</p>
+        <label class="inline"><input type="checkbox" id="auto" checked /> Otomatik güncelle (dipnot eklenince, silinince, taşınınca; belge her açılışta açık başlar)</label>
+        <label>Güncelleme kipi
+          <select id="update-mode">
+            <option value="akilli">Akıllı güncelleme: yalnız etkilenen atıflar hemen yenilenir</option>
+            <option value="hizli">Hızlı yazım: dipnot hemen eklenir, biçim yazıma ara verince kesinleşir</option>
+          </select>
+        </label>
       </section>
       <div class="actions">
-        <button id="refresh" type="button" class="primary">Belgeyi güncelle</button>
+        <button id="refresh" type="button" class="primary" title="Nihai denetim: bütün atıfları baştan hesaplar, bekleyen güncellemeleri ve kaynakçayı yazar">Nihai denetim</button>
         <button id="bibliography" type="button">Kaynakça ekle / güncelle</button>
         <button id="abbreviations" type="button" title="Atıflarda ve metinde geçen İSNAD kısaltmalarının listesini imlecin olduğu yere koyar">Kısaltmalar listesi</button>
       </div>
       <p id="refresh-stat" class="muted small"></p>
+      <details id="work-map" class="section-like">
+        <summary>Atıf pusulası (eser kullanım haritası)</summary>
+        <p class="small muted">Her eserin bu belgedeki atıfları: kaç kez, hangi cilt ve sayfalar, aynı yerin tekrarı, ilk ve son atıf. Satıra basınca Word o atıfa gider. Bölümler için başlıklar istendiğinde okunur (Başlık 1–9 biçemi).</p>
+        <input id="work-query" type="search" autocomplete="off" aria-label="Eser kullanım haritasında ara" placeholder="Yazar, eser, madde veya 1/45…" />
+        <div class="actions">
+          <button id="work-refresh" type="button">Haritayı yenile</button>
+          <button id="work-sections" type="button" title="Başlıkları ve altlarındaki dipnotları bir kez okur">Bölümleri oku</button>
+          <button id="work-copy" class="link" type="button" hidden>Sonuçları kopyala</button>
+        </div>
+        <p class="muted small" id="work-summary" role="status"></p>
+        <div id="work-list"></div>
+      </details>
       <details id="bib-edit" class="section-like">
         <summary>Kaynakçayı düzenle</summary>
         <p class="muted small">İşareti kaldırılan eser kaynakçada yer almaz. Atıf yapılmayan ama yararlanılan bir eseri kaynakçaya eklemek için arayın.</p>
         <ul id="bib-works" class="plain"></ul>
         <input id="bib-add-q" type="search" placeholder="Atıf yapılmamış eser ekle: yazar, başlık…" autocomplete="off" />
         <ul id="bib-add-hits" class="plain hits"></ul>
+      </details>
+      <details id="xref-box" class="section-like">
+        <summary>İç göndermeler (bölüm, tablo, şekil, dipnot, sayfa)</summary>
+        <p class="muted small">Gönderme Word alanı olarak imlecin olduğu yere yazılır; hedefe gizli bir yer imi konur. Sayfa ve dipnot numaraları değişince <b>Güncelle ve doğrula</b>'ya basın: silinmiş hedefler ve hata veren göndermeler listelenir. Word'ün kendi çapraz başvuruları da denetlenir.</p>
+        <div class="grid">
+          <label>Hedef <select id="xref-kind"><option value="heading">Başlık / bölüm</option><option value="caption">Tablo / şekil yazısı</option><option value="footnote">Dipnot</option></select></label>
+          <label>Yazılacak <select id="xref-form"><option value="text">Hedefin metni</option><option value="page">Sayfa numarası</option><option value="note">Dipnot numarası</option></select></label>
+        </div>
+        <div class="actions">
+          <button id="xref-targets-btn" type="button">Hedefleri listele</button>
+          <button id="xref-update" type="button">Güncelle ve doğrula</button>
+          <button id="xref-hand" type="button" title="bk. dn. 45, yukarıda s. 12, 2. bölüm gibi elle yazılmış göndermeleri bulur; belgede bir şey değişmez">Elle yazılmış göndermeleri tara</button>
+        </div>
+        <input id="xref-q" type="search" autocomplete="off" placeholder="Hedeflerde ara" aria-label="Hedeflerde ara" hidden />
+        <p id="xref-status" class="muted small" role="status"></p>
+        <ul id="xref-list" class="plain"></ul>
+      </details>
+      <details id="task-box" class="section-like">
+        <summary>Kaynaklandırma görevleri <span id="task-count" class="muted small"></span></summary>
+        <p class="muted small">Görev imlecin olduğu yere (seçili metin; seçim yoksa paragraf; dipnotun içi) gizli bir yer imiyle bağlanır ve belgeyle saklanır. <b>Git</b> yer imini arar; metin değişmiş ya da silinmişse söyler, başka yere götürmez.</p>
+        <div class="grid">
+          <label>Tür <select id="task-type"></select></label>
+          <label>Öncelik <select id="task-prio"><option value="orta">Orta</option><option value="yuksek">Yüksek</option><option value="dusuk">Düşük</option></select></label>
+          <label>Not <input id="task-note" autocomplete="off" placeholder="İsteğe bağlı (ör. Beyrut baskısıyla karşılaştır)" /></label>
+        </div>
+        <button id="task-add" type="button">İmleçteki yere görev ekle</button>
+        <div class="grid">
+          <label>Tür <select id="task-f-type"><option value="">Hepsi</option></select></label>
+          <label>Öncelik <select id="task-f-prio"><option value="">Hepsi</option><option value="yuksek">Yüksek</option><option value="orta">Orta</option><option value="dusuk">Düşük</option></select></label>
+          <label>Durum <select id="task-f-status"><option value="acik">Açık</option><option value="tamam">Tamamlanan</option><option value="">Hepsi</option></select></label>
+          <label>Bölüm <select id="task-f-section"><option value="">Hepsi</option></select></label>
+        </div>
+        <div class="actions">
+          <button id="task-sections" type="button" title="Başlıkları okuyup her görevin bölümünü bulur">Bölümleri oku</button>
+          <button id="task-verify" type="button" title="Her görevin yer imini arar: yerinde mi, metni değişmiş mi, silinmiş mi">Bağlantıları doğrula</button>
+        </div>
+        <p id="task-status" class="muted small" role="status"></p>
+        <ul id="task-list" class="plain"></ul>
       </details>
       <section>
         <h2>Belgedeki atıflar</h2>
@@ -305,8 +389,16 @@
       <section id="foreign-box" hidden>
         <h2>Başka programla eklenmiş atıflar</h2>
         <p class="muted small" id="foreign-info"></p>
-        <button id="foreign-convert" type="button">Künye atıflarına çevir</button>
-        <p class="muted small">Atıflar yerinde (dipnotta ya da metinde) Künye atıfına döner; eserler kütüphanede aranır, olmayanlar alandaki künyeyle eklenir. Önce belgenin bir kopyasını alın; Word'de Geri Al ile geri dönülür.</p>
+        <p class="muted small">Önce belgenizi kaydedin. İnceleme açık belgeyi ve kütüphaneyi değiştirmez. Kopyada dönüştürülen atıfları Künye yönetir. Eski programa dönmek için özgün dosyayı açın. Kopyada yaptığınız değişiklikler özgün dosyaya aktarılmaz.</p>
+        <button id="foreign-convert" type="button">İncele ve karşılaştır</button>
+        <div id="foreign-actions" hidden></div>
+        <div id="foreign-report" hidden class="small" style="max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere" tabindex="0"></div>
+        <div id="foreign-ready" hidden>
+          <strong id="foreign-warning" hidden></strong>
+          <p class="small">Kopya inceleme anına aittir. Özgün dosyanın üzerine kaydetmeyin. Kopyayı Word’de açıp atıfları ve kaynakçayı kontrol edin. Eserler kopyada saklanır. İsterseniz kopyadan kütüphaneye alabilirsiniz.</p>
+          <a id="foreign-download" download>Künye kopyasını indir (.docx)</a>
+        </div>
+        <button id="foreign-cancel" type="button" hidden>Vazgeç</button>
       </section>
       <details id="hand-box" class="section-like">
         <summary>Eski bir çalışmayı Künye'ye taşı (elle yazılmış dipnot, kaynakça, metin içi atıf)</summary>
@@ -323,9 +415,19 @@
         <button id="hand-check" type="button">Dipnot – kaynakça uyumunu denetle</button>
         <div id="hand-check-result"></div>
       </details>
+      <section id="doc-data">
+        <h2>Belgedeki Künye verisi</h2>
+        <p class="muted small">Belgeyi paylaştığınızda bunlar da gider.</p>
+        <dl id="doc-data-list" class="facts"></dl>
+        <div id="doc-data-actions" class="actions"></div>
+        <div id="copy-review"></div>
+      </section>
       <section>
         <h2>Teslim</h2>
         <p class="muted">Atıfları ve kaynakçayı düz metne çevirir; Künye onları artık güncellemez. Önce belgenin bir kopyasını alın.</p>
+        <ul id="unlink-scope" class="small"></ul>
+        <label class="inline"><input type="checkbox" id="unlink-data" checked /> Künye verisini de belgeden kaldır (atıf durumu ve kütüphane yedeği)</label>
+        <label class="inline"><input type="checkbox" id="unlink-vefeyat" /> Vefeyât'ın bu belgeye özel verisini de kaldır (şahıs listesi, yazım tercihleri, onaylar)</label>
         <button id="unlink" type="button" class="danger">Düz metne çevir</button>
       </section>
     </div>
@@ -347,10 +449,21 @@
         <button id="chk-run" type="button" class="primary">İSNAD denetimi yap</button>
         <button id="chk-fixall" type="button" hidden>Önerilen düzeltmeleri uygula</button>
         <button id="chk-review" type="button" hidden title="Sorunlu kayıtları düzenleyicide sırayla açar">Sırayla düzelt</button>
+        <button id="chk-verify" type="button" title="Kayıtları Künye'nin kataloglarıyla karşılaştırır: doğrulanmış, muhtemel, çelişkili, baskısı belirsiz, inceleme gerekli, doğrulanamadı">Kataloğa göre doğrula</button>
       </div>
       <p id="chk-summary" class="muted"></p>
       <button id="chk-copy" type="button" class="link" hidden>Sonucu panoya kopyala</button>
       <ol id="chk-list" class="check-list"></ol>
+      <details id="terms-box">
+        <summary>Terimler (DİA'ya göre)</summary>
+        <p class="small muted">Belgede bir terimin farklı yazılışlarını bulur (usul / usûl gibi). Hiçbir şeyi kendiliğinden değiştirmez. Sözlük, DİA'nın terim ya da ilim olarak tanımladığı maddelerdir.</p>
+        <div class="actions">
+          <button id="terms-run" type="button">Terim yazımını denetle</button>
+        </div>
+        <label>Sözlükte ara <input id="terms-q" type="search" placeholder="ör. istihsan" autocomplete="off" /></label>
+        <p id="terms-summary" class="muted small"></p>
+        <ol id="terms-list" class="check-list"></ol>
+      </details>
     </div>
 
     <!-- ============================== Aktar -->
@@ -380,6 +493,7 @@
           <label class="inline small"><input type="checkbox" id="z-push-new" /> Künye'de girdiğim ve dosyadan aldığım kaynakları da çevrimiçi kütüphaneye ekle</label>
           <p class="muted small">Göndermek için anahtara yazma izni verin. Çevrimiçi kütüphanede de değişmiş bir kaynağın üzerine yazılmaz; önce "Kütüphaneden al". Notlar ve dosyalar gönderilmez.</p>
           <p class="small"><span id="z-status" class="muted"></span> <span id="z-push-count"></span></p>
+          <div id="z-conflicts"></div>
         </form>
       </section>
       <section>
@@ -432,6 +546,18 @@
         <h2>Kaynaklar</h2>
         <ul id="sources" class="sources"></ul>
       </section>
+      <!-- KI-066: geçici, yalnız deneme kanalında görünür (src/addin/pane/masaustu-deneme.ts). -->
+      <section id="desk-test" hidden>
+        <h2>Masaüstü bağlantısı denemesi</h2>
+        <p class="muted small">Geçici bir deneme. Künye Masaüstü deneme uygulaması açıkken "Bağlantıyı dene"ye basın; bulunursa masaüstündeki kodu yazıp eşleştirin. Kütüphanenize dokunmaz. Çıkan raporu kopyalayıp gönderin.</p>
+        <div class="actions"><button id="desk-probe" type="button">Bağlantıyı dene</button></div>
+        <form id="desk-pair" hidden>
+          <label>Masaüstündeki kod <input id="desk-code" type="text" maxlength="8" autocomplete="off" spellcheck="false" /></label>
+          <div class="actions"><button id="desk-pair-go" type="submit" class="primary">Eşleştir</button></div>
+        </form>
+        <textarea id="desk-report" rows="14" readonly hidden aria-label="Deneme raporu"></textarea>
+        <div class="actions"><button id="desk-copy" type="button" hidden>Raporu kopyala</button></div>
+      </section>
     </div>
 
     <!-- ============================== Veri bilgisi -->
@@ -449,9 +575,15 @@
         <dl id="info-document" class="facts"></dl>
       </section>
       <section>
+        <h2>Ölüm tarihi kataloğu</h2>
+        <dl id="info-vefeyat" class="facts"></dl>
+        <p class="small"><button id="info-vefeyat-open" type="button" class="link">Katalog, ek kataloglar ve kendi şahıslarım (başka bir CSV seçmek de burada)</button></p>
+      </section>
+      <section>
         <h2>Saklama</h2>
         <dl id="info-storage" class="facts"></dl>
-        <p class="muted small">Kütüphane bu bilgisayarda, Word'ün eklenti deposunda (IndexedDB) durur; hiçbir sunucuya gönderilmez. Office önbelleği temizlenirse ya da eklenti yeniden eklenirse, belgedeki kopyadan kendiliğinden geri yüklenir. Asıl güvence için ara ara <b>Dışa Aktar → Künye yedeği</b> alın.</p>
+        <div id="info-upgrades"></div>
+        <p class="muted small">Kütüphane bu bilgisayarda, Word'ün eklenti deposunda (IndexedDB) durur; hiçbir sunucuya gönderilmez. Eski belgelerdeki kütüphane yedeği, kayıtlar yerel kütüphanede ve günlük geri yükleme noktasında doğrulanırsa güvenlik denetiminden sonra otomatik kaldırılır. Asıl güvence için ara ara <b>Dışa Aktar → Künye yedeği</b> alın.</p>
       </section>
       <section>
         <h2>Geri yükleme noktaları</h2>
@@ -476,21 +608,35 @@
         <ol class="guide">
           <li><strong>Kütüphaneyi alın:</strong> Atıf programınızda Dosya → Kütüphaneyi Dışa Aktar → <b>RDF</b>; sonra Künye → <strong>İçe Aktar</strong>. Koleksiyonlar, notlar ve etiketler de gelir. Ya da çevrimiçi kütüphane numaranız ve API anahtarınızla eşitleyin.</li>
           <li><strong>Atıf ekleyin:</strong> İmleci yerleştirin, <strong>Atıf Ekle/Düzenle</strong>. Yazar, başlık ya da yıl yazın; sayfayı da aynı kutuya yazabilirsiniz: <code>gazzali 1/45</code>. Enter sepete ekler, Ctrl+Enter atıfı belgeye koyar.</li>
-          <li><strong>Kaynakça:</strong> Tezin sonunda <strong>Kaynakça Ekle/Düzenle</strong>. Başlığıyla eklenir, atıflarla birlikte kendiliğinden güncellenir.</li>
-          <li><strong>Teslimden önce</strong>, bir kopyada: <strong>Düz Metne Çevir</strong>.</li>
+          <li><strong>Künye Komut (Ctrl+K, ya da başlıktaki ⌨):</strong> pencerede iken açılır; Word metnindeyken F6 ile pencereye geçin. <code>tahrir 1/45</code> Enter: atıf. Yalnız <code>47</code>: son eserin yeni sayfası (önceki cilt ayrı satırda, görerek seçersiniz). <code>&gt;</code> komutlar (kaynakça, pusula, önceki dipnot, iç gönderme, görevler), <code>!</code> denetim, <code>+</code> yeni (görev, kaynak, eser kısayolu), <code>?</code> kütüphane ve katalog araması, <code>@</code> şahıs. Ctrl+D favori, Esc kapatır.</li>
+          <li><strong>Kaynakça:</strong> Tezin sonunda şeritte <strong>Kaynakça</strong>. Başlığıyla eklenir, atıflarla birlikte kendiliğinden güncellenir.</li>
+          <li><strong>Ölüm tarihleri:</strong> metinde bir şahıs adını seçip <strong>Ölüm tarihi ekle</strong> (şeritte Vefeyât grubu, sağ tık menüsünde de).</li>
+          <li><strong>Teslimden önce</strong>, bir kopyada: şeritte <strong>Teslim</strong> grubu — <strong>Teslim öncesi temizle</strong>: Vefeyât'ın tarih alanları ve dizin işaretleri kalkar, Künye'nin atıfları ve kaynakçası düz metne çevrilir (görünen metin değişmez). Yalnız atıfları çevirmek için <strong>Düz Metne Çevir</strong>.</li>
         </ol>
+      </section>
+      <section id="help-vefeyat">
+        <h2>Ölüm tarihleri (Vefeyât)</h2>
+        <ul class="guide">
+          <li><strong>Vefeyât</strong> grubu: <strong>Ölüm tarihi ekle</strong>, <strong>Tüm belgeyi denetle</strong>, <strong>Şahıs ara</strong>, <strong>Şahıs dökümü</strong>; İsim yazımı, Denetime devam et, Toplu düzeltme, DİA maddesi, Belge sağlığı ve öbürleri <strong>Diğer araçlar</strong>'da. Pencerede <strong>Vefeyât</strong> sekmesi (Alt+6).</li>
+          <li><strong>Tercihler</strong> grubu: <strong>Tarih ekleme</strong> (yalnız ilk geçişte, her bölümün ilk geçişinde, her geçişte, hiç), <strong>Kısaltma</strong> (ö., öl., v., İngilizcede d.) ve <strong>Tarih biçimi</strong>; Ad biçimi, Denetlenecek ve yazım tercihleri <strong>Diğer ayarlar</strong>'da. Seçim belgeye kaydedilir; geçerli değer Vefeyât sekmesinin üstünde yazar.</li>
+          <li>Ölüm tarihi Künye atıflarına girmez; atıf içindeki adlar şahıs dökümünde "Künye atıfında" diye görünür.</li>
+          <li>Tarihler DİA kataloğundan, açık ek kataloglardan, Aktar sekmesindeki <strong>Şahıslar tablosu</strong>ndan ve kendi şahıslarınızdan gelir; ne yüklü olduğu <strong>Veri bilgisi → Ölüm tarihi kataloğu</strong>'nda.</li>
+          <li><strong>Teslim</strong> grubu: <strong>Raporlar</strong> (tutarlılık, şahıslar), <strong>Şahıslar dizini</strong>, <strong>Teslim öncesi temizle</strong>.</li>
+        </ul>
+        <p><button id="help-vefeyat-open" type="button" class="link">Ölüm tarihleri kılavuzunun tamamı</button></p>
       </section>
       <section>
         <h2>Otomatik güncelleme</h2>
-        <p>Pencere açıkken Künye atıfların sırasını izler. Araya dipnot eklediğinizde, sildiğinizde ya da taşıdığınızda ilk geçiş tam, sonrakiler kısa künyeye kendiliğinden döner; kaynakça da yenilenir. <strong>Güncelle</strong> düğmesi genellikle gerekmez. Kapatmak için: <strong>Belge Tercihleri → Otomatik güncelle</strong>.</p>
+        <p>Pencere açıkken Künye atıfların sırasını izler. Araya dipnot eklediğinizde, sildiğinizde ya da taşıdığınızda ilk geçiş tam, sonrakiler kısa künyeye kendiliğinden döner; kaynakça da yenilenir. <strong>Güncelle</strong> düğmesi genellikle gerekmez. Kapatmak için: <strong>Atıf Tercihleri → Otomatik güncelle</strong>.</p>
       </section>
       <section>
         <h2>Atıfı düzenleme ve silme</h2>
         <ul class="guide">
           <li>İmleci bir atıfın içine koyup <strong>Atıf Ekle/Düzenle</strong>'ye basın; sepet o atıfın kaynaklarıyla açılır.</li>
-          <li>Var olan atıfın yanına başka kaynak eklemek için imleç atıfın hemen arkasındayken yeni atıf ekleyin; <code>;</code> ile aynı dipnota bağlanır.</li>
+          <li>İmleci atfın içine, hemen sonuna veya yalnız bu atfı içeren dipnot ya da sonnot numarasının hemen arkasına koyun. Yeni kaynağı eklediğinizde İSNAD iki kaynağı <code>;</code> ile ayırır. Notta ayrıca açıklama varsa imleci doğrudan ilgili atfın içine koyun.</li>
           <li>Atıfı tamamen kaldırmak için düzenlerken <strong>Atıfı sil</strong>. Dipnotta yalnız o atıf varsa dipnot da silinir.</li>
           <li><strong>bk.</strong>, <strong>krş.</strong> gibi ön ekler sepette her eserin altındaki düğmelerle; dipnot başında "Bk." diye büyük harfle yazılır.</li>
+          <li>Atıf sekmesinde aramayı Esc ile boşaltın. Bu oturumda son kullandığınız iki eser ve belgede sık kullandığınız eserler üstte görünür. Sayı, eserin geçtiği atıf alanlarının toplamıdır. Ok tuşlarıyla eseri seçip Enter ile sepete ekleyin. Yeni sayfayı veya sözlük maddesini kendiniz girin.</li>
           <li>Atıf metnini Word'de elle değiştirirseniz Künye onun üzerine yazmaz. <strong>Denetim → Bu belgede atıf yapılan kaynaklar</strong>'da "Elle yazılanı koru" ya da "Künye'nin metnine dön" seçin. Denetim sayfası belirtilmemiş atıfları da gösterir.</li>
         </ul>
       </section>
@@ -499,6 +645,7 @@
         <ul class="guide">
           <li><strong>Roller:</strong> Kişiler'de Muhakkik (thk.), Nâşir (nşr.), Hazırlayan (haz.), Sadeleştiren (sad.), Müellif (mlf.) ve Türkçeye çeviren de var.</li>
           <li><strong>a.mlf.:</strong> Aynı dipnotta aynı müellifin farklı eseri geçince kendiliğinden yazılır. Ad farklı yazılmış olsa da (Gazzâlî / Huccetü'l-İslâm … el-Gazzâlî) aynı kişi sayılır.</li>
+          <li><strong>Sözlük</strong> kaydında sözlük adını bir kez yazın. Dil ve terim sözlükleri başlık ve varsa katalog bölümünden tanınır. Madde alanı görünmezse <b>Sözlük maddesi ekle</b> düğmesini kullanın. Kalıcı seçim için <b>İSNAD atıf biçimi</b> alanından <b>Sözlük</b> seçin. Her atıfta <b>Madde adı</b>, cilt ve sayfayı girin. Bir dipnotta birkaç madde için <b>+ Aynı sözlükten madde ekle</b> düğmesini kullanın. Kaynakçada sözlük bir kez görünür.</li>
           <li><strong>Atıf sistemleri:</strong> Hadis (kitap-bab, numara, cilt/sayfa), sözlük (madde adı), Kur'ân (sure/âyet) ve Kitâb-ı Mukaddes. Künye kaynaktan tahmin eder; düzenleyicide <b>İSNAD atıf biçimi</b> kutusundan değiştirebilirsiniz.</li>
           <li><strong>Cilt:</strong> Cildi atıfta yazın (<code>1/45</code>). Kaydın Cilt alanı çok ciltli eserlerde cilt sayısı içindir; kaynakçada "6 Cilt" olarak görünür.</li>
           <li><strong>Mevzuat:</strong> Madde için atıf yerinde <b>Madde (md.)</b> ya da aramada <code>fsek md. 35/4</code>.</li>
@@ -519,7 +666,7 @@
         </ul>
         <h2>Eski bir çalışmayı Künye'ye taşımak</h2>
         <ul class="guide">
-          <li><strong>Başka bir atıf programıyla yazılmış belge:</strong> Belge sekmesinde "Başka programla eklenmiş atıflar" bölümü çıkar; <strong>Künye atıflarına çevir</strong> ile atıflar ve kaynakça Künye'ye geçer.</li>
+          <li><strong>Başka bir atıf programıyla yazılmış belge:</strong> Belge sekmesinde "Başka programla eklenmiş atıflar" bölümü çıkar; <strong>İncele ve karşılaştır</strong> ile atıfları denetleyin ve ayrı bir Künye kopyası indirin. Özgün dosyayı saklayın.</li>
           <li><strong>Atıf programı olmadan yazılmış tez:</strong> <strong>Belge → Eski bir çalışmayı Künye'ye taşı → Dipnotları tara</strong>. Tam ve kısa künyeler, "Bk." gibi önekler, a.mlf., yazma eserler (77b), sözlük maddeleri ve âyetler okunur; İSNAD a.g.e. kullanmadığından a.g.e./a.e./Ibid. kısa künyeye çevrilir. Ne olacağı listelenir; onaylayınca yerinde Künye atıfı olurlar. Açıklama içeren dipnotlar dokunulmadan kalır.</li>
           <li>Elle yazılmış kaynakçayı seçip <strong>Seçili kaynakçayı oku</strong>: eserler kütüphaneye ve belgenin kaynakçasına girer (atıf yapılmamış olanlar da). Metin içi stillerde "(Kara, 2005: 45)" gibi atıflar <strong>Metin içi atıfları tara</strong> ile çevrilir.</li>
           <li><strong>Dipnot – kaynakça uyumu:</strong> elle yazılmış bir tezde kaynakçayı seçip <strong>Dipnot – kaynakça uyumunu denetle</strong>: dipnotta anılıp kaynakçada olmayan ve kaynakçada olup hiç anılmayan eserler, dipnot numaralarıyla listelenir; ilk geçişi kısa künyeyle yapılan, sonradan yeniden tam künyeyle verilen, kısa künyesi farklı yazılan eserler ve a.g.e. kullanılan dipnotlar da gösterilir. Belgede hiçbir şey değişmez.</li>
@@ -530,7 +677,7 @@
         <ul class="guide">
           <li>Kaynakçayı Arşiv Belgeleri, Yazma Eserler, Kitaplar, Makaleler, Tezler … diye bölmek: <strong>Belge → Kaynakçayı türlere ayır</strong>.</li>
           <li>Atıf yapılmayan bir eseri kaynakçaya eklemek ya da bir eseri çıkarmak: <strong>Belge → Kaynakçayı düzenle</strong>.</li>
-          <li><strong>Kısaltmalar Listesi</strong> (şeritte ve Belge sekmesinde): atıflarda ve metinde geçen İSNAD kısaltmalarını anlamlarıyla, alfabetik olarak imlecin olduğu yere koyar; atıflar değiştikçe güncellenir.</li>
+          <li><strong>Kısaltmalar</strong> (şeritte) ya da Belge sekmesinde <strong>Kısaltmalar Listesi</strong>: atıflarda ve metinde geçen İSNAD kısaltmalarını anlamlarıyla, alfabetik olarak imlecin olduğu yere koyar; atıflar değiştikçe güncellenir.</li>
           <li>Stil: İSNAD 2 (dipnotlu, metin içi), APA 7, Chicago 18; başka bir dergi ya da üniversite stili için <strong>Belge → Stil dosyası yükle (.csl)</strong>. Yüklenen stil belgede de saklanır. Stil değişince atıflar dipnot ile metin arasında kendiliğinden taşınır.</li>
         </ul>
         <h2>İngilizce ve kişi adları (DİA – EI3)</h2>
@@ -538,14 +685,14 @@
           <li><strong>Aktar → Şahıslar tablosu</strong>'ndan tabloyu bir kez yükleyin. Belge İngilizce olunca tablodaki kişilerin adları atıf ve kaynakçada EI3'e göre yazılır ("al-Ghazālī, Abū Ḥāmid Muḥammad"); kayıtlarınız Türkçe kalır.</li>
           <li>Türkçede kişi adları DİA'ya göre denetlenir: eklerken yalnız işaret farkı olanlar ("Gazzali" → "Gazzâlî", sonuna "el-") kendiliğinden düzelir; harfi farklı yazılanlar ("Gazali") düzenleyicide ve Denetim'de <strong>DİA yazımını uygula</strong> ile önerilir. Soyadı kutusu yazdıkça DİA adlarını önerir.</li>
           <li>İngilizce özet için metni seçip <strong>Atıf → Kişi adları → Seçili metindeki adları EI3 yazımına çevir</strong>.</li>
-          <li>Vefat tarihleri Künye'nin değil, Vefeyât eklentisinin işidir.</li>
+          <li>Ölüm tarihlerini Vefeyât sekmesi ekler; Şahıslar tablosundaki tarihleri de kullanır.</li>
         </ul>
         <h2>Diğer</h2>
         <ul class="guide">
           <li>Transkripsiyon harfleri (ʿ ʾ â ḥ ṣ …) için pencerenin üstündeki <strong>ʿâ</strong> düğmesi.</li>
-          <li>Sekmeler arasında klavyeyle: <strong>Alt+1</strong> Atıf … <strong>Alt+5</strong> Aktar.</li>
+          <li>Sekmeler arasında klavyeyle: <strong>Alt+1</strong> Atıf … <strong>Alt+5</strong> Aktar, <strong>Alt+6</strong> Vefeyât.</li>
           <li>Kütüphanenizin nerede durduğu ve kaç kaynak olduğu: <strong>Veri bilgisi</strong>. Kütüphane her gün kendiliğinden saklanır (son yedi gün), toplu düzeltmeden ve içe aktarmadan (eşitleme dahil) önce de (son üçü; elle aldıklarınız ayrıca son üçü); yanlışlıkla silinen ya da bozulan kayıtlar için <strong>Veri bilgisi → Geri yükleme noktaları</strong>'ndan dönülür.</li>
-          <li>Word eski sürümü açıyorsa: Dosya → Seçenekler → Güven Merkezi → Güvenilen Eklenti Katalogları → "önbelleği temizle", sonra Word'ü yeniden başlatın.</li>
+          <li>Word eski sürümü ya da eski şeridi açıyorsa: Word'ü kapatıp <a href="kur.html" target="_blank" rel="noopener">kurulum adımını</a> yeniden yapın (Windows'ta PowerShell satırı, Mac'te Terminal satırı). Eklenti önbelleğini temizler, kütüphanenize dokunmaz.</li>
         </ul>
         <p><a href="https://github.com/apoyraz58-max/derkenar/blob/main/docs/WORD-DENEME.md" target="_blank" rel="noopener noreferrer">Ayrıntılı kılavuz</a>
           · <a href="https://www.isnadsistemi.org/guide/isnad2/" target="_blank" rel="noopener noreferrer">İSNAD 2 kılavuzu</a></p>
@@ -559,6 +706,11 @@
         <p>Sürüm <span id="about-version"></span></p>
         <p>Geliştiren: <strong>Abdurrahman Poyraz</strong><br>
           Sivas Cumhuriyet Üniversitesi İlahiyat Fakültesi</p>
+        <details id="perf-box">
+          <summary class="small">Performans kaydı</summary>
+          <p class="muted small">Bu oturumdaki işlemlerin süreleri (Word'ü bekleme ve Künye'nin kendi işi ayrı). Belge metni ya da kütüphane bilgisi içermez; yalnız siz kopyalayıp paylaşırsanız bir yere gider.</p>
+          <button id="perf-copy" type="button">Panoya kopyala</button>
+        </details>
         <p class="muted small">Atıflar citeproc-js ile, CSL stilleriyle biçimlenir; İSNAD için İSNAD Atıf Sistemi'nin resmî stilleri kullanılır. Lisans: AGPL-3.0. Simgeler: Fluent UI System Icons (MIT).</p>
       </section>
     </div>

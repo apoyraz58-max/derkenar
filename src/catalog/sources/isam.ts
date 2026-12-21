@@ -25,8 +25,11 @@ export const ISLAMIC_LAW_TITLE = /(?<![\p{L}])(?:[iİ]sl[aâ]m[îi]?\s+(?:ceza\s
 /** ISAM's shelf class (first character) and language narrowing of the book filter. */
 // ISAM's own Islam-specific numbers on the social-science shelf: a 3xx number ending in the 297 (Islam) extension,
 // e.g. 320.297 İslam siyaseti, 330.297 İslam iktisadı, 332.8297 İslami bankacılık, 396.297 İslam'da kadın; and
-// 347.22, where the library shelves fıkıh (often titles like "Edebü'l-kadı" with no keyword).
-export const ISAM_ISLAMIC_CLASS = /^(?:3\d\d\.\d*297|347\.22)(?![\d])/;
+// 347.22, where the library shelves fıkıh (often titles like "Edebü'l-kadı" with no keyword). Religious sciences
+// shelved outside 2xx count as well (user decision, 12 December 2026: "din bilimleri de ilahiyatın altında"):
+// 181.2 İslam felsefesi (Fârâbî, İbn Sînâ, İbn Rüşd …) and 377.8 din eğitimi with its country extensions
+// (377.8956 Türkiye: imam-hatip liseleri, medreseler, din dersleri).
+export const ISAM_ISLAMIC_CLASS = /^(?:(?:3\d\d\.\d*297|347\.22)(?![\d])|181\.2|377\.8)/;
 
 export function isamFilters(lang?: string, shelf = "2"): readonly string[] {
   if (!/^\d$/.test(shelf)) throw new Error(`Geçersiz ISAM sınıfı: ${shelf}`);
@@ -54,7 +57,9 @@ const unescape = (s: string) => s
   .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
   .replace(/&([a-z]+);/gi, (m, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", ouml: "ö", Ouml: "Ö",
     uuml: "ü", Uuml: "Ü", ccedil: "ç", Ccedil: "Ç", acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", ucirc: "û", Ucirc: "Û",
-    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…" } as Record<string, string>)[name] ?? m);
+    lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…", laquo: "«", raquo: "»",
+    aacute: "á", agrave: "à", auml: "ä", Auml: "Ä", eacute: "é", Eacute: "É", egrave: "è", ecirc: "ê", euml: "ë", iuml: "ï",
+    iacute: "í", oacute: "ó", ocirc: "ô", uacute: "ú", ntilde: "ñ", szlig: "ß", lrm: "", rlm: "" } as Record<string, string>)[name] ?? m);
 const text = (s: string) => unescape(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 
 /** The result cards of one Yordam list page. */
@@ -141,16 +146,30 @@ export async function collectIsam(file: string, options: { pages: number; filter
 const ROLE: [RegExp, string][] = [
   [/^(?:çev(?:iren|irenler|iri)?\.?|terc[üe]me(?:\s+eden)?|terc\.|trc\.|mütercim(?:i|ler)?|türkçesi|türkçeleştiren|\p{L}+(?:ca|ce|ça|çe)dan\s+çeviren|\p{L}+(?:dan|den)\s+çeviren|translated by|trans\.)\s*:?\s+/iu, "translator"],
   [/^(?:tahk[iî]k(?:\s+eden)?|tahk\.|thk\.|muhakkik)\s*:?\s+/iu, "muhakkik"],
-  [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|nşr\.)\s*:?\s+/iu, "nasir"],
+  [/^(?:(?:eseri\s+)?neşreden|naşir|nâşir|ne?şr\.)\s*:?\s+/iu, "nasir"],
   [/^(?:sadeleştiren|sad\.|sdl\.)\s*:?\s+/iu, "sadelestiren"],
   [/^(?:yay\.\s*lar|yayı[nm]a\s+hazırlayan(?:lar)?|baskıya\s+hazırlayan(?:lar)?|(?:(?:yay|bask?)\.\s*)?haz(?:ırlayan|ırlayanlar|\.\s*lar|\.)?)\s*:?\s+/iu, "hazirlayan"],
   [/^(?:ed(?:itör|itörler|it\.|\.|s\.)?|editor|edited by|derleyen|der\.)\s*:?\s+/iu, "editor"],
+  // Foreign-language cards: "herausgegeben von", "general editor", "traduit par", "übersetzt von", Arabic "ta'rîb"
+  // (translation into Arabic). Series, associate and consulting editors are not editors of the book; a phrase that
+  // goes on with a second role ("translated and annotated by") is not guessed.
+  [/^(?:editors|general\s+editors?|volume\s+editors?|herausgegeben(?:\s+von)?|herausgeber|hrsg\.)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "editor"],
+  [/^(?:translated|translations?\s+by|translation|translators?|traduction(?:\s+(?:française\s+)?(?:de|par))?|traduit(?:\s+par)?|übersetzt\s+von|übersetzung|übersetzer|ta['ʿ’]r[iî]b)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "translator"],
 ];
-const UNSURE = /^(?:\S+\s+ve\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
+// Arabic-text cards: "dirâse ve tahkîk" (study and critical edition), "tashih ve tahkik", "hakkakahu ve allaka aleyh"
+// (he edited and annotated it) name the muhakkik; "i'dâd" (li'n-neşr) is the preparer; English "prepared by" and
+// "compiled by" too. "tertib", "cem'", "tashih" alone and "işraf" are left out: they do not name one İSNAD role.
+ROLE.push(
+  [/^(?:dir[aâ]se\s+ve\s+tahk[iî]k|tash[iî]h\s+ve\s+tahk[iî]k|ha(?:kk|k)akah[uü]\s+ve\s+all?[ae]ka\s+aleyh[iî]?)\s*:?\s+/iu, "muhakkik"],
+  [/^(?:i['ʿ’]?d[aâ]d(?:\s+li['ʿ’]?n-ne[şs]r)?|prepared\s+by)\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "hazirlayan"],
+  [/^compiled\s+by\s*:?\s+(?!(?:and|und|et|ve|&)\s)/iu, "editor"],
+);
+const UNSURE = /^(?:\S+\s+(?:ve|and|und|et)\s+\S+|haz\.\s*drl\.|red\.|tashih|redaksiyon)/iu;
 
-const namesOf = (s: string) => s.replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\bve\b|&)\s*/)
+const namesOf = (s: string) => s.replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\b(?:ve|and|und)\b|&)\s*/)
   .map(n => n.replace(/\bvd\.?$/g, "").trim())
-  .filter(n => /^\p{L}[\p{L}.'’\- ]{2,}$/u.test(n) && n.split(/\s+/).length <= 5);
+  // A name has a capital letter: "metin", "geniş izah", "tahkik" are role words left over from "X, metin, notlar ve çev.: Y".
+  .filter(n => /^\p{L}[\p{L}.'’\- ]{2,}$/u.test(n) && n.split(/\s+/).length <= 5 && /\p{Lu}/u.test(n));
 
 /**
  * The clauses of the statement of responsibility: "A, B; trc.: C" and "A, tercüme eden: C" alike. A clause that starts
@@ -185,7 +204,24 @@ const personName = (heading: string): Omit<Creator, "creatorType"> => {
 // A bracketed segment that ends with a meeting's number/year/place, "(VI. : 2009 : Bursa)" or "(2007 : Çorum)".
 const MEETING = /\s*\[[^\[\]]*\([^()]*\b\d{4}\b[^()]*\)?\s*\]/gu;
 
+/**
+ * The imprint date as İSNAD writes it. A Gregorian and a Hijri year that ISAM separates with a space only
+ * ("2022 1443", "1343 1925") are joined with a slash when they are the same year in the two calendars (±1); other
+ * pairs ("1993 1996", the Rumi/Hijri "1339 1341") stay as written. An ISBN typed into the date slot
+ * ("978-625-6123-52-6") is no date and is dropped.
+ */
+export function isamDate(value: string): string {
+  if (/^97[89][-\d]{10,14}$/.test(value.replace(/\s/g, ""))) return "";
+  const pair = /^(\d{4})\s+(\d{4})$/.exec(value.trim());
+  if (!pair) return value;
+  const [a, b] = [Number(pair[1]), Number(pair[2])];
+  const [g, h] = a > b ? [a, b] : [b, a];
+  return Math.abs(g - (h * 0.970229 + 621.5643)) <= 1 ? `${pair[1]}/${pair[2]}` : value;
+}
+
 export function isamRecord(card: IsamCard, raw: string): RecordInput {
+  // Yordam escapes some fields twice ("&amp;ldquo;"), so a stored card can still hold "&ldquo;" or "&eacute;".
+  card = { ...card, statement: unescape(card.statement), heading: unescape(card.heading), imprint: unescape(card.imprint) };
   const fields: Claim[] = [];
   const add = (field: string, value: string, path: string) => { if (value?.trim()) fields.push({ field, value: value.trim(), path }); };
   // Cataloguers add the meeting heading in brackets: "XI. Kur'an Sempozyumu [Kur'an Sempozyumu (XI: 2008: Samsun)]".
@@ -206,7 +242,7 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   const publishers = groups.filter(g => g.length === 2).map(g => g[1]!).join(" ; ");
   add("publisher", publishers, "künye (yayınevi)");
   for (const g of groups.slice(1)) if (g.length === 2) add("otherPlaces", g[0]!, "künye (yayın yeri)");
-  add("date", date, "künye (yayın tarihi)");
+  add("date", isamDate(date), "künye (yayın tarihi)");
   // "240 s.", "[22], 486 s.", "618, 10 s.": the main pagination is the largest unbracketed number of the group.
   // "2. c. (349 s.)", "[1. c.] (547 s.)", "1-3. c. (1104 s.)": one volume (or a run) of a set. Bound-with forms
   // ("3. c'de 5. c.") and parts ("2. c. 2. kısım") are left alone.
@@ -220,7 +256,7 @@ export function isamRecord(card: IsamCard, raw: string): RecordInput {
   if (/^3\d\d/.test(card.classification) && ISLAMIC_LAW_TITLE.test(title))
     add("subject", `isam-islam-hukuku:${card.classification}`, "Sınıflama yer bilgisi (hukuk) ve başlıkta İslam hukuku");
   if (ISAM_ISLAMIC_CLASS.test(card.classification))
-    add("subject", `isam-islam-sinif:${card.classification}`, "Sınıflama yer bilgisi (İslam'a özgü numara: .297 eki veya 347.22)");
+    add("subject", `isam-islam-sinif:${card.classification}`, "Sınıflama yer bilgisi (İslam'a özgü numara: .297 eki, 347.22, 181.2 ya da 377.8)");
   add("format", "Basılı", "tür: Kitap");
   const creators: Attribution[] = [];
   const heading = card.heading ? personName(card.heading) : null;

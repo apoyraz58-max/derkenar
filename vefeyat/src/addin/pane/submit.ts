@@ -4,6 +4,7 @@ import { buildInventoryAsync } from "../inventory.js";
 import { consistencyReport, indexRows, personReportDocx, toBase64 } from "../submit.js";
 import { buildPageIndex, canReadPages, StepError, readSpellings, readExclusions, buildIndex, removeIndexMarks, canIndex, documentName, finalizeDocument, removeIndex, openNewDocument, readConfirmations, readDocument } from "../word.js";
 
+import { host } from "../host.js";
 import { $, logHistory, progress, run, setMessage, state, ensureIndex } from "./core.js";
 
 // ---- Teslim ve dizin ----
@@ -139,5 +140,15 @@ export async function cleanup(): Promise<void> {
   button.textContent = "Temizle";
   const result = await finalizeDocument();
   logHistory("cleanup", `${result.controls} tarih metne dönüştü`);
-  setMessage(`Temizlendi: ${result.controls} tarih denetimi metne dönüştürüldü, ${result.marks} dizin işareti kaldırıldı (dizin metin olarak kaldı), ${result.settings} belge ayarı kaldırıldı.`, "success");
+  const done = `Temizlendi: ${result.controls} tarih denetimi metne dönüştürüldü, ${result.marks} dizin işareti kaldırıldı (dizin metin olarak kaldı), ${result.settings} belge ayarı kaldırıldı.`;
+  // Inside Künye the submission copy is made plain in one go: Künye's citations and bibliography too.
+  if (!host.finalizeCitations) return setMessage(done, "success");
+  let citations: string;
+  try {
+    citations = await host.finalizeCitations();
+  } catch (e) {
+    setMessage(`${done} Atıflar ve kaynakça düz metne çevrilemedi: ${e instanceof Error ? e.message : String(e)}. Belge sekmesinden Düz metne çevir'i deneyin.`, "warning");
+    return;
+  }
+  setMessage(`${done} ${citations}`, "success");
 }

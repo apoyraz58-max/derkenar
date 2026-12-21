@@ -50,6 +50,8 @@ export interface CiteRef {
   bab?: string;
   hadisNo?: string;
   paren?: string;
+  /** Explicit dictionary use for a book whose title is inconclusive. */
+  dictionary?: boolean;
   /** Dictionary: madde ("delîl"). */
   madde?: string;
   /** Kur’ân: sûre number and âyet ("8", "2" → el-Enfâl 8/2). */
@@ -80,9 +82,9 @@ export interface DocState {
   bibliographyHtml?: string;
   /** "footnote" (default) or "endnote" for note styles. */
   notes?: "footnote" | "endnote";
-  /** Re-render automatically when citations move, appear or disappear (default on). */
+  /** Re-render automatically when citations move, appear or disappear. For this session only: not saved, every opening starts on. */
   auto?: boolean;
-  /** Keep a compressed copy of the library in this document (default on). */
+  /** Legacy setting. Ignored on read and dropped when saving. */
   keepLibrary?: boolean;
   /** Heading put above a new bibliography ("Kaynakça"); empty string: no heading. */
   bibTitle?: string;
@@ -98,8 +100,24 @@ export interface DocState {
   abbrSig?: string;
   /** Bibliography divided by kind (Yazma Eserler, Kitaplar, Makaleler …). */
   bibSections?: boolean;
-  /** Kitap adları transkripsiyonsuz: "Câmiu’s-sahîh" for "Câmiʿu’ṣ-ṣaḥîḥ" (the records keep the transcription). */
+  /** Kitap adları transkripsiyonsuz: "Câmiʿu’s-sahîh" for "Câmiʿu’ṣ-ṣaḥîḥ" (the records keep the transcription). */
   plainTitles?: boolean;
+  /**
+   * Güncelleme kipi: "akilli" (default) puts a new citation in order at once, rewriting only
+   * the citations it affects; "hizli" writes it with a provisional text and puts the
+   * document in order once typing pauses (Adım 5).
+   */
+  updateMode?: "akilli" | "hizli";
+  /** Citations written with a provisional text, not yet put in order (kept when the document is closed). */
+  pending?: string[];
+  /** Dipnot hafızası: the document's favorite works (keys), first in the empty search. */
+  favorites?: string[];
+  /** Kaynaklandırma görevleri (W2.05), anchored by hidden bookmarks. */
+  tasks?: import("./gorev.js").Gorev[];
+  /** Istılah (W3.05) belge sözlüğü: terim anahtarı → bu belgede tercih edilen yazılış; yok sayılan terimler. */
+  terms?: import("./istilah.js").DocTerms;
+  /** Künye ID (W3.04): eser anahtarı → bu belgede tercih edilen baskı. Var olan atıfları değiştirmez. */
+  editions?: import("./baskilar.js").DocEditions;
 }
 
 /** Formatted run of text produced from citeproc HTML. */

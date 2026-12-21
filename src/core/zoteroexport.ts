@@ -142,7 +142,12 @@ export function zoteroCsv(items: readonly Item[]): string {
 
 // ---------------------------------------------------------------- report
 
-export function report(items: readonly Item[], collections: readonly Collection[]): string {
+/**
+ * Notes are HTML from imports and other people's documents: the caller passes
+ * a sanitizer (the pane's DOM-based one); without it notes are written as text.
+ * The page also forbids scripts, so a note that slips through cannot run.
+ */
+export function report(items: readonly Item[], collections: readonly Collection[], cleanNote: (html: string) => string = esc): string {
   const collName = new Map(collections.map((c) => [c.key, c.name]));
   const body = items
     .map((i) => {
@@ -152,9 +157,9 @@ export function report(items: readonly Item[], collections: readonly Collection[
       if (i.collections.length) rows.push(`<tr><th>Koleksiyonlar</th><td>${esc(i.collections.map((k) => collName.get(k) ?? k).join(", "))}</td></tr>`);
       if (i.tags.length) rows.push(`<tr><th>Etiketler</th><td>${esc(i.tags.map((t) => t.tag).join(", "))}</td></tr>`);
       rows.push(`<tr><th>Eklendi</th><td>${esc(new Date(i.dateAdded).toLocaleString("tr-TR"))}</td></tr>`);
-      const notes = i.notes.map((n) => `<div class="note">${n.note}</div>`).join("");
+      const notes = i.notes.map((n) => `<div class="note">${cleanNote(n.note)}</div>`).join("");
       return `<section><h2>${esc(titleOf(i))}</h2><table>${rows.join("")}</table>${notes ? `<h3>Notlar</h3>${notes}` : ""}</section>`;
     })
     .join("\n");
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Künye raporu</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}section{border-top:1px solid #ccc;padding:1rem 0}th{text-align:left;vertical-align:top;color:#555;padding-right:1rem;white-space:nowrap}h2{font-size:1.15rem}.note{background:#f6f6f2;padding:.5rem .8rem;border-radius:4px;margin:.4rem 0}</style></head><body><h1>Künye raporu</h1><p>${items.length} kaynak · ${esc(new Date().toLocaleString("tr-TR"))}</p>${body}</body></html>`;
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><title>Künye raporu</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}section{border-top:1px solid #ccc;padding:1rem 0}th{text-align:left;vertical-align:top;color:#555;padding-right:1rem;white-space:nowrap}h2{font-size:1.15rem}.note{background:#f6f6f2;padding:.5rem .8rem;border-radius:4px;margin:.4rem 0}</style></head><body><h1>Künye raporu</h1><p>${items.length} kaynak · ${esc(new Date().toLocaleString("tr-TR"))}</p>${body}</body></html>`;
 }

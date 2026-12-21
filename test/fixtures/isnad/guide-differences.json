@@ -1,0 +1,774 @@
+[
+ {
+  "no": "2.1",
+  "kind": "sonraki",
+  "match": "İş Kanunları",
+  "category": "veri",
+  "why": "Kayıtta kısa başlık var (“İş Kanunları”); kılavuz sonraki atıfta tam başlığı yazmış. Künye kısa başlık kuralını uygular (s. 66).",
+  "got": [
+   "İş Kanunları, İlgili Mevzuatı, 32."
+  ]
+ },
+ {
+  "no": "2.4",
+  "kind": "ilk",
+  "match": "Mitchell",
+  "category": "kılavuz",
+  "why": "Kılavuzda yazım hatası: “Assoicates”; kayıtta “Associates”.",
+  "got": [
+   "Mitchell L. Eisen vd., Memory and Suggestibility in the Forensic Interview (Mahwah, NJ: L. Erlbaum Associates, 2002)."
+  ]
+ },
+ {
+  "no": "2.7",
+  "kind": "ilk",
+  "match": "Dvornik",
+  "category": "veri",
+  "why": "Kayıttaki başlıkta virgül yok (“Konsiller Tarihi İznik’ten…”).",
+  "got": [
+   "Francis Dvornik, Konsiller Tarihi İznik’ten II. Vatikan’a, çev. Mehmet Aydın (Ankara: Türk Tarih Kurumu Yayınları, 1990)."
+  ]
+ },
+ {
+  "no": "2.8",
+  "kind": "ilk",
+  "match": "Teftâzânî",
+  "category": "veri",
+  "why": "Kayıtta harf-i tarif yok (soyadı “Teftâzânî”); kılavuz “et-Teftâzânî” yazmış. Künye’nin İSNAD denetimi eksik harf-i tarifi önerir (nisba-article).",
+  "got": [
+   "Sa‘deddîn Teftâzânî, Şerḥu’l-ʿAḳāʾidi’n-Nesefiyye, nşr. Ahmed Hicâzî es-Sekkā (Kahire: Mektebetü’l-Külliyyâti’l-Ezheriyye, 1408/1988)."
+  ]
+ },
+ {
+  "no": "3.2",
+  "kind": "sonraki",
+  "match": "Mahmud",
+  "category": "veri",
+  "why": "Kayıtta Cilt 1 var, kılavuz cilt yazmamış.",
+  "got": [
+   "Mahmud, “Mukaddime”, 1/34."
+  ]
+ },
+ {
+  "no": "4.2",
+  "kind": "ilk",
+  "match": "Kur’ân Yolu",
+  "category": "veri",
+  "why": "Kayıtta erişim yılı 2018, kılavuzda 2019.",
+  "got": [
+   "Kur’ân Yolu (Erişim 16 Nisan 2018)."
+  ]
+ },
+ {
+  "no": "7.1",
+  "kind": "ilk",
+  "match": "Tefsîru",
+  "category": "veri",
+  "why": "Kayıtta “Kur’ân” (ḳ’sız) yazılmış.",
+  "got": [
+   "Tefsîru suveri’l-Kur’ân (Ankara: Milli Kütüphane, Yazmalar, 363/2)."
+  ]
+ },
+ {
+  "no": "7.1",
+  "kind": "eşleşmedi",
+  "match": "zekât",
+  "category": "veri",
+  "why": "Kayıtta başlık yazım hatalı (“Kitâbuz’z-zekât”), eşleşmedi."
+ },
+ {
+  "no": "7.2",
+  "kind": "ilk",
+  "match": "Keş",
+  "category": "veri",
+  "why": "Kayıtta harf-i tarif yok; Künye denetimi “el-” eklemeyi önerir (isnad-guide “nisbede harf-i tarif”).",
+  "got": [
+   "Ebû Şekûr Muhammed b. Abdüsseyyid es-Sâlimî Keşşî, et-Temhîd fî beyâni’t-tevḥîd (İstanbul: Süleymaniye Kütüphanesi, Şehit Ali Paşa, 1153)."
+  ]
+ },
+ {
+  "no": "7.2",
+  "kind": "ilk",
+  "match": "Siğnâkī",
+  "category": "veri",
+  "why": "Kayıtta harf-i tarif yok (“es-Siğnâkī”).",
+  "got": [
+   "Hüsâmeddin Hüseyin b. Ali Siğnâkī, et-Tesdîd fî şerḥi’t-Temhîd li-ḳavâʿidi’t-tevḥîd (İstanbul: Süleymaniye Kütüphanesi, Esad Efendi, 3893)."
+  ]
+ },
+ {
+  "no": "8",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda bu eserin sonraki atıf örneği eşleştirilemedi.",
+  "got": [
+   "Aquinas, Commentary on the Metaphysics of Aristotle."
+  ]
+ },
+ {
+  "no": "8",
+  "kind": "kaynakça",
+  "match": "Thomas Aquinas",
+  "category": "veri",
+  "why": "Kayıtta ad iki alanda (Aquinas, Thomas); kılavuz tek alan gibi yazmış.",
+  "got": [
+   "Aquinas, Thomas. Commentary on the Metaphysics of Aristotle. çev. John P. Roman. 2 Cilt. Chicago: Henry Regnery Company, 1961."
+  ]
+ },
+ {
+  "no": "10.1",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf örneği yok.",
+  "got": [
+   "İstanbul Kadı Sicilleri Eyüb Mahkemesi 49 Numaralı Sicil."
+  ]
+ },
+ {
+  "no": "10.2",
+  "kind": "kaynakça",
+  "match": "Kayseri",
+  "category": "veri",
+  "why": "Kayıtta sayfa (68-90) yok; kılavuzdaki adres satır sonunda bölünmüş.",
+  "got": [
+   "Kayseri Sancağı Şer’îye Sicil Defteri (1334-1336). Milli Kütüphane, No. 06 Mil Yz C 39/3. https://kasif.mkutup.gov.tr/SonucDetay.aspx?MakId=857602"
+  ]
+ },
+ {
+  "no": "11.1",
+  "kind": "kaynakça",
+  "match": "İnalcık",
+  "category": "veri",
+  "why": "Kayıtta sayfa 117-118, kılavuzda 127-131.",
+  "got": [
+   "İnalcık, Halil. “Selīm I”. The Encyclopaedia of Islam (New Edition). ed. C. E. Bosworth vd. 9/117-118. Leiden: Brill, 1997."
+  ]
+ },
+ {
+  "no": "12.1",
+  "kind": "ilk",
+  "match": "Tehânevî",
+  "category": "veri",
+  "why": "Kayıtta “Muhammed Ali”, kılavuzda “Muhammed Aʿlâ”; kayıtta harf-i tarif yok.",
+  "got": [
+   "Muhammed Ali b. Ali Tehânevî, Keşşâfü ıṣṭılâḥâti’l-fünûn ve’l-‘ulûm, nşr. Ali Dahrûc - Abdullah Hâlidî (Beyrut: Mektebetü Lübnan, 1996)."
+  ]
+ },
+ {
+  "no": "12.1",
+  "kind": "ilk",
+  "match": "Ziriklî",
+  "category": "veri",
+  "why": "Kayıtta harf-i tarif yok (“ez-Ziriklî”); bu yüzden sayfa da ayrıştırılamadı.",
+  "got": [
+   "Hayreddin Ziriklî, el-Aʿlâm: Ḳāmûsü terâcim, nşr. Züheyr Fethullah (Beyrut: Dârü’l-İlm li’l-Melâyin, 2002), “Ahmed Emîn”."
+  ]
+ },
+ {
+  "no": "12.1",
+  "kind": "ilk",
+  "match": "İbn Manzûr",
+  "category": "veri",
+  "why": "Kayıttaki madde adı “abd” (ayn’sız).",
+  "got": [
+   "Muhammed b. Mükerrem İbn Manzûr, Lisânü’l-ʿArab, nşr. Abdullah Ali el-Kebîr (Kahire: Dârü’l-Maârif, ts.), “abd”."
+  ]
+ },
+ {
+  "no": "12.1",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "İbn Manzûr, “abd”."
+  ]
+ },
+ {
+  "no": "12.2",
+  "kind": "ilk",
+  "match": "Akalın",
+  "category": "kılavuz",
+  "why": "Kayıtta “Haluk”; ayrıca kılavuz yalnız bu sözlük örneğinde baskıyı dipnota yazmış, öteki sözlük ve kitap örneklerinde baskı yalnız kaynakçada (s. 68, 99). Künye baskıyı yalnız kaynakçaya yazar.",
+  "got": [
+   "Şükrü Haluk Akalın vd., Türkçe Sözlük (Ankara: Türk Dil Kurumu, 2011), “isnat”."
+  ]
+ },
+ {
+  "no": "12.2",
+  "kind": "kaynakça",
+  "match": "(bulunamadı)",
+  "category": "veri",
+  "why": "Kayıtta “Haluk”, kılavuzda “Halûk”; kaynakça satırı eşleşmedi.",
+  "got": [
+   "Akalın, Şükrü Haluk vd. Türkçe Sözlük. Ankara: Türk Dil Kurumu, 11. Basım, 2011."
+  ]
+ },
+ {
+  "no": "12.3",
+  "kind": "ilk",
+  "match": "Mukallit",
+  "category": "kılavuz",
+  "why": "Kılavuzda kapanış tırnağı eksik.",
+  "got": [
+   "Güncel Türkçe Sözlük, “Mukallit” (Erişim 8 Temmuz 2019)."
+  ]
+ },
+ {
+  "no": "12.3",
+  "kind": "ilk",
+  "match": "Arabic Ontology",
+  "category": "kılavuz",
+  "why": "Kılavuz metninde sağdan sola yön işaretleri; Künye çıktısı doğru sırada.",
+  "got": [
+   "Arabic Ontology, “آمن” (Erişim 31 Ağustos 2019)."
+  ]
+ },
+ {
+  "no": "12.3",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Arabic Ontology, “آمن”."
+  ]
+ },
+ {
+  "no": "14.1",
+  "kind": "ilk",
+  "match": "Ayten",
+  "category": "kılavuz",
+  "why": "Kılavuzda “ilişkisi” küçük harfle; başlığın öteki sözcükleri büyük harfle başlıyor.",
+  "got": [
+   "Ali Ayten vd., “Dini Başa Çıkma, Şükür ve Hayat Memnuniyeti İlişkisi: Hastalar, Hasta Yakınları ve Hastane Çalışanları Üzerine Bir Araştırma”, Dinbilimleri Akademik Araştırma Dergisi 12/2 (2012), 45-79."
+  ]
+ },
+ {
+  "no": "14.3",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kayıtta yazar tek alanda; kılavuzun sonraki atıfı eşleştirilemedi.",
+  "got": [
+   "İbrahim el-Halebî, Risâle fi hakkı ebeveyi’r-Resûl."
+  ]
+ },
+ {
+  "no": "14.3",
+  "kind": "kaynakça",
+  "match": "Halebî",
+  "category": "kılavuz",
+  "why": "Kayıtta yazar tek alanda (“İbrahim el-Halebî”). Ayrıca kılavuz bu kaynakçada “nşr.”yi makale adından önce, aynı bölümdeki Şuhâvî örneğinde “thk.”yı sonra yazmış; Künye ikisinde de sonra yazar (dipnot örnekleriyle aynı).",
+  "got": [
+   "İbrahim el-Halebî. Risâle fi hakkı ebeveyi’r-Resûl. “Ebeveyn-i Resûl Meselesine Özgün Yaklaşımlar: İbrahim el-Halebî’ye (ö. 956/1549) Nispet Edilen Bir Risalenin Neşri ve Analizi”. nşr. Kadir Gömbeyaz. Bilimname 38 (2019), 57-81. https://doi.org/10.28949/bilimname.592278"
+  ]
+ },
+ {
+  "no": "14.3",
+  "kind": "ilk",
+  "match": "Şuhâvî",
+  "category": "kılavuz",
+  "why": "Kılavuzda “eş- Şuhâvî.” (boşluk, nokta) ve sayfa sonunda nokta yok.",
+  "got": [
+   "Bedreddin eş-Şuhâvî, et-Tırâzu’l-müzheb, “Bedreddin eş-Şuhâvî’nin et-Tırâzu’l-müzheb Adlı Eserinin Tahkik ve Tercümesi”, thk. Osman Bayder, Tahkik İslami İlimler Araştırma ve Neşir Dergisi 2/1 (Haziran 2019), 211-257."
+  ]
+ },
+ {
+  "no": "14.5",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Karcher - Zumstein, “Citation Styles: History, Practice, and Future”."
+  ]
+ },
+ {
+  "no": "17.1",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "MAK, Başta Cinsel İstismar Olmak Üzere Çocuklara Yönelik Her Türlü İstismar Olaylarının Araştırılarak Alınması Gereken Önlemlerin Belirlenmesi Amacıyla Kurulan Meclis Araştırması Komisyonu Raporu."
+  ]
+ },
+ {
+  "no": "17.2",
+  "kind": "ilk",
+  "match": "Yemen",
+  "category": "veri",
+  "why": "Kayıtta yıl 2018, kılavuzda 2013; kılavuzda nokta yerine virgül.",
+  "got": [
+   "Mustafa Aydıntepe - İzzettin Artokça, Yemen Raporu (TASAM, 2018)."
+  ]
+ },
+ {
+  "no": "19",
+  "kind": "kaynakça",
+  "match": "TCMB",
+  "category": "kılavuz",
+  "why": "Kılavuzdaki adres satır sonlarında bölünmüş.",
+  "got": [
+   "TCMB, Türkiye Cumhuriyet Merkez Bankası. Bankalarca Açılan Kredilere Uygulanan Ağırlıklı Ortalama Faiz Oranları (16 Ağustos 2019). https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Bankalarca+Acilan+Kredi"
+  ]
+ },
+ {
+  "no": "19",
+  "kind": "ilk",
+  "match": "TUİK",
+  "category": "veri",
+  "why": "Kayıtta “TÜİK” ve başlıkta “-Genel” yok.",
+  "got": [
+   "Türkiye İstatistik Kurumu (TÜİK), Sanayi Üretim Endeksi (Haziran 2019)."
+  ]
+ },
+ {
+  "no": "19",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "TÜİK, Sanayi Üretim Endeksi."
+  ]
+ },
+ {
+  "no": "20.3",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Roper, World Survey of Islamic Manuscripts."
+  ]
+ },
+ {
+  "no": "22.1",
+  "kind": "ilk",
+  "match": "Commission Decision",
+  "category": "veri",
+  "why": "Kayıttaki mevzuat adı nokta ile bitiyor (“…Stop extremism.”).",
+  "got": [
+   "Commission Decision (EU) 2017/1002 of 7 June 2017 on the proposed citizens’ initiative entitled Stop extremism. (Stop extremism), Official Journal of the European Union L 152/1 (15 June 2017)."
+  ]
+ },
+ {
+  "no": "23",
+  "kind": "kaynakça",
+  "match": "TSE",
+  "category": "kılavuz",
+  "why": "Kılavuz günü sıfırla yazmış (05 Haziran); öteki örneklerde sıfırsız.",
+  "got": [
+   "TSE, Türk Standardları Enstitüsü. Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz. Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1."
+  ]
+ },
+ {
+  "no": "24",
+  "kind": "ilk",
+  "match": "Anayasa Mahkemesi",
+  "category": "kılavuz",
+  "why": "Kılavuz aynı bölümün Yargıtay örneğinde kısaltmadan sonra virgül koymuş (“(Yargıtay), K.”), bunda koymamış. Künye ikisinde de virgül koyar.",
+  "got": [
+   "Anayasa Mahkemesi (AYM), K. 2015/19953 (26 Haziran 2019)."
+  ]
+ },
+ {
+  "no": "26",
+  "kind": "kaynakça",
+  "match": "DAVET",
+  "category": "veri",
+  "why": "Kılavuzda fazla boşluklar; kayıttaki adres “www.davet.org.tr”.",
+  "got": [
+   "DAVET, Dini Araştırmalar Veri Tabanı İlahiyat Atıf Dizini. “Aranan: Oruç İbadeti”. Erişim 12 Eylül 2019. www.davet.org.tr"
+  ]
+ },
+ {
+  "no": "26",
+  "kind": "sonraki",
+  "match": "EBSCO",
+  "category": "kılavuz",
+  "why": "Kılavuzda iki kaynak arasında ayraç eksik.",
+  "got": [
+   "EBSCO, “Aranan: Mehmet Akif Ersoy”, ALMANHAL, “Aranan: ‫”إسناد‬."
+  ]
+ },
+ {
+  "no": "26",
+  "kind": "ilk",
+  "match": "AlManhal",
+  "category": "veri",
+  "why": "Kayıtta ad “Al Manhal”, kısaltma “eLibrary ALMANHAL”; kılavuz metninde yön işaretleri.",
+  "got": [
+   "Al Manhal (eLibrary ALMANHAL), “Aranan: إسناد” (Erişim 9 Temmuz 2019)."
+  ]
+ },
+ {
+  "no": "26",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "ALMANHAL, “Aranan: إسناد”."
+  ]
+ },
+ {
+  "no": "26",
+  "kind": "kaynakça",
+  "match": "ALMANHAL",
+  "category": "kılavuz",
+  "why": "Kılavuz metninde sağdan sola yön işaretleri.",
+  "got": [
+   "ALMANHAL, Al Manhal eLibrary. “Aranan: إسناد”. Erişim 9 Temmuz 2019. http://platform.almanhal.com"
+  ]
+ },
+ {
+  "no": "27",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Islamic calendar converter."
+  ]
+ },
+ {
+  "no": "27",
+  "kind": "ilk",
+  "match": "Microsoft Word",
+  "category": "kılavuz",
+  "why": "Kılavuz sürümü ilk atıfta yayıncıdan sonra, sonraki atıf ve kaynakçada başlıktan sonra yazmış (“Microsoft Word 16.29”). Künye üçünde de başlıktan sonra yazar.",
+  "got": [
+   "Microsoft Word 16.29 (Yazılım, ABD: Microsoft Corporation, 2019)."
+  ]
+ },
+ {
+  "no": "28",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Fişek, Chair For Performing The Rituel Prayers of Islam to People Having Physical Illnesses."
+  ]
+ },
+ {
+  "no": "29",
+  "kind": "ilk",
+  "match": "İSNAD",
+  "category": "veri",
+  "why": "Kayıttaki başlık “İSNAD yaygınlaşıyor”; kılavuz büyük harfle yazmış.",
+  "got": [
+   "Abdullah Demir, “İSNAD yaygınlaşıyor”, Facebook (12 Mart 2019, 20:30)."
+  ]
+ },
+ {
+  "no": "29",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Demir, “İSNAD yaygınlaşıyor” (12 Mart 2019, 20:30)."
+  ]
+ },
+ {
+  "no": "30",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Darabont, The Shawshank Redemption."
+  ]
+ },
+ {
+  "no": "31",
+  "kind": "kaynakça",
+  "match": "Üçer",
+  "category": "kılavuz",
+  "why": "Kılavuz günü sıfırla yazmış (06 Temmuz).",
+  "got": [
+   "Üçer, Cenksu. “Mizan”. Diyanet TV. Yayın Tarihi 6 Temmuz 2019. https://www.diyanet.tv/mizan/video/mizan--58-bolum"
+  ]
+ },
+ {
+  "no": "32",
+  "kind": "kaynakça",
+  "match": "Tarakçı",
+  "category": "veri",
+  "why": "Kayıttaki adres www.youtube.com; kılavuzda youtu.be.",
+  "got": [
+   "Tarakçı, Muhammet. “İSNAD-Kitap Bölümüne Atıf”. YouTube. Yayın Tarihi 31 Mart 2018. https://www.youtube.com/watch?v=QwJe7fJfGYI"
+  ]
+ },
+ {
+  "no": "33",
+  "kind": "ilk",
+  "match": "Taner Şener",
+  "category": "veri",
+  "why": "Kayıtta yıl 1970, kılavuzda 1980.",
+  "got": [
+   "Taner Şener, “Derman Kâr Eylemez”, Gönül Plak (1970)."
+  ]
+ },
+ {
+  "no": "34",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kağıdı, ts.)."
+  ]
+ },
+ {
+  "no": "35",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Öğrenci 1, İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kağıdı, 20 Mart 2019).",
+   "Öğrenci 2, Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kağıdı, 12 Nisan 2019).",
+   "Öğrenci 3, Türkçe Dersi Ara Sınav (Sınav Kağıdı, 10 Ekim 2018)."
+  ]
+ },
+ {
+  "no": "36",
+  "kind": "eşleşmedi",
+  "match": "",
+  "category": "eşleştirme",
+  "why": "“Ud” başlığı rapor eşleştirmesi için çok kısa."
+ },
+ {
+  "no": "36",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Direnoğlu, Alparslan Portresi, No. 000511."
+  ]
+ },
+ {
+  "no": "36",
+  "kind": "ilk",
+  "match": "Abdullah Fréres",
+  "category": "veri",
+  "why": "Kayıtta tür “Fotoğraf” ve koleksiyon “Abdul-Hamid II Collection”.",
+  "got": [
+   "Abdullah Fréres, Istanbul walls (Fotoğraf, 1880-1893, Washington: Library of Congress, Abdul-Hamid II Collection), No. LOT 9528/12."
+  ]
+ },
+ {
+  "no": "38.2",
+  "kind": "ilk",
+  "match": "Google",
+  "category": "veri",
+  "why": "Kayıtta erişim tarihi gün içeriyor (12 Ocak 2019).",
+  "got": [
+   "Google, Google Maps (Erişim 12 Ocak 2019)."
+  ]
+ },
+ {
+  "no": "38.2",
+  "kind": "kaynakça",
+  "match": "David Rumsey",
+  "category": "kılavuz",
+  "why": "Kılavuz bu kaynakçada “Erişim” sözünü yazmamış; dipnot örneğinde var.",
+  "got": [
+   "David Rumsey Map Collection. Istanbul Vilayeti. Erişim 19 Eylül 2019. https://www.davidrumsey.com"
+  ]
+ },
+ {
+  "no": "39",
+  "kind": "ilk",
+  "match": "Abdullah Demir",
+  "category": "kılavuz",
+  "why": "Kılavuz e-postada “Alıcı:” (iki nokta), kısa mesajda “Alıcı” yazmış; Künye ikisinde de iki noktasız.",
+  "got": [
+   "Abdullah Demir, İSNAD Atıf Sistemi 2. Edisyon Taslağı hk. (E-Posta 2 Eylül 2019, Alıcı Emrah Kaya)."
+  ]
+ },
+ {
+  "no": "40",
+  "kind": "ilk",
+  "match": "Yusuf Doğan",
+  "category": "veri",
+  "why": "Kayıtta alıcı “Sami Şahin”, kılavuzda “Emrah Kaya”.",
+  "got": [
+   "Yusuf Doğan, İlahiyat Atıf Dizini hk. (Kısa Mesaj 2 Eylül 2019, Alıcı Sami Şahin)."
+  ]
+ },
+ {
+  "no": "41",
+  "kind": "sonraki",
+  "match": "(bulunamadı)",
+  "category": "eşleştirme",
+  "why": "Kılavuzda eşleşen sonraki atıf yok.",
+  "got": [
+   "Kırınkıl Çubuk Kraker 150 gr (Plastik Ambalaj, Ağustos 2019)."
+  ]
+ },
+ {
+  "no": "2.6",
+  "kind": "",
+  "match": "Şenler",
+  "category": "veri",
+  "why": "Kayıtta yayın biçimi “ePub”; kılavuz “Epub” yazmış.",
+  "got": [
+   "Şule Yüksel Şenler, Huzur Sokağı (ePub: Timaş Yayınları, 2016).",
+   "Şenler, Şule Yüksel. Huzur Sokağı. ePub: Timaş Yayınları, 2016."
+  ]
+ },
+ {
+  "no": "3.2",
+  "kind": "",
+  "match": "Mukaddime",
+  "category": "veri",
+  "why": "Kayıtta Cilt 1 var, kılavuz cilt yazmamış (1/5-44 ~ 5-44); ilk atıfta sayfa bu yüzden ayrıştırılamadı.",
+  "got": [
+   "Hişam İbrahim Mahmud, “Mukaddime”, Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd, mlf. Ebû İshâk İbrâhim ez-Zâhid es-Saffâr (Kahire: Dâru’s-Selâm, 1431/2010), 5-44.",
+   "Mahmud, Hişam İbrahim. “Mukaddime”. Telḫîṣü’l-edille li-ḳavâʿidi’t-tevḥîd. mlf. Ebû İshâk İbrâhim ez-Zâhid es-Saffâr. 1/5-44. Kahire: Dâru’s-Selâm, 1431/2010."
+  ]
+ },
+ {
+  "no": "4.1",
+  "kind": "",
+  "match": "Kur’an Mesajı",
+  "category": "sınır",
+  "why": "Kayıtta üç mütercim aynı rolde; “Türkçeye çev.” ayrımı kayıtta yok. Künye’de bu rol “turkceye” olarak girilirse kılavuzdaki gibi basılır (isnad-guide testi “çeviriden çeviri”).",
+  "got": [
+   "Kur’an Mesajı: Meal-Tefsir, çev. Muhammed Esed vd. (Ankara: İşaret Yayınları, 2002).",
+   "Kur’an Mesajı: Meal-Tefsir. çev. Muhammed Esed vd. Ankara: İşaret Yayınları, 2002."
+  ]
+ },
+ {
+  "no": "5.1",
+  "kind": "",
+  "match": "Kutsal Kitap",
+  "category": "kılavuz",
+  "why": "Kılavuzda virgül eksik (“Zebur İncil”); kayıtta “Zebur, İncil”.",
+  "got": [
+   "Kutsal Kitap: Tevrat, Zebur, İncil (İstanbul: Kitabı Mukaddes Şirketi - Yeni Yaşam Yayınları, 2009).",
+   "Kutsal Kitap: Tevrat, Zebur, İncil. İstanbul: Kitabı Mukaddes Şirketi - Yeni Yaşam Yayınları, 2009."
+  ]
+ },
+ {
+  "no": "8",
+  "kind": "",
+  "match": "Metaphysics",
+  "category": "veri",
+  "why": "Kayıttaki yayın yeri “Ann Arbor, Michigan, USA”; kılavuz farklı yazmış.",
+  "got": [
+   "Aristoteles, Metaphysics, çev. Richard Hope (Ann Arbor, Michigan, USA: The University of Michigan Press, 1960).",
+   "Aristoteles. Metaphysics. çev. Richard Hope. Ann Arbor, Michigan, USA: The University of Michigan Press, 1960."
+  ]
+ },
+ {
+  "no": "8",
+  "kind": "",
+  "match": "Metafizik",
+  "category": "sınır",
+  "why": "Kayıtta tarih “Kasım 1996”; Künye kitapta yalnız yılı basar. Kılavuzda kitap tarihine ay yazılan tek örnek bu; kural olarak alınmadı (KI-010).",
+  "got": [
+   "Aristoteles, Metafizik, çev. Ahmet Arslan (İstanbul: Sosyal Yayınlar, 1996).",
+   "Aristoteles. Metafizik. çev. Ahmet Arslan. İstanbul: Sosyal Yayınlar, 1996."
+  ]
+ },
+ {
+  "no": "12.1",
+  "kind": "",
+  "match": "Abdülbâkī",
+  "category": "veri",
+  "why": "Kayıtta Cilt 2 var, kılavuz cilt yazmamış.",
+  "got": [
+   "Muhammed Fuâd Abdülbâkī, el-Muʿcemü’l-müfehres li-elfâẓi’l-Ḳurʾâni’l-Kerîm (Kahire-Beyrut: y.y., 1364/1945), “ecl”, 2/332.",
+   "Abdülbâkī, “ecl”, 2/337."
+  ]
+ },
+ {
+  "no": "23",
+  "kind": "",
+  "match": "Türk Standardları",
+  "category": "kılavuz",
+  "why": "Kılavuz bu örnekte günü sıfırla yazmış (05 Haziran); öteki örneklerde sıfırsız (2 Eylül, 9 Temmuz). Künye sıfırsız yazar.",
+  "got": [
+   "Türk Standardları Enstitüsü (TSE), Helal Belgelendirmesi Yapan Kuruluşlar İçin Kılavuz (Türkiye: Türk Standardları Enstitüsü, Kabul 5 Haziran 2012, TS OIC/SMIIC 2/T1)."
+  ]
+ },
+ {
+  "no": "27",
+  "kind": "",
+  "match": "Islamic",
+  "category": "veri",
+  "why": "Kayıtta yıl 1995, yer “Rolla, ABD”; kılavuzda 1955 ve farklı yer.",
+  "got": [
+   "Islamic calendar converter (Yazılım, Rolla, ABD: Muslim Student Association of UMR - Waleed A. Muhanna, 1995).",
+   "Islamic calendar converter. Yazılım. Rolla, ABD: Muslim Student Association of UMR - Waleed A. Muhanna, 1995. https://www.loc.gov/item/2003556315"
+  ]
+ },
+ {
+  "no": "28",
+  "kind": "",
+  "match": "Chair",
+  "category": "veri",
+  "why": "Kayıttaki başlık “Chair For Performing The …” biçiminde; kılavuzda “Patent No.”/“No.” tutarsız.",
+  "got": [
+   "Mehmet Fişek, Chair For Performing The Rituel Prayers of Islam to People Having Physical Illnesses (Patent, World Intellectual Property Organization, No. WO2014/011125, Tarih 16 Ocak 2014).",
+   "Fişek, Mehmet. Chair For Performing The Rituel Prayers of Islam to People Having Physical Illnesses. Patent. World Intellectual Property Organization, No. WO2014/011125, Tarih 16 Ocak 2014. https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2014011125&tab=PCTBIBLIO&_cid=P22-K0LCW3-92000-1"
+  ]
+ },
+ {
+  "no": "31",
+  "kind": "",
+  "match": "Mizan",
+  "category": "kılavuz",
+  "why": "Kılavuz günü sıfırla yazmış (06 Temmuz); ayrıca ilk atıfta süre (00:22:05-00:30:10) kayıtta yok.",
+  "got": [
+   "Cenksu Üçer, “Mizan”, Diyanet TV (6 Temmuz 2019)."
+  ]
+ },
+ {
+  "no": "34",
+  "kind": "",
+  "match": "Hak’tan",
+  "category": "veri",
+  "why": "Kayıttaki tür “Nota Kağıdı” (ince a’sız); kılavuz “Kâğıdı”.",
+  "got": [
+   "Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kağıdı, ts.), İstanbul: İSAM Kütüphanesi, Kemal Batanay Müzik Arşivi, No. KB: 1-37-130.",
+   "Hak’tan Doğarak Gönlüne İmân-ı Mehâbet (Nota Kağıdı, ts.). İstanbul: İSAM Kütüphanesi, Kemal Batanay Müzik Arşivi, No. KB: 1-37-130. http://isamveri.org"
+  ]
+ },
+ {
+  "no": "35",
+  "kind": "",
+  "match": "Öğrenci",
+  "category": "veri",
+  "why": "Kayıttaki tür “Sınav Kağıdı”; kılavuz “Kâğıdı”.",
+  "got": [
+   "Öğrenci 1, İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kağıdı, 20 Mart 2019), Sivas Cumhuriyet Üniversitesi, Mimarlık Fakültesi, Öğretici 1.",
+   "Öğrenci 1. İç Tasarıma Giriş Dersi Vize Sınavı (Sınav Kağıdı, 20 Mart 2019). Sivas Cumhuriyet Üniversitesi, Mimarlık Fakültesi, Öğretici 1.",
+   "Öğrenci 2, Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kağıdı, 12 Nisan 2019), Selçuk Üniversitesi, İktisadi İdari Bilimler Fakültesi, Öğretici 2.",
+   "Öğrenci 2. Uluslararası İlişkiler-I Dersi Final Sınavı (Sınav Kağıdı, 12 Nisan 2019). Selçuk Üniversitesi, İktisadi İdari Bilimler Fakültesi, Öğretici 2.",
+   "Öğrenci 3, Türkçe Dersi Ara Sınav (Sınav Kağıdı, 10 Ekim 2018), Ankara Üniversitesi, Eğitim Fakültesi, Öğretici 3.",
+   "Öğrenci 3. Türkçe Dersi Ara Sınav (Sınav Kağıdı, 10 Ekim 2018). Ankara Üniversitesi, Eğitim Fakültesi, Öğretici 3."
+  ]
+ },
+ {
+  "no": "41",
+  "kind": "",
+  "match": "Kırınkıl",
+  "category": "veri",
+  "why": "Kayıttaki başlık “150 gr” (noktasız).",
+  "got": [
+   "Kırınkıl Çubuk Kraker 150 gr (Plastik Ambalaj, Ağustos 2019), İstanbul: BİM, Seri No. 291, Barkod No. 8695077001153.",
+   "Kırınkıl Çubuk Kraker 150 gr (Plastik Ambalaj, Ağustos 2019). İstanbul: BİM, Seri No. 291, Barkod No. 8695077001153."
+  ]
+ }
+]

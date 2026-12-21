@@ -41,5 +41,5 @@ it("bibliography report", () => {
       else out.push(`≠ ${e.no} ${e.title} (${r.item.itemType})\n   kılavuz:  ${line}\n   derkenar: ${back}`);
     }
   }
-  writeFileSync(process.env.REPORT!, `Kılavuz kaynakçası okundu: ${total} satırdan ${read} tanesi okundu; ${same} tanesi Künye'de basılınca kılavuzdakinin aynısı.\n\n${out.join("\n")}\n`);
+  writeFileSync(process.env.REPORT ?? "bibliography-report.txt", `Kılavuz kaynakçası okundu: ${total} satırdan ${read} tanesi okundu; ${same} tanesi Künye'de basılınca kılavuzdakinin aynısı.\n\n${out.join("\n")}\n`);
 });

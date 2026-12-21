@@ -2,6 +2,7 @@
  * Task pane decisions that do not need Word. Word calls live in word.ts so
  * that everything here is unit tested.
  */
+import { ribbonPath } from "./host.js";
 import {
   type Catalog,
   type Person,
@@ -258,7 +259,7 @@ export function parseLaunch(search: string): Launch {
  * selection is unambiguous and the normal checks may run.
  */
 export function quickInsertBlocker(hasCatalog: boolean, alias: string | null, found: Lookup | null): string | null {
-  if (!hasCatalog) return "Katalog yüklenemedi. Vefeyât → Katalog düğmesinden CSV dosyasını seçin.";
+  if (!hasCatalog) return `Katalog yüklenemedi. ${ribbonPath("Vefeyât → CSV seç", "Veri bilgisi → Ölüm tarihi kataloğu")} ile CSV dosyasını seçin.`;
   if (!alias) return "Metinde bir şahıs adı seçip yeniden deneyin.";
   if (!found || found.candidates.length === 0) return "Katalogda bu adla eşleşen şahıs yok.";
   if (!found.automatic) return "Birden fazla aday veya benzer yazım var. Listeden şahsı seçip Ölüm tarihi ekle'ye basın.";
@@ -312,7 +313,7 @@ export function settingsSummary(settings: Settings): string {
  */
 export function scopeRule(scope: Scope): { allowed: boolean; checkEarlier: boolean; reason?: string } {
   if (scope === "none") {
-    return { allowed: false, checkEarlier: false, reason: "Tarih ekleme ayarı \"Yalnız denetle\": tarih eklenmez. Vefeyât → Tarih ekleme menüsünden değiştirebilirsiniz." };
+    return { allowed: false, checkEarlier: false, reason: `Tarih ekleme ayarı "Yalnız denetle": tarih eklenmez. ${ribbonPath("Vefeyât → Tarih ekleme", "Tercihler → Tarih ekleme")} menüsünden değiştirebilirsiniz.` };
   }
   return { allowed: true, checkEarlier: scope === "first" || scope === "chapter" };
 }
@@ -336,7 +337,7 @@ export function orderByNameForm<T extends { label: string }>(options: readonly T
  * "Yalnız ilk kullanım", verified repeats are skipped; with "Tarihi
  * olmayanlar", mentions that already carry a date are skipped.
  */
-export function auditRows<T extends { person: unknown; first: boolean; firstInChapter?: boolean; date: string; dateCheck?: string | null; status?: string; text?: string }>(
+export function auditRows<T extends { person: unknown; first: boolean; citation?: boolean; firstInChapter?: boolean; date: string; dateCheck?: string | null; status?: string; text?: string }>(
   rows: readonly T[],
   settings: Settings,
 ): T[] {
@@ -344,6 +345,8 @@ export function auditRows<T extends { person: unknown; first: boolean; firstInCh
   // (Kendi şahıslarıma ekle, Şahıs değil, or nothing).
   const unknownSeen = new Set<string>();
   return rows.filter((row) => {
+    // A name inside a Künye citation is Künye's: the audit does not stop there.
+    if (row.citation) return false;
     // A wrong written date is always worth a stop, repeat or not.
     if (row.dateCheck === "different" || row.dateCheck === "inconsistent") return true;
     // A date on a repeat mention ("İlk kullanım": one date, at the first mention) is one too many.

@@ -1,6 +1,9 @@
 /**
- * English (IJMES-style) transliteration of DİA's names, so that a text written
- * in English finds them: "Tāj al-Dīn al-Subkī" for "Sübkî, Tâceddin". The DİA
+ * English transliteration of DİA's names, so that a text written in English
+ * finds them: "Tāj al-Dīn al-Subkī" for "Sübkî, Tâceddin". The form is EI3's
+ * (Encyclopaedia of Islam THREE, as Künye writes English names): "b." inside a
+ * name, the article without its vowel after a long vowel ("Abū l-Faraj"). The
+ * IJMES ("Abū al-Faraj") and assimilated ("as-Subkī") forms are only looked for. The DİA
  * catalog gives the name in Turkish transliteration and its Arabic original
  * (تاج الدين السبكي); the vowels come from the Turkish spelling, the
  * consonants from the Arabic (ق q, خ kh, ث th, ذ dh, غ gh, ش sh, ج j, و w, ع ʿ),
@@ -232,6 +235,11 @@ function word(latin: string, words: readonly string[], start: number): { text: s
   return { text, next: w + 1 };
 }
 
+/** EI3: after a long vowel the article loses its vowel ("Abū al-Faraj" → "Abū l-Faraj", "Dhū al-Nūn" → "Dhū l-Nūn"). */
+export function ei3Form(name: string): string {
+  return name.replace(/([āīū]) al-(?=\p{L})/gu, "$1 l-");
+}
+
 /** "al-Subkī" → "as-Subkī", "al-Dīn" → "ad-Dīn": the article as some English texts write it. */
 export function assimilated(name: string): string {
   return name.replace(/\bal-(\p{L})(\p{L}?)/gu, (whole, first: string, second: string) => {
@@ -242,7 +250,7 @@ export function assimilated(name: string): string {
 }
 
 const cache = new WeakMap<Person, readonly string[]>();
-/** The English forms of a DİA person's name (with and without the assimilated article); none for others. */
+/** The English forms of a DİA person's name, EI3's first (then IJMES and the assimilated article); none for others. */
 export function englishAliases(person: Person): readonly string[] {
   const known = cache.get(person);
   if (known) return known;
@@ -258,7 +266,7 @@ export function englishAliases(person: Person): readonly string[] {
         const head = person.shortName.slice(0, comma).trim().split(/\s+/).length;
         if (head < parts.length) forms.push(parts.slice(parts.length - head).join(" "));
       }
-      list = [...new Set(forms.flatMap((f) => [f, assimilated(f)]))];
+      list = [...new Set(forms.flatMap((f) => [ei3Form(f), f, assimilated(f)]))];
     }
   }
   cache.set(person, list);

@@ -2,7 +2,8 @@
  * Şahıslar tablosu (DİA – EI3): imported once from the user's own .xlsx /
  * .csv, kept in this computer's storage. With it, English İSNAD writes the
  * names of these persons the EI3 way and Turkish records are checked against
- * DİA's spelling. (Death dates in the text are Vefeyât's work.)
+ * DİA's spelling. (Death dates in the text are Vefeyât's work; the Vefeyât tab
+ * takes the table's persons the DİA catalog lacks as one more catalog.)
  */
 import { setEnglishNames } from "../../core/docstate.js";
 import { type PersonIndex, type PersonTable, diaParts, ei3Replacements, diaSuggestion, englishCreator, findPerson, indexPersons, onlyMarks, searchPersons, tableFrom } from "../../core/persons.js";
@@ -14,9 +15,19 @@ import { $, doc, run, serial, setMessage } from "./core.js";
 import { refresh } from "./document.js";
 
 let index: PersonIndex | null = null;
+const listeners: Array<(table: PersonTable | null) => void> = [];
+
+/** The Şahıslar table now in use, or null. */
+export const personTable = (): PersonTable | null => index?.table ?? null;
+
+/** Called whenever the table is loaded, replaced or removed (the Vefeyât tab uses it as a catalog). */
+export function onPersonTable(listener: (table: PersonTable | null) => void): void {
+  listeners.push(listener);
+}
 
 function use(table: PersonTable | null): void {
   index = table ? indexPersons(table) : null;
+  for (const listener of listeners) listener(table);
   setEnglishNames(
     index
       ? (c) => {
@@ -50,7 +61,7 @@ async function importTable(file: File): Promise<void> {
   use(table);
   const unsure = table.persons.filter((p) => p.unsure).length;
   if (english()) await refresh(false, true);
-  setMessage(`Şahıslar tablosu yüklendi: ${table.persons.length.toLocaleString("tr-TR")} kişi${unsure ? ` (${unsure} kişinin EI3 yazımı tabloda tahminî olarak işaretli)` : ""}. İngilizce İSNAD'da bu kişilerin adları EI3'e göre yazılır, Türkçe kayıtlardaki adlar DİA yazımına göre denetlenir.`, "success");
+  setMessage(`Şahıslar tablosu yüklendi: ${table.persons.length.toLocaleString("tr-TR")} kişi${unsure ? ` (${unsure} kişinin EI3 yazımı tabloda tahminî olarak işaretli)` : ""}. İngilizce İSNAD'da bu kişilerin adları EI3'e göre yazılır, Türkçe kayıtlardaki adlar DİA yazımına göre denetlenir. Vefeyât sekmesi de DİA kataloğunda olmayan kişilerin ölüm tarihlerini bu tablodan alır.`, "success");
 }
 
 export function wirePersons(): void {

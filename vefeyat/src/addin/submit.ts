@@ -7,7 +7,7 @@
 import { strToU8, zipSync } from "fflate";
 import { type DateKind, type Person, chronoYear, dateKind, isValidDate, nameQuery, normalize, personKey, textName } from "../core/index.js";
 import { type InventoryRow, type Segment, placeOf } from "./inventory.js";
-import { isLocal } from "./persons.js";
+import { ownOrigin } from "./persons.js";
 
 // ---- Tutarlılık raporu ----
 
@@ -217,7 +217,7 @@ export function personReportDocx(documentName: string, rows: readonly InventoryR
     {
       table: {
         header: ["Şahıs (DİA)", "İlk geçişteki yazım", "Yer", "Geçiş", "Ölüm tarihi (DİA)", "Notlar", "DİA bağlantısı"],
-        rows: report.map((r) => [textName(r.person.shortName), r.firstAlias, r.location, String(r.mentions), r.person.deathDate, r.notes, isLocal(r.person) ? "kendi kaydı" : r.person.source]),
+        rows: report.map((r) => [textName(r.person.shortName), r.firstAlias, r.location, String(r.mentions), r.person.deathDate, r.notes, ownOrigin(r.person) ?? r.person.source]),
       },
     },
     {
@@ -361,7 +361,7 @@ export function inventoryTable(rows: readonly InventoryRow[], segments: readonly
       row.date,
       status(row),
       row.resolved ? (RESOLVED_LABEL[row.resolved] ?? "") : "",
-      row.person ? (isLocal(row.person) ? "kendi kaydı" : row.person.source) : "",
+      row.person ? (ownOrigin(row.person) ?? row.person.source) : "",
     ]),
   ];
 }

@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isamCards, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY, ISLAMIC_LAW_TITLE } from "../src/catalog/sources/isam.js";
-import { isTheologyCode } from "../src/catalog/model.js";
+import { isamCards, isamDate, isamFile, isamListUrl, isamFilters, isamRecord, isamTotal, ISAM_THEOLOGY, ISLAMIC_LAW_TITLE } from "../src/catalog/sources/isam.js";
 import { isTheologyCode } from "../src/catalog/model.js";
 
 const card = (demirbas: string, statement: string, heading: string, imprint: string, physical: string, isbn: string, sinif: string) => `
@@ -66,6 +65,27 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(roles("Kitab / Ebû Bekir; çeviri: Ali Kaya; mütercimi: Veli Can; edit.: Ayşe Ak; haz.lar: Ömer Er")).toEqual([["translator", "Kaya"], ["translator", "Can"], ["editor", "Ak"], ["hazirlayan", "Er"]]);
   });
 
+  it("yabancı dildeki editör ve çevirmen yazımlarını tanır; dizi editörünü ve çift rolü tahmin etmez", () => {
+    const roles = (statement: string) => isamRecord(isamCards(card("8", statement, "", "Leiden : Brill, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
+      .creators.map(x => [x.creator.creatorType, x.creator.lastName]);
+    expect(roles("Kitab / herausgegeben von: Fritz Meier")).toEqual([["editor", "Meier"]]);
+    expect(roles("Kitab / editors: John Smith and Ann Lee")).toEqual([["editor", "Smith"], ["editor", "Lee"]]);
+    expect(roles("Kitab / general editor: Ali Kaya")).toEqual([["editor", "Kaya"]]);
+    expect(roles("Kitab / traduit par: Jean Dupont; ta'rib: Ahmed Emin")).toEqual([["translator", "Dupont"], ["translator", "Emin"]]);
+    expect(roles("Kitab / Hans Küng, übersetzt von: Karl Weber")).toEqual([["translator", "Weber"]]);
+    expect(roles("Kitab / series editors: John Smith")).toEqual([]);
+    expect(roles("Kitab / translated and annotated by: John Smith")).toEqual([]);
+    expect(roles("Kitab / dirâse ve tahkîk: Abdülmuhsin Yûnus")).toEqual([["muhakkik", "Yûnus"]]);
+    expect(roles("Kitab / dirase ve tahkik: Seyyid Bağçivan")).toEqual([["muhakkik", "Bağçivan"]]);
+    expect(roles("Kitab / hakkakahu ve alleka aleyh: Ahmed İnâye")).toEqual([["muhakkik", "İnâye"]]);
+    expect(roles("Kitab / tashih ve tahkik: Muhammed Fıki")).toEqual([["muhakkik", "Fıki"]]);
+    expect(roles("Kitab / işrâf: Halit Eren; i'dâd li'n-neşr: Sadık Ünay")).toEqual([["hazirlayan", "Ünay"]]);
+    expect(roles("Kitab / i'dad: Tayyar Altıkulaç")).toEqual([["hazirlayan", "Altıkulaç"]]);
+    expect(roles("Kitab / prepared by: Douglas Charing")).toEqual([["hazirlayan", "Charing"]]);
+    expect(roles("Kitab / compiled by: Nazar Mohammad")).toEqual([["editor", "Mohammad"]]);
+    expect(roles("Kitab / tertib: Muhammed Sindî; tashih: Ali Bihbehani; cem': Yüsrî Muhammed")).toEqual([]);
+  });
+
   it("virgülle bağlı rol cümlelerini ayırır, ortak yazarı yalnız ana girişle birlikte alır, belirsiz rolü tahmin etmez", () => {
     const rec = (statement: string, heading: string) =>
       isamRecord(isamCards(card("9", statement, heading, "İstanbul : İz, 2001", "200 s.", "", "297 X"), "q", 1)[0]!, "{}")
@@ -77,6 +97,8 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
       .toEqual([["author", "Turhan"], ["nasir", "Kılıç"], ["translator", "Can"]]);
     expect(rec("Dinler / der. ve çev.: Ömer Mahir Alper; red. Hakkı Ak", "")).toEqual([]);
     expect(rec("Kitab / Bahaullah", "")).toEqual([]);
+    expect(rec("Camiü'd-düvel / Ahmed Dede Müneccimbaşı, metin, notlar ve çev.: Ahmed Ağırakça", "Müneccimbaşı, Ahmed Dede")).toEqual([["author", "Müneccimbaşı"]]);
+    expect(rec("el-Hulâsa / İbn Hacer ; neşr.: Abdülmu'ti Emin Kal'aci", "İbn Hacer")).toEqual([["author", "Hacer"], ["nasir", "Kal'aci"]]);
   });
 
   it("kesme işaretli başlığı kesmez, ana girişteki hicrî/miladî tarihi ve 'sdl.' rolünü tanır", () => {
@@ -97,6 +119,15 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(out).toEqual(["Atatürk'ün dini"]);
   });
 
+  it("kartta kalan çift kodlanmış HTML karakterlerini çözer", () => {
+    const stored = { ...isamCards(card("8", "x / y", "", "İstanbul : Fecr Yayınevi, 1995", "200 s.", "", "297 X"), "q", 1)[0]!,
+      statement: "&ldquo;İslam gerçeği&rdquo; kitabı üzerine : Ren&eacute; Gu&eacute;non&lrm; / Ali Can", imprint: "Paris : &Eacute;ditions, 1995" };
+    const fields = isamRecord(stored, "{}").fields;
+    expect(fields.find(f => f.field === "title")?.value).toBe("“İslam gerçeği” kitabı üzerine: René Guénon");
+    expect(fields.find(f => f.field === "place")?.value).toBe("Paris");
+    expect(fields.find(f => f.field === "publisher")?.value).toBe("Éditions");
+  });
+
   it("hukuk sınıfındaki İslam hukuku kitabını başlığıyla ilahiyat sayar; genel hukuk kitabını saymaz", () => {
     const subjects = (statement: string, cls: string) => isamRecord(isamCards(card("7", statement, "", "İstanbul : Rağbet Yayınları, 2008", "200 s.", "", cls), "q", 1)[0]!, "{}")
       .fields.filter(f => f.field === "subject").map(f => f.value);
@@ -112,6 +143,13 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(theology("Siyaset ve devlet / Ali Can", "320.297 CAN.S 2001")).toBe(true);
     expect(theology("Medeni usul / Ali Can", "347.21 CAN.M 2001")).toBe(false);
     expect(theology("Kamu maliyesi / Ali Can", "336.2971 CAN.K")).toBe(false);
+    // Religious sciences outside 2xx (user decision, 12 December 2026): İslam felsefesi and din eğitimi.
+    expect(theology("Aklın hazzı / Ali Can", "181.2 CAN.A 2004")).toBe(true);
+    expect(theology("Din eğitimi / Ali Can", "377.8 CAN.D 2014")).toBe(true);
+    expect(theology("İmam-Hatip liseleri / Ali Can", "377.8956 CAN.İ 1995")).toBe(true);
+    expect(theology("Mantık / Ali Can", "160 CAN.M 2001")).toBe(false);
+    expect(theology("Yunan felsefesi / Ali Can", "182 CAN.Y 2001")).toBe(false);
+    expect(theology("Meslek eğitimi / Ali Can", "377.6 CAN.M 2001")).toBe(false);
     expect(ISLAMIC_LAW_TITLE.test("Fıkıh usulü")).toBe(true);
     expect(ISLAMIC_LAW_TITLE.test("Fıkra kitabı")).toBe(false);
     expect(isamFilters(undefined, "3")).toEqual(['kunyeAnaTurKN_str:"0100"', 'kunyeSiniflamaHarf_str:"3"']);
@@ -171,5 +209,20 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     const r = isamRecord({ ...base, imprint: "İstanbul : Hikmet Neşriyat, [t.y.]" }, "");
     expect(r.fields.find(f => f.field === "publisher")?.value).toBe("Hikmet Neşriyat");
     expect(r.fields.some(f => f.field === "date")).toBe(false);
+  });
+});
+
+describe("ISAM künye tarihi", () => {
+  it("boşlukla ayrılmış miladi/hicrî çifti eğik çizgiyle yazar, ISBN'i tarih saymaz", () => {
+    expect(isamDate("2022 1443")).toBe("2022/1443");
+    expect(isamDate("1343 1925")).toBe("1343/1925");
+    expect(isamDate("1995 1416")).toBe("1995/1416");
+    expect(isamDate("1993 1996")).toBe("1993 1996");
+    expect(isamDate("1339 1341")).toBe("1339 1341");
+    expect(isamDate("2018/1439/1397")).toBe("2018/1439/1397");
+    expect(isamDate("[1982]")).toBe("[1982]");
+    expect(isamDate("2004")).toBe("2004");
+    expect(isamDate("978-625-6123-52-6")).toBe("");
+    expect(isamDate("")).toBe("");
   });
 });

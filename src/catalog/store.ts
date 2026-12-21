@@ -1,10 +1,10 @@
 import { createRequire } from "node:module";
 import type { DatabaseSync as SqliteDatabase, StatementSync, SupportedValueType } from "node:sqlite";
 import type { Authority } from "./authority.js";
-import type { BookRec } from "../core/builtin.js";
-import { authorKey, cleanClaim, digest, equivalent, isTheologyCode, otherVolume, sameMainTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
+import type { BookDispute, BookRec } from "../core/builtin.js";
+import { authorKey, cleanClaim, digest, equivalent, isbnTypo, isTheologyCode, otherVolume, sameAuthorNames, sameHouse, sameMainTitle, sameTitleSpelling, sameVolumeTitle, samePublisher, parseEditionNumber, publicationScope, SOURCES, validIsbn, type PartInput, type RecordInput, type SourceId } from "./model.js";
 import { checkItem } from "../core/isnad.js";
-import { emptyItem, type Creator, type Item } from "../core/zotero.js";
+import { creatorFull, emptyItem, type Creator, type Item } from "../core/zotero.js";
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
 
@@ -81,10 +81,17 @@ const isbnTokens = (value: string) => value.split(/[,;|]+|\s+(?=(?:ISBN\b|[0-9-]
 const CHOICES = ["title", "publisher", "place", "country", "date", "edition", "format", "language", "numPages", "numberOfVolumes", "volume", "series", "seriesNumber", "shortTitle", "url", "citationKey", "workTitle"];
 const REQUIRED = ["title", "publisher", "place", "date", "language", "edition", "format", "numPages"];
 const localFields = new Set(["country", "format"]);
+/** Yerleşik kayda giren, ihtilafı gösterilen alanlar. */
+const DISPUTE_FIELDS = new Set(["title", "publisher", "place", "date", "edition", "volume", "numPages", "language"]);
 // Compare publication years, not their spelling: "(1976)", "1976?", "2024-", "Aralık 2023", "[ca. 2004]".
 // Values with two years ("1413/1993", ranges) are compared as written.
 const rank = (a: string) => {
   const years = a.match(/(?<!\d)\d{4}(?!\d)/g);
+  if (years?.length === 2) {
+    // A Gregorian year with its hijri year ("2021/1442", "1442/2021", "1928/1347") is one publication year.
+    const [g, h] = Number(years[0]) > Number(years[1]) ? [years[0]!, years[1]!] : [years[1]!, years[0]!];
+    if (Math.abs(Number(g) - (Number(h) * 0.970229 + 621.5643)) <= 1) return g;
+  }
   return years?.length === 1 ? years[0]! : a;
 };
 const editionNumber = (value?: string) => parseEditionNumber(value ?? "");
@@ -97,6 +104,17 @@ const different = (a?: string, b?: string) => Boolean(a && b && equivalent(a) !=
 const diffFormat = (a?: string, b?: string) => different(a, b) &&
   !((a === "Basılı" || b === "Basılı") && print.has(a!) && print.has(b!)) &&
   !((a === "Elektronik" || b === "Elektronik") && ["Elektronik", "Epub", "PDF"].includes(a!) && ["Elektronik", "Epub", "PDF"].includes(b!));
+// 1 when the first spelling of a publisher is fuller than the second, -1 when it is poorer, 0 when neither is.
+const GENERIC_PUBLISHER = /^(?:yay[ıi]n(?:lar[ıi])?|yay[ıi]nevi|yay[ıi]nc[ıi]l[ıi]k|ne[şs]riyat[ıi]?|kitabevi|matbaas[ıi]|bas[ıi]mevi)$/iu;
+export function fullerPublisher(a: string, b: string): number {
+  const ea = equivalent(a), eb = equivalent(b);
+  if (ea === eb) {
+    const score = (s: string) => (s.match(/[çğıöşüâîûÇĞİÖŞÜÂÎÛ]/gu)?.length ?? 0) + (s.match(/(?<![\p{L}])\p{Lu}/gu)?.length ?? 0);
+    return Math.sign(score(a) - score(b));
+  }
+  const rest = (long: string, short: string) => long.startsWith(`${short} `) && GENERIC_PUBLISHER.test(long.slice(short.length + 1));
+  return rest(ea, eb) ? 1 : rest(eb, ea) ? -1 : 0;
+}
 const comparableDate = (a?: string, b?: string) => different(rank(a ?? ""), rank(b ?? ""));
 const doiKey = (value: string) => /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[^\s]+)$/i.exec(value)?.[1]?.toLowerCase() ?? null;
 
@@ -115,6 +133,13 @@ function readIdentities(claims: readonly ClaimRow[], invalidIsbn?: (value: strin
       if (doi && !identities.has(doi)) identities.set(doi, { scheme: "DOI", claimId: claim.id });
     }
   }
+  // "9752634788 | 9799752634786": a converter that put 979 in front of an ISBN-10 of the same record. The 979 form
+  // with the same nine-digit core as a 978 ISBN of the record is that slip, not a second edition; the claim is kept.
+  for (const value of [...identities.keys()]) {
+    if (value.startsWith("979") && [...identities.keys()].some(other => other.startsWith("978") && other.slice(3, 12) === value.slice(3, 12))) {
+      identities.delete(value);
+    }
+  }
   return identities;
 }
 
@@ -126,6 +151,13 @@ function readClaims(claims: readonly ClaimRow[]) {
     else fields[claim.field] ??= claim.value;
   }
   return { fields, authors: authorKey([...creators].map(value => JSON.parse(value) as Creator)) };
+}
+
+/** Two titles that differ only by a plain volume number one of them keeps in a separate field. */
+function volumeInTitle(a: string, aVolume: string | undefined, b: string, bVolume: string | undefined): boolean {
+  const number = (v?: string) => v && /^\d{1,3}$/.test(v.trim()) ? String(Number(v)) : undefined;
+  const x = equivalent(a), y = equivalent(b), va = number(aVolume), vb = number(bVolume);
+  return (!!va && `${x} ${va}` === y) || (!!vb && `${y} ${vb}` === x);
 }
 
 function imprintConflict(fresh: Scalar, known: Scalar) {
@@ -276,10 +308,8 @@ export class Catalog {
     if (!reason.trim()) throw new Error("Başlık varyantı için karar gerekçesi gerekli.");
     return this.transaction(() => {
       const record = this.row<PreviousRecord>("SELECT state,edition_id FROM raw_records WHERE id=?", raw);
-      if (record?.state === "matched" && record.edition_id === edition &&
-        this.row("SELECT id FROM validation WHERE raw_id=? AND edition_id=? AND code='review:title-variant'", raw, edition)) {
-        return { raw, edition, changed: false };
-      }
+      // Already on that edition: decided before, or since matched by a rule (one-letter slip, 17 December 2026).
+      if (record?.state === "matched" && record.edition_id === edition) return { raw, edition, changed: false };
       const target = this.row<EditionRow>("SELECT * FROM editions WHERE id=?", edition);
       if (!target || record?.state !== "review" ||
         !this.row("SELECT id FROM validation WHERE raw_id=? AND target_id=? AND code='identifier-conflict'", raw, edition)) {
@@ -345,8 +375,10 @@ export class Catalog {
       "SELECT scheme,value FROM identifiers WHERE edition_id=?", id).some(existing =>
         !identities.has(existing.value) && [...identities.values()].some(i => i.scheme === existing.scheme));
     // Hits share an identifier, so a missing subtitle alone does not make another edition.
-    const compatible = hits.filter(({ hit, fields }) => sameMainTitle(title, hit.title_key) && !identifierConflict(hit.id) &&
-      !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher) && !imprintConflict(effective, fields));
+    const compatible = hits.filter(({ hit, fields }) => (sameVolumeTitle(title, effective.volume, hit.title_key, fields.volume) ||
+      sameTitleSpelling(title, hit.title_key)) && !identifierConflict(hit.id) &&
+      (!authors || !hit.author_key || sameAuthorNames(authors, hit.author_key)) && (samePublisher(effective.publisher, fields.publisher) || sameHouse(effective.publisher, fields.publisher)) &&
+      !imprintConflict(effective, fields));
     const distinct = ({ hit, fields }: typeof hits[number]) => {
       const sameAgent = !different(authors, hit.author_key) && samePublisher(effective.publisher, fields.publisher);
       if (sameAgent && otherVolume(effective.title ?? "", fields.title ?? "")) return true;
@@ -396,6 +428,27 @@ export class Catalog {
           return;
         }
       }
+      // An ISBN that fails its check digit and is one keying slip from the ISBN of exactly one candidate whose
+      // title, authors, date, edition and publisher already agree confirms that candidate (ISAM "97654730849" for
+      // 978-975-4730-84-5). Either side may carry the slip.
+      if (possible.length && candidates.length <= 50) {
+        const slips = (rows: readonly { value: string }[]) => rows.flatMap(c => isbnTokens(c.value)).map(t => t.trim()).filter(t => t && !validIsbn(t));
+        const mine = slips(claims.filter(c => c.field === "ISBN"));
+        const valid = [...identities].filter(([, i]) => i.scheme === "ISBN").map(([value]) => value);
+        const near = possible.filter(candidate => {
+          const theirs = this.rows<{ value: string }>("SELECT value FROM identifiers WHERE edition_id=? AND scheme='ISBN'", candidate.id);
+          if (mine.some(w => theirs.some(t => isbnTypo(w, t.value)))) return true;
+          if (!valid.length || theirs.length) return false;
+          const written = slips(this.rows<{ value: string }>(`SELECT c.value FROM claims c JOIN raw_records r ON r.id=c.raw_id
+            WHERE r.edition_id=? AND c.field='ISBN'`, candidate.id));
+          return written.some(w => valid.some(v => isbnTypo(w, v)));
+        });
+        if (near.length === 1) {
+          this.attach(raw, near[0]!.id, claims, identities, "matched");
+          this.issue(raw, near[0]!.id, "isbn-typo-match", "Başlık, yazar, yıl, baskı ve yayınevi uyuşan baskının ISBN'iyle tek tuş farkı.", null, "info");
+          return;
+        }
+      }
       // A library that holds several copies describes each with the same record (ISAM: one card per demirbaş). When
       // every claim of the incoming record, the date included, is word for word that of a record of the same source
       // already on one candidate, it is another copy of that edition, not another edition.
@@ -407,6 +460,20 @@ export class Catalog {
         if (copies.length === 1) {
           this.attach(raw, copies[0]!.id, claims, identities, "matched");
           this.issue(raw, copies[0]!.id, "same-record-copy", "Aynı kaynakta harfi harfine aynı künyeli başka nüsha.", null, "info");
+          return;
+        }
+      }
+      // No shared identifier, but one candidate whose title, authors, publisher, edition and date already agree also has
+      // the same year, place and page count, all written on both sides (user decision, 19 December 2026). Two library
+      // catalogues that agree on all of these describe one edition; a missing or different place or count stays in review.
+      if (possible.length === 1 && candidates.length <= 50) {
+        const f = this.fields(possible[0]!.id);
+        const year = (v?: string) => /(?<!\d)\d{4}(?!\d)/.exec(v ?? "")?.[0];
+        const pages = (v?: string) => /^\d+$/.test(v?.trim() ?? "") ? String(Number(v)) : undefined;
+        if (year(effective.date) && year(effective.date) === year(f.date) && effective.place && f.place &&
+          equivalent(effective.place) === equivalent(f.place) && pages(effective.numPages) && pages(effective.numPages) === pages(f.numPages)) {
+          this.attach(raw, possible[0]!.id, claims, identities, "matched");
+          this.issue(raw, possible[0]!.id, "unidentified-match", "Ortak kimlik yok; başlık, yazar, yayınevi, yıl, yer ve sayfa sayısı birebir uyuşuyor.", null, "info");
           return;
         }
       }
@@ -429,6 +496,7 @@ export class Catalog {
   private attach(raw: number, edition: number, claims: readonly ClaimRow[], identities: ReadonlyMap<string, Identity>,
     state: "matched" | "accepted", keepSelected = false) {
     this.put("UPDATE raw_records SET state=?, edition_id=? WHERE id=?", state, edition, raw);
+    const knownVolume = this.fields(edition).volume;
     for (const field of CHOICES) {
       const fresh = claims.find(c => c.field === field);
       if (!fresh) continue;
@@ -440,8 +508,23 @@ export class Catalog {
       if (current && field !== "url" && different(fresh.value, current.value) &&
         (field !== "format" || diffFormat(fresh.value, current.value)) &&
         (field !== "publisher" || !samePublisher(fresh.value, current.value)) &&
-        (field !== "date" || comparableDate(fresh.value, current.value))) this.issue(raw, edition, "field-conflict", field);
-      if (!current || (!keepSelected &&
+        (field !== "date" || comparableDate(fresh.value, current.value)) &&
+        // "1" / "1. Aufl." / "1. bs." state the same edition number in other words.
+        (field !== "edition" || !editionNumber(fresh.value) || editionNumber(fresh.value) !== editionNumber(current.value)) &&
+        // "Sefine-i Evliya" with volume 2 / "Sefîne-i Evliyâ. 2": the same title, the volume written elsewhere.
+        (field !== "title" || !volumeInTitle(fresh.value, claims.find(c => c.field === "volume")?.value, current.value, knownVolume))) {
+        // A swapped subtitle or a one-letter slip in one catalogue is shown, but does not hold the edition back.
+        if (field === "title" && sameTitleSpelling(equivalent(fresh.value), equivalent(current.value))) {
+          this.issue(raw, edition, "title-spelling", "Başlık başka bir yazımla ya da alt başlık yer değiştirmiş olarak kayıtlı.", null, "info");
+        } else this.issue(raw, edition, "field-conflict", field);
+      }
+      // Of two spellings of one publisher, the fuller one wins whatever the source priority: Turkish letters and
+      // capitals ("Yapı Kredi Yayınları" over "Yapi Kredi Yayinlari", "Türk Dil Kurumu Yayınları" over "... yayınları")
+      // and the generic word İSNAD writes ("Timaş Yayınları" over "Timaş").
+      const fuller = field === "publisher" && current && samePublisher(fresh.value, current.value) ? fullerPublisher(fresh.value, current.value) : 0;
+      if (fuller) {
+        if (fuller > 0 && !keepSelected) this.put("INSERT OR REPLACE INTO edition_fields VALUES (?,?,?)", edition, field, fresh.id);
+      } else if (!current || (!keepSelected &&
         ((field === "format" && ["Basılı", "Elektronik"].includes(current.value) && !diffFormat(fresh.value, current.value)) ||
         (fresh.priority > current.priority && !(field === "format" && ["Basılı", "Elektronik"].includes(fresh.value) && !diffFormat(fresh.value, current.value)))))) {
         this.put("INSERT OR REPLACE INTO edition_fields VALUES (?,?,?)", edition, field, fresh.id);
@@ -456,10 +539,23 @@ export class Catalog {
       const old = this.rows<ClaimRow>(`SELECT c.id,c.value,s.priority FROM contributions k
         JOIN claims c ON c.id=k.claim_id JOIN raw_records r ON r.id=c.raw_id JOIN sources s ON s.id=r.source
         WHERE k.edition_id=? AND k.role=? ORDER BY k.position`, edition, role);
+      const people = (rows: readonly ClaimRow[]) => rows.map(c => equivalent(creatorFull(JSON.parse(c.value) as Creator)));
+      // +1: the new list holds every person of the selected one and more; -1: the reverse; 0: neither.
+      const within = (small: string[], large: string[]) => small.length < large.length && small.every(a => large.some(b => sameAuthorNames(a, b)));
+      const fuller = !old.length ? 0 : within(people(old), people(group)) ? 1 : within(people(group), people(old)) ? -1 : 0;
       if (old.length && JSON.stringify(old.map(c => creatorKey(c.value))) !== JSON.stringify(group.map(c => creatorKey(c.value)))) {
-        this.issue(raw, edition, "contributor-conflict", role);
+        // The same people in the same order, differing only by accents or letter coding ("Salahî" / "Salâhî",
+        // "Divitçioǧlu" / "Divitçioğlu", "Ates" / "Ateş"), field split or name order ("Kemal, Yaşar" / "Yaşar Kemal"):
+        // a note, not a dispute (user decision, 20 December 2026). Another letter ("Derin" / "Darin") stays a conflict.
+        if (sameAuthorNames(people(old).join("|"), people(group).join("|"))) {
+          this.issue(raw, edition, "contributor-spelling", role, null, "info");
+        } else if (fuller) {
+          // One catalogue lists only some of the same people ("Rudel" / "Rudel, Ebert"): the fuller list is kept and
+          // the shorter one is a note, not a dispute (user decision, 21 December 2026).
+          this.issue(raw, edition, "contributor-subset", role, null, "info");
+        } else this.issue(raw, edition, "contributor-conflict", role);
       }
-      if (!old.length || (!keepSelected && group[0]!.priority > old[0]!.priority)) {
+      if (!old.length || (!keepSelected && (fuller > 0 || (!fuller && group[0]!.priority > old[0]!.priority)))) {
         this.put("DELETE FROM contributions WHERE edition_id=? AND role=?", edition, role);
         group.forEach((c, i) => this.put("INSERT INTO contributions VALUES (?,?,?,?)", edition, role, i, c.id));
       }
@@ -495,8 +591,51 @@ export class Catalog {
   }
 
   /**
+   * Kaynaklar arasında ihtilaflı alanlar: her alanda kaynakların verdiği ayrı değerler, kayıtta
+   * seçilmiş olan önce. Yalnız yerleşik kayda giren alanlar ve yazar/editör/çevirmen.
+   */
+  private disputes(id: number): BookDispute[] {
+    const out: BookDispute[] = [];
+    const group = (selected: string, rows: { source: string; value: string }[]) => {
+      const by = new Map<string, Set<string>>();
+      for (const r of [{ source: "", value: selected }, ...rows]) {
+        const s = by.get(r.value) ?? new Set<string>();
+        if (r.source) s.add(r.source);
+        by.set(r.value, s);
+      }
+      return [...by].filter(([, s]) => s.size).map(([v, s]) => [v, [...s].sort().join(",")] as [string, string]);
+    };
+    const fields = this.rows<{ detail: string }>("SELECT DISTINCT detail FROM validation WHERE edition_id=? AND code='field-conflict' ORDER BY detail", id);
+    const shown = this.fields(id) as Record<string, string | undefined>;
+    for (const { detail: field } of fields) {
+      if (!DISPUTE_FIELDS.has(field)) continue;
+      const rows = this.rows<{ source: string; value: string }>(`SELECT r.source,c.value FROM claims c JOIN raw_records r ON r.id=c.raw_id
+        WHERE r.edition_id=? AND c.field=? AND c.position=0 ORDER BY r.source,r.id`, id, field);
+      const values = group(shown[field] ?? "", rows);
+      if (values.length > 1) out.push([field, values]);
+    }
+    const roles = this.rows<{ detail: string }>("SELECT DISTINCT detail FROM validation WHERE edition_id=? AND code='contributor-conflict' ORDER BY detail", id);
+    const names = (vals: string[]) => vals.map((v) => { const c = JSON.parse(v) as Creator; return [c.lastName ?? c.name ?? "", c.firstName ?? ""].filter(Boolean).join(", "); }).join("; ");
+    for (const { detail: role } of roles) {
+      const selected = names(this.rows<{ value: string }>(`SELECT c.value FROM contributions k JOIN claims c ON c.id=k.claim_id
+        WHERE k.edition_id=? AND k.role=? ORDER BY k.position`, id, role).map((r) => r.value));
+      const perRaw = new Map<number, { source: string; vals: string[] }>();
+      for (const r of this.rows<{ raw: number; source: string; value: string }>(`SELECT r.id AS raw,r.source,c.value FROM claims c JOIN raw_records r ON r.id=c.raw_id
+        WHERE r.edition_id=? AND c.field=? ORDER BY r.id,c.position`, id, `creator:${role}`)) {
+        const e = perRaw.get(r.raw) ?? { source: r.source, vals: [] };
+        e.vals.push(r.value);
+        perRaw.set(r.raw, e);
+      }
+      const values = group(selected, [...perRaw.values()].map((e) => ({ source: e.source, value: names(e.vals) })));
+      if (values.length > 1) out.push([`creators:${role}`, values]);
+    }
+    return out;
+  }
+
+  /**
    * Denetimi tamamlanmış baskılar yerleşik veritabanı kaydı olarak (`BookRec`). Kaynaklar arasında künye
-   * ya da katkı çelişkisi açık kalan baskılar alınmaz. Kayıt numarası, baskının en küçük kaynak kimliğinden
+   * ya da katkı çelişkisi açık kalan baskılar da alınır; ihtilaflı alanları ve her kaynağın değeri
+   * kayda yazılır (W3.01, kullanıcı kararı 2026-12-19). Kayıt numarası, baskının en küçük kaynak kimliğinden
    * türetilir; aynı anlık görüntülerle yeniden kurulan katalog aynı numaraları verir.
    */
   builtinBooks(after: number, limit: number): { recs: BookRec[]; after: number | null; skipped: number } {
@@ -505,7 +644,6 @@ export class Catalog {
     let skipped = 0;
     const role: Record<string, string> = { author: "a", editor: "e", translator: "t" };
     for (const { id } of ids) {
-      if (this.row("SELECT 1 FROM validation WHERE edition_id=? AND code IN ('field-conflict','contributor-conflict') LIMIT 1", id)) { skipped++; continue; }
       const item = this.item(id);
       if (!item?.fields.title) { skipped++; continue; }
       const raws = this.rows<{ source: string; external_id: string }>("SELECT source,external_id FROM raw_records WHERE edition_id=? ORDER BY source,external_id", id);
@@ -513,14 +651,15 @@ export class Catalog {
       const independent = new Set(sources.map(s => s.startsWith("ozgur") ? "ozgur" : s));
       const oclc = this.row("SELECT 1 FROM validation WHERE edition_id=? AND code='oclc-match' LIMIT 1", id);
       const library = sources.some(s => s === "k10plus" || s === "dnb");
-      const how = independent.size >= 2 ? "iki" : oclc ? "oclc" : library ? "kutuphane" : "tek";
+      const disputes = this.disputes(id);
+      const how = independent.size >= 2 ? (disputes.length ? "ihtilaf" : "iki") : oclc ? "oclc" : library ? "kutuphane" : "tek";
       const anchor = raws.map(r => `${r.source}:${r.external_id}`).sort()[0] ?? `edition:${id}`;
       const key = `KTP${BigInt(`0x${digest(anchor).slice(0, 12)}`).toString(36).toUpperCase().padStart(10, "0")}`;
       const ident = (scheme: string) => this.row<{ value: string }>("SELECT value FROM identifiers WHERE edition_id=? AND scheme=? ORDER BY value LIMIT 1", id, scheme)?.value ?? "";
       const creators = item.creators.filter(c => role[c.creatorType]).map(c => [c.lastName ?? c.name ?? "", c.firstName ?? "", role[c.creatorType]].join("|")).join(";");
       const f = item.fields;
       recs.push([key, creators, f.title ?? "", f.publisher ?? "", f.place ?? "", f.date ?? "", editionNumber(f.edition) ?? f.edition ?? "", f.volume ?? "", f.numPages ?? "",
-        ident("ISBN"), ident("DOI"), f.language ?? "", how, sources.join(",")]);
+        ident("ISBN"), ident("DOI"), f.language ?? "", how, sources.join(","), ...(disputes.length ? [disputes] : [])] as BookRec);
     }
     return { recs, after: ids.at(-1)?.id ?? null, skipped };
   }

@@ -342,6 +342,11 @@ export function singleSafe(candidates: readonly Person[], query: string): boolea
 
 /** The candidate singleSafe accepts (the only one, or the only exact one). */
 export function safeCandidate(candidates: readonly Person[], query: string): Person | null {
+  const pick = acceptedCandidate(candidates, query);
+  return pick && shadowsCatalogName(pick, candidates, query) ? null : pick;
+}
+
+function acceptedCandidate(candidates: readonly Person[], query: string): Person | null {
   if (singleSafe(candidates, query)) {
     if (candidates.length === 1) return candidates[0] as Person;
     const exact = candidates.find((c) => strength(c, query) >= 4);
@@ -349,6 +354,22 @@ export function safeCandidate(candidates: readonly Person[], query: string): Per
   }
   return notableCandidate(candidates, query);
 }
+
+const foldedName = (value: string): string => collapseLetters(dropArticles(normalize(nameQuery(value))).split(" ").join(""));
+
+/**
+ * "Gazali" is the surname of a Wikidata entry (Seyyid Ahmed Gazâlî) to the letter, and
+ * DİA's Gazzâlî but for a doubled letter. A Wikidata entry met only by its surname is not
+ * accepted on its own while a DİA person's whole short name is the same word: the user chooses.
+ */
+function shadowsCatalogName(pick: Person, candidates: readonly Person[], query: string): boolean {
+  if (!isWikidata(pick)) return false;
+  const wanted = foldedName(query);
+  if (!wanted || foldedName(pick.shortName) === wanted) return false;
+  return candidates.some((c) => c !== pick && !isWikidata(c) && foldedName(c.shortName) === wanted);
+}
+
+const isWikidata = (person: Person): boolean => person.source.startsWith("https://www.wikidata.org/");
 
 /**
  * Wikidata entries carry their notability (number of Wikipedia articles) in the

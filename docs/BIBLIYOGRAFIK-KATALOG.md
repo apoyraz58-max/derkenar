@@ -40,8 +40,8 @@ Pilot girdileri TTK ve ASBÜ’nün elle derlenen katalog alanları ile depodaki
 - SQLite’ta `raw_records` kaynaktan gelen MARCXML kaydını veya pilot JSONL satırını, `exchange_files` kullanıcının özgün aktarım dosyasını saklar. `claims`, kaynak değeri, normalleştirilmiş değer, kayıt kimliği, alan yolu ve ilişkilendirilebilir SHA-256 özetini taşır.
 - `works` ve `editions` bir-çok ilişkilidir. Seçili baskı alanı, kimlik ve katkı kayıtları kanıt satırlarına bağlanır. Eser grubu oluşturulurken açık eser kimliği veya başlık ve yazar kullanılır. MARC tek biçim başlığı varsa gruplamada kullanılır.
 - Yazar, mütercim, editör, muhakkik, nâşir, hazırlayan ve diğer katkılar rol ve sıra ile tutulur. Vefeyât eşleştirmesi, tek bir kişiyle uyuşan kısa veya tam adlarda yapılır. Özgün ad, DİA bağlantısı ve Vefeyât CSV özeti izlenebilir.
-- ISBN-10 sağlama toplamı doğrulanıp ISBN-13 eşdeğerine çevrilir. Ortak ISBN veya DOI, çelişmeyen künye ile birlikte otomatik eşleştirme sağlayabilir. Baskı numarası, cilt veya taşıyıcı ayrımı ispatlanıyorsa ortak kimlikli baskılar ayrı tutulur. Kimliksiz benzerlik ve çelişkili kanıtlar panelde inceleme gerektirir. Gözlenen ama seçilmeyen değerler kanıt olarak saklanır.
-- Türkiye filtresi yayın ülkesine ve yayın yerine bakar. Yayın dili ve ISBN grubu tek başına kapsam kanıtı sayılmaz. Künye boşlukları yalnız kaynaklı iddialarla doldurulur. İSNAD’ın görüntüleme kısaltmaları künye alanlarına yazılmaz.
+- ISBN-10 sağlama toplamı doğrulanıp ISBN-13 eşdeğerine çevrilir. Ortak ISBN veya DOI, çelişmeyen künye ile birlikte otomatik eşleştirme sağlayabilir. Baskı numarası, cilt veya taşıyıcı ayrımı ispatlanıyorsa ortak kimlikli baskılar ayrı tutulur. Kimliksiz benzerlik ve çelişkili kanıtlar panelde inceleme gerektirir; tek istisna aşağıdaki dar kimliksiz eşleştirmedir. Gözlenen ama seçilmeyen değerler kanıt olarak saklanır.
+- Türkiye filtresi yayın ülkesine ve yayın yerine bakar. Yayın yeri ve ülkesi yazmayan kayıtta Türkiye ISBN grubu (978-975, 978-605, 978-625; ISBN-10 975, 605) kapsam kanıtı sayılır (kullanıcı kararı, 9 Aralık 2026); kayıttaki bütün geçerli ISBN’ler bu gruplarda olmalıdır. Yazılı yer her zaman önce gelir. KKTC yayınevleri aynı grubu kullandığından seyrek bir KKTC kaydı girebilir. Yayın dili tek başına kapsam kanıtı sayılmaz. Künye boşlukları yalnız kaynaklı iddialarla doldurulur. İSNAD’ın görüntüleme kısaltmaları künye alanlarına yazılmaz.
 - İçe aktarma her 200 kayıtta veriyi ve iş konumunu aynı işlemde yazar. `--limit` ile durdurulan veya kesintiye uğrayan iş, aynı kaynak dosyası ve Vefeyât anlık görüntüsüyle devam eder. Gzip girdisi akıştan okunur, devamda önceki kayıtlar veri eklenmeden geçilir. Değişen kaynak kaydının yeni sürümü saklanır ve inceleme kuyruğuna alınır.
 
 ## İşletim
@@ -213,7 +213,37 @@ npm run catalog -- ingest --db work/katalog.sqlite --source dnb --file work/dnb-
 
 K10plus kayıtlarının 035 alanındaki WorldCat (OCLC) numaraları `OCLC` kanıtı olarak saklanır. Bu numara tek başına kimlik sayılmaz ve ISBN gibi eşleştirme yapmaz. Başlık, yazar, yıl, baskı ve yayınevi zaten uyuşan adaylar arasında yalnız biri aynı OCLC numarasını taşıyorsa ISBN’siz kayıt o baskıya bağlanır. Karar `oclc-match` bilgi kaydıyla izlenir. OCLC numaraları farklı olan adaylar olası mükerrer olarak incelemede kalır. 26 Kasım 2026 kurulumunda 942 kayıt bu yolla bağlandı.
 
+### Tek tuş hatalı ISBN ile eşleştirme
+
+Denetim hanesi tutmayan ISBN geçersizdir ve kimlik sayılmaz. Başlık, yazar, yıl, baskı ve yayınevi uyuşan olası mükerrerler arasında yalnız birinin ISBN’i, kayıttaki geçersiz ISBN’den tek bir yazım kaymasıyla (bir rakam değişikliği, iki komşu rakamın yer değiştirmesi, bir eksik ya da fazla rakam) elde ediliyorsa kayıt o baskıya bağlanır (`isbn-typo-match`). Hata iki yanda da olabilir. ISBN değeri düzeltilmez, `invalid-isbn` uyarısı kalır. Birden çok aday ya da künye farkı varsa kayıt incelemede kalır. 11 Aralık 2026 kurulumunda 71 kayıt (ISAM 61) bu yolla bağlandı.
+
 Katalogcuların “bilinmiyor” işaretleri yayınevi veya yer kanıtı sayılmaz. Örnekler: “Verlag nicht ermittelbar”, “Erscheinungsort nicht ermittelbar”, “[s.n.]”, “publisher not identified”, “y.y.”. Bu işaretler seçili değerden çıkarılır (“Adana [s.n.]” → “Adana”), özgün yazım ham kayıtta kalır. Yıl karşılaştırmasında tek yıl içeren yazımlar aynı yıl sayılır: “(1976)”, “1976?”, “2024-”, “Aralık 2023”. Bu kural seçili değeri değiştirmez. İki yıl içeren hicrî/milâdî veya aralık yazımları olduğu gibi karşılaştırılır. Bu değişiklikle daha önce yalnız yazım farkı yüzünden ayrı baskı sayılan 144 kayıt ya mevcut baskıya bağlandı ya da olası mükerrer olarak incelemeye alındı.
+
+### Ortak kimlikli kayıtlarda yazım farkları (16–17 Aralık 2026)
+
+Aynı ISBN/DOI'yi taşıyan iki kayıt, yazar, yayınevi, yer, yıl, baskı ve cilt uyuştuğu hâlde yalnız yazım yüzünden
+incelemede kalmasın diye üç dar kural uygulanır. Hepsi yalnız ortak kimlik varken çalışır:
+
+- **Cilt yeri** (`sameVolumeTitle`): bir kaynak düz sayısal cildi ayrı alanda, öbürü başlığın sonunda yazar
+  ("Sefine-i Evliya", cilt 2 / "Sefîne-i Evliyâ. 2"). Farklı cilt numarası çakışma kalır.
+- **Yazar adı** (`sameAuthorNames`): kişi sayısı ve sırası aynı; ad yalnız aile adının başa alınmasıyla, "el",
+  "b./bin/ibn" ya da "Dr./Prof." unvanıyla ayrılır. Kısaltılmış ilk ad ve transkripsiyon farkı incelemede kalır.
+- **Başlık yazımı** (`sameTitleSpelling`): ana başlık ile alt başlık yer değiştirmiş (aynı sözcükler, en az üç) ya da
+  en az 12 harflik anahtarda tek harflik yazım hatası. Sayıya ya da Roma rakamına dokunan fark kabul edilmez.
+  Bu eşleşmelerde başlık farkı `title-spelling` (bilgi) notu olarak görünür, baskıyı yerleşik katalogdan alıkoymaz.
+
+Baskıya bağlanan kaydın katkı listesi (yazar dışındaki roller dâhil) seçili listeden farklıysa iki bilgi notu vardır
+(kullanıcı kararları, 20–21 Aralık 2026). `contributor-spelling`: aynı kişiler aynı sırada, yalnız aksan, harf kodlaması
+(ǧ/ğ, â/a, ş/s), alan bölünüşü ya da ad sırasıyla ayrılır. `contributor-subset`: bir liste ötekinin kişilerinin bir
+kısmını yazar; daha dolu liste seçili kalır ya da seçilir, kaynak önceliği bunu değiştirmez. Başka bir harf ya da başka
+bir kişi `contributor-conflict` olarak kalır ve baskıyı ihtilaflı işaretler.
+
+### Kimliksiz çiftlerin dar eşleştirmesi (kullanıcı kararı, 19 Aralık 2026)
+
+Ortak ISBN/DOI'si olmayan bir kayıt, başlığı, yazarları, yayınevi, baskısı ve tarihi uyuşan **tek** bir adaya, ayrıca
+yayın yılı, yayın yeri ve sayfa sayısı iki tarafta da yazılı ve birebir aynıysa bağlanır; `unidentified-match` bilgi notu
+düşülür. Yeri ya da sayfa sayısı eksik ya da farklı olanlar, birden çok adayı olanlar ve 50'den fazla aynı başlıklı baskı
+bulunanlar incelemede kalır. Kural ölçüldüğünde (19 Aralık) bu ölçütü karşılayan 2.229 kayıt vardı (ISAM 897, K10plus 1.314).
 
 ### Kapsam ölçümü (26 Kasım 2026)
 
@@ -239,3 +269,7 @@ K10plus’ta Türkiye ISBN grubundaki (978-975, 978-605, 978-625, 975) kitap kay
 Açık yabancı kataloglar eski ve akademik yayınlarda güçlüdür. Güncel Türk yayıncılığında zayıftırlar. Bir milyon hedefinin asıl boşluğu güncel ticari kitaplardır. Bu boşluk ancak Millî Kütüphane, ISBN Türkiye veya yayınevi beslemeleriyle kapanabilir. Bu kaynaklar kurum izni ya da kullanıcının alan adı onayını gerektirir.
 
 Bir milyon benzersiz baskı için kapsama ve çakışma oranları kaynak bazında ölçülmeli. Pilotun temsil alanı dar olduğundan, toplu içe alımda ISBN’siz eserler, aynı ISBN’li yeniden basımlar, farklı taşıyıcılar ve çok ciltli takımlardan bağımsız doğrulama örneği çıkarılmalı. Büyük aktarım için tek yazma süreci ve anahtar tabanlı sayfalama kullanılır. Bir milyon baskı için süre ve depolama kapasitesi ölçümü ayrı bir yük testi gerektirir.
+
+### ISAM raf numarasıyla ilahiyat kanıtı
+
+ISAM'ın 2xx (Din) rafı ilahiyat kanıtıdır. Din bilimleri ilahiyatın altında sayılır (kullanıcı kararları 6 ve 12 Aralık 2026), bu yüzden 2xx dışındaki şu numaralar da kanıttır (`isam-islam-sinif`): 3xx'te `.297` ekli numaralar (320.297 İslam siyaseti, 332.8297 İslami bankacılık…), 347.22 (fıkıh), 181.2 (İslam felsefesi) ve 377.8 ile alt numaraları (din eğitimi; 377.8956 Türkiye). 3xx kartı ayrıca başlığı İslam hukukunu adlandırıyorsa sayılır (`isam-islam-hukuku`). Genel felsefe (160, 170, 182…), genel eğitim (377.6) ve 347.21 gibi numaralar sayılmaz.

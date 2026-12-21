@@ -114,6 +114,64 @@ describe("İSNAD rendering", () => {
     plan = planRefresh(st, [{ id: "a", noteIndex: 1, text: htmlToText(st.rendered.a!) }], r);
     expect(htmlToText(plan.updates.get("a")!)).toContain("Ahmet Yılmaz, “Kelâm");
   });
+  it("son dipnot silinince kaynakçaya ayrıca eklenmiş eser kalır", () => {
+    const r = isnad();
+    const st = emptyState();
+    putCitation(st, "a", [{ id: "YIL" }], { YIL: YILMAZ });
+    st.items.GAZ = GAZZALI;
+    st.bibUncited = ["GAZ"];
+    commitPlan(st, planRefresh(st, [{ id: "a", noteIndex: 1, text: "" }], r));
+    const removed = planRefresh(st, [], r);
+    expect(removed.bibliography?.entries).toHaveLength(1);
+    expect(removed.bibliography?.entries[0]?.html).toContain("Müstasfâ");
+  });
+  it("son dipnot silinince kaynakça boşalır, geri alınca kaynak ve sayfa döner", () => {
+    const r = isnad();
+    const st = emptyState();
+    putCitation(st, "a", [{ id: "YIL", locator: "50" }], { YIL: YILMAZ });
+    const found = [{ id: "a", noteIndex: 1, text: "" }];
+    commitPlan(st, planRefresh(st, found, r));
+    const bib = st.bibliographyHtml;
+    expect(bib).toContain("Yılmaz");
+    const removed = planRefresh(st, [], r);
+    expect(removed.bibliographyChanged).toBe(true);
+    expect(removed.bibliography?.entries).toEqual([]);
+    commitPlan(st, removed);
+    expect(st.bibliographyHtml).toBe("");
+    const restored = planRefresh(st, [{ ...found[0]!, text: htmlToText(st.rendered.a!) }], r);
+    expect(restored.orphans).toEqual([]);
+    expect(restored.bibliographyChanged).toBe(true);
+    commitPlan(st, restored);
+    expect(st.bibliographyHtml).toBe(bib);
+    expect(st.citations.a?.items[0]?.locator).toBe("50");
+  });
+  it("silme, geri alma ve yinelemede Word’ün geri getirdiği doğru metne dokunmaz", () => {
+    const r = isnad();
+    const st = emptyState();
+    putCitation(st, "a", [{ id: "YIL", locator: "50" }], { YIL: YILMAZ });
+    putCitation(st, "b", [{ id: "YIL", locator: "46" }], {});
+    const both = [{ id: "a", noteIndex: 1, text: "" }, { id: "b", noteIndex: 2, text: "" }];
+    commitPlan(st, planRefresh(st, both, r));
+    const original = both.map(f => ({ ...f, text: htmlToText(st.rendered[f.id]!) }));
+    const short = st.rendered.b!;
+    commitPlan(st, planRefresh(st, [{ ...original[1]!, noteIndex: 1 }], r));
+    const full = st.rendered.b!;
+    expect(full).not.toBe(short);
+    const undo = planRefresh(st, original, r);
+    expect(undo.edited.size).toBe(0);
+    expect(undo.updates.size).toBe(0);
+    expect(undo.restored.get("b")).toBe(short);
+    commitPlan(st, undo);
+    expect(st.rendered.b).toBe(short);
+    const redo = planRefresh(st, [{ id: "b", noteIndex: 1, text: htmlToText(full) }], r);
+    expect(redo.restored.get("b")).toBe(full);
+    commitPlan(st, redo);
+    expect(st.citations.a?.items[0]?.locator).toBe("50");
+    expect(st.citations.b?.items[0]?.locator).toBe("46");
+    const changed = planRefresh(st, [original[0]!, { ...original[1]!, text: "Kendi notum" }], r);
+    expect(changed.edited.get("b")).toBe("Kendi notum");
+    expect(changed.updates.has("b")).toBe(false);
+  });
   it("a citation changed by hand in Word is kept; keep or revert", async () => {
     const { keepEdited, revertEdited } = await import("../src/core/docstate.js");
     const r = isnad();
@@ -733,6 +791,20 @@ describe("DİA web maddesi (kılavuz s. 97)", () => {
 describe("Zotero ile yazılmış belge", async () => {
   const { parseZoteroField } = await import("../src/core/zoterodoc.js");
   const code = 'ADDIN ZOTERO_ITEM CSL_CITATION {"citationID":"a1","properties":{"formattedCitation":"Gazzâlî, {\\\\i{}İhyâ}, 1/45.","plainCitation":"Gazzâlî, İhyâ, 1/45.","noteIndex":3},"citationItems":[{"id":12,"uris":["http://zotero.org/users/local/xyz/items/ABCD1234"],"itemData":{"id":12,"type":"book","title":"İhyâü ulûmi\\u2019d-dîn","author":[{"family":"Gazzâlî","given":"Ebû Hâmid Muhammed el-"}],"issued":{"date-parts":[["1982"]]},"publisher":"Dâru\\u2019l-Maʿrife","publisher-place":"Beyrut"},"locator":"1/45","label":"page","prefix":"bk."},{"id":13,"uris":["http://zotero.org/users/local/xyz/items/WXYZ5678"],"itemData":{"id":13,"type":"article-journal","title":"Bir \\"tırnaklı\\" makale {x}"},"locator":"12","label":"page","suppress-author":true}],"schema":"https://github.com/citation-style-language/schema/raw/master/csl-citation.json"}';
+  it("çoklu atıfta tek bir eksik veya hatalı kaynak bile tüm alanı durdurur", () => {
+    for (const data of [null, {}, { itemData: { type: "book" } }, { itemData: { title: "A" } }, { itemData: { title: "A", type: "book" }, locator: { page: 45 } }]) {
+      expect(parseZoteroField(code.replace('"citationItems":[', '"citationItems":[' + JSON.stringify(data) + ','))).toBeNull();
+    }
+    expect(parseZoteroField(code.slice(0, -2))).toBeNull();
+    expect(parseZoteroField('ADDIN ZOTERO_ITEM {"citationItems":"x"}')).toBeNull();
+  });
+  it("özel kaynakça ve bozuk alanı sessizce yeniden üretmez", () => {
+    for (const key of ["custom","uncited","omitted"]) {
+      expect(parseZoteroField('ADDIN ZOTERO_BIBL {"' + key + '":["x"]} CSL_BIBLIOGRAPHY')).toBeNull();
+    }
+    expect(parseZoteroField("ADDIN ZOTERO_BIBL {")).toBeNull();
+    expect(parseZoteroField("OTHER " + code)).toBeNull();
+  });
   it("atıf: eserler, Zotero anahtarları, cilt/sayfa, ön ek", () => {
     const f = parseZoteroField(code)!;
     expect(f.kind).toBe("citation");
@@ -742,6 +814,13 @@ describe("Zotero ile yazılmış belge", async () => {
     expect(f.works[0]!.ref).toEqual({ volume: "1", locator: "45", prefix: "bk." });
     expect(f.works[1]!.ref).toEqual({ locator: "12", "suppress-author": true });
     expect(f.works[1]!.data.title).toBe('Bir "tırnaklı" makale {x}');
+  });
+  it("elle düzenlenmiş atıf (dontUpdate) işaretlenir; düzenlenmemiş işaretlenmez", () => {
+    const f = parseZoteroField(code.replace('"noteIndex":3', '"noteIndex":3,"dontUpdate":true').replace('"plainCitation":"Gazzâlî, İhyâ, 1/45."', '"plainCitation":"Gazzâlî, İhyâ, I, 45 (elle)."'))!;
+    expect(f.kind === "citation" && f.edited).toBe(true);
+    expect(f.kind === "citation" && f.text).toBe("Gazzâlî, İhyâ, I, 45 (elle).");
+    const g = parseZoteroField(code)!;
+    expect(g.kind === "citation" && g.edited).toBeFalsy();
   });
   it("kaynakça alanı; başka alanlar değil", () => {
     expect(parseZoteroField('ADDIN ZOTERO_BIBL {"uncited":[],"omitted":[],"custom":[]} CSL_BIBLIOGRAPHY')).toEqual({ kind: "bibliography" });
@@ -898,5 +977,50 @@ describe("geri yükleme noktaları: elle alınan, içe aktarmalarla silinmez", (
     const kept = pruneSnapshots([snap("2026-11-10T10:00:00Z", "manual"), ...[1, 2, 3, 4, 5].map((n) => snap(`2026-11-1${n}T10:00:00Z`, "before-import"))]);
     expect(kept.filter((s) => s.reason === "manual").length).toBe(1);
     expect(kept.filter((s) => s.reason === "before-import").map((s) => s.saved)).toEqual(["2026-11-15T10:00:00Z", "2026-11-14T10:00:00Z", "2026-11-13T10:00:00Z"]);
+  });
+});
+
+describe("Karma belgede eksik gömülü künye", async () => {
+  const { parseZoteroField, fieldSources } = await import("../src/core/zoterodoc.js");
+  const uri = "http://zotero.org/users/1/items/ABCDEFGH";
+  const code = (...citationItems: unknown[]) => "ADDIN ZOTERO_ITEM CSL_CITATION " + JSON.stringify({citationItems});
+  const good = {uris:[uri],itemData:{id:1,type:"book",title:"Deneme"}};
+  const missing = {uri, locator:1084, prefix:"bk."};
+  it("yalnız aynı URI için tamamlar ve konumları ayırır",()=>{
+    const restored = parseZoteroField(code(missing), fieldSources([code(good)]));
+    expect(restored).toMatchObject({kind:"citation",works:[{recovered:true,data:good.itemData,ref:{locator:"1084",prefix:"bk."}}]});
+    expect(parseZoteroField(code(missing))).toBeNull();
+    expect(parseZoteroField(code({...missing,uri:uri.replace("users/1","groups/1")}),fieldSources([code(good)]))).toBeNull();
+  });
+  it("çelişkide veya kısmi veride alanı olduğu gibi bırakır",()=>{
+    const conflict = {...good,itemData:{...good.itemData,title:"Farklı"}};
+    expect(parseZoteroField(code(missing),fieldSources([code(good),code(conflict)]))).toBeNull();
+    expect(parseZoteroField(code(good,{...missing,itemData:{type:"book"}}),fieldSources([code(good)]))).toBeNull();
+  });
+});
+
+describe("Eksik kaynağı yalnız seçilen sırada eşleştirme", async () => {
+  const { parseZoteroField, missingEntries } = await import("../src/core/zoterodoc.js");
+  const code = 'ADDIN ZOTERO_ITEM CSL_CITATION {"citationItems":[{"itemData":{"type":"book","title":"Mevcut"}},{"locator":"3/42","prefix":"bk.","suffix":"vd.","suppress-author":true}]}';
+  const item = { id:"KEY00001", type:"book", title:"Seçilen" };
+  it("çoklu atfın sırasını, cilt ve sayfasını, eklerini korur", () => {
+    expect(missingEntries(code,new Map())).toEqual([1]);
+    expect(parseZoteroField(code,undefined,new Map([[1,item]]))).toMatchObject({
+      works:[{data:{title:"Mevcut"}},{selectedKey:item.id, ref:{volume:"3", locator:"42", prefix:"bk.",suffix:"vd.","suppress-author":true}}]
+    });
+  });
+  it("tam künyeyi değiştirmez, geçersiz sırayı veya eksik seçimi kabul etmez", () => {
+    for(const index of [0,2,-1]) expect(parseZoteroField(code,undefined,new Map([[index,item]]))).toBeNull();
+    expect(parseZoteroField(code,undefined,new Map([[1,{...item,title:""}]]))).toBeNull();
+    expect(parseZoteroField(code)).toBeNull();
+  });
+});
+
+import { parseReference } from "../src/core/freetext.js";
+
+describe("serbest künye: kaynakça biçiminde müellif (KI-011)", () => {
+  const authors = (text: string) => parseReference(text)?.item.creators.filter((c) => c.creatorType === "author").map((c) => [c.firstName, c.lastName]);
+  it("cümleyi bitiren baş harfin noktası korunur", () => {
+    expect(authors("Kelly, John D. “Seeing Red”. Anthropology and Global Counterinsurgency. ed. John D. Kelly vd. 67-83. Chicago: University of Chicago Press, 2010.")).toEqual([["John D.", "Kelly"]]);
   });
 });

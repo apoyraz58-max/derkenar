@@ -174,10 +174,10 @@ async function main() {
         break;
       }
       case "builtin-export": {
-        // data/builtin/kitap-N.jsonl.gz: denetimi tamamlanmış baskılar, 100.000'lik parçalar (makale-N.jsonl.gz ile aynı düzen).
+        // data/builtin/kitap-N.jsonl.gz: denetimi tamamlanmış baskılar (ihtilaflı alanlar işaretli), 100.000'lik parçalar (makale-N.jsonl.gz ile aynı düzen).
         const dir = o.file ?? "data/builtin";
         const per = 100_000;
-        let after = 0, part = 0, total = 0, skipped = 0, lines: string[] = [];
+        let after = 0, part = 0, total = 0, skipped = 0, disputed = 0, lines: string[] = [];
         const flush = async () => {
           if (!lines.length) return;
           part++;
@@ -186,13 +186,13 @@ async function main() {
         };
         for (;;) {
           const batch = db.builtinBooks(after, 5000);
-          for (const r of batch.recs) { lines.push(JSON.stringify(r)); total++; if (lines.length === per) await flush(); }
+          for (const r of batch.recs) { lines.push(JSON.stringify(r)); total++; if (r[14]) disputed++; if (lines.length === per) await flush(); }
           skipped += batch.skipped;
           if (batch.after === null) break;
           after = batch.after;
         }
         await flush();
-        output({ books: total, skipped, parts: part, dir });
+        output({ books: total, disputed, skipped, parts: part, dir });
         break;
       }
       case "recheck":

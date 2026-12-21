@@ -12,6 +12,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Bağımlılık güvenliği (E1.02): yüksek ya da kritik uyarıda iş başarısız olur.
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  # Taklit Word (Chromium + sahte Office.js) uçtan uca testleri: Künye ve Künye içindeki Vefeyât.
+  # Yalnız test eder; yayın yapmaz. Playwright depoya bağımlılık olarak eklenmez, burada kurulur.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run smoke

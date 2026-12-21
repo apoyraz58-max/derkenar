@@ -1,0 +1,972 @@
+{
+ "kind": "fake-word",
+ "env": {
+  "date": "2026-12-16T23:26:59.232Z",
+  "commit": "aa16165",
+  "dirty": false,
+  "branch": "claude/evre-1-atif-motoru",
+  "node": "v22.23.5",
+  "platform": "Linux 6.18.44-fc-v2641 x64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "memoryGb": 15.7,
+  "container": true,
+  "browser": "Chromium 158.0.8127.88"
+ },
+ "latency": 0,
+ "args": {
+  "profile": "s700"
+ },
+ "rows": [
+  {
+   "group": "belge",
+   "op": "sahte belge metni",
+   "profile": "s700",
+   "unit": "KB",
+   "stats": {
+    "n": 1,
+    "mean": 2638.78,
+    "p50": 2638.78,
+    "p95": null,
+    "p99": null,
+    "min": 2638.78,
+    "max": 2638.78
+   },
+   "note": "4900 dipnot, 980 eser"
+  },
+  {
+   "group": "kaynak",
+   "op": "açılış (soğuk) + ilk güncelleme: CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 23155.83,
+    "p50": 23155.83,
+    "p95": null,
+    "p99": null,
+    "min": 23155.83,
+    "max": 23155.83
+   },
+   "breakdown": {
+    "yığınMB": 98.54506301879883
+   }
+  },
+  {
+   "group": "donma",
+   "op": "açılış (soğuk) + ilk güncelleme: uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 4,
+    "mean": 467.5,
+    "p50": 127,
+    "p95": 845,
+    "p99": null,
+    "min": 60,
+    "max": 845
+   },
+   "note": "4 uzun görev"
+  },
+  {
+   "group": "açılış",
+   "op": "soğuk: pencere hazır",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 329,
+    "p50": 329,
+    "p95": null,
+    "p99": null,
+    "min": 329,
+    "max": 329
+   },
+   "breakdown": {
+    "Office hazır": 183,
+    "kütüphane yüklendi": 311,
+    "aktarımKB": 5065.296875,
+    "kaynak": 32
+   }
+  },
+  {
+   "group": "yenileme",
+   "op": "açılış: arka planda tam hesap (dilimli)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 21814.9,
+    "p50": 21814.9,
+    "p95": null,
+    "p99": null,
+    "min": 21814.9,
+    "max": 21814.9
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 21814.900000000023,
+    "gidiş-dönüş": 0,
+    "atıf": 4900,
+    "tamam": 1
+   }
+  },
+  {
+   "group": "yenileme",
+   "op": "ilk güncelleme (hepsi yazılır)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 770.7,
+    "p50": 770.7,
+    "p95": null,
+    "p99": null,
+    "min": 770.7,
+    "max": 770.7
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 770.6999999999534,
+    "gidiş-dönüş": 3,
+    "atıf": 4900,
+    "yazılan": 4900,
+    "motorÇağrı": 0,
+    "motorYazdı": 0,
+    "kaynakça": 0,
+    "okuma": 5.4,
+    "plan": 748.1,
+    "yazma": 2,
+    "ayar": 15.2,
+    "plan.order": 26.6,
+    "plan.items": 13.5,
+    "plan.citations": 7.4,
+    "plan.compare": 3.4,
+    "plan.bibliography": 624.6
+   }
+  },
+  {
+   "group": "veritabanı",
+   "op": "kütüphane yükleme (IndexedDB)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 47.4,
+    "p50": 47.4,
+    "p95": null,
+    "p99": null,
+    "min": 47.4,
+    "max": 47.4
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 47.40000000002328,
+    "gidiş-dönüş": 0,
+    "kayıt": 980
+   }
+  },
+  {
+   "group": "belge-veri",
+   "op": "belge ayarı (atıf durumu) boyutu",
+   "profile": "s700",
+   "unit": "KB",
+   "stats": {
+    "n": 1,
+    "mean": 1314.61,
+    "p50": 1314.61,
+    "p95": null,
+    "p99": null,
+    "min": 1314.61,
+    "max": 1314.61
+   }
+  },
+  {
+   "group": "belge-veri",
+   "op": "belge ayarı kaydı",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 13.7,
+    "p50": 13.7,
+    "p95": null,
+    "p99": null,
+    "min": 13.7,
+    "max": 13.7
+   },
+   "breakdown": {
+    "Word": 0.09999999997671694,
+    "JS": 13.599999999976717,
+    "gidiş-dönüş": 0,
+    "binKarakter": 1346.2,
+    "json": 13.6
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "açılış (sıcak 1): CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 22952.32,
+    "p50": 22952.32,
+    "p95": null,
+    "p99": null,
+    "min": 22952.32,
+    "max": 22952.32
+   },
+   "breakdown": {
+    "yığınMB": 122.29204177856445
+   }
+  },
+  {
+   "group": "donma",
+   "op": "açılış (sıcak 1): uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 4,
+    "mean": 436.5,
+    "p50": 90,
+    "p95": 868,
+    "p99": null,
+    "min": 61,
+    "max": 868
+   },
+   "note": "4 uzun görev"
+  },
+  {
+   "group": "açılış",
+   "op": "sıcak: önbellekten gelen dosya",
+   "profile": "s700",
+   "unit": "adet",
+   "stats": {
+    "n": 1,
+    "mean": 29,
+    "p50": 29,
+    "p95": null,
+    "p99": null,
+    "min": 29,
+    "max": 29
+   },
+   "note": "31 dosyadan; aktarım 3.918 KB"
+  },
+  {
+   "group": "kaynak",
+   "op": "açılış (sıcak 2): CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 22404.27,
+    "p50": 22404.27,
+    "p95": null,
+    "p99": null,
+    "min": 22404.27,
+    "max": 22404.27
+   },
+   "breakdown": {
+    "yığınMB": 60.0939826965332
+   }
+  },
+  {
+   "group": "donma",
+   "op": "açılış (sıcak 2): uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 544.33,
+    "p50": 690,
+    "p95": 851,
+    "p99": null,
+    "min": 92,
+    "max": 851
+   },
+   "note": "3 uzun görev"
+  },
+  {
+   "group": "kaynak",
+   "op": "açılış (sıcak 3): CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 23514.98,
+    "p50": 23514.98,
+    "p95": null,
+    "p99": null,
+    "min": 23514.98,
+    "max": 23514.98
+   },
+   "breakdown": {
+    "yığınMB": 105.88122177124023
+   }
+  },
+  {
+   "group": "donma",
+   "op": "açılış (sıcak 3): uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 5,
+    "mean": 368,
+    "p50": 98,
+    "p95": 876,
+    "p99": null,
+    "min": 51,
+    "max": 876
+   },
+   "note": "5 uzun görev"
+  },
+  {
+   "group": "açılış",
+   "op": "sıcak: pencere hazır",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 179.67,
+    "p50": 174,
+    "p95": 202,
+    "p99": null,
+    "min": 163,
+    "max": 202
+   }
+  },
+  {
+   "group": "yenileme",
+   "op": "açılışta güncelleme (değişiklik yok)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 796.87,
+    "p50": 804.5,
+    "p95": 819,
+    "p99": null,
+    "min": 767.1,
+    "max": 819
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 796.866666666659,
+    "gidiş-dönüş": 3,
+    "atıf": 4900,
+    "yazılan": 0,
+    "motorÇağrı": 0,
+    "motorYazdı": 0,
+    "kaynakça": 0,
+    "okuma": 8.299999999999999,
+    "plan": 774.7000000000002,
+    "yazma": 0.4000000000000001,
+    "ayar": 13.466666666666667,
+    "plan.order": 27.566666666666666,
+    "plan.items": 16.3,
+    "plan.citations": 6.233333333333333,
+    "plan.compare": 33.96666666666667,
+    "plan.bibliography": 640.6666666666666
+   }
+  },
+  {
+   "group": "yenileme",
+   "op": "sıcak açılış: arka planda tam hesap (dilimli)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 22307.1,
+    "p50": 22307.1,
+    "p95": null,
+    "p99": null,
+    "min": 22307.1,
+    "max": 22307.1
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 22307.099999999977,
+    "gidiş-dönüş": 0,
+    "atıf": 4900,
+    "tamam": 1
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "izleyici: CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 141.26,
+    "p50": 141.26,
+    "p95": null,
+    "p99": null,
+    "min": 141.26,
+    "max": 141.26
+   },
+   "breakdown": {
+    "yığınMB": 125.8669319152832
+   }
+  },
+  {
+   "group": "donma",
+   "op": "izleyici: uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 0,
+    "p50": 0,
+    "p95": null,
+    "p99": null,
+    "min": 0,
+    "max": 0
+   },
+   "note": "0 uzun görev"
+  },
+  {
+   "group": "izleyici",
+   "op": "izleyici okuması (değişiklik yok)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 15,
+    "mean": 5.52,
+    "p50": 5.5,
+    "p95": 6.9,
+    "p99": null,
+    "min": 4.1,
+    "max": 6.9
+   },
+   "breakdown": {
+    "Word": 0.02666666666821887,
+    "JS": 5.493333333334886,
+    "gidiş-dönüş": 2,
+    "atıf": 4900
+   }
+  },
+  {
+   "group": "arama",
+   "op": "kaynak arama (kütüphane)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 20,
+    "mean": 21.81,
+    "p50": 6.7,
+    "p95": 9.3,
+    "p99": null,
+    "min": 5.9,
+    "max": 303.8
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 21.81000000000349,
+    "gidiş-dönüş": 0,
+    "arama": 0.62,
+    "liste": 21.190000000000005,
+    "sonuç": 6.9,
+    "kütüphane": 980
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "yeni dipnot: CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 1741.53,
+    "p50": 1741.53,
+    "p95": null,
+    "p99": null,
+    "min": 1741.53,
+    "max": 1741.53
+   },
+   "breakdown": {
+    "yığınMB": 128.98296356201172
+   }
+  },
+  {
+   "group": "donma",
+   "op": "yeni dipnot: uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 452.67,
+    "p50": 436,
+    "p95": 494,
+    "p99": null,
+    "min": 428,
+    "max": 494
+   },
+   "note": "3 uzun görev"
+  },
+  {
+   "group": "önizleme",
+   "op": "atıf önizleme",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 12.6,
+    "p50": 6.2,
+    "p95": 26.1,
+    "p99": null,
+    "min": 5.5,
+    "max": 26.1
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 12.600000000054328,
+    "gidiş-dönüş": 0,
+    "kaynak": 1,
+    "eserler": 1.8666666666977108,
+    "biçimleme": 10.733333333356617
+   }
+  },
+  {
+   "group": "ekleme",
+   "op": "yeni dipnot: Word'e yazma",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 0.5,
+    "p50": 0.5,
+    "p95": 0.7,
+    "p99": null,
+    "min": 0.3,
+    "max": 0.7
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 0.4999999999611949,
+    "gidiş-dönüş": 2
+   }
+  },
+  {
+   "group": "ekleme",
+   "op": "yeni dipnot: ardından güncelleme",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 432.63,
+    "p50": 420,
+    "p95": 466,
+    "p99": null,
+    "min": 411.9,
+    "max": 466
+   },
+   "breakdown": {
+    "Word": 0.03333333332557231,
+    "JS": 432.60000000001554,
+    "gidiş-dönüş": 3
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "dipnot düzenleme: CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 948.48,
+    "p50": 948.48,
+    "p95": null,
+    "p99": null,
+    "min": 948.48,
+    "max": 948.48
+   },
+   "breakdown": {
+    "yığınMB": 140.96574020385742
+   }
+  },
+  {
+   "group": "donma",
+   "op": "dipnot düzenleme: uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 254.67,
+    "p50": 256,
+    "p95": 272,
+    "p99": null,
+    "min": 236,
+    "max": 272
+   },
+   "note": "3 uzun görev"
+  },
+  {
+   "group": "düzenleme",
+   "op": "dipnot düzenleme (sayfa)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 166.4,
+    "p50": 164.2,
+    "p95": 179.9,
+    "p99": null,
+    "min": 155.1,
+    "max": 179.9
+   },
+   "breakdown": {
+    "Word": 0.03333333332557231,
+    "JS": 166.3666666666977,
+    "gidiş-dönüş": 3,
+    "atıf": 4903,
+    "yazılan": 1,
+    "motorÇağrı": 1,
+    "motorYazdı": 1,
+    "kaynakça": 0,
+    "okuma": 5.933333333333334,
+    "plan": 143.1,
+    "yazma": 0.26666666666666666,
+    "ayar": 17.099999999999998,
+    "plan.order": 30.46666666666667,
+    "plan.items": 10.966666666666669,
+    "plan.citations": 21.933333333333334,
+    "plan.compare": 30.96666666666667,
+    "plan.bibliography": 0.20000000000000004
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "dipnot silme (Word'de): CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 1295.39,
+    "p50": 1295.39,
+    "p95": null,
+    "p99": null,
+    "min": 1295.39,
+    "max": 1295.39
+   },
+   "breakdown": {
+    "yığınMB": 190.5343475341797
+   }
+  },
+  {
+   "group": "donma",
+   "op": "dipnot silme (Word'de): uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 415.67,
+    "p50": 419,
+    "p95": 439,
+    "p99": null,
+    "min": 389,
+    "max": 439
+   },
+   "note": "3 uzun görev"
+  },
+  {
+   "group": "yenileme",
+   "op": "dipnot silme (Word'de)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 340.53,
+    "p50": 341.5,
+    "p95": 364.8,
+    "p99": null,
+    "min": 315.3,
+    "max": 364.8
+   },
+   "breakdown": {
+    "Word": 0.03333333332557231,
+    "JS": 340.4999999999612,
+    "gidiş-dönüş": 3,
+    "atıf": 4901,
+    "yazılan": 0,
+    "motorÇağrı": 1,
+    "motorYazdı": 351,
+    "kaynakça": 0,
+    "okuma": 5.833333333333333,
+    "plan": 318.06666666666666,
+    "yazma": 0.20000000000000004,
+    "ayar": 16.433333333333334,
+    "plan.order": 25.96666666666667,
+    "plan.items": 11.1,
+    "plan.citations": 200.53333333333333,
+    "plan.compare": 27.666666666666668,
+    "plan.bibliography": 0.16666666666666666
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "dipnot taşıma (Word'de, %10 → %90): CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 3791.18,
+    "p50": 3791.18,
+    "p95": null,
+    "p99": null,
+    "min": 3791.18,
+    "max": 3791.18
+   },
+   "breakdown": {
+    "yığınMB": 252.8287239074707
+   }
+  },
+  {
+   "group": "donma",
+   "op": "dipnot taşıma (Word'de, %10 → %90): uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 1246.33,
+    "p50": 1256,
+    "p95": 1264,
+    "p99": null,
+    "min": 1219,
+    "max": 1264
+   },
+   "note": "3 uzun görev"
+  },
+  {
+   "group": "yenileme",
+   "op": "dipnot taşıma (Word'de, %10 → %90)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 3,
+    "mean": 1168.3,
+    "p50": 1179.2,
+    "p95": 1187.1,
+    "p99": null,
+    "min": 1138.6,
+    "max": 1187.1
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 1168.3000000000077,
+    "gidiş-dönüş": 3,
+    "atıf": 4900,
+    "yazılan": 2,
+    "motorÇağrı": 1,
+    "motorYazdı": 2380.3333333333335,
+    "kaynakça": 0,
+    "okuma": 6.066666666666666,
+    "plan": 1148.3,
+    "yazma": 0.16666666666666666,
+    "ayar": 13.766666666666666,
+    "plan.order": 28.53333333333333,
+    "plan.items": 10.499999999999998,
+    "plan.citations": 1038.3,
+    "plan.compare": 27.633333333333336,
+    "plan.bibliography": 0.26666666666666666
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "tam güncelleme: CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 24808.43,
+    "p50": 24808.43,
+    "p95": null,
+    "p99": null,
+    "min": 24808.43,
+    "max": 24808.43
+   },
+   "breakdown": {
+    "yığınMB": 162.97314071655273
+   }
+  },
+  {
+   "group": "donma",
+   "op": "tam güncelleme: uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 5,
+    "mean": 342,
+    "p50": 212,
+    "p95": 780,
+    "p99": null,
+    "min": 50,
+    "max": 780
+   },
+   "note": "5 uzun görev"
+  },
+  {
+   "group": "yenileme",
+   "op": "nihai denetim (baştan, hepsi yazılır)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 708.2,
+    "p50": 708.2,
+    "p95": null,
+    "p99": null,
+    "min": 708.2,
+    "max": 708.2
+   },
+   "breakdown": {
+    "Word": 0,
+    "JS": 708.2000000001863,
+    "gidiş-dönüş": 3,
+    "atıf": 4900,
+    "yazılan": 4900,
+    "motorÇağrı": 0,
+    "motorYazdı": 0,
+    "kaynakça": 0,
+    "okuma": 5.5,
+    "plan": 685.3,
+    "yazma": 2.5,
+    "ayar": 14.9,
+    "plan.order": 26.8,
+    "plan.items": 9.9,
+    "plan.citations": 5.4,
+    "plan.compare": 27.7,
+    "plan.bibliography": 551.1
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "kaynakça: CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 426.13,
+    "p50": 426.13,
+    "p95": null,
+    "p99": null,
+    "min": 426.13,
+    "max": 426.13
+   },
+   "breakdown": {
+    "yığınMB": 153.46699142456055
+   }
+  },
+  {
+   "group": "donma",
+   "op": "kaynakça: uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 397,
+    "p50": 397,
+    "p95": null,
+    "p99": null,
+    "min": 397,
+    "max": 397
+   },
+   "note": "1 uzun görev"
+  },
+  {
+   "group": "kaynakça",
+   "op": "kaynakça oluşturma (düğmeden mesaja)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 451,
+    "p50": 451,
+    "p95": null,
+    "p99": null,
+    "min": 451,
+    "max": 451
+   }
+  },
+  {
+   "group": "kaynak",
+   "op": "belge denetimi: CPU (ana iş parçacığı)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 350.18,
+    "p50": 350.18,
+    "p95": null,
+    "p99": null,
+    "min": 350.18,
+    "max": 350.18
+   },
+   "breakdown": {
+    "yığınMB": 178.67763137817383
+   }
+  },
+  {
+   "group": "donma",
+   "op": "belge denetimi: uzun görevler (>50 ms)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 318,
+    "p50": 318,
+    "p95": null,
+    "p99": null,
+    "min": 318,
+    "max": 318
+   },
+   "note": "1 uzun görev"
+  },
+  {
+   "group": "denetim",
+   "op": "belgeyi denetle (düğmeden sonuca)",
+   "profile": "s700",
+   "unit": "ms",
+   "stats": {
+    "n": 1,
+    "mean": 368,
+    "p50": 368,
+    "p95": null,
+    "p99": null,
+    "min": 368,
+    "max": 368
+   }
+  },
+  {
+   "group": "belge-veri",
+   "op": "belge ayarı boyutu (işlemlerden sonra)",
+   "profile": "s700",
+   "unit": "KB",
+   "stats": {
+    "n": 1,
+    "mean": 1315.03,
+    "p50": 1315.03,
+    "p95": null,
+    "p99": null,
+    "min": 1315.03,
+    "max": 1315.03
+   }
+  },
+  {
+   "group": "bellek",
+   "op": "JS yığını (işlemlerden sonra)",
+   "profile": "s700",
+   "unit": "MB",
+   "stats": {
+    "n": 1,
+    "mean": 178.68,
+    "p50": 178.68,
+    "p95": null,
+    "p99": null,
+    "min": 178.68,
+    "max": 178.68
+   }
+  }
+ ]
+}

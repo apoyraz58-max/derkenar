@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>Künye Masaüstü — bağlantı denemesi</title>
+<link rel="stylesheet" href="deneme.css">
+</head>
+<body>
+<h1>Künye Masaüstü — bağlantı denemesi</h1>
+<p class="not">Geçici deneme uygulaması (KI-066). Kütüphanenize dokunmaz; içindeki üç kayıt yapaydır ve uygulama kapanınca silinir.</p>
+<dl>
+  <dt>Dinlenen adres</dt><dd id="adres">…</dd>
+  <dt>İzin verilen eklenti</dt><dd id="origin">…</dd>
+</dl>
+<h2>1. Word'de "Bağlantıyı dene"</h2>
+<p>Künye (deneme) → Aktar sekmesi → en altta "Masaüstü bağlantısı denemesi". Basınca istek aşağıda görünmelidir.</p>
+<h2>2. Eşleştirme kodu</h2>
+<p><button id="kod-uret" type="button">Kod üret</button> <span id="kod" class="kod"></span> <span id="sure" class="sure"></span></p>
+<p>Kodu Word'deki kutuya yazıp "Eşleştir"e basın.</p>
+<h2>Gelen istekler (<span id="sayi">0</span>)</h2>
+<pre id="istekler"></pre>
+<h2>Olaylar</h2>
+<pre id="olaylar"></pre>
+<p><button id="kopyala" type="button">Kaydı kopyala</button></p>
+<script src="deneme-pencere.js"></script>
+</body>
+</html>

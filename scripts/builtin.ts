@@ -148,16 +148,52 @@ export function diaFromRdf(xml: string): DiaData {
 }
 
 /** Makale kataloğu parçaları: kayıtlar biner biner, dizin sözcüklerin ilk üç harfine göre. */
-export function articleShards(lines: string[], per = 250, maxDf = Infinity) {
-  return catalogShards(lines, articleWords, (n) => ({ name: ARTICLE_CATALOG, source: `${n} kesin makale` }), per, maxDf, theologyArticle);
+export function articleShards(lines: string[], per = RECORDS_PER_CHUNK, maxDf = Infinity, maxShard = MAX_SHARD_BYTES) {
+  return catalogShards(lines, articleWords, (n) => ({ name: ARTICLE_CATALOG, source: `${n} kesin makale` }), per, maxDf, theologyArticle, maxShard);
 }
 
 /** Kitap kataloğu parçaları: makalelerle aynı düzen (`kitap/meta.json`, `kitap/t/`, `kitap/r/`). */
-export function bookShards(lines: string[], per = 250) {
-  return catalogShards<BookRec>(lines, bookWords, (n) => ({ name: BOOK_CATALOG, source: `${n} denetlenmiş kitap baskısı` }), per, Infinity, theologyBook);
+export function bookShards(lines: string[], per = RECORDS_PER_CHUNK, maxShard = MAX_SHARD_BYTES) {
+  return catalogShards<BookRec>(lines, bookWords, (n) => ({ name: BOOK_CATALOG, source: `${n} denetlenmiş kitap baskısı` }), per, Infinity, theologyBook, maxShard);
 }
 
-function catalogShards<R>(lines: string[], words: (r: R) => string[], label: (n: number) => { name: string; source: string }, per = 250, maxDf = Infinity, first?: (r: R) => boolean) {
+/** Bir kayıt parçasındaki kayıt sayısı: arama ilk 40 adayın parçalarını indirir, küçük parça az bayt demektir (BENCHMARKS, W3.01). */
+export const RECORDS_PER_CHUNK = 50;
+/** Bu boyutu aşan dizin parçası bir harf daha uzun öneklere bölünür (`meta.split`). */
+export const MAX_SHARD_BYTES = 64 * 1024;
+
+/**
+ * Büyük dizin parçasını böler: `p` önekli sözcükler `p` + bir harf önekli alt parçalara ayrılır;
+ * tam `p` olan sözcük `p` adlı parçada kalır. Alt parça yine büyükse o da bölünür.
+ * Sözcük, kimlik ve postalama aynen kalır; yalnız dosyalara dağılım değişir.
+ */
+export function splitShards(shards: Map<string, Record<string, string>>, maxBytes: number): string[] {
+  const split: string[] = [];
+  const queue = [...shards.keys()];
+  while (queue.length) {
+    const p = queue.pop()!;
+    const sh = shards.get(p)!;
+    if (JSON.stringify(sh).length <= maxBytes) continue;
+    const words = Object.keys(sh);
+    if (words.every((w) => w.length <= p.length)) continue;
+    const parts = new Map<string, Record<string, string>>();
+    for (const w of words) {
+      const k = w.length > p.length ? w.slice(0, p.length + 1) : p;
+      const part = parts.get(k) ?? {};
+      part[w] = sh[w]!;
+      parts.set(k, part);
+    }
+    shards.delete(p);
+    split.push(p);
+    for (const [k, part] of parts) {
+      shards.set(k, part);
+      if (k !== p) queue.push(k);
+    }
+  }
+  return split.sort();
+}
+
+function catalogShards<R>(lines: string[], words: (r: R) => string[], label: (n: number) => { name: string; source: string }, per = RECORDS_PER_CHUNK, maxDf = Infinity, first?: (r: R) => boolean, maxShard = MAX_SHARD_BYTES) {
   const parsed = lines.filter((l) => l.trim()).map((l) => JSON.parse(l) as R);
   // İlahiyat/din bilimleri kayıtları önce: dizindeki ilk adaylar (aramada sıralanan ilk 40) onlardan dolar.
   const recs = first ? [...parsed.filter(first), ...parsed.filter((r) => !first(r))] : parsed;
@@ -177,19 +213,23 @@ function catalogShards<R>(lines: string[], words: (r: R) => string[], label: (n:
     sh[w] = encodePostings(ids);
     shards.set(s, sh);
   }
+  const split = splitShards(shards, maxShard);
   const chunks: R[][] = [];
   for (let i = 0; i < recs.length; i += per) chunks.push(recs.slice(i, i + per));
   const meta: ArticleMeta = { ...label(recs.length), count: recs.length, per, shards: [...shards.keys()].sort() };
+  if (split.length) meta.split = split;
+  if (per !== 250) meta.records = `r${per}`; // 250: eski düzen, "r/"
   return { meta, shards, chunks };
 }
 
 function writeShards(out: URL, name: string, built: { meta: ArticleMeta; shards: Map<string, Record<string, string>>; chunks: unknown[][] }) {
   const dir = new URL(`${name}/`, out);
   mkdirSync(new URL("t/", dir), { recursive: true });
-  mkdirSync(new URL("r/", dir), { recursive: true });
+  const records = built.meta.records ?? "r";
+  mkdirSync(new URL(`${records}/`, dir), { recursive: true });
   writeFileSync(new URL("meta.json", dir), JSON.stringify(built.meta));
   for (const [s, sh] of built.shards) writeFileSync(new URL(`t/${s}.json`, dir), JSON.stringify(sh));
-  built.chunks.forEach((c, i) => writeFileSync(new URL(`r/${i}.json`, dir), JSON.stringify(c)));
+  built.chunks.forEach((c, i) => writeFileSync(new URL(`${records}/${i}.json`, dir), JSON.stringify(c)));
 }
 
 /** data/builtin/<ad>-1.jsonl.gz, <ad>-2.jsonl.gz, … (ya da tek <ad>.jsonl.gz) sırayla, satır satır. */
@@ -201,7 +241,7 @@ function readParts(root: URL, name: string): string[] {
     .flatMap((f) => gunzipSync(readFileSync(new URL(f, dir))).toString("utf8").split("\n"));
 }
 
-export function writeBuiltin(root: URL, out: URL): string[] {
+export function writeBuiltin(root: URL, out: URL, opts: { per?: number; maxShard?: number } = {}): string[] {
   const notes: string[] = [];
   mkdirSync(out, { recursive: true });
   const diaPath = new URL("data/builtin/dia.rdf.gz", root);
@@ -212,15 +252,15 @@ export function writeBuiltin(root: URL, out: URL): string[] {
   }
   const articles = readParts(root, "makale");
   if (articles.length) {
-    const built = articleShards(articles);
+    const built = articleShards(articles, opts.per, Infinity, opts.maxShard);
     writeShards(out, "makale", built);
-    notes.push(`Makale: ${built.meta.count} kayıt, ${built.shards.size} dizin parçası, ${built.chunks.length} kayıt parçası`);
+    notes.push(`Makale: ${built.meta.count} kayıt, ${built.shards.size} dizin parçası (${built.meta.split?.length ?? 0} bölünmüş önek), ${built.chunks.length} kayıt parçası`);
   }
   const books = readParts(root, "kitap");
   if (books.length) {
-    const built = bookShards(books);
+    const built = bookShards(books, opts.per, opts.maxShard);
     writeShards(out, "kitap", built);
-    notes.push(`Kitap: ${built.meta.count} kayıt, ${built.shards.size} dizin parçası, ${built.chunks.length} kayıt parçası`);
+    notes.push(`Kitap: ${built.meta.count} kayıt, ${built.shards.size} dizin parçası (${built.meta.split?.length ?? 0} bölünmüş önek), ${built.chunks.length} kayıt parçası`);
   }
   return notes;
 }

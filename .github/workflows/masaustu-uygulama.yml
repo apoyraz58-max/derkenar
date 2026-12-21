@@ -1,0 +1,164 @@
+name: masaustu-uygulama
+# Adım 8 ve 9A: Künye Masaüstü (PDF araştırma merkezi dahil). Yalnız derler ve dener; yayın yapmaz, sürüm üretmez, imzalamaz.
+# Kurulum paketleri yapıt olarak kalır (imzasız: yalnız deneme içindir). GitHub'da bir sürüm
+# (Release) yayımlanınca aynı denemeler o etiketten yapılır ve paketler sürüme eklenir.
+on:
+  push:
+    branches: ["claude/adim-8-**", "claude/adim-9a-**", "claude/adim-9b-**", "claude/adim-9-birlesik", "claude/surum-**", "claude/adim-11-**"]
+    paths: ["desktop/**", "src/core/**", "connector/**", "test/masaustu/**", "test/connector/**", "package.json", "package-lock.json", ".github/workflows/masaustu-uygulama.yml"]
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+env:
+  PLAYWRIGHT_SURUMU: "1.63.0"
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc -p desktop/tsconfig.json
+      - name: Uygulama bağımlılıkları ve güvenlik denetimi
+        working-directory: desktop/app
+        run: |
+          npm ci --no-fund
+          npm audit --omit=dev --audit-level=high
+          npx tsc -p tsconfig.json
+      - name: Uçtan uca (Xvfb)
+        working-directory: desktop/app
+        run: |
+          sudo apt-get install -y xvfb >/dev/null
+          npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_SURUMU}
+          node derle.mjs
+          node test/uctan-uca.mjs
+          node test/pdf-uctan-uca.mjs
+      - name: Künye Connector (tarayıcı eklentisi, uçtan uca)
+        run: |
+          npx tsc -p connector/tsconfig.json
+          node connector/derle.mjs
+          npx --prefix desktop/app playwright install chromium
+          node connector/test/uctan-uca.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kunye-connector-paketlenmemis
+          path: connector/dist
+          retention-days: 14
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bağımlılıklar
+        working-directory: desktop/app
+        run: |
+          npm ci --no-fund
+          npm audit --omit=dev --audit-level=high
+          npm install --no-save --no-audit --no-fund playwright@${{ env.PLAYWRIGHT_SURUMU }}
+      - name: Uçtan uca (paketlenmemiş)
+        working-directory: desktop/app
+        run: |
+          node derle.mjs
+          node test/uctan-uca.mjs
+          node test/pdf-uctan-uca.mjs
+      - name: Kurulum paketi ve doğrulanmış önceki sürüm (0.1.1)
+        working-directory: desktop/app
+        shell: bash
+        run: |
+          npx electron-builder --win nsis --x64 --publish never
+          curl --fail --location --proto '=https' https://github.com/apoyraz58-max/derkenar/releases/download/masaustu-v0.1.1-beta/Kunye-Masaustu-0.1.1-Windows-x64-kurulum.exe -o onceki.exe
+          test "$(openssl dgst -sha512 -binary onceki.exe | openssl base64 -A)" = 'D++GfCP/Ai5lCeUslXo9kP0LRi+VoU5qpIvWIouXBQsxxwp9UcIeHZ8QItYPKaCiqDmHgQEEoTsWQjTndYgrKQ=='
+          ls -la paket
+      - name: Kurulum, paketli uçtan uca, güncelleme, kaldırma, yeniden kurma
+        working-directory: desktop/app
+        shell: bash
+        run: |
+          node test/kurulum-sina.mjs onceki.exe "paket/Kunye-Masaustu-0.1.2-Windows-x64-kurulum.exe" 0.1.2 0.1.1
+      - name: Paketli uygulamada uçtan uca
+        working-directory: desktop/app
+        shell: pwsh
+        run: |
+          $hedef = Join-Path $env:RUNNER_TEMP "kunye-e2e"
+          Start-Process -Wait -FilePath "paket\Kunye-Masaustu-0.1.2-Windows-x64-kurulum.exe" -ArgumentList "/S", "/D=$hedef"
+          node test/uctan-uca.mjs --paket (Join-Path $hedef "Kunye.exe") --ekran paket/ekran-windows.png
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node test/pdf-uctan-uca.mjs --paket (Join-Path $hedef "Kunye.exe") --ekran paket/ekran-windows-pdf.png
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Özet
+        if: always()
+        shell: bash
+        run: |
+          { echo '### Künye Masaüstü Windows'; echo '```'; cat desktop/app/paket/kurulum-sonucu.json 2>/dev/null; echo '```'; ls -la desktop/app/paket/*.exe 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kunye-masaustu-windows-x64-imzasiz
+          path: |
+            desktop/app/paket/*.exe
+            desktop/app/paket/kurulum-sonucu.json
+            desktop/app/paket/ekran-windows*.png
+          retention-days: 14
+
+  # macOS ve Linux paketleri yalnız derlenir; kurulum doğrulaması yapılmadığı için desteklenmiş sayılmaz.
+  derleme-dogrulanmamis:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Derleme ve paketlenmemiş uçtan uca
+        working-directory: desktop/app
+        run: |
+          npm ci --no-fund
+          npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_SURUMU}
+          node derle.mjs
+          node test/uctan-uca.mjs
+
+  # Yalnız sürüm yayımlanınca: denemeleri geçen paketler sürüme eklenir.
+  surume-ekle:
+    if: github.event_name == 'release'
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kunye-connector-paketlenmemis
+          path: connector
+      - uses: actions/download-artifact@v4
+        with:
+          name: kunye-masaustu-windows-x64-imzasiz
+          path: masaustu
+      - name: Paketleri sürüme ekle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          (cd connector/chrome && zip -qr "../../Kunye-Connector-${TAG}-Chrome-Edge.zip" .)
+          (cd connector/firefox && zip -qr "../../Kunye-Connector-${TAG}-Firefox.zip" .)
+          gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" \
+            masaustu/Kunye-Masaustu-0.1.2-Windows-x64-kurulum.exe \
+            "Kunye-Connector-${TAG}-Chrome-Edge.zip" "Kunye-Connector-${TAG}-Firefox.zip"

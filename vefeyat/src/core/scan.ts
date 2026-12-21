@@ -10,7 +10,7 @@ import { personKey } from "./catalog.js";
 import { excludeMention, hasSuffix, isSentenceInitial, isWorkUsage, schoolRoot } from "./context.js";
 import { EPITHETS, EPITHET_KEYS } from "./epithets.js";
 import { englishAliases } from "./english.js";
-import { EPONYMS, fuseLinks, headNisbaAliases, spellingVariants, surnameAliases, honorificAliases, nameQuery, nameScore, prominence } from "./names.js";
+import { EPONYMS, fuseLinks, headNisbaAliases, spellingVariants, surnameAliases, honorificAliases, ibnAlias, nameQuery, nameScore, prominence } from "./names.js";
 import { collapseLetters, isSeparator, nameKey, normalize } from "./normalize.js";
 import { vbLower, vbTrim } from "./text.js";
 import { isValidAlias } from "./alias.js";
@@ -239,13 +239,15 @@ export class NameIndex {
     for (const english of englishAliases(person)) {
       this.add(english, i);
       this.add(withoutArticles(english), i);
-      const bare = english.replace(/(^|\s)(al|ad|adh|ar|as|ash|aṣ|at|ath|aṭ|az|aẓ|aḍ|an)[-‐](?=\p{L})/giu, "$1");
+      const bare = english.replace(/(^|\s)(al|l|ad|adh|ar|as|ash|aṣ|at|ath|aṭ|az|aẓ|aḍ|an)[-‐](?=\p{L})/giu, "$1");
       if (bare !== english) this.add(bare, i);
     }
     for (const epithet of EPITHETS[person.shortName] ?? []) this.add(epithet, i, true);
     // "Ahund el-Horasânî": a word of the short name with a nisba of the full name.
     for (const alias of headNisbaAliases(person.shortName, person.fullName)) this.add(alias, i);
     for (const alias of surnameAliases(person.shortName, person.source)) this.add(alias, i);
+    const ibn = ibnAlias(person.shortName);
+    if (ibn) this.add(ibn, i);
     for (const variant of spellingVariants(person.fullName)) {
       this.add(variant, i);
       this.add(withoutArticles(variant), i);

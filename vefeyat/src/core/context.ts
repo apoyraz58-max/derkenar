@@ -233,8 +233,14 @@ function isPersonPredicate(after: string): boolean {
   return found;
 }
 
-/** `VfcSchool`: a school adjective or label, not a person. */
-export function isSchool(window: string, localFirst: number, length: number, literal: string): boolean {
+/** A death date in parentheses right after the name: "(ö. 324/935)", "(324/935-36)". A bare year is a citation's. */
+const DEATH_DATE_AFTER = /^\s*\((?:(?:ö|öl|v|d)\.\s*\d|\d{1,4}\s*\/\s*\d{3,4})/;
+
+/**
+ * `VfcSchool`: a school adjective or label, not a person. `following` is the text after the
+ * name; the clause window alone may end at the full stop of "ö.".
+ */
+export function isSchool(window: string, localFirst: number, length: number, literal: string, following = mid(window, localFirst + length + 1)): boolean {
   const key = nameKey(nameQuery(literal));
   const root = schoolRoot(key);
   if (root.length === 0) return false;
@@ -243,7 +249,7 @@ export function isSchool(window: string, localFirst: number, length: number, lit
   const after = words(mid(window, localFirst + length + 1));
   if (["imam", "fakih", "alim", "muhadis"].some((item) => endsWithWord(before, item))) return false;
   // "Eş'arî (ö. 324/935)", "Ebü'l-Hasan el-Eş'arî": the scholar himself.
-  if (/^\s*\((ö|öl|v|d)\.\s*\d/.test(mid(window, localFirst + length + 1))) return false;
+  if (DEATH_DATE_AFTER.test(following)) return false;
   if (/^(el|al)[-‐]/i.test(literal) || /\b(el|al)[-‐]$/i.test(left(window, localFirst))) return false;
   if (vbTrim(before).length > 0) {
     const prior = vbTrim(before).split(" ");
@@ -454,7 +460,7 @@ export function excludeMention(text: string, first: number, length: number, key 
   if (citationCheck && isCitation(window, first - offset, length)) return true;
   if (isOrdinary(window, first - offset, length, key)) return true;
   if (isTerm(window, first - offset, length, key)) return true;
-  return isSchool(window, first - offset, length, literal);
+  return isSchool(window, first - offset, length, literal, mid(text, first + length + 1, 60));
 }
 
 /**

@@ -40,7 +40,7 @@ export function firstUseSuggestions(rows: readonly InventoryRow[], settings: Set
   if (settings.scope !== "first" && settings.scope !== "chapter") return [];
   const groups = new Map<string, InventoryRow[]>();
   for (const row of rows) {
-    if (!row.person) continue;
+    if (!row.person || row.citation) continue;
     const key = settings.scope === "chapter" ? `${row.part}|${row.chapter}|${personKey(row.person)}` : `${row.part}|${personKey(row.person)}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
@@ -69,7 +69,8 @@ export function bulkSuggestions(rows: readonly InventoryRow[], settings: Setting
   const receiving = new Set(out.filter((s) => s.kind === "move").map((s) => s.row.id));
   for (const row of rows) {
     const person = row.person;
-    if (!person) continue;
+    // Künye's citations are left as Künye wrote them.
+    if (!person || row.citation) continue;
     if (row.status === "spelling") {
       const spelling = spellings[personKey(person)] ?? sourceName(person, nameQuery(row.text));
       const value = spelling ? withEnding(row.text, spelling) : "";

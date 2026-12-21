@@ -1,6 +1,6 @@
 /** Vefeyât pane — the selected-name window: candidates, dates, spellings, earlier mentions, Şahıs değil. */
-import { paneRoot } from "../host.js";
-import { isLocal } from "../persons.js";
+import { host, paneRoot } from "../host.js";
+import { TABLE_LABEL, isLocal, isTable } from "../persons.js";
 import { applyLocalPersons, fillLocalForm, renderLocals } from "./catalog.js";
 import { type WikidataHit, searchWikidata } from "../wikidata-live.js";
 import { addLocals, localFromHit, standardLabel } from "./wikidata.js";
@@ -9,9 +9,9 @@ import { sourceLabel, addConfirmation, confirmedPerson, exclusionKey, mentionKey
 import { type InventoryRow, isFirstUse, placeOf } from "../inventory.js";
 import { rowKey } from "../bulk.js";
 import { preferenceOf, preferredSpelling, withPreferred } from "../prefs.js";
-import { readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
+import { readMentionContext, readLocalPersons, readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, plainSelectedText, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
 
-import { $, documentRows, loadSettings, logHistory, setMessage, state, versions, showView } from "./core.js";
+import { $, documentRows, loadSettings, errorTrace, logHistory, noteEvent, setMessage, state, versions, showView } from "./core.js";
 
 // ---- Selected name ----
 
@@ -61,6 +61,35 @@ export function renderCandidates(): void {
     list.append(add);
     list.append(wikidataSearch(true));
     return;
+  }
+  const { alias } = state;
+  const explain = host.explain;
+  if (explain && alias && found.candidates.length > 1) {
+    const output = document.createElement("div");
+    output.setAttribute("role", "status");
+    const inspect = document.createElement("button");
+    inspect.type = "button";
+    inspect.className = "link";
+    inspect.textContent = "Paragraf ve dipnotlarla karşılaştır";
+    inspect.onclick = async () => {
+      inspect.disabled = true;
+      output.textContent = "Bağlam okunuyor…";
+      try {
+        const ctx = await readMentionContext();
+        if (selectionAlias(ctx.selection) !== alias) throw new Error();
+        const confirmed = state.mention ? confirmedPerson(readConfirmations(), state.mention, found.candidates) : null;
+        const lines = await explain(alias, found.candidates, readLocalPersons(), ctx.text, confirmed);
+        output.textContent = (ctx.supported ? "Paragraf ve " + ctx.count + " dipnot/sonnot" : "Yalnız paragraf (Word bu sürümde not okumayı desteklemiyor)") + " · Seçimi siz yapın.";
+        for (const line of lines) {
+          const p = document.createElement("p");
+          p.textContent = line;
+          output.append(p);
+        }
+      } catch {
+        output.textContent = "Bağlam okunamadı. Adı yeniden seçip deneyin.";
+      } finally { inspect.disabled = false; }
+    };
+    list.append(inspect, output);
   }
   // A long list is shortened: with a chosen person only that one, otherwise the first five;
   // the rest opens on request. Ölüm tarihi ekle then stays close below.
@@ -147,7 +176,7 @@ export function renderCandidates(): void {
         : contextNote && chosenHere
           ? contextNote
           : matchHint(found.scores.get(personKey(person)) ?? 0);
-    const own = isLocal(person) ? "kendi kaydınız" : sourceLabel(person.source) === "Wikidata" ? "Wikidata" : "";
+    const own = isLocal(person) ? "kendi kaydınız" : isTable(person) ? TABLE_LABEL : sourceLabel(person.source) === "Wikidata" ? "Wikidata" : "";
     if (note || own) {
       const hint = document.createElement("span");
       hint.className = "hint";
@@ -323,6 +352,13 @@ export function renderDetails(): void {
   // A choice among several bearers can be given to every other uncertain mention of this spelling at once.
   $("apply-all").hidden = person === null || !state.alias || !state.found || state.found.automatic !== null || state.found.candidates.length < 2;
   $<HTMLButtonElement>("insert").disabled = person === null || state.busy;
+  // Inside Künye: the person card (drawn by Künye, computed only when opened).
+  if (host.personCard) {
+    const card = $("person-card");
+    card.hidden = person === null;
+    if (person) host.personCard(card, { person, catalog: state.catalog?.people ?? [], locals: readLocalPersons() });
+    else card.replaceChildren();
+  }
   const spelling = $<HTMLSelectElement>("spelling");
   const picked = spelling.value; // kept across re-renders (busy state, settings)
   spelling.replaceChildren();
@@ -624,12 +660,39 @@ export async function updateDate(): Promise<boolean> {
   return true;
 }
 
+let selectionRequest = 0;
+let readingSelection = false;
+let probing = false;
+
+/** Some Word hosts drop DocumentSelectionChanged. Only probe the selected text
+ * while the name panel is idle. Never replay the ribbon's insertion command. */
+export async function followSelection(): Promise<void> {
+  const active = () => !document.hidden && host.visible() && !$("view-secili").hidden &&
+    !state.busy && !state.audit && !readingSelection;
+  if (probing || !active()) return;
+  const request = selectionRequest;
+  probing = true;
+  try {
+    const alias = selectionAlias(await plainSelectedText());
+    if (!alias || request !== selectionRequest || !active() || alias === state.alias) return;
+    await refresh();
+  } finally {
+    probing = false;
+  }
+}
+
 export async function refresh(force = false): Promise<void> {
   if (state.busy && !force) return;
-  hideEarlier();
+  const request = ++selectionRequest;
+  readingSelection = true;
   try {
+    hideEarlier();
     await loadSettings();
-    const selection = await readSelection();
+    if (request !== selectionRequest) return;
+    const selection = await readSelection(true);
+    if (request !== selectionRequest) return;
+    const fallback = selection.fallback;
+    if (fallback) noteEvent("hata", `seçim düz metinden okundu: ${errorTrace(fallback)}`);
     const alias = selectionAlias(selection.text);
     if (alias === state.alias && state.found) {
       renderDetails(); // settings such as Ad biçimi may have changed
@@ -666,7 +729,18 @@ export async function refresh(force = false): Promise<void> {
     renderExclusionToggle();
     showExtraDate();
   } catch (error) {
+    if (request !== selectionRequest) return;
+    state.alias = state.chosen = state.found = state.mention = null;
+    state.confirmed = false;
+    $("selected-name").textContent = "Seçim okunamadı.";
+    renderCandidates();
+    renderDetails();
     console.error(error);
+    // Without this the pane would keep asking for a name that is already selected. The place
+    // in the code goes with it: a screenshot of the message is then enough to find the cause.
+    setMessage(`Seçim okunamadı: ${errorTrace(error)}. Adı yeniden seçin; sürerse bu iletinin görüntüsünü gönderin.`, "warning");
+  } finally {
+    if (request === selectionRequest) readingSelection = false;
   }
 }
 
@@ -738,7 +812,7 @@ export async function earlierMention(person: Person): Promise<boolean> {
   // The main text and the notes are counted apart: only mentions in the same part count.
   const inNote = await selectionInNote().catch(() => false);
   // A title or heading line is not an earlier mention: the text's first one takes the date.
-  let same = rows.filter((r) => r.person !== null && !r.heading && personKey(r.person) === target && r.part === (inNote ? "note" : "main"));
+  let same = rows.filter((r) => r.person !== null && !r.heading && !r.citation && personKey(r.person) === target && r.part === (inNote ? "note" : "main"));
   if (state.settings.scope === "chapter") {
     // "Her bölümde ilk kullanım": only this chapter's mentions count.
     const current = state.mention ? rows.find((r) => rowKey(r, state.segments) === state.mention) : undefined;

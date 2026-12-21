@@ -2,6 +2,7 @@
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://appsforoffice.microsoft.com https://*.office.com https://*.officeapps.live.com https://*.microsoft.com; connect-src 'self' blob: data: https://www.wikidata.org https://query.wikidata.org https://appsforoffice.microsoft.com https://*.office.com https://*.officeapps.live.com https://*.microsoft.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' https://*.office.com https://*.officeapps.live.com https://*.microsoft.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vefeyât</title>
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
@@ -50,6 +51,10 @@
       <section aria-labelledby="selection-heading">
         <h2 id="selection-heading">Seçili ad</h2>
         <p id="selected-name" class="selected">Metinde bir şahıs adı seçin.</p>
+        <div class="row">
+          <button type="button" class="link" id="read-again">Seçimi yeniden oku</button>
+          <button type="button" class="link" id="search-by-name">Şahıs ara</button>
+        </div>
         <div id="candidates" role="radiogroup" aria-label="Katalogdaki adaylar"></div>
         <button id="apply-all" type="button" hidden>Bu yazımın bütün belirsiz geçişlerine uygula</button>
         <p id="excluded-note" class="muted" hidden>Bu ifade bu belgede "Şahıs değil" olarak işaretli; dökümde ve denetimde atlanır.</p>
@@ -67,6 +72,7 @@
           <dd id="detail-date"></dd>
         </dl>
         <a id="detail-link" href="#" target="_blank" rel="noopener noreferrer">DİA maddesini aç</a>
+        <div id="person-card" hidden></div>
 
         <div class="actions">
           <button id="insert" type="button" class="primary" disabled>Ölüm tarihi ekle</button>
@@ -300,7 +306,7 @@
             <button id="run-dizinkaldir" type="button" class="secondary">İşaretleri kaldır, dizin kalsın</button>
             <button id="run-dizinsil" type="button" class="secondary">Dizini tamamen kaldır</button>
             <span class="muted">İşaretler kalkınca dizin sabit metne döner; sonraki değişikliklerde sayfa numaraları güncellenmez. Güncellemek için dizini yeniden oluşturun.</span></li>
-          <li id="tool-temizlik"><strong>Teslim öncesi temizle</strong>: tarihler ve şahıslar dizini metin olarak kalır; gizli dizin işaretleri, Vefeyât denetimleri, onaylar ve ayarlar belgeden kaldırılır. Teslim kopyasında kullanın.
+          <li id="tool-temizlik"><strong>Teslim öncesi temizle</strong>: tarihler ve şahıslar dizini metin olarak kalır; gizli dizin işaretleri, Vefeyât denetimleri, onaylar ve ayarlar belgeden kaldırılır. Künye içinde Künye'nin atıfları ve kaynakçası da düz metne çevrilir. Teslim kopyasında kullanın.
             <button id="run-temizlik" type="button">Temizle</button></li>
         </ul>
       </section>
@@ -321,9 +327,10 @@
         <div id="extras-list" class="checks"></div>
       </section>
       <section id="locals">
-        <h2>Kendi şahıslarım</h2>
+        <h2 id="locals-title">Kendi şahıslarım</h2>
         <p id="locals-summary" class="muted"></p>
         <ol id="locals-list" class="inventory" aria-label="Kendi şahıslarım"></ol>
+        <div id="own-persons" hidden></div>
         <label for="local-short">Kısa ad (metinde nasıl geçiyorsa)</label>
         <input id="local-short" type="text" class="field" placeholder="Asım Köksal">
         <label for="local-date">Ölüm tarihi</label>
@@ -332,7 +339,7 @@
         <input id="local-full" type="text" class="field">
         <label for="local-description">Açıklama (isteğe bağlı)</label>
         <input id="local-description" type="text" class="field" placeholder="Tarihçi, Ankara Üniversitesi">
-        <div class="actions"><button id="local-add" type="button" class="primary">Ekle / güncelle</button></div>
+        <div class="actions"><button id="local-add" type="button" class="primary">Ekle / güncelle</button><button id="local-cancel" type="button" hidden>Vazgeç</button></div>
       </section>
     </div>
 
@@ -356,7 +363,7 @@
         <p>Mezhep ve tarikat sıfatları, sıfat olarak kullanılan adlar ("Usûlî açıdan"), atıflar ve kaynakça atlanır.
           Yanlış sayılan bir ifade için seçili ad penceresinde <strong>Şahıs değil olarak işaretle</strong>.</p>
       </section>
-      <section>
+      <section class="vf-own">
         <h2>Klavye kısayolları</h2>
         <ul class="guide">
           <li><strong>Alt+Shift+V</strong> Ölüm tarihi ekle · <strong>Alt+Shift+W</strong> İsim yazımı · <strong>Alt+Shift+B</strong> Tüm belgeyi denetle</li>
@@ -376,10 +383,10 @@
       <section>
         <h2>İpuçları</h2>
         <ul class="guide">
-          <li>Sağ tık menüsü kırmızı çizgili kelimede çıkmaz: <strong>Ayarlar → Şahıs adlarını yazım denetiminden çıkar</strong>.</li>
-          <li>Sosyal bilimler: <strong>Veri bilgisi → Ek kataloglar</strong> (sosyoloji-felsefe, Osmanlı-Türk tarihi, edebiyat, iktisat-siyaset; Wikidata). Çakışmada DİA esas alınır. Tarih biçimi: <strong>Tercihler → Tarih biçimi</strong>.</li>
-          <li>Katalogda olmayan kişiler: <strong>Veri bilgisi → Kendi şahıslarım</strong>.</li>
-          <li>Yanlış yazılmış bir adın bütün geçişleri: <strong>İsim yazımı → Tümünü değiştir</strong> (atıf ve kaynakça dahil).</li>
+          <li>Sağ tık menüsü kırmızı çizgili kelimede çıkmaz: <strong><span class="vf-own">Ayarlar</span><span class="vf-kunye">Tercihler → Diğer ayarlar</span> → Şahıs adlarını yazım denetiminden çıkar</strong>.</li>
+          <li>Sosyal bilimler: <strong>Veri bilgisi → <span class="vf-own">Ek kataloglar</span><span class="vf-kunye">Ölüm tarihi kataloğu</span></strong> (sosyoloji-felsefe, Osmanlı-Türk tarihi, edebiyat, iktisat-siyaset; Wikidata). Çakışmada DİA esas alınır. Tarih biçimi: <strong>Tercihler → Tarih biçimi</strong>.</li>
+          <li>Katalogda olmayan kişiler: <strong>Veri bilgisi → <span class="vf-own">Kendi şahıslarım</span><span class="vf-kunye">Ölüm tarihi kataloğu</span></strong><span class="vf-kunye"> ya da Künye'nin Şahıslar tablosu (Aktar sekmesi). İkisi aynı pencerede <strong>Şahıslarım</strong> adıyla tek listededir; her kişinin değişmez bir Künye ID'si vardır. Katalogda aynı adlı biri varsa kendiliğinden birleştirilmez: <strong>Aynı kişi</strong> ya da <strong>Farklı kişiler</strong> diye siz seçersiniz, karar geri alınabilir</span>.</li>
+          <li>Yanlış yazılmış bir adın bütün geçişleri: <strong>İsim yazımı → Tümünü değiştir</strong> (dipnotlar dahil; <span class="vf-own">elle yazılmış atıf ve kaynakça da</span><span class="vf-kunye">Künye'nin atıfları ve kaynakçası değişmez</span>).</li>
           <li>Uzun dökümde <strong>süzgeç</strong> ve ada göre arama; Excel'e aktar ve Panoya kopyala görünen satırları verir.</li>
           <li>Eş adlılarda seçiminizi bir kez yapın: <strong>Bu yazımın bütün belirsiz geçişlerine uygula</strong>.</li>
           <li>Elle yazılmış yanlış tarihler dökümde uyarı verir; <strong>Toplu düzeltme</strong> düzeltmeyi önerir.</li>

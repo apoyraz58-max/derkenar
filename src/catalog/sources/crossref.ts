@@ -2,8 +2,10 @@ import { createWriteStream } from "node:fs";
 import { link, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
-import { type Attribution, type Claim, type PartInput, type RecordInput } from "../model.js";
+import { turkeyPlace, type Attribution, type Claim, type PartInput, type RecordInput } from "../model.js";
 import { lines } from "./files.js";
+import { isAllCaps } from "../../core/isnad.js";
+import { isnadName } from "../../core/isnadstyle.js";
 
 const API = "https://api.crossref.org";
 const BOOK_TYPES = ["book", "monograph", "edited-book", "reference-book"];
@@ -101,17 +103,44 @@ function bookNames(work: CrossrefWork): Attribution[] {
     ...names(work.translator, "translator", "translator")];
 }
 
+// Some members deposit names in capitals ("FİLİZ KİBAR"). İSNAD writes them in title case. A capital only Turkish
+// uses (Ç, Ğ, Ş, İ; not Ö or Ü, which German shares) shows Turkish capitals, so a bare "I" is "ı"; a bare "I" without
+// that evidence ("ISIK": Işık or Isık?) is left as deposited.
+export function personCase(family: string, given: string): [string, string] {
+  const full = `${given} ${family}`;
+  if (!isAllCaps(full) || (/I/.test(full) && !/[ÇĞŞİ]/.test(full))) return [family, given];
+  return [isnadName(family), given && isnadName(given)];
+}
+
 function names(list: CrossrefName[] | undefined, role: "author" | "editor" | "translator" | "contributor", path: string): Attribution[] {
   const sorted = [...(list ?? [])].map((n, i) => ({ n, i }))
     .sort((a, b) => Number(b.n.sequence === "first") - Number(a.n.sequence === "first") || a.i - b.i);
   return sorted.flatMap(({ n, i }): Attribution[] => {
     if (n.family?.trim()) {
-      return [{ creator: { creatorType: role, lastName: n.family.trim(), ...(n.given?.trim() ? { firstName: n.given.trim() } : {}) },
+      const [family, given] = personCase(n.family.trim(), n.given?.trim() ?? "");
+      return [{ creator: { creatorType: role, lastName: family, ...(given ? { firstName: given } : {}) },
         path: `${path}[${i}]`, kind: "person" }];
     }
     const name = (n.name ?? n.given ?? "").trim();
     return name ? [{ creator: { creatorType: role, name }, path: `${path}[${i}]`, kind: "organization" }] : [];
   });
+}
+
+/**
+ * Publisher and place. Some members write the imprint into the publisher field ("Ankara: Pegem Akademi Yayıncılık"):
+ * a leading Türkiye place before a colon is the place, the rest the publisher. A web address is not a publisher.
+ */
+export function publisherClaims(work: Pick<CrossrefWork, "publisher" | "publisher-location">): Claim[] {
+  let publisher = work.publisher?.trim() ?? "";
+  const location = work["publisher-location"]?.trim() ?? "";
+  if (/^https?:\/\//i.test(publisher)) publisher = "";
+  const imprint = /^([^:]{3,30}?)\s*:\s*(\S.*)$/u.exec(publisher);
+  if (imprint && turkeyPlace(imprint[1]!)) {
+    const place = location || imprint[1]!.replace(/^\p{Ll}/u, c => c.toLocaleUpperCase("tr"));
+    return [{ field: "publisher", value: imprint[2]!, path: "publisher" },
+      { field: "place", value: place, path: location ? "publisher-location" : "publisher" }];
+  }
+  return [{ field: "publisher", value: publisher, path: "publisher" }, { field: "place", value: location, path: "publisher-location" }];
 }
 
 /** Reads a Crossref JSONL snapshot; a print and an electronic ISBN become separate carriers, as in KBART. */
@@ -128,8 +157,7 @@ export async function* crossrefFile(file: string): AsyncGenerator<RecordInput> {
     const title = [work.title?.[0]?.trim(), work.subtitle?.[0]?.trim()].filter(Boolean).join(": ");
     const common: Claim[] = [
       { field: "title", value: title, path: work.subtitle?.[0] ? "title[0]+subtitle[0]" : "title[0]" },
-      { field: "publisher", value: work.publisher?.trim() ?? "", path: "publisher" },
-      { field: "place", value: work["publisher-location"]?.trim() ?? "", path: "publisher-location" },
+      ...publisherClaims(work),
       { field: "language", value: work.language ?? "", path: "language" },
       { field: "edition", value: /^\d+$/.test(work["edition-number"] ?? "") ? work["edition-number"]! : "", path: "edition-number" },
       { field: "url", value: url, path: "DOI" },

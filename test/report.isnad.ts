@@ -20,6 +20,11 @@ const loc = (l: string) => {
 };
 const style = readFileSync(new URL("isnad-dipnotlu.csl", dir), "utf8");
 interface Section { no: string; title: string; page: number; first: string[]; later: string[]; bib: string[] }
+/** A difference examined and explained: the guide's own slip, the example record, or the report's matching. */
+interface Explained { no: string; kind: string; match: string; category: string; why: string; got?: string[] }
+const explained = JSON.parse(readFileSync(new URL("fixtures/isnad/guide-differences.json", import.meta.url), "utf8")) as Explained[];
+// Explained only while Künye still prints what was reviewed: a changed output is examined again.
+const explain = (no: string, kind: string, want: string, got?: string) => explained.find((e) => e.no === no && (!e.kind || e.kind === kind) && (want || "(bulunamadı)").includes(e.match) && (got === undefined || !e.got || e.got.includes(got)));
 
 /** Typography the guide itself is not consistent about. */
 export function loose(s: string): string {
@@ -61,19 +66,28 @@ it("report", () => {
   let total = 0;
   let exact = 0;
   let near = 0;
+  let explainedCount = 0;
+  let unexplained = 0;
   for (const sec of sections) {
     let ok = 0;
     let n = 0;
     const out: string[] = [];
     for (const ex of sec.first) {
       const fx = fold(ex);
+      // Author and title stand before the imprint's parenthesis: "Muslim" in "(… Muslim Student Association …)" is no author.
+      const head = fold(ex.split(" (")[0]!);
+      const at = (i: Item) => Math.min(...i.creators.map((c) => fold(c.lastName ?? c.name ?? "")).filter(Boolean).map((n) => head.indexOf(n)).filter((x) => x >= 0), Infinity);
       const cands = items
-        .map((i) => ({ i, t: titles(i).filter((t) => fx.includes(fold(t))).sort((a, b) => b.length - a.length)[0], who: i.creators.some((c) => (c.lastName ?? c.name) && fx.includes(fold(c.lastName ?? c.name ?? ""))) }))
+        .map((i) => ({ i, t: titles(i).filter((t) => head.includes(fold(t)) || (fx.includes(fold(t)) && t.length >= 10)).sort((a, b) => b.length - a.length)[0], who: at(i) }))
         .filter((c) => c.t);
-      cands.sort((a, b) => Number(b.who) - Number(a.who) || b.t!.length - a.t!.length);
+      // The work whose author comes first: "Hişam İbrahim Mahmud, “Mukaddime”, Telḫîṣ…, mlf. … Saffâr" is Mahmud's chapter.
+      cands.sort((a, b) => a.who - b.who || b.t!.length - a.t!.length);
       const item = cands[0]?.i;
       if (!item) {
-        out.push(`  ? eşleşmedi: ${ex}`);
+        const e = explain(sec.no, "eşleşmedi", ex);
+        if (e) explainedCount++;
+        else unexplained++;
+        out.push(`  ? eşleşmedi: ${ex}${e ? `\n     [${e.category}] ${e.why}` : ""}`);
         continue;
       }
       const bare = render(item, "", "");
@@ -104,13 +118,18 @@ it("report", () => {
         } else if (want && (loose(want) === loose(got) || (kind === "kaynakça" && loose(want).includes(loose(got))))) {
           ok++;
           near++;
-        } else out.push(`  ✗ ${kind}\n     kılavuz: ${want || "(bulunamadı)"}\n     derkenar: ${got}`);
+        } else {
+          const e = explain(sec.no, kind, want, got);
+          if (e) explainedCount++;
+          else unexplained++;
+          out.push(`  ${e ? "≈" : "✗"} ${kind}\n     kılavuz: ${want || "(bulunamadı)"}\n     derkenar: ${got}${e ? `\n     [${e.category}] ${e.why}` : ""}`);
+        }
       }
     }
     summary.push(`${sec.no} ${sec.title} (s. ${sec.page}): ${ok}/${n}`);
     if (out.length) lines.push(`## ${sec.no} ${sec.title} (s. ${sec.page})`, ...out);
   }
-  const head = `Toplam ${total} karşılaştırma: ${exact} birebir, ${near} yalnız dizgi farkıyla, ${total - exact - near} farklı.\n`;
+  const head = `Toplam ${total} karşılaştırma: ${exact} birebir, ${near} yalnız dizgi farkıyla, ${total - exact - near} farklı.\nFarkların ${explainedCount} tanesi incelendi ve gerekçelendi (≈, test/fixtures/isnad/guide-differences.json); gerekçesiz: ${unexplained} (✗).\n`;
   writeFileSync(process.env.REPORT ?? "isnad-report.txt", head + summary.join("\n") + "\n\n" + lines.join("\n"));
   console.log(head);
 });

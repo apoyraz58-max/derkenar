@@ -4,11 +4,13 @@
  * decides which ones change, and the Word layer writes only those.
  */
 import { plainTranscription } from "./transcription.js";
+import { applyEditionMarks, editionMarks } from "./nesir.js";
 import { type Bibliography, type OrderedCitation, Renderer } from "./engine.js";
 import type { CiteRef, CslItem, DocState, StoredCitation } from "./types.js";
 import { sameAuthors } from "./names.js";
 import { htmlToText } from "./html.js";
 import { isArabicTitle } from "./isnadstyle.js";
+import { isDictionary } from "./isnadmodes.js";
 import { fold } from "./search.js";
 import { type Creator, type Item, toCsl } from "./zotero.js";
 
@@ -32,6 +34,43 @@ export function parseState(json: string | null | undefined): DocState {
   }
 }
 
+/**
+ * A work as the document keeps it: what formatting needs, nothing personal.
+ * Notes, tags, collections, related items, attachments, the sync source and
+ * the "changed here" mark stay in the library; a shared document never
+ * carries them (KI-003). `extra` stays: CSL reads fields from it.
+ */
+export function docItem(item: Item): Item {
+  return {
+    key: item.key,
+    itemType: item.itemType,
+    fields: { ...item.fields },
+    creators: item.creators.map((c) => ({ ...c })),
+    tags: [],
+    collections: [],
+    relations: [],
+    notes: [],
+    dateAdded: item.dateAdded,
+    dateModified: item.dateModified,
+    source: "belge",
+    ...(item.citeMode ? { citeMode: item.citeMode } : {}),
+  };
+}
+
+/** The state as written into the document's settings: works reduced by `docItem`. */
+export function documentState(state: DocState): DocState {
+  const items: Record<string, Item> = {};
+  // Keep references for Word undo as well as explicit bibliography additions.
+  const keys = new Set(state.bibUncited ?? []);
+  for (const citation of Object.values(state.citations)) for (const ref of citation.items) keys.add(ref.id);
+  for (const [key, work] of Object.entries(state.items)) if (keys.has(key)) items[key] = docItem(work);
+  const saved = { ...state, items };
+  delete saved.keepLibrary;
+  // Otomatik güncelleme is not kept in the document: every opening starts with it on.
+  delete saved.auto;
+  return saved;
+}
+
 export function newCitationId(): string {
   const r = crypto.getRandomValues(new Uint32Array(2));
   return `${Date.now().toString(36)}${r[0]!.toString(36)}${r[1]!.toString(36)}`.slice(0, 16);
@@ -39,6 +78,36 @@ export function newCitationId(): string {
 
 export function citationIdFromTag(tag: string | null | undefined): string | null {
   return tag && tag.startsWith(TAG_CITATION) ? tag.slice(TAG_CITATION.length) : null;
+}
+
+/** Compare the whole reference, including dictionary headwords and affixes.
+ * A missing locator label means page. The order of stored keys is immaterial. */
+export function refKey(ref: CiteRef): string {
+  return JSON.stringify(Object.entries(ref)
+    .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v] as const)
+    .filter(([k, v]) => v && !(k === "label" && v === "page"))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** A basket can include the reference already present at the cursor.
+ * Keep the original group intact and append only genuinely new references. */
+export function citationAdditions(existing: readonly CiteRef[], basket: readonly CiteRef[]): CiteRef[] {
+  const seen = new Set(existing.map(refKey));
+  return basket.filter((ref) => {
+    if (existing.some((old) => old.id === ref.id) &&
+        !Object.entries(ref).some(([k, v]) => k !== "id" && k !== "label" && !!v)) return false;
+    const key = refKey(ref);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Do not overwrite a hand edit when extending an existing citation. */
+export function canExtend(state: DocState, id: string, text: string): boolean {
+  const c = state.citations[id], rendered = state.rendered[id];
+  return !!c && c.override === undefined && !!text.trim() &&
+    (!rendered || sameText(htmlToText(rendered)) === sameText(text));
 }
 
 /** Stores a citation and copies the cited works into the document. */
@@ -54,6 +123,8 @@ export function putCitation(state: DocState, id: string, items: CiteRef[], works
 
 /** A citation control found in the document. */
 export interface FoundCitation {
+  /** Local endnote ordinal, independent of the combined rendering order. */
+  readonly endnoteIndex?: number;
   readonly id: string;
   readonly noteIndex: number;
   readonly text: string;
@@ -62,19 +133,51 @@ export interface FoundCitation {
 export interface RefreshPlan {
   /** Citations whose text must be rewritten, id → HTML. */
   readonly updates: Map<string, string>;
+  /** Word already restored this output during undo or redo. No write needed. */
+  readonly restored: Map<string, string>;
   /** Controls whose citation data is not in this document (copied from elsewhere). */
   readonly orphans: string[];
   /** Same id appearing twice (a citation copied within the document). */
   readonly duplicates: string[];
   readonly bibliography: Bibliography | null;
   readonly bibliographyChanged: boolean;
+  /**
+   * The document has neither a bibliography nor an abbreviations list: the
+   * bibliography was not made (a work cited for the first time would remake it
+   * for nothing). The next refresh with a bibliography writes it.
+   */
+  readonly bibliographySkipped?: boolean;
   /** Works stored in the document that no citation in the text cites. */
   readonly unused: string[];
   /** Citations whose text was changed by hand in Word (id → that text): left as they are. */
   readonly edited: Map<string, string>;
 }
 
-export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false): RefreshPlan {
+/**
+ * Where a refresh spends its time (ms), filled in when a `timings` object is
+ * passed: the performance laboratory and the pane's measurement record read
+ * it (docs/BENCHMARKS.md). Passing none costs nothing.
+ */
+export interface PlanTimings {
+  /** Order, orphans, a.mlf. and volume rules. */
+  order?: number;
+  /** Works to CSL (cslMap) and handing them to citeproc. */
+  items?: number;
+  /** citeproc: every citation, in order. */
+  citations?: number;
+  /** Comparing with the text in Word, choosing what to write. */
+  compare?: number;
+  /** citeproc bibliography and its sections. */
+  bibliography?: number;
+}
+
+/**
+ * What citeproc is given for the document: the citations in order (orphans and
+ * duplicates left out, a.mlf. and the volume rules applied), the uncited works of the
+ * bibliography; the works are handed to the renderer. planRefresh uses it, and the pane
+ * before it to render a long document in the background (Renderer.rebuildSliced).
+ */
+export function renderInput(state: DocState, found: readonly FoundCitation[], renderer: Renderer, lap: (k: keyof PlanTimings) => void = () => {}): { ordered: OrderedCitation[]; uncited: string[]; orphans: string[]; duplicates: string[] } {
   const orphans: string[] = [];
   const duplicates: string[] = [];
   const seen = new Set<string>();
@@ -91,13 +194,35 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     }
     seen.add(f.id);
     // a.mlf. in footnotes and in in-text citations alike (guide s. 65 and s. 139).
-    ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(c.items, state.items, renderer.language) : c.items, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
+    const refs = containerVolumeOnce(c.items, state.items);
+    ordered.push({ id: f.id, items: renderer.meta.isnad ? withSameAuthor(refs, state.items, renderer.language) : refs, noteIndex: renderer.meta.note ? f.noteIndex : 0 });
   }
-  renderer.setItems(cslMap(state.items, volumesCited(ordered.flatMap((c) => c.items)), renderer.meta.isnad, renderer.language, state.plainTitles === true));
+  lap("order");
+  const cited = ordered.flatMap((c) => c.items);
+  const csl = citationMap(state.items, cited, renderer.meta.isnad, renderer.language, state.plainTitles === true);
+  // İSNAD dipnotlu: aynı eserin farklı neşir/tahkik/tercüme/baskıları sonraki atıflarda ayrılır (§ 2.8, 2.9).
+  if (renderer.meta.isnad && renderer.meta.note) applyEditionMarks(csl, editionMarks(state.items, csl, cited.map((r) => r.id), /^en/.test(renderer.language)));
+  renderer.setItems(csl);
+  lap("items");
   const uncited = (state.bibUncited ?? []).filter((k) => state.items[k]);
+  return { ordered, uncited, orphans, duplicates };
+}
+
+export function planRefresh(state: DocState, found: readonly FoundCitation[], renderer: Renderer, force = false, timings?: PlanTimings, withBibliography = true): RefreshPlan {
+  const clock = timings ? () => performance.now() : () => 0;
+  let t = clock();
+  const lap = (k: keyof PlanTimings) => {
+    if (!timings) return;
+    const now = clock();
+    timings[k] = (timings[k] ?? 0) + (now - t);
+    t = now;
+  };
+  const { ordered, uncited, orphans, duplicates } = renderInput(state, found, renderer, lap);
   const html = renderer.renderCitations(ordered, uncited);
+  lap("citations");
   const updates = new Map<string, string>();
   const edited = new Map<string, string>();
+  const restored = new Map<string, string>();
   const texts = new Map(found.map((f) => [f.id, f.text]));
   for (const [id, h] of html) {
     const c = state.citations[id] as StoredCitation;
@@ -106,7 +231,12 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     // Text changed by hand in Word since Künye wrote it: kept (Zotero asks the same).
     const before = state.rendered[id];
     if (before && !c.override && inWord.trim() && sameText(htmlToText(before)) !== sameText(inWord)) {
-      edited.set(id, inWord);
+      // Undo can restore both the old order and the text Word showed in that
+      // order. Accept only the exact expected output, never an arbitrary edit.
+      if (sameText(htmlToText(out)) === sameText(inWord)) {
+        if (force) updates.set(id, out);
+        else restored.set(id, out);
+      } else edited.set(id, inWord);
       continue;
     }
     if (force || before !== out || inWord.trim() === "") updates.set(id, out);
@@ -115,23 +245,63 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
   // unused lists the works nothing in the text cites now.
   const cited = new Set([...ordered.flatMap((c) => c.items.map((r) => r.id)), ...uncited]);
   const unused = Object.keys(state.items).filter((k) => !cited.has(k));
+  lap("compare");
+  const plan: RefreshPlan = { updates, restored, orphans, duplicates, bibliography: null, bibliographyChanged: false, bibliographySkipped: true, unused, edited };
+  if (!withBibliography) {
+    lap("bibliography");
+    return plan;
+  }
+  const done = planBibliography(state, plan, renderer, force);
+  lap("bibliography");
+  return done;
+}
+
+/**
+ * The bibliography part of a plan made without it (planRefresh(…, withBibliography = false)):
+ * the pane first lets the renderer make the bibliography in slices (prepareBibliography), then
+ * adds it here. Same result as planRefresh with the bibliography.
+ */
+export function planBibliography(state: DocState, plan: RefreshPlan, renderer: Renderer, force = false): RefreshPlan {
   const excluded = new Set(state.bibExcluded ?? []);
   const all = renderer.bibliography();
   const raw = all && excluded.size ? { ...all, entries: all.entries.filter((e) => !e.ids.length || !e.ids.every((id) => excluded.has(id))) } : all;
   const bibliography = raw && state.bibSections ? withSections(raw, state.items) : raw;
   const bibHtml = bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
-  const bibliographyChanged = force || bibHtml !== (state.bibliographyHtml ?? "");
-  return { updates, orphans, duplicates, bibliography, bibliographyChanged, unused, edited };
+  // Never written (a bibliography just put in the document, still saying "Kaynakça hazırlanıyor…"):
+  // written even when it is empty, else the placeholder stayed whenever the document had no citation.
+  const bibliographyChanged = force || state.bibliographyHtml === undefined || bibHtml !== state.bibliographyHtml;
+  return { ...plan, bibliography, bibliographyChanged, bibliographySkipped: undefined };
 }
 
 export function commitPlan(state: DocState, plan: RefreshPlan): void {
+  for (const [id, html] of plan.restored) state.rendered[id] = html;
   for (const [id, html] of plan.updates) state.rendered[id] = html;
   state.edited = Object.fromEntries(plan.edited);
+  if (plan.bibliographySkipped) {
+    state.bibliographyHtml = undefined;
+    return;
+  }
   state.bibliographyHtml = plan.bibliography?.entries.map((e) => (e.heading ? `<h>${e.html}</h>` : e.html)).join("") ?? "";
 }
 
 function structuredCloneItem(item: Item): Item {
   return JSON.parse(JSON.stringify(item)) as Item;
+}
+
+/** Item types whose record carries the container's Cilt (journal, encyclopedia, dictionary). */
+const CONTAINER_VOLUME_ITEMS = new Set(["journalArticle", "magazineArticle", "newspaperArticle", "encyclopediaArticle", "dictionaryEntry"]);
+
+/**
+ * A DİA article whose record already has Cilt 13: a Cilt typed again in the
+ * citation would print "13/13/490". The record's Cilt is printed once.
+ */
+export function containerVolumeOnce(refs: readonly CiteRef[], items: Record<string, Item>): CiteRef[] {
+  return refs.map((r) => {
+    const it = items[r.id];
+    if (r.madde?.trim() || !r.volume?.trim() || !it || !CONTAINER_VOLUME_ITEMS.has(it.itemType) || !it.fields.volume?.trim()) return r;
+    const { volume: _v, ...rest } = r;
+    return rest;
+  });
 }
 
 /** Types whose Cilt belongs to the container (journal, encyclopedia): never replaced by the citation's cilt. */
@@ -205,12 +375,40 @@ export function plainTitles(csl: CslItem): CslItem {
   return csl;
 }
 
-export function cslMap(items: Record<string, Item>, citedWithVolume: ReadonlySet<string> = new Set(), isnad = true, lang = "tr-TR", plain = false): Record<string, CslItem> {
+/** Only convert basket works. Other references to those works can change how
+ * CSL treats a volume or headword. An edited citation replaces its old refs. */
+export function previewMap(state: DocState, works: Record<string, Item>, refs: readonly CiteRef[], editing: string | null, isnad: boolean, lang: string): Record<string, CslItem> {
+  const context = [...refs];
+  const ids = new Set(refs.map((ref) => ref.id));
+  for (const id in state.citations) {
+    if (id === editing) continue;
+    for (const ref of state.citations[id]!.items) {
+      if ((ref.volume || ref.madde) && ids.has(ref.id)) context.push(ref);
+    }
+  }
+  return citationMap(works, context, isnad, lang, state.plainTitles === true);
+}
+
+/** Old book citations without a headword keep their original rendering. */
+export function citationMap(items: Record<string, Item>, refs: readonly CiteRef[], isnad: boolean, lang: string, plain: boolean): Record<string, CslItem> {
+  const dictionaries = new Set<string>();
+  for (const ref of refs) if (ref.madde?.trim() && !dictionaries.has(ref.id) && (ref.dictionary || isDictionary(items[ref.id]))) dictionaries.add(ref.id);
+  return cslMap(items, volumesCited(refs), isnad, lang, plain, dictionaries);
+}
+
+export function cslMap(items: Record<string, Item>, citedWithVolume: ReadonlySet<string> = new Set(), isnad = true, lang = "tr-TR", plain = false, dictionaries?: ReadonlySet<string>): Record<string, CslItem> {
   const out: Record<string, CslItem> = {};
   const english = isnad && /^en/.test(lang);
   for (const [k, v0] of Object.entries(items)) {
     const v = english && englishNames ? { ...v0, creators: v0.creators.map(englishNames) } : v0;
     const csl: CslItem = { ...toCsl(v), id: k };
+    // A book used as a dictionary keeps its library type and key.
+    if (isnad && v.itemType === "book" && (v.citeMode === "sozluk" || dictionaries?.has(k))) {
+      csl.type = "entry-dictionary";
+      csl["container-title"] = csl.title;
+      delete csl.title;
+      delete csl["title-short"];
+    }
     if (citedWithVolume.has(k) && !CONTAINER_VOLUME.has(csl.type) && csl.volume !== undefined) {
       // The record's Cilt was really the number of volumes: the bibliography says "6 Cilt".
       if (csl["number-of-volumes"] === undefined) csl["number-of-volumes"] = csl.volume;

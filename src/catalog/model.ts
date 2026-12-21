@@ -76,6 +76,25 @@ export function validIsbn(value: string): string | null {
   return sum % 10 === 0 ? isbn : null;
 }
 
+// Whether an ISBN that fails its check digit is a single keying slip away from a valid ISBN-13: one digit
+// changed, two neighbours swapped, one digit dropped or one added. A slip alone proves nothing; callers use it only
+// to confirm a record whose other publication fields already agree.
+export function isbnTypo(written: string, isbn13: string): boolean {
+  const digits = written.replace(/^ISBN(?:-1[03])?\s*:?\s*/i, "").replace(/[\s\p{Pd}]/gu, "").toUpperCase();
+  if (!/^\d{9,14}$|^\d{9}X$/.test(digits) || validIsbn(digits)) return false;
+  const hit = (s: string) => validIsbn(s) === isbn13;
+  const alphabet = "0123456789X";
+  for (let i = 0; i <= digits.length; i++) {
+    if (i < digits.length && hit(digits.slice(0, i) + digits.slice(i + 1))) return true;
+    for (const c of alphabet) {
+      if (i < digits.length && c !== digits[i] && hit(digits.slice(0, i) + c + digits.slice(i + 1))) return true;
+      if (hit(digits.slice(0, i) + c + digits.slice(i))) return true;
+    }
+    if (i + 1 < digits.length && hit(digits.slice(0, i) + digits[i + 1] + digits[i] + digits.slice(i + 2))) return true;
+  }
+  return false;
+}
+
 export function equivalent(value: string): string {
   // Ligatures ("cœur" / "coeur"), leading zeros ("02 - 04 Şubat" / "2-4 Şubat") and the honorific "Hz." / "Hazreti"
   // are spellings of the same words.
@@ -200,7 +219,7 @@ function turkeyPlaceText(place: string): boolean {
 const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
 const ORDINAL_WORDS: Record<string, number> = { birinci: 1, ilk: 1, ikinci: 2, ucuncu: 3, dorduncu: 4, besinci: 5, altinci: 6,
   yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
-const EDITION_WORD = "(?:bas(?:[ıi]m|k[ıi]|[ıi])?\\.?|tab[ıi]|auf(?:l(?:age)?)?\\.?|ed(?:ition|ition\\.|\\.)?|[çc]ap)(?![\\p{L}])";
+const EDITION_WORD = "(?:bas(?:[ıi]m[ıi]?|k[ıi]|[ıi]l[ıi][şs][ıi]?|[ıi])?\\.?|bs\\.?|tab[ıi]|auf(?:l(?:age)?)?\\.?|ed(?:ition|ition\\.|\\.)?|éd(?:ition)?\\.?|printing|[çc]ap)(?![\\p{L}])";
 
 /**
  * Edition number stated in a source's edition statement: "2", "2. baskı",
@@ -208,10 +227,15 @@ const EDITION_WORD = "(?:bas(?:[ıi]m|k[ıi]|[ıi])?\\.?|tab[ıi]|auf(?:l(?:age)
  * Anything else ("Çapa ewil", "Genişletilmiş baskı") stays unknown.
  */
 export function parseEditionNumber(value: string): string | undefined {
-  const text = value.trim();
+  // Cataloguers' brackets and parentheses do not change the statement: "(2. bs.)", "[2.] … baskı", "<6. basım>".
+  const text = value.replace(/[()[\]<>]/g, " ").replace(/\s+/g, " ").trim();
   if (/^\d+$/.test(text)) return String(Number(text));
   const digits = new RegExp(`(?:^|\\s)(\\d+)\\s*\\.?\\s*${EDITION_WORD}`, "iu").exec(text);
   if (digits) return String(Number(digits[1]));
+  // "2., gözden geçirilmiş baskı", "2., erw. Aufl.", "2. Gözden geçirilmiş ve genişletilmiş baskı": the ordinal opens
+  // the statement and an edition word closes it.
+  const opening = new RegExp(`^(\\d+)\\s*\\.,?\\s+(?:[^\\d]*\\s)?${EDITION_WORD}`, "iu").exec(text);
+  if (opening) return String(Number(opening[1]));
   const roman = new RegExp(`(?:^|\\s)([IVXLC]+)\\s*\\.\\s*${EDITION_WORD}`, "iu").exec(text);
   if (roman && roman[1] === roman[1]!.toUpperCase()) {
     const n = [...roman[1]!].reduce((sum, ch, i, all) => {
@@ -243,6 +267,45 @@ export function sameMainTitle(a: string, b: string): boolean {
   if (!short || short.split(" ").length < 2 || !long.startsWith(short + " ")) return false;
   const rest = long.slice(short.length + 1);
   return !/^(?:\d|[ivxlc]+\b|cilt\b|c\b|kitap\b|sayi\b|bolum\b|kisim\b|part\b|vol\b|volume\b|band\b|cuz\b)/.test(rest);
+}
+
+/**
+ * The same title when one source records the volume in its own field and the other appends it to the title
+ * ("Sefine-i Evliya" with volume 2 / "Sefîne-i Evliyâ. 2"). Only plain numeric volumes count; the records must
+ * already share an identifier, and a differing volume field is still an imprint conflict.
+ */
+export function sameVolumeTitle(a: string, aVolume: string | undefined, b: string, bVolume: string | undefined): boolean {
+  const number = (v?: string) => v && /^\d{1,3}$/.test(v.trim()) ? String(Number(v)) : undefined;
+  const va = number(aVolume), vb = number(bVolume);
+  const as = va ? [a, `${a} ${va}`] : [a], bs = vb ? [b, `${b} ${vb}`] : [b];
+  return as.some(x => bs.some(y => sameMainTitle(x, y)));
+}
+
+/**
+ * One title spelled two ways by two catalogues of the same identifier: the main title and subtitle swapped (the same
+ * words, at least three), or a single typing slip (one letter added, dropped, changed or two letters swapped) in a key of
+ * at least 12 characters. A slip that touches a number or a Roman numeral is never accepted, so "Cilt 1" / "Cilt 2" and
+ * "VI" / "VII" stay apart. Only for records that already share an identifier and agree on the other imprint fields.
+ */
+export function sameTitleSpelling(a: string, b: string): boolean {
+  if (a === b) return true;
+  const wa = a.split(" "), wb = b.split(" ");
+  if (wa.length >= 3 && wa.length === wb.length && [...wa].sort().join(" ") === [...wb].sort().join(" ")) return true;
+  if (Math.min(a.length, b.length) < 12 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  let j = 0;
+  while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j);
+  const slip = (x.length <= 1 && y.length <= 1) || (x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0]);
+  if (!slip) return false;
+  // The words that hold the slip, on both sides.
+  const words = (s: string) => {
+    const start = i ? s.lastIndexOf(" ", i - 1) + 1 : 0, stop = s.indexOf(" ", Math.max(i, s.length - j));
+    return s.slice(start, stop < 0 ? s.length : stop).split(" ");
+  };
+  const touched = [...words(a), ...words(b)];
+  return !touched.some(w => /\d/.test(w) || /^[ivxlc]+$/.test(w));
 }
 
 export function otherVolume(a: string, b: string): boolean {
@@ -296,6 +359,19 @@ export function samePublisher(a?: string, b?: string): boolean {
   return samePublisherPlain(a, b);
 }
 
+/**
+ * One house under a longer imprint name: every distinctive word of the shorter name is in the longer one ("Timaş" /
+ * "İlk Genç Timaş", "İş Bankası" / "İş Bankası Kültür", "Can" / "Can Sanat"). Only for records that already share an
+ * identifier; on its own it does not join two publishers. A core under four letters ("na", "j j") is too weak.
+ */
+export function sameHouse(a?: string, b?: string): boolean {
+  if (!a || !b) return true;
+  const core = (v: string) => publisherWords(v).filter(w => !GENERIC_PUBLISHER.has(w));
+  const ca = core(a), cb = core(b);
+  const [short, long] = ca.length <= cb.length ? [ca, cb] : [cb, ca];
+  return short.join("").length >= 4 && short.every(w => long.includes(w));
+}
+
 function samePublisherPlain(a: string, b: string): boolean {
   const wa = publisherWords(a), wb = publisherWords(b);
   if (wa.join(" ") === wb.join(" ")) return true;
@@ -328,7 +404,35 @@ export function publicationScope(fields: Record<string, string>): "TR" | "outsid
   if (fields.country && turkish) return "conflict";
   if (fields.country) return "outside";
   if (turkish) return "TR";
+  // With no place or country, a Türkiye ISBN group (978-975, 978-605, 978-625) is scope evidence (user decision,
+  // 9 December 2026). A written place always comes first; KKTC houses share the group, so rare stragglers are accepted.
+  if (!fields.place && turkishIsbn(fields.ISBN)) return "TR";
   return "unknown";
+}
+
+/** Every valid ISBN in the statement is in a Türkiye group (978-975, 978-605, 978-625; ISBN-10 975, 605). */
+export function turkishIsbn(value?: string): boolean {
+  const isbns = (value ?? "").split(/[,;|]+|\s+(?=(?:ISBN\b|[0-9-]{10,}))/iu).map(validIsbn).filter((v): v is string => !!v);
+  return isbns.length > 0 && isbns.every(i => /^978(?:975|605|625)/.test(i));
+}
+
+const NAME_PARTICLE = new Set(["el", "al", "b", "bin", "ibn", "dr", "prof", "doc"]);
+/**
+ * Two author keys that name the same people in the same order, a person's name differing only by the article "el",
+ * "b." / "bin" / "ibn", a "Dr." / "Prof." title, or the family name written first ("İzmirli İsmail Hakkı"). Words are
+ * never reordered otherwise, so "Muhammed b. Ahmed" and "Ahmed b. Muhammed" stay apart. Only for records that already
+ * share an identifier.
+ */
+export function sameAuthorNames(a: string, b: string): boolean {
+  if (a === b) return true;
+  const people = (key: string) => key.split("|").map(person => person.split(" ").filter(Boolean));
+  const x = people(a), y = people(b);
+  const core = (p: string[]) => p.filter(w => !NAME_PARTICLE.has(w)).join(" ");
+  // The family name moved to the front: one rotation of the whole name, particles kept in place.
+  const rotated = (p: string[], other: string) => p.length > 1 &&
+    ([...p.slice(1), p[0]].join(" ") === other || [p.at(-1), ...p.slice(0, -1)].join(" ") === other);
+  const same = (p: string[], q: string[]) => !!core(p) && (core(p) === core(q) || rotated(p, q.join(" ")));
+  return x.length === y.length && x.every((p, i) => same(p, y[i]!));
 }
 
 export function authorKey(creators: readonly Creator[]): string {
@@ -344,7 +448,7 @@ export function authorKey(creators: readonly Creator[]): string {
 export const PUBLISHER_THEOLOGY = new Set([
   "Din ve İlahiyat", "Din ve Toplum", "Dini Temel Eserler", "Kuran-ı Kerim ve Mealleri", "Risale-i Nur Külliyatı",
   "Bediüzzaman Araştırmaları", "Cevşen - Tesbihat", "Tasavvuf", "İslam Tarihi", "İslam Düşüncesi", "İslam Felsefesi",
-  "İslam Klasikleri", "Kelam Klasikleri", "Oryantalist Klasikler", "Çağdaş İslam Düşüncesi", "Studies on the Holy Quran",
+  "İslam Klasikleri", "İslami İlimler", "İslam Düşüncesi Klasikleri", "Kelam Klasikleri", "Oryantalist Klasikler", "Çağdaş İslam Düşüncesi", "Studies on the Holy Quran",
 ]);
 
 /**
@@ -371,7 +475,7 @@ export function isTheologyCode(code: string): boolean {
     case "ddc": case "sdnb": case "isam": return /^2\d\d/.test(value);
     case "isam-islam-hukuku": return /^3\d\d/.test(value);
     case "dergipark-tanitim": case "tanitim-ilahiyat": return value.length > 0;
-    case "isam-islam-sinif": return /^(?:3\d\d\.\d*297|347\.22)(?![\d])/.test(value);
+    case "isam-islam-sinif": return /^(?:(?:3\d\d\.\d*297|347\.22)(?![\d])|181\.2|377\.8)/.test(value);
     case "yayinevi": return PUBLISHER_THEOLOGY.has(value);
     case "yayinevi-tum": return THEOLOGY_HOUSES.has(value);
     default: return false;

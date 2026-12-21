@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { emptyState, planRefresh, putCitation } from "../src/core/docstate.js";
 import { Renderer } from "../src/core/engine.js";
 import { htmlToText } from "../src/core/html.js";
-import { citeMode } from "../src/core/isnadmodes.js";
+import { citeMode, dictionaryCategory } from "../src/core/isnadmodes.js";
 import { parseZoteroRdf } from "../src/core/rdf.js";
 import type { CiteRef } from "../src/core/types.js";
 import type { Item } from "../src/core/zotero.js";
@@ -322,6 +322,68 @@ describe("İSNAD 2 kılavuzu: türler", () => {
     expect(r.first).toBe("Bekir Topaloğlu - İlyas Çelebi, Kelâm Terimleri Sözlüğü (İstanbul: İSAM Yayınları, 2015), “Kader”, 174-175.");
     expect(r.later).toBe("Topaloğlu - Çelebi, “Kader”, 174-175.");
     expect(r.bib).toBe("Topaloğlu, Bekir - Çelebi, İlyas. Kelâm Terimleri Sözlüğü. İstanbul: İSAM Yayınları, 4. Basım, 2015.");
+  });
+  it("aynı kayıttan farklı maddeler ve ciltler, tek sözlük künyesi", () => {
+    const source = work("Kelâm Terimleri Sözlüğü");
+    const item = { ...source, fields: { ...source.fields, volume: "1" } };
+    expect(citeMode(item)).toBe("sozluk");
+    const r = render(item, { madde: "Kader", volume: "1", locator: "174" }, { madde: "“Kesb”", volume: "2", locator: "45" });
+    expect(r.first).toBe("Bekir Topaloğlu - İlyas Çelebi, Kelâm Terimleri Sözlüğü (İstanbul: İSAM Yayınları, 2015), “Kader”, 1/174.");
+    expect(r.later).toBe("Topaloğlu - Çelebi, “Kesb”, 2/45.");
+    expect(r.bib).not.toMatch(/Kader|Kesb/);
+    expect(item.fields.title).toBe("Kader");
+  });
+  it.each(["Muʿcemü meḳāyîsi’l-luġa", "Mu‘cemü mekâyîsi’l-luğa", "مُعْجَم مَقَايِيس اللُّغَة", "Maqāyīs al-lugha",
+    "معجم المصطلحات الفقهية", "Muʿcemü luġati’l-fuḳahâʾ", "Muʿcemü’l-muṣṭalaḥâti’l-Ḳurʾâniyye",
+    "تهذيب اللغة", "Cemheretü’l-luġa", "eṣ-Ṣıḥâḥ: Tâcü’l-luġa", "Ḳāmûs-ı Türkî", "Lügat-i Nâcî",
+    "A Dictionary of Arabic", "Arabic-English Lexicon", "Dictionnaire de la langue française"])("dil ve terim sözlüğü: %s", (title) => {
+    const item = { ...work("Kelâm Terimleri Sözlüğü"), itemType: "book", fields: { title } };
+    expect(citeMode(item)).toBe("sozluk");
+    expect(citeMode({ ...item, citeMode: "normal" })).toBe("normal");
+  });
+  it("Şâmile bölümünü ve özgün adı kullanır", () => {
+    for (const name of ["اللغة العربية > معاجم اللغة", "المعاجم اللغوية", "Sözlükler"]) expect(dictionaryCategory(name)).toBe(true);
+    for (const name of ["اللغة العربية", "معاجم الشيوخ", "الحديث", "Biyografi"]) expect(dictionaryCategory(name)).toBe(false);
+    expect(citeMode({ ...work("Kelâm Terimleri Sözlüğü"), itemType: "book", fields: { title: "Deneme", extra: "Kaynak adı: معجم مقاييس اللغة" } })).toBe("sozluk");
+  });
+  it("başlıktan anlaşılamayan kitapta atfa özel sözlük biçimi", () => {
+    const source = work("Kelâm Terimleri Sözlüğü");
+    const item = { ...source, itemType: "book", fields: { ...source.fields, title: "Deneme" } };
+    const r = render(item, { dictionary: true, madde: "Kader", locator: "174" }, { dictionary: true, madde: "Kesb", locator: "45" });
+    expect(r.later).toBe("Topaloğlu - Çelebi, “Kesb”, 45.");
+    expect(citeMode(item)).toBe("normal");
+  });
+  it.each(["Lisânü’l-ʿArab", "lisanül arab", "Lisān al-ʻArab", "لِسَانُ الْعَرَبِ", "Tâcü’l-ʿarûs", "el-Kāmûsü’l-muhît", "Fıkıh Terimleri Sözlüğü", "Fıkıh ve Hukuk Terimleri Sözlüğü", "Türkçe Sözlük", "Kubbealtı Lugati"])("kitap başlığından sözlük tanır: %s", (title) => {
+    const item = { ...work("Kelâm Terimleri Sözlüğü"), itemType: "book", fields: { title } };
+    expect(citeMode(item)).toBe("sozluk");
+    expect(citeMode({ ...item, citeMode: "normal" })).toBe("normal");
+    expect(citeMode({ ...item, itemType: "journalArticle" })).toBe("normal");
+  });
+  it.each(["Sözlük Bilimi", "Lisânü’l-Arab üzerine bir inceleme", "Arapça Sözlük Çalışmaları", "el-Muʿcemü’l-kebîr", "el-Muʿcemü’l-evsaṭ", "المعجم الصغير", "Muʿcemü’ş-şüyûḫ", "Muʿcemü meḳāyîsi’l-luġa üzerine bir inceleme", "el-Câsûs ʿale’l-Ḳāmûs"])("sözlük saymaz: %s", (title) => {
+    expect(citeMode({ ...work("Kelâm Terimleri Sözlüğü"), itemType: "book", fields: { title } })).toBe("normal");
+  });
+  it("otomatik sözlükte İSNAD biçimini yalnız maddeyle etkinleştirir", () => {
+    const source = work("Kelâm Terimleri Sözlüğü");
+    const item = { ...source, itemType: "book", fields: { ...source.fields, title: source.fields.dictionaryTitle! } };
+    const r = render(item, { madde: "Kader", locator: "174" }, { madde: "Kesb", locator: "45" });
+    expect(r.first).toContain("Kelâm Terimleri Sözlüğü (İstanbul: İSAM Yayınları, 2015), “Kader”, 174.");
+    expect(r.later).toBe("Topaloğlu - Çelebi, “Kesb”, 45.");
+    expect(r.bib).not.toMatch(/Kader|Kesb/);
+    const old = { locator: "174" };
+    expect(render(item, old, old)).toEqual(render({ ...item, citeMode: "normal" }, old, old));
+  });
+  it("kitap kaydında sözlük biçimi", () => {
+    const source = work("Kelâm Terimleri Sözlüğü");
+    const item = { ...source, itemType: "book", citeMode: "sozluk", fields: { ...source.fields, title: source.fields.dictionaryTitle! } };
+    const r = render(item, { madde: "Kader", locator: "174" }, { madde: "Kesb", locator: "45" });
+    expect(r.first).toContain("Kelâm Terimleri Sözlüğü (İstanbul: İSAM Yayınları, 2015), “Kader”, 174.");
+    expect(r.later).toBe("Topaloğlu - Çelebi, “Kesb”, 45.");
+    expect(r.bib).toContain("Kelâm Terimleri Sözlüğü.");
+  });
+  it("yazarsız çevrimiçi sözlükte madde değişebilir", () => {
+    const r = render(work("Kubbealtı Lugati"), { madde: "Elma" }, { madde: "Armut" });
+    expect(r.first).toBe("Kubbealtı Lugati, “Elma” (Erişim 11 Temmuz 2019).");
+    expect(r.later).toBe("Kubbealtı Lugati, “Armut”.");
   });
   it("sözlük-web: b.y./y.y. eklenmez (s. 100)", () => {
     const r = render(work("Kubbealtı Lugati"), {}, {});

@@ -75,7 +75,7 @@ parçalar (`makale/r/`, `kitap/r/`). Pencere yalnız aranan sözcüğün parçal
 | İçe aktarma | RDF, CSL JSON, BibTeX/BibLaTeX, RIS, Künye yedeği |
 | Çevrimiçi kütüphane eşitleme | Al (web API ya da bilgisayardaki programın yerel API'si) ve gönder (değişen ve yeni kaynaklar; çakışmada üzerine yazmaz) |
 | Dışa aktarma | RDF (koleksiyon ve notlarla), CSL JSON, CSV, RIS, BibTeX, Künye yedeği, HTML rapor; kaynakçayı panoya kopyalama |
-| Word eklentisi: Atıf ekle/düzenle (hızlı biçim), Kaynakça, Belge tercihleri, Güncelle, Bağlantıyı kaldır | Var; "gazzali 1/45" yazınca cilt/sayfa ayrılır; dipnot ya da sonnot |
+| Word eklentisi: Atıf ekle/düzenle (hızlı biçim), Kaynakça, Belge tercihleri, Güncelle, Bağlantıyı kaldır | Var; "gazzali 1/45" yazınca cilt/sayfa ayrılır. İmleç atfın içindeyken veya tek atıflı dipnot ya da sonnot numarasının hemen arkasındayken aynı atfa kaynak eklenebilir. |
 | PDF okuyucu ve işaretleme, tarayıcı eklentisi, RSS beslemeleri, tam metin dizini | Yok (Word penceresinde yapılamaz) |
 
 Stiller: İSNAD 2 (dipnotlu ve metin içi), APA 7 (metin içi), Chicago 18 (dipnotlu). İSNAD kuralları (a.mlf., b.y./y.y., cilt/sayfa "1/45") yalnız İSNAD stillerinde uygulanır; APA "Cilt 1, s. 45", Chicago "1:45" yazar.
@@ -121,6 +121,14 @@ yazma kaynağı, cilt/sayfa ve varaklı atıflar, araya atıf ekleme, dipnotun W
 ve taşınmasından sonra otomatik güncelleme, kütüphanedeki düzeltmenin atıflara yansıması, atıf
 düzenleme, denetim, kaynakça, dışa aktarma ve düz metne çevirme. Word'de denemek için
 `docs/WORD-DENEME.md`.
+
+## Proje belgeleri
+
+Geliştirme kuralları `CLAUDE.md` (ajanlar için `AGENTS.md`); yol haritası ve iş paketleri
+`docs/ROADMAP.md`; güncel durum `docs/PROGRESS.md`; mimari `docs/ARCHITECTURE.md`; kabul
+kriterleri `docs/ACCEPTANCE.md`; ölçümler `docs/BENCHMARKS.md`; test sonuçları
+`docs/TEST-REPORT.md`; bilinen sorunlar `docs/KNOWN-ISSUES.md`; değişiklikler `CHANGELOG.md`.
+Katalog günlüğü `docs/KATALOG-ILERLEME.md`.
 
 ## Lisans
 

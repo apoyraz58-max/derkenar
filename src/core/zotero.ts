@@ -58,6 +58,8 @@ export interface Item {
   version?: number;
   /** Changed in Künye since the last Zotero sync (sent by "Zotero'ya gönder"). */
   dirty?: boolean;
+  /** When the user last changed the record in Künye: a re-import of an older file version does not overwrite it. */
+  localEdit?: string;
   attachments?: Attachment[];
   /** İSNAD citation system chosen in the editor (hadis-bab, hadis-no, hadis-cilt, sozluk); empty: recognised. */
   citeMode?: string;
@@ -589,6 +591,7 @@ export function creatorLine(item: Item, max = 3): string {
 
 export function titleOf(item: Item): string {
   if (item.itemType === NOTE_TYPE) return noteText(item.notes[0]?.note ?? "").split("\n")[0]!.slice(0, 120) || "(boş not)";
+  if (item.itemType === "dictionaryEntry" && !item.fields.title?.trim()) return item.fields.dictionaryTitle ?? "";
   return item.fields.title ?? item.fields.caseName ?? item.fields.nameOfAct ?? item.fields.subject ?? "";
 }
 
