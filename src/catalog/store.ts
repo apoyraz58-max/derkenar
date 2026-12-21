@@ -540,11 +540,10 @@ export class Catalog {
         JOIN claims c ON c.id=k.claim_id JOIN raw_records r ON r.id=c.raw_id JOIN sources s ON s.id=r.source
         WHERE k.edition_id=? AND k.role=? ORDER BY k.position`, edition, role);
       if (old.length && JSON.stringify(old.map(c => creatorKey(c.value))) !== JSON.stringify(group.map(c => creatorKey(c.value)))) {
-        // The same people in the same order, letter for letter, only split into fields or ordered otherwise ("Kemal,
-        // Yaşar" / "Yaşar Kemal", "Adnan-Adıvar" / "Adnan Adıvar"): a note, not a dispute. Any other letter, an accent
-        // included ("Derin" / "Dérin", "Salahî" / "Salâhî"), stays a contributor conflict.
-        const people = (rows: readonly ClaimRow[]) => rows.map(c => creatorFull(JSON.parse(c.value) as Creator)
-          .toLocaleLowerCase("tr").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()).join("|");
+        // The same people in the same order, differing only by accents or letter coding ("Salahî" / "Salâhî",
+        // "Divitçioǧlu" / "Divitçioğlu", "Ates" / "Ateş"), field split or name order ("Kemal, Yaşar" / "Yaşar Kemal"):
+        // a note, not a dispute (user decision, 20 December 2026). Another letter ("Derin" / "Darin") stays a conflict.
+        const people = (rows: readonly ClaimRow[]) => rows.map(c => equivalent(creatorFull(JSON.parse(c.value) as Creator))).join("|");
         if (sameAuthorNames(people(old), people(group))) {
           this.issue(raw, edition, "contributor-spelling", role, null, "info");
         } else this.issue(raw, edition, "contributor-conflict", role);

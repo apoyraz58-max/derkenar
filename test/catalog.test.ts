@@ -934,7 +934,7 @@ describe("bibliyografik katalog", () => {
     expect(db.stats()).toMatchObject({ theology: 2, theologyDirect: 1, theologyByWork: 1 });
   });
 
-  it("katkı adlarını alan sırasından bağımsız karşılaştırır, ad farkını incelemeye bırakır", () => {
+  it("katkı adlarını alan sırasından bağımsız karşılaştırır, aksanı not sayar, başka adı incelemeye bırakır", () => {
     const db = catalog();
     const make = (id: string, creators: string[]): RecordInput => ({
       id, raw: id, url: `https://example.org/${id}`,
@@ -948,11 +948,17 @@ describe("bibliyografik katalog", () => {
     db.batch("ozgur", "b", 0, [make("b", ['{"creatorType":"author","lastName":"Derin","firstName":"Ozan Ekin"}'])], true);
     expect(db.details(1)?.validation.map(v => (v as { code: string }).code)).not.toContain("contributor-conflict");
     db.job("ttk", "c", "c");
+    // Accents alone are a spelling note (user decision, 20 December 2026).
     db.batch("ttk", "c", 0, [make("c", ['{"creatorType":"author","lastName":"Dérin","firstName":"Ozan Ekin"}'])], true);
-    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "contributor-conflict", detail: "author" }));
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "contributor-spelling", detail: "author" }));
+    expect(db.details(1)?.validation.map(v => (v as { code: string }).code)).not.toContain("contributor-conflict");
+    // Another letter is another name: the shared ISBN no longer confirms the edition, so the record waits in review.
+    db.job("dnb", "d", "d");
+    db.batch("dnb", "d", 0, [make("d", ['{"creatorType":"author","lastName":"Darin","firstName":"Ozan Ekin"}'])], true);
+    expect(db.review(0, 10)).toContainEqual(expect.objectContaining({ external_id: "d", code: "identifier-conflict" }));
   });
 
-  it("yalnız ad sırası ya da alan bölünüşü farklı katkıyı bilgi notu sayar, harf farkını çakışma bırakır", () => {
+  it("yalnız ad sırası, alan bölünüşü ya da aksanla ayrılan katkıyı bilgi notu sayar, başka harfi çakışma bırakır", () => {
     const db = catalog();
     const make = (id: string, creator: string): RecordInput => ({
       id, raw: id, url: `https://example.org/${id}`,
@@ -968,7 +974,10 @@ describe("bibliyografik katalog", () => {
     expect(db.details(1)?.validation.map(v => (v as { code: string }).code)).not.toContain("contributor-conflict");
     db.job("ttk", "c", "c");
     db.batch("ttk", "c", 0, [make("c", '{"creatorType":"author","lastName":"Kemâl","firstName":"Yaşar"}')], true);
-    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "contributor-conflict", detail: "author" }));
+    expect(db.details(1)?.validation.map(v => (v as { code: string }).code)).not.toContain("contributor-conflict");
+    db.job("dnb", "d", "d");
+    db.batch("dnb", "d", 0, [make("d", '{"creatorType":"author","lastName":"Kamal","firstName":"Yaşar"}')], true);
+    expect(db.review(0, 10)).toContainEqual(expect.objectContaining({ external_id: "d", code: "identifier-conflict" }));
   });
 
   it("ISBN ve DOI ayrı baskıları gösteriyorsa kaydı tek baskıya bağlamaz", () => {
