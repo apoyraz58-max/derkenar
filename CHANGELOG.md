@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayımlanmamış
+## 0.5.0-beta.3.23 — Versiyon, yazma nüsha ve pasaj; Windows kalıcı kurulum
 
 - **Windows kalıcı kurulum**: Künye sekmesi Word her açıldığında kayboluyorsa (bildirilen: Word
   2021) kurulum sayfasındaki yönetici satırı Künye'yi paylaşılan klasör kataloğu olarak kurar; Word'de
@@ -11,7 +11,7 @@
   incelemenizden mi geldiği ayrı yazılır, aynı ciltteki başka eserler gösterilir. Pasajlar bir
   baskıda cilt/sayfa ya da bir nüshada varakla (12a) kısa alıntı ve notla saklanır; baskıdaki pasaj
   "Atıfa ekle" ile sepete cilt ve sayfasıyla girer. Fişler bu bilgisayarda kalır ve yedeğe yazılır.
-- Kitap kataloğunda kaynakları ayrılan baskılar (3.272 kayıt): arama satırının ipucunda her
+- Kitap kataloğunda kaynakları ayrılan baskılar: arama satırının ipucunda her
   kaynağın değeri. Kaynak doğrulama, atıfa girmeyen bir alanda (ör. sayfa sayısı) kaynaklar
   ayrılıyorsa bunu sonucun notunda açıkça yazar.
 
