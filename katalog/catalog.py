@@ -1713,7 +1713,7 @@ def dp_update(conn, raw, log=print) -> dict:
     Her güncelleme ayrı bir bölümdür: `artimli:<başlangıç günü>:<from>`. Yarım kalan bölüm kaldığı yerden sürer;
     yeni bölümün `from` günü bir önceki tamamlanan bölümün başlangıcından bir gün öncedir (örtüşme zararsız:
     kaynak kimliği tekil, kayıt güncellenir). Biten bölümde kaydı gelen dergilerin arşivi yeniden alınmak üzere
-    işaretlenir (yeni sayılar, sayı sayfalarından PDF)."""
+    işaretlenir ('yenile': eski arşiv yenisi gelene dek geçerli)."""
     row = conn.execute("SELECT partition FROM harvest_state WHERE source='dergipark' AND partition LIKE 'artimli:%' "
                        "AND done=0 ORDER BY partition LIMIT 1").fetchone()
     if row:
@@ -1732,7 +1732,7 @@ def dp_update(conn, raw, log=print) -> dict:
     if conn.execute("SELECT done FROM harvest_state WHERE source='dergipark' AND partition=?", (part,)).fetchone()[0]:
         slugs = {dp_slug(u) for (u,) in conn.execute(
             "SELECT url FROM source_record WHERE source='dergipark' AND partition=? AND url IS NOT NULL", (part,))} - {None}
-        conn.executemany("DELETE FROM dp_journal WHERE slug=? AND status='tamam'", [(x,) for x in slugs])
+        conn.executemany("UPDATE dp_journal SET status='yenile' WHERE slug=? AND status='tamam'", [(x,) for x in slugs])
         conn.commit()
         log(f"DergiPark güncellemesi bitti: {t}; arşivi yenilenecek dergi {len(slugs)}")
     return t
@@ -1892,7 +1892,8 @@ def dp_issue_info(conn, slug: str | None, volume, issue):
     if not slug:
         return None, None, None, None
     if slug not in _DP_CACHE:
-        j = conn.execute("SELECT issn, eissn FROM dp_journal WHERE slug=? AND status='tamam'", (slug,)).fetchone()
+        j = conn.execute("SELECT issn, eissn FROM dp_journal WHERE slug=? AND status IN ('tamam','yenile')",
+                         (slug,)).fetchone()
         rows = conn.execute("SELECT volume, issue, year, month FROM dp_issue WHERE slug=?", (slug,)).fetchall()
         entry = (j, [(_nv(v), _nv(i), y, m) for v, i, y, m in rows])
         if not j:  # arşiv henüz alınmadı: önbelleğe koyma, sonra yeniden bak

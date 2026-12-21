@@ -1,4 +1,4 @@
-<!-- son yayın 2026-12-06T19:45:09Z: dp_page tamam 25652 (bitti), dp_pdf pdf 825403 (bitti), pg_verify tamam 10061 (bitti) -->
+<!-- son yayın 2026-12-21T21:36:16Z: aylık güncelleme artimli:2026-12-21 (DergiPark yeni 4547), dp_pdf pdf 825403 -->
 # Durum raporu
 
 Zaman: 2026-12-05T15:12:30Z
