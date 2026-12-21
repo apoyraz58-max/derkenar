@@ -63,6 +63,14 @@ DergiPark, TR Dizin ve İSAM Makaleler Veritabanı'ndaki makaleleri tek kayıtta
 - **Künye hazır** sayılması için yazar, başlık, dergi, yıl, cilt/sayı ve sayfa/makale no gerekir
   (ISSN eksikliği işaretlenir, künyeyi engellemez). Ayrıntılı künye denetimi toplu aktarımdan sonra yapılacak.
 
+## Aylık güncelleme
+
+`dp-update` DergiPark OAI'den yalnız son güncellemeden bu yana eklenen/değişen kayıtları ister (`from`).
+Her güncelleme `harvest_state`'te ayrı bölümdür (`artimli:<başlangıç günü>:<from>`); yarıda kalırsa kaldığı
+yerden sürer, bir sonraki güncellemenin `from` günü bu bölümün başlangıcından bir gün öncedir. `aylik.sh`
+ardından yeni kaydı gelen dergilerin arşivini, Crossref denetimini, sayfaları, PDF bağlantılarını ve belirsiz
+eşleşmeleri günceller. Her ayın başında zamanlanmış görev çalıştırır ve yayımlar.
+
 ## Tarihsel bağlantılar
 
 Eski DergiPark kopyasından gelen bağlantılar (satır başına bir URL):
@@ -84,5 +92,6 @@ python3 catalog.py export        # CSV'yi yeniden yaz
 python3 catalog.py resolve-reviews  # açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir
 python3 catalog.py fix-bad-dois     # bozuk DOI'leri sil, bu yüzden birleşmiş makaleleri ayır
 ./dogrula.sh                        # sayfa farklarını PDF'teki basılı sayfa numaralarıyla çöz (verify-pages)
+./aylik.sh                          # aylık güncelleme: DergiPark'a son güncellemeden bu yana eklenenler (dp-update ve sonrası)
 python3 catalog.py builtin-export   # eklentinin yerleşik veritabanı: ../data/builtin/makale-N.jsonl.gz (yalnız kesin makaleler)
 ```

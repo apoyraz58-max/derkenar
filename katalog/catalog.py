@@ -1667,10 +1667,9 @@ def save_page(conn, raw, source, partition, page_no, url, body, recs, next_token
     return counts
 
 
-def harvest_oai(conn, raw, source, pages: int, log=print):
+def harvest_oai(conn, raw, source, pages: int, log=print, part: str = "tum", since: str | None = None):
     base, prefix, parser = ((DP_BASE, "oai_mods", parse_dergipark) if source == "dergipark"
                             else (ISAM_BASE, "dim", parse_isam))
-    part = "tum"
     totals = {"yeni": 0, "birleşti": 0, "güncellendi": 0, "kapsam-dışı": 0, "sayfa": 0}
     for _ in range(pages):
         st = get_state(conn, source, part)
@@ -1680,7 +1679,7 @@ def harvest_oai(conn, raw, source, pages: int, log=print):
         if st["next_token"]:
             url = f"{base}?verb=ListRecords&resumptionToken={urllib.parse.quote(st['next_token'], safe='')}"
         else:
-            url = f"{base}?verb=ListRecords&metadataPrefix={prefix}"
+            url = f"{base}?verb=ListRecords&metadataPrefix={prefix}" + (f"&from={since}" if since else "")
         try:
             _, body = http_get(conn, url)
             recs, tok, size = parser(body)
@@ -1707,6 +1706,36 @@ def harvest_oai(conn, raw, source, pages: int, log=print):
         if tok is None:
             break
     return totals
+
+
+def dp_update(conn, raw, log=print) -> dict:
+    """Aylık güncelleme: DergiPark'a son aktarımdan bu yana eklenen/değişen kayıtlar (OAI `from`).
+    Her güncelleme ayrı bir bölümdür: `artimli:<başlangıç günü>:<from>`. Yarım kalan bölüm kaldığı yerden sürer;
+    yeni bölümün `from` günü bir önceki tamamlanan bölümün başlangıcından bir gün öncedir (örtüşme zararsız:
+    kaynak kimliği tekil, kayıt güncellenir). Biten bölümde kaydı gelen dergilerin arşivi yeniden alınmak üzere
+    işaretlenir (yeni sayılar, sayı sayfalarından PDF)."""
+    row = conn.execute("SELECT partition FROM harvest_state WHERE source='dergipark' AND partition LIKE 'artimli:%' "
+                       "AND done=0 ORDER BY partition LIMIT 1").fetchone()
+    if row:
+        part = row[0]
+    else:
+        last = conn.execute("SELECT MAX(substr(partition, 9, 10)) FROM harvest_state WHERE source='dergipark' "
+                            "AND partition LIKE 'artimli:%' AND done=1").fetchone()[0]
+        if not last:   # ilk güncelleme: tam aktarımın başladığı gün
+            last = conn.execute("SELECT MIN(fetched_at) FROM harvest_page WHERE source='dergipark' "
+                                "AND partition='tum'").fetchone()[0][:10]
+        since = (dt.date.fromisoformat(last) - dt.timedelta(days=1)).isoformat()
+        part = f"artimli:{dt.datetime.now(dt.timezone.utc).date().isoformat()}:{since}"
+    since = part.split(":")[2]
+    log(f"DergiPark güncellemesi {part} (from={since})")
+    t = harvest_oai(conn, raw, "dergipark", 100_000, log, part=part, since=since)
+    if conn.execute("SELECT done FROM harvest_state WHERE source='dergipark' AND partition=?", (part,)).fetchone()[0]:
+        slugs = {dp_slug(u) for (u,) in conn.execute(
+            "SELECT url FROM source_record WHERE source='dergipark' AND partition=? AND url IS NOT NULL", (part,))} - {None}
+        conn.executemany("DELETE FROM dp_journal WHERE slug=? AND status='tamam'", [(x,) for x in slugs])
+        conn.commit()
+        log(f"DergiPark güncellemesi bitti: {t}; arşivi yenilenecek dergi {len(slugs)}")
+    return t
 
 
 def trdizin_years(conn):
@@ -2915,6 +2944,7 @@ def main(argv=None):
     sub.add_parser("dp-archive", help="DergiPark dergi arşivleri: sayı tarihleri ve ISSN")
     dpp = sub.add_parser("dp-pages", help="sayfası olmayan DergiPark makalelerinin sayfalarını makale sayfasından/PDF'ten topla")
     dpp.add_argument("--limit", type=int, default=0)
+    sub.add_parser("dp-update", help="aylık: DergiPark'a son aktarımdan bu yana eklenen kayıtlar (kaldığı yerden)")
     sub.add_parser("fix-bad-dois", help="bozuk DOI'leri sil, bu yüzden birleşmiş makaleleri ayır")
     vpc = sub.add_parser("verify-pages", help="sayfa farkıyla işaretli makaleleri PDF'teki basılı sayfa numaralarıyla çöz")
     vpc.add_argument("--limit", type=int, default=0)
@@ -3008,6 +3038,9 @@ def main(argv=None):
             print(harvest_trdizin(conn, raw, a.pages))
         else:
             print(harvest_oai(conn, raw, a.source, a.pages))
+        return
+    if a.cmd == "dp-update":
+        dp_update(conn, raw, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "run":
         sources = [s for s in a.sources.split(",") if s]
