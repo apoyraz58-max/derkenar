@@ -1,5 +1,26 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.25 — Tez taşıma, hızlı atıf, pencereye kısa geçiş
+
+- **Tezi başka programdan taşıma** (Belge → Başka programla eklenmiş atıflar): dipnotların yazısı,
+  italiği ve yazı tipi aynen kalır; sonuç ayrı bir kopyadır, özgün belge değişmez. Eski dipnotlarda
+  geçen esere yeni atıf kısa künyeyle yazılır. Kaynakça, atıf yapılan bütün eserlerle ve eski
+  kaynakçaya atıfsız eklenenlerle kurulur; eski kaynakçada karşılığı bulunmayan satırlar bildirilir.
+  Bir eserin belgede farklı künyeleri varsa seçim size sorulur. İşaret kaldırılırsa dipnotlar
+  Künye biçimiyle yeniden yazılır (eski davranış).
+- **Hızlı atıf** (Künye Komut, Ctrl+K): katalogdaki ya da yapıştırılan künyedeki eser, kütüphaneye
+  eklenmeden tek Enter ile dipnot olur ("umdetül kari 1/45").
+- **Pencereye kısa geçiş**: Atıf Ekle/Düzenle ile açılınca hemen yazılır; eser kütüphanede yoksa
+  Enter katalogları aynı sözcüklerle açar. Cilt yazılınca kitaplar maddelerden önce gelir.
+- Metni korunan atıf Nihai denetim'de yeniden yazılmaz; sayfası ya da eseri Künye'den
+  değiştirilirse metnini Künye yazar ve bunu söyler.
+- Yerleşik katalog: DergiPark aralık güncellemesi (+4.547 kayıt), yeni makalelerde sayfa, PDF
+  bağlantısı ve DOI doğrulaması.
+- Bilinen sorunlar: tez taşıma ve hızlı atıf gerçek Word'de henüz denenmedi (KI-172, KI-173).
+  Metni korunan eski dipnotlar, önlerine aynı esere atıf eklenince kısalmaz. İzlenen değişiklik,
+  belge koruması, elle yazılmış girdisi olan kaynakça ve hem dipnotta hem metinde program atfı
+  bulunması dönüşümü durdurur.
+
 ## 0.5.0-beta.3.24 — Katalog sonuçlarını sıralama
 
 - **Katalog sonuçlarını sıralama** (Atıf arama): katalogdan kitap ya da makale çıkınca "Katalog
