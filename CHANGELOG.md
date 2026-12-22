@@ -1,12 +1,15 @@
 # Değişiklikler
 
-## Yayımlanmadı
+## 0.5.0-beta.3.26 — Dergi şablonuna uydurma
 
 - **Dergi şablonuna uydur** (Belge sekmesi; Künye Komut'ta `>dergi`): dergi seçilir, belgenin
   biçimi derginin yayımladığı kurallarla karşılaştırılır, yalnız işaretlenen farklar uygulanır
   (atıf stili, kenar boşlukları, ana metin, öz, başlıklar, kaynakça, dipnot). Öz ve anahtar kelime
   sayısı, makale uzunluğu ve eksik bölümler bildirilir. İlk beş dergi: Akademik Siyer, Cumhuriyet
-  İlahiyat, Milel ve Nihal, Takrir, Van İlahiyat. Gerçek Word'de henüz denenmedi (KI-174).
+  İlahiyat, Milel ve Nihal, Takrir, Van İlahiyat.
+- Bilinen sorunlar: gerçek Word'de henüz denenmedi, belgenin bir kopyasında çalışın (KI-174). Elle
+  biçimlenmiş dipnotlar değişmez. Kaynakça yeniden yazılınca uydurma yeniden çalıştırılır. Kenar
+  boşluğunu ya da dipnot stilini açmayan Word sürümlerinde değerler elle ayarlanmak üzere yazılır.
 
 ## 0.5.0-beta.3.25 — Tez taşıma, hızlı atıf, pencereye kısa geçiş
 
