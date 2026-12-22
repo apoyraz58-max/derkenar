@@ -5,7 +5,9 @@
  */
 import { JOURNALS, type Journal, journalById } from "../../core/dergiler.js";
 import { type Difference, type Group, GROUP_TITLES, type Plan, planFor } from "../../core/dergiprofil.js";
-import { applyLayout, readLayout } from "../dergi-word.js";
+import { AUTHOR_FIELDS, FIELD_LABELS, FRONT, type FieldId, type Fields, type FrontMatter, fieldsOf, frontStatus, planInsertions } from "../../core/dergigiris.js";
+import { applyLayout, insertFront, readLayout } from "../dergi-word.js";
+import { getMeta, setMeta } from "../store.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
 import { $, doc, h, run, serial, setMessage, showView, styleTitle } from "./core.js";
@@ -19,11 +21,13 @@ const day = (iso: string) => iso.split("-").reverse().join(".");
 function clear(): void {
   $("journal-result").replaceChildren();
   $("journal-status").textContent = "";
+  $("journal-front-box").replaceChildren();
 }
 
 function renderAbout(): void {
   const j = chosen();
   $("journal-check").toggleAttribute("disabled", !j);
+  $("journal-front").toggleAttribute("disabled", !j || !FRONT[j.id]);
   $("journal-about").replaceChildren(...(j ? [
     h("p", { class: "small" }, j.publisher ? `${j.publisher}. ` : "", "Kaynak: ", h("a", { href: j.url, target: "_blank", rel: "noopener noreferrer" }, "derginin yazım kuralları"),
       j.sources.includes("şablon") ? " ve Word şablonu" : "", `; ${day(j.checked)} tarihinde okundu. Göndermeden önce sayfanın değişmediğine bakın.`),
@@ -33,7 +37,7 @@ function renderAbout(): void {
 
 function differenceLine(d: Difference): HTMLElement {
   const name = (x: string) => (d.group === "atif" ? styleTitle(x) : x);
-  const unit = d.group === "sayfa" ? "bölüm" : "paragraf";
+  const unit = d.group === "sayfa" ? "bölüm" : d.group === "dipnot" ? "dipnot paragrafı" : "paragraf";
   return h("li", {}, `${d.label}: ${name(d.now)} → `, h("strong", {}, name(d.want)), d.count ? ` (${d.count} ${unit})` : "");
 }
 
@@ -67,8 +71,42 @@ async function apply(j: Journal, groups: ReadonlySet<Group>): Promise<void> {
   if (groups.has("atif") && !j.styles.includes(doc().style)) await changeStyle(j.styles[0]!);
   const r = await serial(() => applyLayout(doc().style, groups, (d) => planFor(j, d)));
   await check();
-  const done = [r.paragraphs ? `${r.paragraphs} paragraf` : "", r.sections ? "sayfa düzeni" : "", r.notes ? "dipnot stili" : ""].filter(Boolean).join(", ");
+  const done = [r.paragraphs ? `${r.paragraphs} paragraf` : "", r.sections ? "sayfa düzeni" : "", r.notes ? `${r.notes} dipnot paragrafı` : "", r.noteStyle ? "dipnot stili" : ""].filter(Boolean).join(", ");
   setMessage(`${j.name}: ${done || "biçim"} uyduruldu. Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
+}
+
+// ---------------------------------------------------------------- giriş sayfası
+
+/** What was typed, for this session; the author's own details are also kept on this computer. */
+const typed: Fields = {};
+const AUTHOR_KEY = "dergi:yazar";
+
+async function openFront(): Promise<void> {
+  const j = chosen();
+  const f = j && FRONT[j.id];
+  if (!j || !f) return;
+  const saved = await getMeta<Fields>(AUTHOR_KEY).catch(() => undefined);
+  for (const k of AUTHOR_FIELDS) if (typed[k] === undefined && typeof saved?.[k] === "string") typed[k] = saved[k];
+  const status = frontStatus(f, (await serial(() => readLayout(doc().style))).paras);
+  const boxes = new Map(status.map((s) => [s.part.id, h("input", { type: "checkbox", checked: !s.present, value: s.part.id }) as HTMLInputElement]));
+  const input = (k: FieldId) => h("label", {}, FIELD_LABELS[k], h("input", { type: "text", value: typed[k] ?? "", "data-front": k, autocomplete: "off", oninput: (e: Event) => { typed[k] = (e.target as HTMLInputElement).value; } }));
+  $("journal-front-box").replaceChildren(
+    h("p", { class: "small" }, f.note),
+    h("div", { class: "grid" }, ...fieldsOf(f).map(input)),
+    h("p", { class: "muted small" }, "Boş bıraktığınız alan belgeye köşeli parantezle yazılır. Yazar bilgileri yalnız bu bilgisayarda saklanır."),
+    h("ul", { class: "plain small" }, ...status.map((s) => h("li", {}, h("label", { class: "inline" }, boxes.get(s.part.id)!, ` ${s.part.label}`, s.present ? h("span", { class: "muted" }, " (belgede var görünüyor)") : "")))),
+    h("div", { class: "actions" },
+      h("button", { type: "button", id: "journal-front-add", class: "primary", onclick: () => void run("Giriş sayfası ekleniyor", () => addFront(j, f, new Set([...boxes].filter(([, b]) => b.checked).map(([id]) => id)))) }, "Belgeye ekle"),
+      h("button", { type: "button", class: "link", onclick: () => $("journal-front-box").replaceChildren() }, "Vazgeç")),
+  );
+}
+
+async function addFront(j: Journal, f: FrontMatter, parts: ReadonlySet<string>): Promise<void> {
+  if (!parts.size) return setMessage("Eklenecek bölüm seçilmedi.", "info");
+  await setMeta(AUTHOR_KEY, Object.fromEntries(AUTHOR_FIELDS.flatMap((k) => (typed[k]?.trim() ? [[k, typed[k]!.trim()]] : [])))).catch(() => undefined);
+  await serial(() => insertFront(doc().style, (d) => planInsertions(f, d.paras, parts, typed)));
+  $("journal-front-box").replaceChildren();
+  setMessage(`${j.name}: giriş sayfası eklendi. Köşeli parantezli yerleri doldurun. Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
 }
 
 /** Künye Komut "> dergi". */
@@ -98,5 +136,6 @@ export function wireJournal(): void {
     else delete d.journal;
     await serial(() => word.saveState(d));
   });
+  $("journal-front").onclick = () => void run("Belge okunuyor", openFront);
   $("journal-check").onclick = () => void run("Belge dergiye göre denetleniyor", check);
 }

@@ -48,6 +48,8 @@ export interface DocInfo {
   readonly sections: readonly SectionSetup[] | null;
   readonly noteStyle: NoteStyle | null;
   readonly noteText: string | null;
+  /** Every paragraph of the footnotes and endnotes (null: this Word cannot read them). */
+  readonly notes: readonly ParaInfo[] | null;
   readonly style: string;
 }
 
@@ -77,6 +79,16 @@ export interface ParaPatch {
   align?: "Justified";
 }
 
+export interface ParaChange {
+  readonly index: number;
+  readonly group: Group;
+  readonly patch: ParaPatch;
+  /** Font and size where the paragraph has several: written word by word, Arabic words left as they are. */
+  readonly words?: Pick<ParaPatch, "font" | "size">;
+}
+
+export const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
 export interface Difference {
   readonly group: Group;
   readonly label: string;
@@ -94,11 +106,14 @@ export interface Finding {
 export interface Plan {
   readonly differences: readonly Difference[];
   readonly findings: readonly Finding[];
-  readonly paras: readonly { readonly index: number; readonly group: Group; readonly patch: ParaPatch }[];
+  readonly paras: readonly ParaChange[];
+  /** Changes to the paragraphs of the notes (index in DocInfo.notes). */
+  readonly notes: readonly ParaChange[];
   readonly sections: readonly { readonly index: number; readonly patch: Partial<SectionSetup> }[];
+  /** The Footnote Text style, for notes added later. */
   readonly note: ParaPatch | null;
   readonly style: string | null;
-  /** Paragraphs in known parts whose runs have several fonts or sizes: these are not flattened. */
+  /** Paragraphs with Arabic text and several fonts or sizes: only their other words are changed. */
   readonly mixed: number;
 }
 
@@ -212,7 +227,7 @@ const FIELDS: readonly { field: Field; label: string; show: (v: unknown) => stri
   { field: "align", label: "Hizalama", show: (v) => ({ Justified: "iki yana yaslı", Left: "sola", Right: "sağa", Centered: "ortada" })[String(v)] ?? "karışık" },
 ];
 
-function target(rule: ParaRule): ParaPatch {
+export function target(rule: ParaRule): ParaPatch {
   const t: ParaPatch = {};
   if (rule.font !== undefined) t.font = rule.font;
   if (rule.size !== undefined) t.size = rule.size;
@@ -232,18 +247,20 @@ function same(field: Field, now: unknown, want: unknown): boolean {
   return now === want;
 }
 
-/** What must change; a value Word reports as mixed (null, "") is left alone. */
-function patchFor(now: NoteStyle, want: ParaPatch): { patch: ParaPatch; mixed: boolean } {
+/** What must change; a value Word reports as mixed (null, "") goes to `words` (font, size) or is left alone. */
+function patchFor(now: NoteStyle, want: ParaPatch): { patch: ParaPatch; words: Pick<ParaPatch, "font" | "size"> | null } {
   const patch: Record<string, unknown> = {};
-  let mixed = false;
+  const words: Record<string, unknown> = {};
   for (const { field } of FIELDS) {
     const w = want[field];
     if (w === undefined) continue;
     const n = now[field];
-    if (n === null || n === "" || n === undefined) mixed = true;
+    if (n === null || n === "" || n === undefined) {
+      if (field === "font" || field === "size") words[field] = w;
+    }
     else if (!same(field, n, w)) patch[field] = w;
   }
-  return { patch: patch as ParaPatch, mixed };
+  return { patch: patch as ParaPatch, words: Object.keys(words).length ? words : null };
 }
 
 const outside = (n: number, r: Range) => (r.min !== undefined && n < r.min) || (r.max !== undefined && n > r.max);
@@ -258,7 +275,8 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   const parts = readParts(d.paras);
   const differences: Difference[] = [];
   const findings: Finding[] = [];
-  const paras: { index: number; group: Group; patch: ParaPatch }[] = [];
+  const paras: ParaChange[] = [];
+  const notes: ParaChange[] = [];
   let mixed = 0;
 
   const style = j.styles.includes(d.style) ? null : j.styles[0]!;
@@ -293,28 +311,35 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   };
   const tally = new Map<string, { group: Group; label: string; want: string; count: number; now: Map<string, number> }>();
   const targets = new Map<ParaRule, ParaPatch>();
-  d.paras.forEach((p, index) => {
-    const [group, rule] = groupOf[parts.roles[index]!] ?? [];
-    if (!group || !rule) return;
+  const compare = (p: ParaInfo, index: number, group: Group, rule: ParaRule, out: ParaChange[]) => {
     let want = targets.get(rule);
     if (!want) targets.set(rule, (want = target(rule)));
     // A centred heading was centred on purpose; its indent and alignment stay.
     if (group === "baslik" && p.align === "Centered") want = { ...want, first: undefined, left: undefined, align: undefined };
     const r = patchFor(p, want);
-    if (r.mixed) mixed++;
-    if (!Object.keys(r.patch).length) return;
-    paras.push({ index, group, patch: r.patch });
+    const arabic = r.words !== null && ARABIC.test(p.text);
+    if (arabic) mixed++;
+    if (!r.words && !Object.keys(r.patch).length) return;
+    out.push({ index, group, patch: r.patch, ...(r.words ? { words: r.words } : {}) });
     for (const { field, label, show } of FIELDS) {
-      if (r.patch[field] === undefined) continue;
+      const byWord = !arabic && r.words !== null && field in r.words;
+      if (r.patch[field] === undefined && !byWord) continue;
       const key = `${group}|${field}`;
       const e = tally.get(key) ?? { group, label, want: show(want[field]), count: 0, now: new Map<string, number>() };
       e.count++;
-      const now = show(p[field]);
+      const now = byWord ? "karışık" : show(p[field]);
       e.now.set(now, (e.now.get(now) ?? 0) + 1);
       tally.set(key, e);
     }
+  };
+  d.paras.forEach((p, index) => {
+    const [group, rule] = groupOf[parts.roles[index]!] ?? [];
+    const s = parts.inSection[index];
+    const own = group === "baslik" && s && s !== "ek" && sectionOf(p.text)?.name === s ? j.headings?.[s] : undefined;
+    if (group && rule) compare(p, index, group, own ?? rule, paras);
   });
-  for (const g of ["metin", "oz", "baslik", "kaynakca"] as const)
+  if (j.footnote) d.notes?.forEach((p, index) => { if (p.text.trim()) compare(p, index, "dipnot", j.footnote!, notes); });
+  for (const g of ["metin", "oz", "baslik", "kaynakca", "dipnot"] as const)
     for (const { label } of FIELDS)
       for (const e of tally.values()) {
         if (e.group !== g || e.label !== label) continue;
@@ -328,10 +353,12 @@ export function planFor(j: Journal, d: DocInfo): Plan {
     const { patch } = patchFor(d.noteStyle, want);
     if (Object.keys(patch).length) {
       note = patch;
-      for (const { field, label, show } of FIELDS) if (patch[field] !== undefined) differences.push({ group: "dipnot", label, now: show(d.noteStyle[field]), want: show(want[field]) });
+      for (const { field, label, show } of FIELDS) if (patch[field] !== undefined) differences.push({ group: "dipnot", label: `${label} (yeni dipnotlar için stil)`, now: show(d.noteStyle[field]), want: show(want[field]) });
     }
-  } else if (j.footnote) {
+  } else if (j.footnote && d.notes === null) {
     findings.push({ level: "warning", text: `Bu Word sürümü Dipnot Metni stilini eklentilere açmıyor. Stili elle ayarlayın: ${j.footnote.font ?? ""} ${j.footnote.size ? `${tr(j.footnote.size)} punto` : ""}.`.replace(/ +/g, " ") });
+  } else if (j.footnote && d.notes?.length) {
+    findings.push({ level: "warning", text: "Dipnot Metni stili bulunamadı: var olan dipnotlar uydurulur, sonradan eklenenler eski biçimle gelir; ekleyince yeniden uydurun." });
   }
 
   // What Künye only reports.
@@ -365,6 +392,6 @@ export function planFor(j: Journal, d: DocInfo): Plan {
     const n = d.paras.filter((p) => p.level > 0).length;
     if (n) findings.push({ level: "warning", text: `Dergi başlık stili istemiyor, yalnız "Normal"; belgede başlık stilli ${n} paragraf var. Künye stili değiştirmez (içindekiler ve iç göndermeler ona bağlıdır); göndereceğiniz kopyada değiştirin.` });
   }
-  if (mixed) findings.push({ level: "info", text: `${mixed} paragrafta birden çok yazı tipi ya da punto var (ör. Arapça ibare); bu paragrafların karışık olan özelliği değiştirilmez.` });
-  return { differences, findings, paras, sections, note, style, mixed };
+  if (mixed) findings.push({ level: "info", text: `${mixed} paragrafta Arapça ibare var ve yazı tipi ya da punto karışık: Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.` });
+  return { differences, findings, paras, notes, sections, note, style, mixed };
 }

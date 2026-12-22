@@ -310,15 +310,18 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | No | Durum | Kriter |
 |---|---|---|
 | AC-W6.02-1 | Z | Her kural derginin kendi sayfasından ya da sayfanın verdiği şablondan okunmuş; adres ve okuma tarihi kayıtlı ve arayüzde görünür. Yazmayan kural boş; çelişki açıklanır (`src/core/dergiler.ts`, `test/dergiprofil.test.ts`) |
-| AC-W6.02-2 | Z | Dergilerin Word şablonları depoya girmez, dağıtılmaz; yalnız kurallar |
+| AC-W6.02-2 | Z | Dergilerin Word şablonları depoya girmez, dağıtılmaz; yalnız kurallar ve giriş sayfasının iskeleti (sıra, başlık, alan adları) |
 | AC-W6.02-3 | Z | Önizleme belgeye yazmaz; yalnız işaretlenen gruplar uygulanır (taklit Word) |
 | AC-W6.02-4 | Z | Kapak, tablo, blok alıntı, liste, ortalanmış satır, resim yazısı ve yatay sayfa değişmez; bölümleri tanınmayan belgede metne dokunulmaz |
-| AC-W6.02-5 | Z | Birden çok yazı tipi ya da punto içeren paragraf (Arapça ibare) düzleştirilmez, sayısı bildirilir |
+| AC-W6.02-5 | Z | Birden çok yazı tipi ya da punto içeren paragrafta Arapça kelimeler değişmez, öteki kelimeler tek tek uydurulur; sayısı bildirilir (taklit Word) |
 | AC-W6.02-6 | Z | Uygulanan plan ikinci denetimde fark bırakmaz (beş dergi) |
 | AC-W6.02-7 | Z | Öz, geniş özet, anahtar kelime ve makale uzunluğu derginin sayım kapsamıyla denetlenir; eksik bölüm bildirilir; metin değiştirilmez |
 | AC-W6.02-8 | Z | Sayfa düzenini ya da stilleri açmayan Word'de elle yapılacak yazılır, yapılmış gösterilmez |
 | AC-W6.02-9 | Z | Seçilen dergi belgeyle kaydedilir |
-| AC-W6.02-10 | Z | Gerçek Word'de (Windows M365) gerçek bir makalede denenmiş. **Karşılanmadı** |
+| AC-W6.02-10 | Z | Gerçek Word'de (Windows M365) gerçek bir makalede denenmiş. **Karşılanmadı:** kullanıcının ilk denemesinde (beta.3.26, Cumhuriyet İlahiyat, Word sürümü bilinmiyor) ana metin değişti, dipnotlar değişmedi; düzeltme gerçek Word'de denenmedi |
+| AC-W6.02-12 | Z | Dipnot ve sonnotlar paragraf paragraf okunur ve uydurulur; elle ya da başka stille biçimlenmiş dipnot da değişir, sayısı önizlemede ve sonuçta yazılır |
+| AC-W6.02-13 | Z | Derginin giriş sayfası (başlıklar, yazar ve makale bilgisi, Öz, Abstract, anahtar kelimeler; istiyorsa beyanname ve geniş özet) derginin sırası ve biçimiyle belgeye eklenir; belgede bulunan bölüm işaretsiz gelir, var olan metin değişmez, boş alan köşeli parantezle kalır, bilgi uydurulmaz |
+| AC-W6.02-14 | Z | Yazar bilgisini makalede istemeyen dergide (Cumhuriyet, Akademik Siyer) yazar alanı sunulmaz; yazar bilgisi yalnız bu bilgisayarda saklanır |
 | AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
 
 ## E0.01 — Proje hafızası

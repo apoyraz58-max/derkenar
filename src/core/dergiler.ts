@@ -43,6 +43,8 @@ export interface Journal {
   readonly body: ParaRule;
   readonly abstract?: ParaRule;
   readonly heading?: ParaRule;
+  /** Headings that differ from `heading` (Öz, Kaynakça …). */
+  readonly headings?: Partial<Readonly<Record<SectionName, ParaRule>>>;
   readonly bibliography?: ParaRule;
   readonly footnote?: ParaRule;
   /** Künye style ids the journal accepts, the usual one first. */
@@ -59,6 +61,8 @@ export interface Journal {
   readonly notes: readonly string[];
 }
 
+const SAMER_HEADING: ParaRule = { font: "Book Antiqua", size: 11, bold: true, line: 1.25, before: 6, after: 6, first: 0, left: 0, justify: true };
+const CUID_ABSTRACT: ParaRule = { font: "Gentium Plus", size: 9, bold: true, line: 1 };
 const A4 = { width: 21, height: 29.7 };
 const DERGIPARK = (slug: string) => `https://dergipark.org.tr/tr/pub/${slug}/writing-rules`;
 const TOOL_NOTE = "Dergi, atıfların bir atıf programıyla yapılmasını zorunlu tutuyor ve programları adıyla sayıyor; Künye'nin kabul edilip edilmediğini dergiye sorun.";
@@ -70,12 +74,12 @@ export const JOURNALS: readonly Journal[] = [
     body: { font: "Book Antiqua", size: 11, line: 1.25, before: 6, after: 6, first: 0.7, left: 0, justify: true },
     abstract: { font: "Book Antiqua", size: 10, line: 1, before: 6, after: 6, first: 0, left: 0, justify: true },
     heading: { font: "Book Antiqua", size: 12, bold: true, line: 1.25, before: 6, after: 6, first: 0.7, left: 0, justify: true },
+    headings: { oz: SAMER_HEADING, abstract: SAMER_HEADING, kaynakca: { ...SAMER_HEADING, size: 12 } },
     bibliography: { font: "Book Antiqua", size: 11, line: 1.25, before: 6, after: 6, first: -0.7, left: 0.7, justify: true },
     footnote: { font: "Book Antiqua", size: 10, line: 1, before: 0, after: 0, first: -0.3, left: 0, justify: true },
     styles: ["isnad-dipnotlu"],
     noHeadingStyles: true,
     notes: [
-      "Öz ve Abstract başlıkları 11 punto ve girintisiz, Kaynakça başlığı girintisiz olmalı.",
       "Birinci düzey başlıklar ile Giriş, Sonuç ve Kaynakça tamamen büyük harfle yazılır; Giriş, Sonuç ve Kaynakça dışındaki başlıklar numaralanır (1., 1.1.).",
       "Kaynakça ayrı sayfada başlar. Üstbilgi, altbilgi, sayfa numarası ve yazar bilgisi eklenmez.",
       "Türkçe metinde Ḥ, Ṣ, Ṭ gibi noktalı harfler kullanılmaz (İngilizce başlık, Abstract ve İngilizce kaynak hariç).",
@@ -88,6 +92,7 @@ export const JOURNALS: readonly Journal[] = [
     body: { font: "Gentium Plus", size: 9, line: 1, before: 3, after: 3, first: 1, left: 0, justify: true },
     abstract: { font: "Gentium Plus", size: 9 },
     heading: { font: "Gentium Plus", size: 10, bold: true, line: 1 },
+    headings: { oz: CUID_ABSTRACT, abstract: CUID_ABSTRACT },
     bibliography: { font: "Gentium Plus", size: 9, line: 1, before: 3, after: 3, first: -1, left: 1, justify: true },
     footnote: { font: "Gentium Plus", size: 8, line: 1, before: 0, after: 0, first: -0.5, left: 0.5, justify: true },
     styles: ["isnad-dipnotlu"],

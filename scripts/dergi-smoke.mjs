@@ -24,7 +24,9 @@ export async function smokeDergi(browser, base, fail) {
         t("Ana metnin ilk paragrafı."),
         t("Hücre", { inTable: true }),
         t("Blok alıntı.", { fmt: { leftIndent: 28, rightIndent: 28 } }),
-        t("Arapça ibareli paragraf.", { fmt: { font: { name: "" } } }),
+        t("Karışık Latin.", { words: [{ text: "Karışık ", font: { name: "Calibri", size: 11 } }, { text: "Latin.", font: { name: "Arial", size: 12 } }] }),
+        t("İbare: قال fıkıh", { words: [{ text: "İbare: ", font: { name: "Calibri", size: 10 } }, { text: "قال ", font: { name: "Traditional Arabic", size: 14 } }, { text: "fıkıh", font: { name: "Arial", size: 10 } }] }),
+        { fn: { controls: [], text: "Elle biçimlenmiş dipnot.", layout: { text: "Elle biçimlenmiş dipnot.", fmt: { font: { name: "Arial", size: 12 } } } } },
         t("Sonuç", { style: "Heading1" }),
         t("Sonuç metni."),
         t("Kaynakça", { style: "Heading1" }),
@@ -36,7 +38,7 @@ export async function smokeDergi(browser, base, fail) {
     return { d, errs, context };
   };
   const flow = (d) => d.evaluate(() => window.__doc.flow.map((x) => ({ text: x.text, fmt: x.fmt })));
-  const at = (list, text) => list.find((x) => x.text.startsWith(text)).fmt ?? {};
+  const at = (list, text) => list.find((x) => x.text?.startsWith(text)).fmt ?? {};
   const result = (d, text, what) => d.waitForSelector(`#journal-result:has-text("${text}")`, { timeout: 8000 }).catch(async () => fail(`${what}: ${await d.textContent("#journal-box")} / ${await d.textContent("#message")}`));
 
   {
@@ -48,7 +50,7 @@ export async function smokeDergi(browser, base, fail) {
     await result(d, "Seçilenleri uydur", "fark listesi");
     if (await d.evaluate(() => window.__doc.layoutWrites ?? 0)) fail("önizleme belgenin biçimini değiştirdi");
     const text = await d.textContent("#journal-result");
-    for (const want of ["Calibri → Cambria", "Punto: 10 → 8", "Öz: 5 kelime; dergi 250–500 istiyor", "Anahtar Kelimeler: 3 tane; dergi en az 5 istiyor", "Bulunamayan bölüm: Abstract, Keywords"]) if (!text.includes(want)) fail(`fark listesinde "${want}" yok: ${text}`);
+    for (const want of ["Calibri → Cambria", "Punto: 12 → 8 (1 dipnot paragrafı)", "Punto (yeni dipnotlar için stil): 10 → 8", "Öz: 5 kelime; dergi 250–500 istiyor", "Anahtar Kelimeler: 3 tane; dergi en az 5 istiyor", "Bulunamayan bölüm: Abstract, Keywords"]) if (!text.includes(want)) fail(`fark listesinde "${want}" yok: ${text}`);
     if (text.includes("Sayfa düzeni")) fail("kenar boşlukları zaten uygun, yine de fark gösterildi");
     // Kaynakça işareti kalkar: ona dokunulmaz.
     await d.uncheck('#journal-result input[value="kaynakca"]');
@@ -62,7 +64,13 @@ export async function smokeDergi(browser, base, fail) {
     if (JSON.stringify(at(f, "Makalenin Adı")) !== JSON.stringify({ alignment: "Centered", font: { size: 16, bold: true } })) fail(`kapak değişti: ${JSON.stringify(at(f, "Makalenin Adı"))}`);
     for (const x of ["Hücre", "Topaloğlu"]) if (Object.keys(at(f, x)).some((k) => k !== "font") || Object.keys(at(f, x).font ?? {}).length) fail(`"${x}" değişti: ${JSON.stringify(at(f, x))}`);
     if (at(f, "Blok").leftIndent !== 28 || at(f, "Blok").font?.name) fail("blok alıntı değişti");
-    if (at(f, "Arapça").font.name !== "" || at(f, "Arapça").font.size !== 10) fail(`karışık yazı tipi: ${JSON.stringify(at(f, "Arapça"))}`);
+    const latin = await d.evaluate(() => window.__doc.flow.find((x) => x.text === "Karışık Latin.").words.map((w) => w.font.name + w.font.size));
+    if (latin.join() !== "Cambria10,Cambria10") fail(`karışık yazı tipi: ${latin}`);
+    const words = await d.evaluate(() => window.__doc.flow.find((x) => x.text?.startsWith("İbare")).words.map((w) => w.font.name + w.font.size));
+    if (words.join() !== "Cambria10,Traditional Arabic14,Cambria10") fail(`Arapça ibareli paragraf: ${words}`);
+    const note = await d.evaluate(() => window.__doc.flow.find((x) => x.fn).fn.layout.fmt);
+    if (note.font.name !== "Cambria" || note.font.size !== 8) fail(`elle biçimlenmiş dipnot değişmedi: ${JSON.stringify(note)}`);
+    if (!(await d.textContent("#message")).includes("1 dipnot paragrafı")) fail("dipnot sayısı bildirilmedi");
     if ((await d.evaluate(() => window.__doc.noteStyle.font.size)) !== 8) fail("dipnot stili değişmedi");
     // Uygulamadan sonra yalnız işareti kaldırılan kalır.
     const left = await d.$$eval("#journal-result input[type=checkbox]", (l) => l.map((x) => x.value));
@@ -100,6 +108,36 @@ export async function smokeDergi(browser, base, fail) {
     await context.close();
     if (errs.length) fail("dergi sayfa hatası: " + errs.join("; "));
   }
+  // Giriş sayfası: var olan bölüm yeniden yazılmaz, eksikler derginin sırasıyla eklenir.
+  {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    const before = (await flow(d)).map((x) => x.text).filter(Boolean);
+    await d.selectOption("#journal", "milel");
+    await d.click("#journal-front");
+    await d.waitForSelector("#journal-front-add", { timeout: 8000 }).catch(async () => fail(`giriş formu: ${await d.textContent("#message")}`));
+    if (await d.evaluate(() => window.__doc.layoutWrites ?? 0)) fail("giriş formu belgeye yazdı");
+    const on = await d.$$eval("#journal-front-box input[type=checkbox]", (l) => l.filter((x) => x.checked).map((x) => x.value));
+    if (on.join() !== "yazar,abstract,keywords,bilgi") fail(`eksik bölümler: ${on}`);
+    await d.fill('[data-front="yazar"]', "Deneme Yazarı");
+    await d.fill('[data-front="baslikEn"]', "Test Title");
+    await d.click("#journal-front-add");
+    await d.waitForSelector("#message:has-text('giriş sayfası eklendi')", { timeout: 8000 }).catch(async () => fail(`giriş: ${await d.textContent("#message")}`));
+    const all = await d.evaluate(() => window.__doc.flow.map((x) => ({ text: x.text, fmt: x.fmt, table: x.tableAfter?.length })));
+    const names = all.map((x) => x.text);
+    const order = ["Makalenin Adı", "Deneme Yazarı | [ORCID] | [E-posta]", "Öz", "Anahtar Kelimeler: Fıkıh, Usul, İstihsan", "Test Title", "Abstract", "Keywords", "Giriş"].map((t) => names.indexOf(t));
+    if (order.some((x, i) => x < 0 || (i && x < order[i - 1]))) fail(`giriş sırası: ${names.join(" / ")}`);
+    if (!all.some((x) => x.table === 9)) fail("makale bilgileri tablosu yok");
+    if (before.some((t) => !names.includes(t))) fail("giriş eklenirken belge metni değişti");
+    const t = all.find((x) => x.text === "Test Title").fmt;
+    if (t.alignment !== "Centered" || t.font.size !== 12 || t.font.bold !== true) fail(`İngilizce başlık biçimi: ${JSON.stringify(t)}`);
+    // Yeniden açınca hiçbiri eksik görünmez; yazar bilgisi hatırlanır.
+    await d.click("#journal-front");
+    await d.waitForSelector("#journal-front-add");
+    if ((await d.inputValue('[data-front="yazar"]')) !== "Deneme Yazarı") fail("yazar bilgisi hatırlanmadı");
+    if (await d.$$eval("#journal-front-box input[value=abstract]", (l) => l[0].checked)) fail("eklenen Abstract yine eksik göründü");
+    await context.close();
+    if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
   // Künye Komut.
   {
     const { d, context } = await open(() => {});
@@ -113,6 +151,9 @@ export async function smokeDergi(browser, base, fail) {
       await d.click("#journal-check");
       await result(d, "Seçilenleri uydur", "ekran");
       await (await d.$("#journal-box")).screenshot({ path: `${process.env.SMOKE_SCREENSHOT}/dergi.png` });
+      await d.click("#journal-front");
+      await d.waitForSelector("#journal-front-add");
+      await (await d.$("#journal-front-box")).screenshot({ path: `${process.env.SMOKE_SCREENSHOT}/dergi-giris.png` });
     }
     await context.close();
   }

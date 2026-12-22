@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.27 — Derginin giriş sayfası, dipnotların uydurulması
+
+- **Giriş sayfasını ekle** (Belge → Dergi şablonuna uydur): seçilen derginin giriş kısmı belgeye
+  yazılır: Türkçe ve İngilizce başlık, dergi istiyorsa yazar ve makale bilgisi, Öz, Abstract,
+  anahtar kelimeler, beyanname, geniş özet. Bilgiler pencerede bir kez doldurulur; belgede bulunan
+  bölüm yeniden yazılmaz, boş bırakılan alan köşeli parantezle kalır. Yazar bilgileri yalnız bu
+  bilgisayarda saklanır.
+- **Dipnotlar**: elle ya da başka stille biçimlenmiş dipnotlar da dergiye uydurulur; kaç dipnot
+  paragrafının değişeceği önceden yazılır.
+- Yazı tipi karışık paragraflarda Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.
+- Akademik Siyer ve Cumhuriyet İlahiyat'ta Öz, Abstract ve Kaynakça başlıklarının kendi biçimi uygulanır.
+- Bilinen sorunlar: bu değişiklikler gerçek Word'de henüz denenmedi, belgenin bir kopyasında
+  çalışın (KI-174). Dergi logosu ve derginin kendi dolduracağı metinler eklenmez. Takrir'in giriş
+  sayfası yazım kurallarına göre hazırlandı, şablonu incelenmedi.
+
 ## 0.5.0-beta.3.26 — Dergi şablonuna uydurma
 
 - **Dergi şablonuna uydur** (Belge sekmesi; Künye Komut'ta `>dergi`): dergi seçilir, belgenin
