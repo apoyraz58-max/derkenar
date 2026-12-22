@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-22 — W2.06 hızlı atıf (taklit Word, yerel sunucu)
+
+Boş belge, 6 sorgu, birer kez; Chromium. Ağ gecikmesi yok: gerçek bağlantıda ilk satır daha geç gelir.
+Gerçek Word ölçülmedi; uzun belgede (s700) yeniden ölçülmedi.
+
+| Ölçüm | Ortanca | En çok |
+| --- | --- | --- |
+| Yazmanın bitişinden katalog satırına (180 ms bekleme dahil) | 303 ms | 711 ms (ilk arama) |
+| Enter'dan dipnotun belgeye yazılmasına | 20 ms | 28 ms |
+
 ### 2026-12-17 — Evre 2: normal atıf eklemede gerileme denetimi
 
 **Taklit Word**, s700 (4.900 atıf, 980 eser). Gerçek Word'de ölçülmedi. Kayıtlar

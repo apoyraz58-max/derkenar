@@ -95,6 +95,7 @@ kriterleri `docs/ACCEPTANCE.md`'ye yazılır; adı tek başına kapsamı belli e
 | W2.03 | Atıf pusulası¹: imlecin olduğu yerde kaynağın belgedeki kullanımı, ilk/sonraki atıf durumu ve sıradaki biçim | yeni (temel: eser kullanım haritası AC-ATIF-13/14) | W1.05 |
 | W2.04 | Akıllı iç atıflar: "bk. yukarıda, dn. …, s. …" gibi belge içi göndermeler alan olarak tutulur, numara değişince güncellenir | E5.04 | W1.05 |
 | W2.05 | Kaynaklandırma görevleri: metinde kaynak bekleyen yerler işaretlenir, liste hâlinde izlenir, teslimden önce bildirilir | yeni | W1.05 |
+| W2.06 | Hızlı atıf: katalogdaki ya da yapıştırılan künyedeki eser, kütüphaneye eklenmeden Künye Komut'tan tek Enter ile dipnot olur (kullanıcı isteği 2026-12-22) | yeni | W2.01, W3.02 |
 
 ### Evre 3 — Bibliyografik katalog, Vefeyât, Künye ID, Istılah, kaynak doğrulama
 

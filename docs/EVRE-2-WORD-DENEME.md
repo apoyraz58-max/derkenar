@@ -23,6 +23,9 @@ paragraf.
 | K9 | Arapça başlıklı eseri harekesiz yazımla arayın | Bulunur |
 | K10 | Kısayol manifestiyle kuruluysa: Alt+Shift+Z iki kez (2 sn içinde) | İlk basış Atıf penceresi, ikincisi Künye Komut |
 | K11 | Esc | Kutu kapanır, odak önceki yere döner |
+| K12 | Kütüphanede olmayan bir kitap: "umdetül kari 1/45", satır gelince Enter | Dipnot önizlemedeki gibi; kütüphanedeki kaynak sayısı değişmez |
+| K13 | Aynı eser "2/7"; sonra belgeyi kaydedip kapatın, açın, bir kez daha atıf yapın | Sonraki atıflar kısa biçimde |
+| K14 | Bir künyenin tamamını sayfasıyla yapıştırıp Enter, hemen Ctrl+K, "93", Enter | İki dipnot da yazılır |
 
 ## W2.02 Dipnot hafızası
 

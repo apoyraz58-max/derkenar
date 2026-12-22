@@ -172,6 +172,14 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.05-3 | Z | Tür, öncelik, durum ve bölüme göre süzülür; bölüm istenince başlıklardan okunur |
 | AC-W2.05-4 | Z | "Git" yer imini seçer; metin değiştiyse uyarır, yer silindiyse başka yere gitmez ve kayıtlı metni gösterir; "Bağlantıları doğrula" hepsini denetler |
 | AC-W2.05-5 | Z | Açık görevler belge denetiminde, Teslim bölümünde ve "Düz metne çevir"/Teslim öncesi temizle iletisinde raporlanır; atıf durumu silinince görev yer imleri de silinir |
+| AC-W2.06-1 | Z | Künye Komut'ta "eser cilt/sayfa" yazılınca kütüphanede olmayan eser kitap, makale, Şâmile ve DİA kataloglarından önerilir; Enter dipnotu yazar, kütüphaneye kayıt girmez, künye yalnız belgede saklanır |
+| AC-W2.06-2 | Z | Künyenin tamamı yapıştırılınca (sonundaki sayfayla) aynı şekilde atıf olur; metinden okunduğu satırda ve iletide söylenir |
+| AC-W2.06-3 | Z | Atıf seçili satırın önizlemesiyle aynıdır; tek kaynaklı, ihtilaflı ya da basım bilgisi eksik kayıt satırda ve iletide "kontrol edin" diye işaretlenir; sonuç gelmeden Enter hiçbir şey yazmaz |
+| AC-W2.06-4 | Z | Aynı katalog kaydı belgede tek eserdir: ikinci atıf kısalır, eser sonradan kütüphaneye alınınca belgedeki anahtar korunur; başka baskı ayrı eserdir (`test/hizliatif.test.ts`) |
+| AC-W2.06-5 | Z | Adı yazılan eser, o eser hakkındaki incelemeden önce sıralanır |
+| AC-W2.06-6 | Z | Önceki atıf yazılırken verilen ikinci atıf kaybolmaz |
+| AC-W2.06-7 | Z | Kütüphane ve belgede en az üç sonuç varsa kataloglar yalnız istenince aranır; bağlantı yoksa sonuçların eksik olabileceği yazılır |
+| AC-W2.06-8 | Z | Gerçek Word'de (Windows M365) denenmiş |
 
 ## Evre 3 (W3) — Akademik bilgi altyapısı
 

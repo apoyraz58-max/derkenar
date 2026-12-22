@@ -29,6 +29,7 @@ tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur.
 | W2.03 | Atıf pusulası | Otomatik testleri başarılı | Evre 2: eser kullanım haritası pusulaya genişletildi (toplam, cilt, yer, tekrar, ilk/son, bölüm); eldeki atıf sırasından kurulur; `test/pusula.test.ts`, smoke. KI-152, KI-153. Gerçek Word'de denenmedi (P1–P5) |
 | W2.04 | Akıllı iç atıflar | Otomatik testleri başarılı | Evre 2: REF/PAGEREF/NOTEREF alanları, gizli yer imleri, güncelle ve doğrula, elle yazılmış gönderme taraması; `test/icatif.test.ts`, smoke (taklit Word modeli). KI-156 (P1: gerçek Word doğrulaması şart). Gerçek Word'de denenmedi (I1–I8) |
 | W2.05 | Kaynaklandırma görevleri | Otomatik testleri başarılı | Evre 2: sekiz tür, öncelik, gizli yer imiyle bağ, süzgeç, Git/doğrula, teslim raporu; belge ayarında; `test/gorev.test.ts`, smoke. KI-155. Gerçek Word'de denenmedi (G1–G9) |
+| W2.06 | Hızlı atıf (kütüphaneye eklemeden) | Otomatik testleri başarılı | 2026-12-22: AC-W2.06-1…7 taklit Word'de; `src/core/hizliatif.ts`, `src/addin/pane/hizliatif.ts`, `test/hizliatif.test.ts`, `scripts/hizliatif-smoke.mjs`; ölçüm `docs/BENCHMARKS.md`. KI-172, KI-150. Gerçek Word'de denenmedi (K12–K14) |
 | W3.01 | Katalog kökeni ve hata bildirimi | Kısmen tamamlandı | 2026-12-19 (kullanıcı onayıyla): parça düzeni küçültüldü, sorgu başına ortanca 1.189 → 354 KB gzip, sonuçlar aynı (`docs/BENCHMARKS.md`). İhtilaflı baskılar yayımlandı (260073f, 3.272 kayıt) ve 2026-12-20'de taklit Word'de gerçek kayıtla denendi (KI-161 giderildi; veri niteliği KI-168). Gerçek ağ ölçümü yok. E4.01; KI-030 (lisans) beta'yı engeller |
 | W3.02 | Üç katmanlı arama | Otomatik testleri başarılı | 2026-12-19: atıf arama kutusunda kütüphane, yerleşik katalog ve (istenince) Crossref + K10plus; belirleyici süzgeç, mükerrer ayıklama, tek tıkla ekleme. `src/core/haricarama.ts`, `test/haricarama.test.ts`, smoke; gerçek servislerle ölçüm (ortanca 1,65 sn). Türkçe dizinler (TR Dizin, DergiPark, İSAM) yok (KI-163). Gerçek Word'de denenmedi. E4.02 |
 | W3.03 | Vefeyât şahıs otoritesi Word'de | Otomatik testleri başarılı | 2026-12-19: şahıs kartında kaynaklı ilmî ilişkiler (hoca-talebe, icâzet, reddiye, şerh …) ve her fişte kronoloji hükmü (imkânsız olan reddedilir), karşı taraf yalnız katalogdan ve aynı adlılar ayrı; başlıkta doğum/ölüm ve "ihtilaflı". Meta deposunda `otorite:iliskiler` (şema değişmedi), yedekte. `src/core/otorite/iliski-kayit.ts`, `test/otorite/iliski-kayit.test.ts`, Vefeyât smoke; ölçüm `scripts/bench-iliskiler.mjs`. Önceki kanıtlar: E4.04, E4.07, E4.08 (Şahıslarım, şahıs kartı, alfabeler arası arama, bağlamsal teşhis açıklaması, dış kimlik bağlantıları). Masaüstü Atlas eşitlemesi yok (KI-166). Gerçek Word'de denenmedi |
@@ -101,6 +102,13 @@ demektir; gerçek Word doğrulaması ayrıca yazılır.
 | Kurulum betikleri, şerit parmak izi uyarısı | Gerçek ortam doğrulaması bekliyor | smoke (parmak izi), KI-009 |
 
 ## Günlük
+
+### 2026-12-22 — W2.06: hızlı atıf
+
+Kullanıcı isteği: dipnot beklemeden, en kısa yoldan ve eser eklemeye gerek kalmadan yazılsın.
+Dal `claude/admiring-heisenberg-r4oery`, birleştirilmedi. Katalog verisine dokunulmadı, yeni Office.js
+çağrısı yok, manifest değişmedi. Bu sırada bulunan hata giderildi: önceki atıf yazılırken Künye
+Komut'tan verilen ikinci atıf sessizce kayboluyordu.
 
 ### 2026-12-20 — KI-161 ve W3.04 versiyon/nüsha/pasaj
 
