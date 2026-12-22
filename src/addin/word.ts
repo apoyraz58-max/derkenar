@@ -351,6 +351,8 @@ export interface RefreshWrite {
   /** Bibliography entries; null leaves the bibliography as it is. */
   readonly bibliography: Segment[][] | null;
   readonly hangingIndent: boolean;
+  /** A document laid out for a journal: a bibliography in this style keeps the style's own layout. */
+  readonly bibliographyStyle?: string | null;
   /** Kısaltmalar listesi lines; null leaves the list as it is. */
   readonly abbreviations?: Segment[][] | null;
   /** Positions in `bibliography` that are section headings ("Kitaplar"). */
@@ -383,14 +385,23 @@ export async function refreshDocument(plan: (found: FoundCitation[], lists: Docu
         written++;
       }
     });
-    if (write.bibliography && bibliography[0]) fillBibliography(bibliography[0], write.bibliography, write.hangingIndent, write.bibliographyHeadings);
+    if (write.bibliography && bibliography[0]) {
+      let styled = false;
+      if (write.bibliographyStyle) {
+        const first = bibliography[0].paragraphs.getFirst();
+        first.load("style");
+        await context.sync();
+        styled = first.style === write.bibliographyStyle;
+      }
+      fillBibliography(bibliography[0], write.bibliography, write.hangingIndent, write.bibliographyHeadings, styled);
+    }
     if (write.abbreviations && abbreviations[0]) fillBibliography(abbreviations[0], write.abbreviations.length ? write.abbreviations : [[{ text: "(Atıflarda kısaltma yok.)" }]], false);
     await context.sync();
     return { citations: citations.length, written, bibliography: Boolean(write.bibliography && bibliography[0]) };
   });
 }
 
-function fillBibliography(cc: Word.ContentControl, entries: readonly Segment[][], hanging: boolean, headings: ReadonlySet<number> = new Set()): void {
+function fillBibliography(cc: Word.ContentControl, entries: readonly Segment[][], hanging: boolean, headings: ReadonlySet<number> = new Set(), styled = false): void {
   cc.clear();
   const list = entries.length ? entries : [[{ text: "(Kaynakça boş: belgede atıf yok.)" }]];
   list.forEach((segs, i) => {
@@ -404,6 +415,7 @@ function fillBibliography(cc: Word.ContentControl, entries: readonly Segment[][]
       r.font.underline = seg.underline ? "Single" : "None";
     }
     const heading = headings.has(i);
+    if (styled && !heading) return;
     p.leftIndent = hanging && !heading ? 36 : 0;
     p.firstLineIndent = hanging && !heading ? -36 : 0;
     // A section title: bold, a line of space above (none above the first).

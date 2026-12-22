@@ -5,16 +5,17 @@
  *   Paragraph font, alignment, indents, spacing                         WordApi 1.1
  *   Body.paragraphs with styleBuiltIn, tableNestingLevel, isListItem    WordApi 1.3
  *   Paragraph.getTextRanges, Paragraph.insertTable                      WordApi 1.3
+ *   Document.addStyle, Paragraph.style,
  *   Document.getStyles, Style.font / paragraphFormat, Body.footnotes,
  *   NoteItem.body.paragraphs                                            WordApi 1.5
  *   Section.pageSetup                                                   WordApiDesktop 1.3
  * A part this Word cannot read comes back as null and is never reported as done.
  */
-import { ARABIC, type DocInfo, type Group, type NoteStyle, type ParaChange, type ParaInfo, type ParaPatch, type Plan, type SectionSetup, target } from "../core/dergiprofil.js";
+import { ARABIC, type DocInfo, type Group, type NoteStyle, type ParaChange, type ParaInfo, type ParaPatch, type Plan, type SectionSetup, TEXT_STYLES, type TextStyle, target } from "../core/dergiprofil.js";
 import type { Insertion, Line } from "../core/dergigiris.js";
 import { headingLevel, isCaption, supports } from "./yapi.js";
 
-const PARA = ["text", "styleBuiltIn", "style", "alignment", "tableNestingLevel", "isListItem", "lineSpacing", "spaceBefore", "spaceAfter", "firstLineIndent", "leftIndent", "rightIndent", "font/name", "font/size", "font/bold"].map((x) => `items/${x}`).join(",");
+const PARA = ["text", "styleBuiltIn", "style", "alignment", "tableNestingLevel", "isListItem", "lineSpacing", "spaceBefore", "spaceAfter", "firstLineIndent", "leftIndent", "rightIndent", "font/name", "font/size", "font/bold", "font/italic"].map((x) => `items/${x}`).join(",");
 const PAGE = "pageWidth,pageHeight,topMargin,rightMargin,bottomMargin,leftMargin";
 /** The style's name follows Word's language. */
 const NOTE_STYLES = ["Footnote Text", "Dipnot Metni"];
@@ -36,6 +37,7 @@ interface Read {
   notes: Word.Paragraph[];
   setups: Word.PageSetup[];
   note: Word.Style | null;
+  textStyles: Map<TextStyle, Word.Style>;
   headings: { level: number; style: Word.Style }[];
 }
 
@@ -56,6 +58,8 @@ const infoOf = (p: Word.Paragraph): ParaInfo => ({
   first: p.firstLineIndent,
   left: p.leftIndent,
   right: p.rightIndent,
+  style: p.style,
+  italic: p.font.italic,
 });
 
 async function read(context: Word.RequestContext, style: string): Promise<Read> {
@@ -67,6 +71,8 @@ async function read(context: Word.RequestContext, style: string): Promise<Read> 
   for (const s of candidates) s.load("isNullObject,nameLocal");
   const headStyles = styles ? HEADING_STYLES.map(({ level, name }) => ({ level, style: doc.getStyles().getByNameOrNullObject(name) })) : [];
   for (const s of headStyles) s.style.load("isNullObject,nameLocal");
+  const own = styles ? (Object.keys(TEXT_STYLES) as TextStyle[]).map((key) => ({ key, style: doc.getStyles().getByNameOrNullObject(TEXT_STYLES[key]) })) : [];
+  for (const s of own) s.style.load("isNullObject,nameLocal");
   const notes = styles ? [doc.body.footnotes, doc.body.endnotes] : [];
   for (const n of notes) n.load("items/body/text");
   const sections = pageSetupSupported() ? doc.sections : null;
@@ -75,7 +81,8 @@ async function read(context: Word.RequestContext, style: string): Promise<Read> 
   const note = candidates.find((s) => !s.isNullObject) ?? null;
   const found = headStyles.filter((s) => !s.style.isNullObject);
   const headings = found.filter((s, i) => found.findIndex((x) => x.level === s.level) === i);
-  for (const s of [...(note ? [note] : []), ...headings.map((x) => x.style)]) {
+  const textStyles = own.filter((s) => !s.style.isNullObject);
+  for (const s of [...(note ? [note] : []), ...headings.map((x) => x.style), ...textStyles.map((x) => x.style)]) {
     s.font.load("name,size,bold,color");
     s.paragraphFormat.load("alignment,lineSpacing,spaceBefore,spaceAfter,firstLineIndent,leftIndent");
   }
@@ -83,7 +90,7 @@ async function read(context: Word.RequestContext, style: string): Promise<Read> 
   for (const p of setups) p.load(PAGE);
   const noteParas = notes.flatMap((n) => n.items.map((i) => i.body.paragraphs));
   for (const n of noteParas) n.load(PARA);
-  if (note || headings.length || setups.length || noteParas.length) await context.sync();
+  if (note || headings.length || textStyles.length || setups.length || noteParas.length) await context.sync();
   const inNotes = noteParas.flatMap((n) => n.items);
   const styleInfo = ({ font, paragraphFormat: f }: Word.Style): NoteStyle => ({ font: font.name, size: font.size, bold: font.bold, align: f.alignment, line: f.lineSpacing, before: f.spaceBefore, after: f.spaceAfter, first: f.firstLineIndent, left: f.leftIndent });
   return {
@@ -92,9 +99,11 @@ async function read(context: Word.RequestContext, style: string): Promise<Read> 
     setups,
     note,
     headings,
+    textStyles: new Map(textStyles.map((x) => [x.key, x.style])),
     info: {
       style,
       noteStyle: note ? styleInfo(note) : null,
+      textStyles: styles ? textStyles.map((x) => ({ key: x.key, ...styleInfo(x.style) })) : null,
       headingStyles: styles ? headings.map((x) => ({ level: x.level, color: x.style.font.color, ...styleInfo(x.style) })) : null,
       notes: styles ? inNotes.map(infoOf) : null,
       noteText: styles ? notes.flatMap((n) => n.items.map((i) => i.body.text)).join("\n") : null,
@@ -141,12 +150,78 @@ async function writeWords(context: Word.RequestContext, list: readonly { p: Word
   }
 }
 
+/** Makes or changes Künye's styles. */
+function ensureStyles(context: Word.RequestContext, have: ReadonlyMap<TextStyle, Word.Style>, list: Iterable<readonly [TextStyle, ParaPatch]>): void {
+  for (const [key, patch] of list) {
+    const s = have.get(key) ?? context.document.addStyle(TEXT_STYLES[key], "Paragraph");
+    write(s.font, s.paragraphFormat, patch);
+  }
+}
+
+/**
+ * Gives paragraphs their style. Word drops the direct formatting that covers more than half of a
+ * paragraph when a style is applied, so italics, bold and Arabic words are read first and written
+ * back. A paragraph where that cannot be done exactly keeps its style; returns how many did.
+ */
+async function assignStyles(context: Word.RequestContext, list: readonly { p: Word.Paragraph; info: ParaInfo; name: string }[]): Promise<number> {
+  const isMixed = (x: ParaInfo) => x.font === null || x.size === null || typeof x.bold !== "boolean" || typeof x.italic !== "boolean";
+  const plain = list.filter((x) => !isMixed(x.info));
+  for (let i = 0; i < plain.length; i += BATCH) {
+    for (const { p, info, name } of plain.slice(i, i + BATCH)) {
+      p.style = name;
+      if (info.bold) p.font.bold = true;
+      if (info.italic) p.font.italic = true;
+    }
+    await context.sync();
+  }
+  const mixed = list.filter((x) => isMixed(x.info));
+  let kept = 0;
+  for (let i = 0; i < mixed.length; i += 50) {
+    const part = mixed.slice(i, i + 50).map((x) => ({ ...x, ranges: x.p.getTextRanges([" "], false) }));
+    for (const { ranges } of part) ranges.load("items/text,items/font/name,items/font/size,items/font/bold,items/font/italic");
+    await context.sync();
+    const back: (() => void)[] = [];
+    for (const { p, name, ranges } of part) {
+      const words = ranges.items.map((r) => ({ r, n: r.text.length, bold: r.font.bold as boolean | null, italic: r.font.italic as boolean | null, font: r.font.name, size: r.font.size as number | null, arabic: ARABIC.test(r.text) }));
+      const total = words.reduce((a, w) => a + w.n, 0);
+      const atRisk = (["bold", "italic"] as const).some((k) => words.some((w) => typeof w[k] !== "boolean") && words.reduce((a, w) => a + (w[k] === false ? 0 : w.n), 0) >= total * 0.4);
+      if (atRisk) {
+        kept++;
+        continue;
+      }
+      p.style = name;
+      for (const w of words)
+        if (w.bold || w.italic || w.arabic) back.push(() => {
+          if (w.bold) w.r.font.bold = true;
+          if (w.italic) w.r.font.italic = true;
+          if (w.arabic && w.font) w.r.font.name = w.font;
+          if (w.arabic && w.size) w.r.font.size = w.size;
+        });
+    }
+    await context.sync();
+    for (const f of back) f();
+    await context.sync();
+  }
+  return kept;
+}
+
 /** The document is read again and the plan computed on what it is now, so an edit made after the preview is not overwritten by position. */
-export async function applyLayout(style: string, groups: ReadonlySet<Group>, plan: (d: DocInfo) => Plan): Promise<{ paragraphs: number; sections: number; notes: number; noteStyle: boolean; headingStyles: number }> {
+export async function applyLayout(style: string, groups: ReadonlySet<Group>, plan: (d: DocInfo) => Plan): Promise<{ paragraphs: number; sections: number; notes: number; noteStyle: boolean; headingStyles: number; textStyles: number; kept: number }> {
   need();
   return Word.run(async (context) => {
-    const r = await read(context, style);
-    const p = plan(r.info);
+    let r = await read(context, style);
+    let p = plan(r.info);
+    const styled = p.styled.filter((x) => groups.has(x.group));
+    const making = p.textStyles.filter((x) => groups.has(x.group));
+    let kept = 0;
+    if (styled.length || making.length) {
+      ensureStyles(context, r.textStyles, making.map((x) => [x.key, x.patch] as const));
+      await context.sync();
+      kept = await assignStyles(context, styled.map((x) => ({ p: r.paras[x.index]!, info: r.info.paras[x.index]!, name: TEXT_STYLES[x.key] })));
+      // What the styles did not settle is written on the paragraphs.
+      r = await read(context, style);
+      p = plan(r.info);
+    }
     let sections = 0;
     if (groups.has("sayfa")) {
       for (const { index, patch } of p.sections) {
@@ -177,12 +252,13 @@ export async function applyLayout(style: string, groups: ReadonlySet<Group>, pla
     }
     await context.sync();
     await writeWords(context, todo.flatMap((x) => (x.words ? [{ p: x.p, words: x.words }] : [])));
-    return { paragraphs: inText.length, sections, notes: inNotes.length, noteStyle, headingStyles: heads.length };
+    return { paragraphs: new Set([...styled, ...inText].map((x) => x.index)).size, sections, textStyles: new Set([...styled, ...making].map((x) => x.key)).size, kept, notes: inNotes.length, noteStyle, headingStyles: heads.length };
   });
 }
 
-function writeLine(p: Word.Paragraph, l: Line, asHeading: boolean): void {
-  p.styleBuiltIn = (l.heading && asHeading ? "Heading1" : "Normal") as Word.BuiltInStyleName;
+function writeLine(p: Word.Paragraph, l: Line, asHeading: boolean, styled: boolean): void {
+  if (l.style && styled) p.style = TEXT_STYLES[l.style];
+  else p.styleBuiltIn = (l.heading && asHeading ? "Heading1" : "Normal") as Word.BuiltInStyleName;
   p.alignment = l.center ? "Centered" : l.justify ? "Justified" : "Left";
   p.rightIndent = 0;
   p.font.italic = l.italic === true;
@@ -191,7 +267,7 @@ function writeLine(p: Word.Paragraph, l: Line, asHeading: boolean): void {
 }
 
 /** The journal's front matter; `plan` is computed on the document as it is now. Every part goes in in one run. */
-export async function insertFront(style: string, headingStyles: boolean, plan: (d: DocInfo) => readonly Insertion[]): Promise<number> {
+export async function insertFront(style: string, headingStyles: boolean, plan: (d: DocInfo) => readonly Insertion[], styles: ReadonlyMap<TextStyle, ParaPatch>): Promise<number> {
   need();
   return Word.run(async (context) => {
     const r = await read(context, style);
@@ -199,11 +275,16 @@ export async function insertFront(style: string, headingStyles: boolean, plan: (
     let count = 0;
     // A numbered Başlık 1 would write "1. Öz".
     const asHeading = headingStyles && !r.info.paras.some((x) => x.level === 1 && x.listItem);
-    for (const { before, lines } of plan(r.info)) {
+    const insertions = plan(r.info);
+    const wanted = new Set(insertions.flatMap((x) => x.lines.flatMap((l) => (l.style ? [l.style] : []))));
+    // An existing style is left to "Seçilenleri uydur": changing it here would change the text.
+    const styled = r.info.textStyles !== null;
+    if (styled) ensureStyles(context, r.textStyles, [...styles].filter(([k]) => wanted.has(k) && !r.textStyles.has(k)));
+    for (const { before, lines } of insertions) {
       const next = r.paras[before];
       for (const l of lines) {
         const p = next ? next.insertParagraph(l.text, "Before") : body.insertParagraph(l.text, "End");
-        writeLine(p, l, asHeading);
+        writeLine(p, l, asHeading, styled && l.style !== undefined && styles.has(l.style));
         if (l.table) {
           const t = p.insertTable(l.table.length, 2, "After", l.table.map((x) => [...x]));
           if (l.font) t.font.name = l.font;

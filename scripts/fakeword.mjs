@@ -58,7 +58,7 @@ export const FAKE = String.raw`
     return cc;
   }
   function para(cc, i) {
-    return { leftIndent: 0, firstLineIndent: 0, insertText(t) { const run = { text: t, font: {} }; cc.paras[i].push(run); return { font: run.font }; } };
+    return { get style() { return cc.paraStyle ?? "Normal"; }, load() { return this; }, set leftIndent(v) { cc.indentWrites = (cc.indentWrites ?? 0) + 1; }, set firstLineIndent(v) {}, insertText(t) { const run = { text: t, font: {} }; cc.paras[i].push(run); return { font: run.font }; } };
   }
   const collection = (items) => ({ items, load() { return this; } });
   const bodyControls = () => doc.flow.filter((x) => x.cc).map((x) => x.cc);
@@ -108,20 +108,38 @@ export const FAKE = String.raw`
   const cursorRange = () => range(doc.cursor, doc.cursor);
   // Paragraph layout (W6.02): kept in x.fmt, written only when a value is set; Word's defaults otherwise.
   const LAYOUT = { alignment: "Left", lineSpacing: 12, spaceBefore: 0, spaceAfter: 8, firstLineIndent: 0, leftIndent: 0, rightIndent: 0 };
-  const FONT = { name: "Calibri", size: 11, bold: false };
-  const stored = (get, defaults) => Object.defineProperties({ load() { return this; } }, Object.fromEntries(Object.keys(defaults).map((k) => [k, { enumerable: true, get: () => (k in get() ? get()[k] : defaults[k]), set: (v) => { get()[k] = v; doc.layoutWrites = (doc.layoutWrites ?? 0) + 1; } }])));
+  const FONT = { name: "Calibri", size: 11, bold: false, italic: false };
+  const stored = (get, defaults) => Object.defineProperties({ load() { return this; } }, Object.fromEntries(Object.keys(defaults).map((k) => [k, { enumerable: true, get: () => (k in get() ? get()[k] : typeof defaults[k] === "function" ? defaults[k]() : defaults[k]), set: (v) => { get()[k] = v; doc.layoutWrites = (doc.layoutWrites ?? 0) + 1; } }])));
   // A footnote's paragraph, and words of a paragraph with several fonts (x.words: [{ text, font }]).
   const wordRanges = (x) => collection((x.words ?? []).map((w) => ({ get text() { return w.text; }, load() { return this; }, font: stored(() => w.font, FONT) })));
   const loose = (x) => Object.defineProperties({ get text() { return typeof x.text === "string" ? x.text : ""; }, styleBuiltIn: "FootnoteText", style: "Dipnot Metni", tableNestingLevel: 0, isListItem: false, load() { return this; }, getTextRanges: () => wordRanges(x), font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => (x.fmt ??= {}), LAYOUT)));
   const entryOf = (t) => ({ kind: "text", text: t });
   // With x.words the paragraph's font is what its words have in common, "" / null when they differ.
   const common = (x, k, none) => (new Set(x.words.map((w) => w.font[k])).size === 1 ? x.words[0].font[k] : none);
+  // Künye's paragraph styles (Document.addStyle). Applying one drops the direct formatting that covers
+  // more than half of the paragraph, as Word does.
+  doc.styles = {};
+  const ofStyle = (x, part, defaults) => Object.fromEntries(Object.keys(defaults).map((k) => [k, () => doc.styles[x.named]?.[part][k] ?? defaults[k]]));
+  function applyStyle(x, name) {
+    if (!doc.styles[name]) throw new Error("Word: ItemNotFound " + name);
+    x.named = name;
+    doc.layoutWrites = (doc.layoutWrites ?? 0) + 1;
+    if (!x.words) { x.fmt = {}; return; }
+    const total = x.words.reduce((a, w) => a + w.text.length, 0);
+    for (const k of Object.keys(FONT)) {
+      const by = new Map();
+      for (const w of x.words) by.set(w.font[k] ?? FONT[k], (by.get(w.font[k] ?? FONT[k]) ?? 0) + w.text.length);
+      const [value, n] = [...by].sort((a, b) => b[1] - a[1])[0];
+      if (n * 2 > total) for (const w of x.words) if ((w.font[k] ?? FONT[k]) === value) w.font[k] = doc.styles[name].font[k] ?? FONT[k];
+    }
+  }
+  const styleObject = (name) => ({ isNullObject: false, nameLocal: name, load() { return this; }, font: stored(() => doc.styles[name].font, FONT), paragraphFormat: stored(() => doc.styles[name].format, LAYOUT) });
   const layout = (x) => ({ font: x.words
-    ? { load() { return this; }, get name() { return common(x, "name", ""); }, set name(v) { for (const w of x.words) w.font.name = v; }, get size() { return common(x, "size", null); }, set size(v) { for (const w of x.words) w.font.size = v; }, bold: false }
-    : stored(() => ((x.fmt ??= {}).font ??= {}), FONT) });
-  const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.styleName ?? x.style ?? "Normal"; }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, getTextRanges: () => wordRanges(x), set styleBuiltIn(v) { x.style = v; },
+    ? { load() { return this; }, get name() { return common(x, "name", ""); }, set name(v) { for (const w of x.words) w.font.name = v; }, get size() { return common(x, "size", null); }, set size(v) { for (const w of x.words) w.font.size = v; }, get bold() { return common(x, "bold", null) ?? false; }, get italic() { return x.words.some((w) => w.font.italic) ? (x.words.every((w) => w.font.italic) ? true : null) : false; } }
+    : stored(() => ((x.fmt ??= {}).font ??= {}), ofStyle(x, "font", FONT)) });
+  const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.named ?? x.styleName ?? x.style ?? "Normal"; }, set style(v) { applyStyle(x, v); }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, getTextRanges: () => wordRanges(x), set styleBuiltIn(v) { x.style = v; },
     insertParagraph(t, where) { const n = entryOf(t); doc.flow.splice(doc.flow.indexOf(x) + (where === "Before" ? 0 : 1), 0, n); return paraAt(doc.flow.indexOf(n)); },
-    insertBreak(type) { x.breakAfter = type; }, insertTable(rows, cols, where, values) { x.tableAfter = values; return { font: {} }; }, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, LAYOUT))); };
+    insertBreak(type) { x.breakAfter = type; }, insertTable(rows, cols, where, values) { x.tableAfter = values; return { font: {} }; }, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, ofStyle(x, "format", LAYOUT)))); };
   const selection = {
     get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
@@ -272,7 +290,8 @@ export const FAKE = String.raw`
   const document_ = {
     body,
     // A Turkish Word: the style is found by its Turkish name only.
-    getStyles: () => ({ getByNameOrNullObject: (n) => (n === "Dipnot Metni" ? noteStyle : /^Başlık [1-3]$/.test(n) ? headStyle(Number(n.at(-1))) : { isNullObject: true, load() { return this; } }) }),
+    getStyles: () => ({ getByNameOrNullObject: (n) => (n === "Dipnot Metni" ? noteStyle : /^Başlık [1-3]$/.test(n) ? headStyle(Number(n.at(-1))) : doc.styles[n] ? styleObject(n) : { isNullObject: true, load() { return this; } }) }),
+    addStyle(n) { if (doc.styles[n]) throw new Error("Word: style exists"); doc.styles[n] = { font: {}, format: {} }; return styleObject(n); },
     get sections() { return collection(doc.pages.map((_, i) => ({ pageSetup: stored(() => doc.pages[i], PAGE) }))); },
     getSelection: () => selection,
     get activeWindow() { return { activate() {}, setFocus() { if (doc.desktop === "reddeder") throw new Error("Word: NotImplemented"); doc.focused = (doc.focused ?? 0) + 1; } }; },

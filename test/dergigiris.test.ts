@@ -24,7 +24,7 @@ describe("derginin giriş sayfası", () => {
       const parts = readParts(paras);
       for (const part of f.parts) if (part.section) expect(parts.found.has(part.section), `${j.id} ${part.section}`).toBe(true);
       expect((j.required ?? []).filter((s) => !parts.found.has(s)), j.id).toEqual([]);
-      const plan = planFor(j, { paras, sections: null, noteStyle: null, noteText: null, notes: null, headingStyles: null, style: "isnad-dipnotlu" });
+      const plan = planFor(j, { paras, sections: null, noteStyle: null, noteText: null, notes: null, headingStyles: null, textStyles: null, style: "isnad-dipnotlu" });
       expect(plan.differences.filter((d) => d.group === "oz"), j.id).toEqual([]);
       const heads = plan.paras.filter((x) => x.group === "baslik" && !base.includes(paras[x.index]!)).map((x) => paras[x.index]!.text);
       expect(heads, j.id).toEqual([]);
@@ -53,6 +53,10 @@ describe("derginin giriş sayfası", () => {
     expect(texts.indexOf("Beyanname")).toBeGreaterThan(texts.indexOf("metin"));
     expect(texts.at(-2)).toBe("Extended Abstract");
     for (const x of paras) expect(texts).toContain(x.text);
+  });
+  it("öz ve abstract metni kendi stilinde; başlık ve makale adı değil", () => {
+    const lines = planInsertions(FRONT.cuid!, [h("Giriş")], new Set(["abstract", "oz"]), {}).flatMap((x) => x.lines);
+    expect(lines.map((l) => l.style ?? "")).toEqual(["", "", "abstract", "", "", "oz"]);
   });
   it("bölümü tanınmayan belgede hepsi en başa eklenir", () => {
     const ins = planInsertions(FRONT.cuid!, [p("düz metin")], new Set(["kapak", "abstract", "oz"]), {});

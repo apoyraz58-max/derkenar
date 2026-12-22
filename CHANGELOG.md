@@ -11,6 +11,9 @@
   paragrafının değişeceği önceden yazılır.
 - **Başlık stilleri**: Başlık 1, 2, 3 stillerinin kendisi de dergiye göre ayarlanır ve siyah olur;
   sonradan eklenen başlıklar da uygun gelir.
+- **Metin stilleri**: ana metin, Öz, Abstract ve Kaynakça artık kendi Word stiline bağlanır (Künye Ana
+  Metin, Künye Öz, Künye Abstract, Künye Kaynakça); stiller seçilen derginin biçimindedir. Eser
+  adlarının italiği ve Arapça ibareler korunur. Kaynakça yenilenince derginin girintisi kalır.
 - **Takrir** kuralları derginin Türkçe makale şablonuyla tamamlandı: 16×24 cm kâğıt, paragraf
   aralıkları, dipnot girintisi, İSNAD metin içi stilinin de kabulü.
 - Yazı tipi karışık paragraflarda Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.

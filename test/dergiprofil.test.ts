@@ -6,7 +6,7 @@ import { BUILTIN_STYLES } from "../src/core/styles.js";
 const p = (text: string, more: Partial<ParaInfo> = {}): ParaInfo => ({ text, level: 0, align: "Left", font: "Calibri", size: 11, bold: false, line: 12, before: 0, after: 8, first: 0, left: 0, right: 0, ...more });
 const h = (text: string, level = 1) => p(text, { level });
 const A4 = { width: 595.3, height: 841.9, top: 70.85, right: 70.85, bottom: 70.85, left: 70.85 };
-const doc = (paras: ParaInfo[], more: Partial<DocInfo> = {}): DocInfo => ({ paras, sections: [A4], noteStyle: { font: "Calibri", size: 10, bold: false, align: "Left", line: 12, before: 0, after: 0, first: 0, left: 0 }, noteText: "", notes: [], headingStyles: [], style: "isnad-dipnotlu", ...more });
+const doc = (paras: ParaInfo[], more: Partial<DocInfo> = {}): DocInfo => ({ paras, sections: [A4], noteStyle: { font: "Calibri", size: 10, bold: false, align: "Left", line: 12, before: 0, after: 0, first: 0, left: 0 }, noteText: "", notes: [], headingStyles: [], textStyles: null, style: "isnad-dipnotlu", ...more });
 const vanid = journalById("vanid")!, samer = journalById("samer")!, milel = journalById("milel")!, cuid = journalById("cuid")!, takrir = journalById("takrir")!;
 const texts = (d: DocInfo, j = vanid) => planFor(j, d).findings.map((f) => f.text).join("\n");
 
@@ -100,6 +100,27 @@ describe("farklar ve uygulanacak değerler", () => {
     expect(sectionOf("Kaynakça | References")?.name).toBe("kaynakca");
     expect(sectionOf("Giriş / Sonuç")).toBeNull();
   });
+  it("ana metin, öz, abstract ve kaynakça kendi stiline bağlanır; Arapça paragraf ve kapak bağlanmaz", () => {
+    const paras = [p("Ad"), h("Öz"), p("Özün metni."), h("Abstract"), p("The text."), h("Giriş"), p("metin"), p("هذا نص عربي كامل", { font: "Traditional Arabic", size: 14 }), h("Kaynakça"), p("Eser.")];
+    const plan = planFor(vanid, doc(paras, { textStyles: [] }));
+    expect(plan.styled.map((x) => [x.index, x.key])).toEqual([[2, "oz"], [4, "abstract"], [6, "metin"], [9, "kaynakca"]]);
+    expect(plan.textStyles.map((x) => x.key).sort()).toEqual(["abstract", "kaynakca", "metin", "oz"]);
+    expect(plan.textStyles.find((x) => x.key === "metin")!.patch).toMatchObject({ font: "Cambria", size: 10, line: 15 });
+    expect(plan.differences).toContainEqual({ group: "kaynakca", label: "Stil", now: "—", want: "Künye Kaynakça", count: 1 });
+    expect(plan.paras.find((x) => x.index === 7)!.patch.font).toBeUndefined();
+    expect(plan.paras.find((x) => x.index === 7)!.patch.size).toBeUndefined();
+    // Stilleri okuyamayan Word'de ve yalnız Normal isteyen dergide stil yok; biçim yine uydurulur.
+    expect(planFor(vanid, doc(paras, { textStyles: null })).styled).toEqual([]);
+    const s = planFor(samer, doc(paras, { textStyles: [] }));
+    expect([s.styled, s.textStyles]).toEqual([[], []]);
+    expect(s.paras.length).toBeGreaterThan(0);
+  });
+  it("dergi değişince Künye'nin stili de değişir", () => {
+    const old = { key: "metin" as const, font: "Gentium Plus", size: 9, bold: false, align: "Justified", line: 12, before: 3, after: 3, first: 28.35, left: 0 };
+    const plan = planFor(vanid, doc([h("Giriş"), p("metin", { style: "Künye Ana Metin" })], { textStyles: [old] }));
+    expect(plan.styled).toEqual([]);
+    expect(plan.textStyles[0]!.patch).toEqual({ font: "Cambria", size: 10, line: 15, before: 0, after: 0 });
+  });
   it("başlık stili istemeyen dergide stiller değişmez", () => {
     const style = { level: 1, font: "Calibri", size: 16, bold: false, align: "Left", line: 12, before: 12, after: 0, first: 0, left: 0, color: "#2F5496" };
     expect(planFor(samer, doc([h("Giriş")], { headingStyles: [style] })).headingStyles).toEqual([]);
@@ -121,7 +142,7 @@ describe("farklar ve uygulanacak değerler", () => {
     expect(planFor(vanid, doc([])).style).toBeNull();
   });
   it("Word'ün okuyamadığı fark sayılmaz, elle yapılacak yazılır", () => {
-    const d = doc([h("Giriş")], { sections: null, noteStyle: null, notes: null, headingStyles: null });
+    const d = doc([h("Giriş")], { sections: null, noteStyle: null, notes: null, headingStyles: null, textStyles: null });
     const plan = planFor(samer, d);
     expect(plan.differences.some((x) => x.group === "sayfa" || x.group === "dipnot")).toBe(false);
     expect(texts(d, samer)).toMatch(/üst 2, alt 2, sol 2, sağ 2 cm[\s\S]*Book Antiqua 10 punto/);

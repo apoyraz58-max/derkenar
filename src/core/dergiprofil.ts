@@ -28,7 +28,17 @@ export interface ParaInfo {
   readonly first: number;
   readonly left: number;
   readonly right: number;
+  /** The paragraph style's name. */
+  readonly style?: string;
+  readonly italic?: boolean | null;
 }
+
+/** The styles Künye makes for the parts of an article that have no built-in one. */
+export type TextStyle = "metin" | "oz" | "abstract" | "kaynakca";
+export const TEXT_STYLES: Readonly<Record<TextStyle, string>> = {
+  metin: "Künye Ana Metin", oz: "Künye Öz", abstract: "Künye Abstract", kaynakca: "Künye Kaynakça",
+};
+const STYLE_GROUP: Readonly<Record<TextStyle, Group>> = { metin: "metin", oz: "oz", abstract: "oz", kaynakca: "kaynakca" };
 
 export interface SectionSetup {
   readonly width: number;
@@ -54,6 +64,8 @@ export interface DocInfo {
   readonly noteStyle: NoteStyle | null;
   /** Word's Başlık 1–3 styles, where found (null: this Word cannot read styles). */
   readonly headingStyles: readonly HeadingStyle[] | null;
+  /** Künye's own styles already in the document (null: this Word cannot read styles). */
+  readonly textStyles: readonly (NoteStyle & { readonly key: TextStyle })[] | null;
   readonly noteText: string | null;
   /** Every paragraph of the footnotes and endnotes (null: this Word cannot read them). */
   readonly notes: readonly ParaInfo[] | null;
@@ -119,6 +131,9 @@ export interface Plan {
   readonly sections: readonly { readonly index: number; readonly patch: Partial<SectionSetup> }[];
   /** The Footnote Text style, for notes added later. */
   readonly note: ParaPatch | null;
+  /** Paragraphs that get one of Künye's styles, and those styles as they must be (made if missing). */
+  readonly styled: readonly { readonly index: number; readonly group: Group; readonly key: TextStyle }[];
+  readonly textStyles: readonly { readonly key: TextStyle; readonly group: Group; readonly patch: ParaPatch }[];
   /** The heading styles, for headings added later; `black`: Word's own headings are coloured. */
   readonly headingStyles: readonly { readonly level: number; readonly patch: ParaPatch; readonly black: boolean }[];
   readonly style: string | null;
@@ -284,6 +299,19 @@ const SECTION_TITLES: Readonly<Record<SectionName, string>> = {
   beyanname: "Beyanname", kaynakca: "Kaynakça", extended: "Extended Abstract (geniş özet)",
 };
 
+/** Künye's styles in this journal's layout; none where the journal wants only the Normal style. */
+export function textStyleTargets(j: Journal): Map<TextStyle, ParaPatch> {
+  const rules: readonly (readonly [TextStyle, ParaRule | undefined])[] = j.noHeadingStyles ? [] : [["metin", j.body], ["oz", j.abstract], ["abstract", j.abstract], ["kaynakca", j.bibliography]];
+  return new Map(rules.flatMap(([k, r]) => (r ? [[k, target(r)] as const] : [])));
+}
+
+/** A paragraph written in Arabic keeps its own font, size and style. */
+const mostlyArabic = (text: string): boolean => {
+  if (!ARABIC.test(text)) return false;
+  const letters = text.match(/\p{L}/gu) ?? [];
+  return letters.filter((c) => ARABIC.test(c)).length * 2 > letters.length;
+};
+
 export function planFor(j: Journal, d: DocInfo): Plan {
   const parts = readParts(d.paras);
   const differences: Difference[] = [];
@@ -324,11 +352,19 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   };
   const tally = new Map<string, { group: Group; label: string; want: string; count: number; now: Map<string, number> }>();
   const targets = new Map<ParaRule, ParaPatch>();
+  const note1 = (group: Group, field: string, label: string, now: string, want: string) => {
+    const key = `${group}|${field}|${want}`;
+    const e = tally.get(key) ?? { group, label, want, count: 0, now: new Map<string, number>() };
+    e.count++;
+    e.now.set(now, (e.now.get(now) ?? 0) + 1);
+    tally.set(key, e);
+  };
   const compare = (p: ParaInfo, index: number, group: Group, rule: ParaRule, out: ParaChange[]) => {
     let want = targets.get(rule);
     if (!want) targets.set(rule, (want = target(rule)));
     // A centred heading was centred on purpose; its indent and alignment stay.
     if (group === "baslik" && p.align === "Centered") want = { ...want, first: undefined, left: undefined, align: undefined };
+    if (mostlyArabic(p.text)) want = { ...want, font: undefined, size: undefined };
     const r = patchFor(p, want);
     const arabic = r.words !== null && ARABIC.test(p.text);
     if (arabic) mixed++;
@@ -337,15 +373,23 @@ export function planFor(j: Journal, d: DocInfo): Plan {
     for (const { field, label, show } of FIELDS) {
       const byWord = !arabic && r.words !== null && field in r.words;
       if (r.patch[field] === undefined && !byWord) continue;
-      const key = `${group}|${field}`;
-      const e = tally.get(key) ?? { group, label, want: show(want[field]), count: 0, now: new Map<string, number>() };
-      e.count++;
-      const now = byWord ? "karışık" : show(p[field]);
-      e.now.set(now, (e.now.get(now) ?? 0) + 1);
-      tally.set(key, e);
+      note1(group, field, label, byWord ? "karışık" : show(p[field]), show(want[field]));
     }
   };
+  const styleOf = d.textStyles ? textStyleTargets(j) : new Map<TextStyle, ParaPatch>();
+  const styled: { index: number; group: Group; key: TextStyle }[] = [];
+  const used = new Set<TextStyle>();
   d.paras.forEach((p, index) => {
+    const role = parts.roles[index]!;
+    const at = parts.inSection[index];
+    const key: TextStyle | null = role === "body" ? "metin" : role === "bibliography" ? "kaynakca" : role === "abstract" || role === "keywords" ? (at === "oz" || at === "anahtar" ? "oz" : "abstract") : null;
+    if (key && styleOf.has(key) && !mostlyArabic(p.text)) {
+      used.add(key);
+      if (p.style !== TEXT_STYLES[key]) {
+        styled.push({ index, group: STYLE_GROUP[key], key });
+        note1(STYLE_GROUP[key], "style", "Stil", p.style || "—", TEXT_STYLES[key]);
+      }
+    }
     const [group, rule] = groupOf[parts.roles[index]!] ?? [];
     const s = parts.inSection[index];
     const own = group === "baslik" && s && s !== "ek" && sectionOf(p.text)?.name === s ? j.headings?.[s] : undefined;
@@ -353,12 +397,21 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   });
   if (j.footnote) d.notes?.forEach((p, index) => { if (p.text.trim()) compare(p, index, "dipnot", j.footnote!, notes); });
   for (const g of ["metin", "oz", "baslik", "kaynakca", "dipnot"] as const)
-    for (const { label } of FIELDS)
+    for (const label of ["Stil", ...FIELDS.map((x) => x.label)])
       for (const e of tally.values()) {
         if (e.group !== g || e.label !== label) continue;
         const kinds = [...e.now].sort((a, b) => b[1] - a[1]).map(([k]) => k);
         differences.push({ group: g, label, now: kinds.slice(0, 3).join(", ") + (kinds.length > 3 ? " …" : ""), want: e.want, count: e.count });
       }
+
+  const textStyles: { key: TextStyle; group: Group; patch: ParaPatch }[] = [];
+  for (const key of used) {
+    const now = d.textStyles!.find((x) => x.key === key);
+    const patch = now ? patchFor(now, styleOf.get(key)!).patch : styleOf.get(key)!;
+    if (!Object.keys(patch).length) continue;
+    textStyles.push({ key, group: STYLE_GROUP[key], patch });
+    if (now) differences.push({ group: STYLE_GROUP[key], label: `${TEXT_STYLES[key]} stili`, now: "başka biçimde", want: "derginin biçimi" });
+  }
 
   let note: ParaPatch | null = null;
   if (j.footnote && d.noteStyle) {
@@ -426,5 +479,5 @@ export function planFor(j: Journal, d: DocInfo): Plan {
     if (n) findings.push({ level: "warning", text: `Dergi başlık stili istemiyor, yalnız "Normal"; belgede başlık stilli ${n} paragraf var. Künye stili değiştirmez (içindekiler ve iç göndermeler ona bağlıdır); göndereceğiniz kopyada değiştirin.` });
   }
   if (mixed) findings.push({ level: "info", text: `${mixed} paragrafta Arapça ibare var ve yazı tipi ya da punto karışık: Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.` });
-  return { differences, findings, paras, notes, sections, note, headingStyles, style, mixed };
+  return { differences, findings, paras, notes, sections, note, styled, textStyles, headingStyles, style, mixed };
 }

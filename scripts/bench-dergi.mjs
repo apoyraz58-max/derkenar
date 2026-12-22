@@ -9,7 +9,7 @@ for (const n of [150, 10000]) {
   const times = [];
   for (let i = 0; i < 5; i++) {
     const t = performance.now();
-    planFor(journalById("cuid"), { paras, sections: [], noteStyle: null, headingStyles: null, noteText: text.repeat(n / 10), notes: Array.from({ length: n / 2 }, () => ({ ...base, text: "Ebû Hanîfe, el-Âlim, 12." })), style: "isnad-dipnotlu" });
+    planFor(journalById("cuid"), { paras, sections: [], noteStyle: null, headingStyles: [], textStyles: [], noteText: text.repeat(n / 10), notes: Array.from({ length: n / 2 }, () => ({ ...base, text: "Ebû Hanîfe, el-Âlim, 12." })), style: "isnad-dipnotlu" });
     times.push(performance.now() - t);
   }
   console.log(`${n} paragraf (${n * 80} kelime), ${n / 2} dipnot: ortanca ${times.sort((a, b) => a - b)[2].toFixed(1)} ms`);

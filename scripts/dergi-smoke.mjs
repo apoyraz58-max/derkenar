@@ -26,6 +26,8 @@ export async function smokeDergi(browser, base, fail) {
         t("Blok alıntı.", { fmt: { leftIndent: 28, rightIndent: 28 } }),
         t("Karışık Latin.", { words: [{ text: "Karışık ", font: { name: "Calibri", size: 11 } }, { text: "Latin.", font: { name: "Arial", size: 12 } }] }),
         t("İbare: قال fıkıh", { words: [{ text: "İbare: ", font: { name: "Calibri", size: 10 } }, { text: "قال ", font: { name: "Traditional Arabic", size: 14 } }, { text: "fıkıh", font: { name: "Arial", size: 10 } }] }),
+        t("Eser adı çoğunlukta.", { words: [{ text: "Uzun Eser Adı ", font: { name: "Calibri", size: 11, italic: true } }, { text: "adlı", font: { name: "Calibri", size: 11, italic: false } }] }),
+        t("Bütünüyle italik paragraf.", { fmt: { font: { italic: true } } }),
         { fn: { controls: [], text: "Elle biçimlenmiş dipnot.", layout: { text: "Elle biçimlenmiş dipnot.", fmt: { font: { name: "Arial", size: 12 } } } } },
         t("Sonuç", { style: "Heading1" }),
         t("Sonuç metni."),
@@ -37,7 +39,11 @@ export async function smokeDergi(browser, base, fail) {
     await d.click("#journal-box summary");
     return { d, errs, context };
   };
-  const flow = (d) => d.evaluate(() => window.__doc.flow.map((x) => ({ text: x.text, fmt: x.fmt })));
+  const flow = (d) => d.evaluate(() => window.__doc.flow.map((x) => {
+    // The look: the paragraph's own values over its style's.
+    const s = window.__doc.styles[x.named];
+    return { text: x.text, named: x.named, fmt: s ? { ...s.format, ...x.fmt, font: { ...s.font, ...x.fmt?.font } } : x.fmt };
+  }));
   const at = (list, text) => list.find((x) => x.text?.startsWith(text)).fmt ?? {};
   const result = (d, text, what) => d.waitForSelector(`#journal-result:has-text("${text}")`, { timeout: 8000 }).catch(async () => fail(`${what}: ${await d.textContent("#journal-box")} / ${await d.textContent("#message")}`));
 
@@ -68,6 +74,15 @@ export async function smokeDergi(browser, base, fail) {
     if (latin.join() !== "Cambria10,Cambria10") fail(`karışık yazı tipi: ${latin}`);
     const words = await d.evaluate(() => window.__doc.flow.find((x) => x.text?.startsWith("İbare")).words.map((w) => w.font.name + w.font.size));
     if (words.join() !== "Cambria10,Traditional Arabic14,Cambria10") fail(`Arapça ibareli paragraf: ${words}`);
+    // Ana metin ve Öz kendi stilinde; başlık, kapak, tablo ve işareti kalkan kaynakça değil.
+    const named = (list, x) => list.find((y) => y.text?.startsWith(x)).named ?? "";
+    for (const [x, want] of [["Ana metnin", "Künye Ana Metin"], ["Sonuç metni", "Künye Ana Metin"], ["Karışık", "Künye Ana Metin"], ["İbare", "Künye Ana Metin"], ["Bu makale", "Künye Öz"], ["Anahtar", "Künye Öz"], ["Giriş", ""], ["Makalenin", ""], ["Hücre", ""], ["Blok", ""], ["Topaloğlu", ""]]) if (named(f, x) !== want) fail(`"${x}" stili: ${named(f, x)}`);
+    const styles = await d.evaluate(() => window.__doc.styles);
+    if (Object.keys(styles).sort().join() !== "Künye Ana Metin,Künye Öz") fail(`oluşturulan stiller: ${Object.keys(styles)}`);
+    if (styles["Künye Ana Metin"].font.size !== 10 || styles["Künye Öz"].font.size !== 9 || styles["Künye Ana Metin"].format.lineSpacing !== 15) fail(`stil değerleri: ${JSON.stringify(styles)}`);
+    if (Object.keys(await d.evaluate(() => window.__doc.flow.find((x) => x.text === "Ana metnin ilk paragrafı.").fmt.font ?? {})).length) fail("stilin verdiği biçim paragrafa yeniden yazıldı");
+    const italics = await d.evaluate(() => [window.__doc.flow.find((x) => x.text?.startsWith("Eser adı")).words.map((w) => w.font.italic), window.__doc.flow.find((x) => x.text?.startsWith("Bütünüyle")).fmt.font.italic]);
+    if (JSON.stringify(italics) !== "[[true,false],true]") fail(`italik kayboldu: ${JSON.stringify(italics)}`);
     const note = await d.evaluate(() => window.__doc.flow.find((x) => x.fn).fn.layout.fmt);
     if (note.font.name !== "Cambria" || note.font.size !== 8) fail(`elle biçimlenmiş dipnot değişmedi: ${JSON.stringify(note)}`);
     if (!(await d.textContent("#message")).includes("1 dipnot paragrafı")) fail("dipnot sayısı bildirilmedi");
@@ -139,6 +154,25 @@ export async function smokeDergi(browser, base, fail) {
     if (await d.$$eval("#journal-front-box input[value=abstract]", (l) => l[0].checked)) fail("eklenen Abstract yine eksik göründü");
     await context.close();
     if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
+  // Künye kaynakçayı yenileyince Künye Kaynakça stilinin girintisi kalır; stil başkaysa Künye'ninki yazılır.
+  {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    await d.selectOption("#journal", "vanid");
+    await d.click("#bibliography");
+    await d.waitForFunction(() => window.__doc.flow.some((x) => x.cc?.indentWrites), null, { timeout: 8000 }).catch(() => fail("kaynakça yazılmadı"));
+    const again = (style) => d.evaluate(async (s) => {
+      const cc = window.__doc.flow.find((x) => x.cc?.indentWrites !== undefined).cc;
+      cc.paraStyle = s; cc.indentWrites = 0; cc.paras = [];
+      document.querySelector("#bibliography").click();
+      for (let i = 0; i < 80 && !cc.paras.flat().length; i++) await new Promise((r) => setTimeout(r, 50));
+      return { written: cc.paras.flat().length, indents: cc.indentWrites };
+    }, style);
+    const own = await again("Künye Kaynakça"), other = await again("Normal");
+    if (!own.written || own.indents) fail(`stilli kaynakça: ${JSON.stringify(own)}`);
+    if (!other.written || !other.indents) fail(`stilsiz kaynakça: ${JSON.stringify(other)}`);
+    await context.close();
+    if (errs.length) fail("kaynakça sayfa hatası: " + errs.join("; "));
   }
   // Künye Komut.
   {

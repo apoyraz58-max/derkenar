@@ -1372,7 +1372,7 @@ Vitest içinde `sortBooks`, yerleşik kitap verisinin ilk 4.000 kaydından 40'l�
 | 10.000 paragraf, 800.000 kelime | 165,9 ms |
 
 Aynı gün, dipnotlar da tek tek karşılaştırılırken: 150 paragraf ve 75 dipnot 2,7 ms; 10.000 paragraf ve
-5.000 dipnot 166,5 ms.
+5.000 dipnot 166,5 ms. Metin stilleri de karşılaştırılırken 3,4 ms ve 133,8 ms.
 
 İlk sürüm bölüm metnini her paragrafta yeniden birleştiriyordu: 10.000 paragrafta 9,2 sn; satır listesine
 geçildi. Yalnız "Farkları göster" ve "Seçilenleri uydur" ile çalışır. **Word'ün paragraf biçimlerini okuma

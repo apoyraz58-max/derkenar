@@ -7,7 +7,7 @@
  * Parts already in the document are not written again and nothing in it is moved or replaced.
  */
 import type { ParaRule, SectionName } from "./dergiler.js";
-import { type ParaInfo, readParts } from "./dergiprofil.js";
+import { type ParaInfo, type TextStyle, readParts, sectionOf } from "./dergiprofil.js";
 
 export type FieldId = "baslik" | "baslikEn" | "yazar" | "unvan" | "kurum" | "kurumEn" | "sehir" | "eposta" | "orcid";
 export type Fields = Partial<Record<FieldId, string>>;
@@ -25,6 +25,8 @@ export interface Line extends ParaRule {
   readonly italic?: boolean;
   /** Written in the Başlık 1 style, so it is in the navigation pane and the contents. */
   readonly heading?: boolean;
+  /** Künye's style for this line (set by planInsertions). */
+  readonly style?: TextStyle;
   /** The next line begins a new page. */
   readonly pageBreak?: boolean;
   /** A two-column table instead of a paragraph. */
@@ -237,6 +239,12 @@ export interface Insertion {
   readonly lines: readonly Line[];
 }
 
+/** The text of Öz, Abstract and the keywords; their headings and titles keep their own layout. */
+function styleFor(part: FrontPart, l: Line): { style?: TextStyle } {
+  if (!part.section || part.section === "beyanname" || l.center || l.heading || sectionOf(l.text)?.rest === "") return {};
+  return { style: part.section === "oz" || part.section === "anahtar" ? "oz" : "abstract" };
+}
+
 /** Where each chosen part goes, keeping the journal's order around the parts already there. */
 export function planInsertions(f: FrontMatter, paras: readonly ParaInfo[], chosen: ReadonlySet<string>, fields: Fields): Insertion[] {
   const p = readParts(paras);
@@ -244,7 +252,7 @@ export function planInsertions(f: FrontMatter, paras: readonly ParaInfo[], chose
   const out: { before: number; lines: Line[] }[] = [];
   let at = 0;
   for (const part of f.parts) {
-    const lines = part.lines.map((l) => ({ ...l, text: fillLine(l.text, fields), ...(l.table ? { table: l.table } : {}) }));
+    const lines = part.lines.map((l) => ({ ...l, text: fillLine(l.text, fields), ...styleFor(part, l) }));
     if (!chosen.has(part.id)) {
       // An existing part: what follows it in the template goes after it.
       if (part.place !== "front") continue;
