@@ -150,7 +150,7 @@ export const FAKE = String.raw`
           if (noteAtCursor()) throw Object.assign(new Error("Word: NotAllowed"), { code: "NotAllowed" });
           const fn = { controls: [], text: "" };
           insertAtCursor({ fn });
-          return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.controls.push(cc); return cc; } }; } }; } } };
+          return { reference: { getRange() { return { select() { doc.noteCursor = null; doc.cursor = doc.flow.findIndex((x) => x.fn === fn) + 1; doc.cursorAfterMark = true; } }; } }, body: { getRange() { return { insertText(t) { return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.controls.push(cc); return cc; } }; } }; } } };
         },
       };
     },
@@ -250,6 +250,7 @@ export const FAKE = String.raw`
   const document_ = {
     body,
     getSelection: () => selection,
+    get activeWindow() { return { activate() {}, setFocus() { if (doc.desktop === "reddeder") throw new Error("Word: NotImplemented"); doc.focused = (doc.focused ?? 0) + 1; } }; },
     getBookmarkRangeOrNullObject(name) {
       const b = doc.bookmarks[name];
       const i = b ? markPos(b) : -1;
@@ -269,7 +270,7 @@ export const FAKE = String.raw`
     AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     EventType: { DocumentSelectionChanged: "sel" },
     context: {
-      requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
+      requirements: { isSetSupported: (name, v) => (name === "WordApiDesktop" && Boolean(doc.desktop)) || name === "WordApi" && (v !== "1.5" || doc.footnotes) },
       document: {
         settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }), refreshAsync: (cb) => cb?.({ status: "succeeded" }) },
         addHandlerAsync: (_t, h, cb) => {

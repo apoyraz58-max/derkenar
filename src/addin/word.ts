@@ -106,14 +106,15 @@ export const UNTRACKED_PLACE = "Atıf buraya eklenmedi: imleç metin kutusunda, 
 
 /**
  * `place`: the body type insertionPoint read a moment ago (spares a round trip);
- * without it the cursor's place is read here.
+ * without it the cursor's place is read here. `toText`: the cursor goes on after the note's
+ * mark in the text, not inside the note.
  */
-export async function insertCitation(id: string, segments: readonly Segment[], want: Placement, place?: string | null): Promise<Placement> {
+export async function insertCitation(id: string, segments: readonly Segment[], want: Placement, place?: string | null, toText = false): Promise<Placement> {
   if (place === undefined) place = await cursorBody();
   if (place && !TRACKED_BODIES.has(place)) throw new Error(UNTRACKED_PLACE);
   if (want === "text") return insertCitationAt(id, segments, "text");
   try {
-    return await insertCitationAt(id, segments, want);
+    return await insertCitationAt(id, segments, want, toText);
   } catch (e) {
     // Word refuses a note inside a note, a comment or a text box: write the citation where the cursor is.
     if (/NotAllowed|InvalidArgument|GeneralException|notAllowed/i.test(String((e as { code?: string }).code ?? e))) return insertCitationAt(id, segments, "text");
@@ -121,24 +122,51 @@ export async function insertCitation(id: string, segments: readonly Segment[], w
   }
 }
 
-async function insertCitationAt(id: string, segments: readonly Segment[], want: Placement): Promise<Placement> {
+async function insertCitationAt(id: string, segments: readonly Segment[], want: Placement, toText = false): Promise<Placement> {
   return Word.run(async (context) => {
     const end = context.document.getSelection().getRange("End");
     const text = segments.map((s) => s.text).join("") || "…";
     const where: Placement = want !== "text" && footnotesSupported() ? want : "text";
     let range: Word.Range;
+    let mark: Word.Range | null = null;
     if (where === "text") range = end.insertText(text, "End");
     else {
       const note = where === "endnote" ? end.insertEndnote("") : end.insertFootnote("");
+      if (toText) mark = note.reference;
       range = note.body.getRange("End").insertText(text, "End");
     }
     const cc = range.insertContentControl();
     setupControl(cc, id);
     writeRuns(cc, segments, true);
-    cc.getRange("After").select("Start");
+    if (mark) mark.getRange("End").select("End");
+    else cc.getRange("After").select("Start");
     await context.sync();
     return where;
   });
+}
+
+/** Whether this Word may be asked to take the keyboard back from the pane (WordApiDesktop 1.4). */
+export function canReturnToText(): boolean {
+  try {
+    return Office.context.requirements.isSetSupported("WordApiDesktop", "1.4");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The keyboard goes back to the document, so typing continues. Microsoft describes setFocus only
+ * for e-mail windows and it is not tried in a real Word yet: a refusal changes nothing.
+ */
+export async function returnToText(): Promise<void> {
+  if (!canReturnToText()) return;
+  await Word.run(async (context) => {
+    const win = context.document.activeWindow;
+    win.activate();
+    await context.sync();
+    win.setFocus();
+    await context.sync();
+  }).catch(() => undefined);
 }
 
 /** Opens the Künye pane whenever this document opens, so automatic updates keep running. */

@@ -873,7 +873,7 @@ async function citeOne(refs: CiteRef[]): Promise<boolean> {
   S.editing = null;
   S.basketDirty = true;
   renderBasket();
-  await insert();
+  await insert(true);
   // A citation that could not be written stays in the basket.
   return !S.basket.length;
 }
@@ -917,9 +917,10 @@ function defaultHeadword(ref: CiteRef): string {
 
 let inserting: Promise<void> | null = null;
 
-export async function insert(): Promise<void> {
+/** `back`: given from the keyboard; a new citation done, the cursor and the keyboard return to the text. */
+export async function insert(back = false): Promise<void> {
   if (inserting) return;
-  inserting = insertOnce();
+  inserting = insertOnce(back && word.canReturnToText());
   try {
     await inserting;
   } finally {
@@ -932,7 +933,7 @@ function focusSearch(): void {
   if ($("komut").hidden) $<HTMLInputElement>("q").focus();
 }
 
-async function insertOnce(): Promise<void> {
+async function insertOnce(back: boolean): Promise<void> {
   if (S.editing && !S.basket.length) return deleteEditing();
   if (!S.basket.length) {
     const top = results[cursor];
@@ -948,6 +949,7 @@ async function insertOnce(): Promise<void> {
     $("basket").children[missing]?.querySelector<HTMLInputElement>('[data-f="madde"]')?.focus();
     return;
   }
+  const editing = Boolean(S.editing);
   await run(S.editing ? "Atıf güncelleniyor" : "Atıf ekleniyor", async () => {
     const r = await getRenderer();
     const d = doc();
@@ -1001,6 +1003,7 @@ async function insertOnce(): Promise<void> {
         $<HTMLInputElement>("q").value = "";
         search();
         focusSearch();
+        if (back) await word.returnToText();
         return;
       }
       const id = newCitationId();
@@ -1010,7 +1013,7 @@ async function insertOnce(): Promise<void> {
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";
       // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
-      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want, typeof point?.place === "string" ? point.place : undefined)), (w) => ({ yer: w }));
+      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want, typeof point?.place === "string" ? point.place : undefined, back)), (w) => ({ yer: w }));
       word.enableAutoOpen();
       // Hızlı yazım, or a long document still being prepared in the background: the citation
       // stays provisional (told in the banner, kept in the document) and is put in order later.
@@ -1031,6 +1034,7 @@ async function insertOnce(): Promise<void> {
     $<HTMLInputElement>("q").value = "";
     search();
     focusSearch();
+    if (back && !editing && $("komut").hidden) await word.returnToText();
   });
 }
 
@@ -1146,6 +1150,34 @@ function wireTemplates(): void {
   void loadTemplates();
 }
 
+let libraryReady = false;
+let earlyEnter: KeyboardEvent | null = null;
+let openPalette: (text: string) => void = () => undefined;
+
+/** Künye Komut's opener (it imports this file). */
+export function onNotInLibrary(open: (text: string) => void): void {
+  openPalette = open;
+}
+
+/** The library is read and the results are drawn: an Enter pressed before that is done now. */
+export function citeReady(): void {
+  libraryReady = true;
+  const e = earlyEnter;
+  earlyEnter = null;
+  if (e) $<HTMLInputElement>("q").onkeydown?.(e);
+}
+
+/**
+ * Enter on words the library does not know: Künye Komut goes on with them, where the catalogs and
+ * a whole reference are cited with one more Enter. Never over a citation being built or edited.
+ */
+function handOver(): boolean {
+  const text = $<HTMLInputElement>("q").value.trim();
+  if (!text || results.length || S.basket.length || S.editing) return false;
+  openPalette(text);
+  return true;
+}
+
 export function wireCite(): void {
   wireEditions({
     cite: (item, at) => {
@@ -1185,18 +1217,26 @@ export function wireCite(): void {
   onShow("atif", updateSuggestions);
   q.oninput = search;
   q.onkeydown = (e) => {
+    if (e.key === "Enter" && !libraryReady) {
+      // Typed while the pane was still opening: done as soon as the library is there.
+      e.preventDefault();
+      earlyEnter = e;
+      return;
+    }
     if (e.key === "ArrowDown") (e.preventDefault(), moveCursor(1));
     else if (e.key === "ArrowUp") (e.preventDefault(), moveCursor(-1));
     else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
+      if (handOver()) return;
       if (S.editing && !S.basketDirty && q.value.trim()) {
         const item = results[cursor];
         if (!item) return;
         addSearchResult(item);
       }
-      void insert();
+      void insert(true);
     } else if (e.key === "Enter") {
       e.preventDefault();
+      if (handOver()) return;
       const item = results[cursor];
       if (item) addSearchResult(item);
       q.select();

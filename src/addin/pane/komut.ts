@@ -12,7 +12,7 @@ import type { CiteRef } from "../../core/types.js";
 import { type Item, creatorLine, isNoteItem, titleOf, yearOf } from "../../core/zotero.js";
 import { getMeta, setMeta } from "../store.js";
 import { $, S, h, run, setMessage, showView, work } from "./core.js";
-import { addToBasket, citeNow, clearBasket, getHafiza, lastCitedWork, loadHafiza, previewText, search, toggleDocFavorite, updateHafiza } from "./cite.js";
+import { addToBasket, citeNow, clearBasket, getHafiza, lastCitedWork, loadHafiza, onNotInLibrary, previewText, search, toggleDocFavorite, updateHafiza } from "./cite.js";
 import { type QuickHit, catalogWorks, documentWorks, typedReference } from "./hizliatif.js";
 import { openVefeyatQuery } from "./vefeyat.js";
 
@@ -262,7 +262,10 @@ function catalogSection(q: ReturnType<typeof parseQuick>, shown: readonly Item[]
   }
   const found = catalogWorks(words, refill);
   if (!found) return [head, { title: "Kataloglarda aranıyor…", disabled: "Sonuçlar gelince burada görünür" }];
-  const rows = found.hits.filter((x) => !shown.some((w) => w.key === x.item.key)).map((x) => quickRow(x, q));
+  const hits = found.hits.filter((x) => !shown.some((w) => w.key === x.item.key));
+  // A cilt was typed: an article or a madde (its cilt is the record's own) cannot be what is meant.
+  if (q.volume) hits.sort((a, b) => Number(OWN_VOLUME.has(a.item.itemType)) - Number(OWN_VOLUME.has(b.item.itemType)));
+  const rows = hits.map((x) => quickRow(x, q));
   if (found.failed) rows.push({ title: "Kataloglara ulaşılamadı, sonuçlar eksik olabilir", disabled: "Bağlantıyı denetleyin; künyenin tamamını yapıştırarak da atıf yapabilirsiniz" });
   return rows.length ? [head, ...rows] : [];
 }
@@ -416,6 +419,7 @@ async function runCommand(id: string): Promise<void> {
 
 export function wireKomut(run: (query: string) => Promise<void>): void {
   dispatch = run;
+  onNotInLibrary(openKomut);
   void getMeta<string[]>("komut:son").then((v) => void (recentCommands = Array.isArray(v) ? v.filter((x) => typeof x === "string") : []), () => undefined);
   void getMeta<string[]>("komut:favori").then((v) => void (favoriteCommands = Array.isArray(v) ? v.filter((x) => typeof x === "string") : []), () => undefined);
   $("komut-open").onclick = () => openKomut();
