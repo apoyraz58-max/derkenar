@@ -39,7 +39,8 @@ tablo); eski E ve K satırları ikinci tabloda kimlik ve kanıtlarıyla korunur.
 | W3.06 | Kaynak doğrulama | Otomatik testleri başarılı | 2026-12-18: çekirdek `src/core/dogrulama.ts` (altı sonuç, alan bazında karşılaştırma, baskı ayrımı), kayıt düzenleyicide ve Denetim'de; `test/dogrulama.test.ts`, smoke. Haricî kaynak ve ölçüm yok (KI-158, KI-159). Gerçek Word'de denenmedi |
 | W4.01–W4.05 | Fiş, Pasaj, Şâmile, Meclis, Radar | Başlanmadı | Meclis ve Radar kapsamı kullanıcıyla kesinleşecek |
 | W5.01–W5.05 | Köprü, Tahkik, baskı eşleştirme, nakil zinciri, Mizan | Başlanmadı | E5.07 çekirdeği var (W5.04). Köprü ve Mizan kapsamı kullanıcıyla kesinleşecek |
-| W6.01–W6.06 | Editör, dergi profilleri, kaynakça çapraz denetimi, revizyon raporu, teslim sihirbazı, beta | Başlanmadı | W6.03/W6.05 temeli: belge denetimi, teslim temizliği |
+| W6.02 | Dergi profilleri | Otomatik testleri başarılı | 2026-12-22 (kullanıcı isteğiyle öne alındı): Belge → Dergi şablonuna uydur; beş dergi, fark listesi, seçilenleri uygulama, uzunluk ve bölüm denetimi. `src/core/dergiler.ts`, `src/core/dergiprofil.ts`, `src/addin/dergi-word.ts`, `test/dergiprofil.test.ts`, `scripts/dergi-smoke.mjs`. Gerçek Word denenmedi (KI-174) |
+| W6.01, W6.03–W6.06 | Editör, kaynakça çapraz denetimi, revizyon raporu, teslim sihirbazı, beta | Başlanmadı | W6.03/W6.05 temeli: belge denetimi, teslim temizliği |
 
 ## Önceki iş paketleri (E0–E6, K)
 

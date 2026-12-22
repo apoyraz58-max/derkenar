@@ -134,7 +134,7 @@ kriterleri `docs/ACCEPTANCE.md`'ye yazılır; adı tek başına kapsamı belli e
 | Kimlik | İş paketi | Devraldığı | Bağımlılık |
 | --- | --- | --- | --- |
 | W6.01 | Künye Editör: belge yazım kuralları denetimi | E6.01 | W1.04, W3.05 |
-| W6.02 | Dergi profilleri: dergi ve kurum yazım kuralları paketleri | E6.01 (kısım) | W6.01 |
+| W6.02 | Dergi profilleri: dergi ve kurum yazım kuralları paketleri (kullanıcı isteğiyle öne alındı 2026-12-22) | E6.01 (kısım) | — |
 | W6.03 | Kaynakça çapraz denetimi: dipnot ↔ kaynakça ↔ kütüphane tutarlılığı | yeni (temel: AC-ATIF-9/10) | W1.05 |
 | W6.04 | Revizyon raporu: iki sürüm arasında atıf ve kaynak değişikliklerinin raporu | yeni | W6.03 |
 | W6.05 | Teslim sihirbazı: denetim, temizlik ve dışa aktarmanın tek akışta toplanması | yeni (temel: teslim temizliği, belge denetimi) | W6.01, W6.03 |

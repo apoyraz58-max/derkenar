@@ -301,6 +301,26 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-13 | Z | Toplu değiştirme önizlemeyle: "önce → sonra (sayı)" onay kutuları, yalnız seçilenler, tam sözcük ve büyük/küçük harf korunur, Künye içerik denetimlerindeki (atıf, kaynakça) metne dokunulmaz, eş yazımlı terimde tercih seçilmeden önerilmez |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
 
+## Evre 6 (W6) — Editör, dergi profilleri, teslim
+
+#### W6.02 — Dergi profilleri
+
+Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı. W6.01'e bağlı değildir.
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W6.02-1 | Z | Her kural derginin kendi sayfasından ya da sayfanın verdiği şablondan okunmuş; adres ve okuma tarihi kayıtlı ve arayüzde görünür. Yazmayan kural boş; çelişki açıklanır (`src/core/dergiler.ts`, `test/dergiprofil.test.ts`) |
+| AC-W6.02-2 | Z | Dergilerin Word şablonları depoya girmez, dağıtılmaz; yalnız kurallar |
+| AC-W6.02-3 | Z | Önizleme belgeye yazmaz; yalnız işaretlenen gruplar uygulanır (taklit Word) |
+| AC-W6.02-4 | Z | Kapak, tablo, blok alıntı, liste, ortalanmış satır, resim yazısı ve yatay sayfa değişmez; bölümleri tanınmayan belgede metne dokunulmaz |
+| AC-W6.02-5 | Z | Birden çok yazı tipi ya da punto içeren paragraf (Arapça ibare) düzleştirilmez, sayısı bildirilir |
+| AC-W6.02-6 | Z | Uygulanan plan ikinci denetimde fark bırakmaz (beş dergi) |
+| AC-W6.02-7 | Z | Öz, geniş özet, anahtar kelime ve makale uzunluğu derginin sayım kapsamıyla denetlenir; eksik bölüm bildirilir; metin değiştirilmez |
+| AC-W6.02-8 | Z | Sayfa düzenini ya da stilleri açmayan Word'de elle yapılacak yazılır, yapılmış gösterilmez |
+| AC-W6.02-9 | Z | Seçilen dergi belgeyle kaydedilir |
+| AC-W6.02-10 | Z | Gerçek Word'de (Windows M365) gerçek bir makalede denenmiş. **Karşılanmadı** |
+| AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
+
 ## E0.01 — Proje hafızası
 
 | Kimlik | Z | Kriter |

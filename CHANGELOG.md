@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## Yayımlanmadı
+
+- **Dergi şablonuna uydur** (Belge sekmesi; Künye Komut'ta `>dergi`): dergi seçilir, belgenin
+  biçimi derginin yayımladığı kurallarla karşılaştırılır, yalnız işaretlenen farklar uygulanır
+  (atıf stili, kenar boşlukları, ana metin, öz, başlıklar, kaynakça, dipnot). Öz ve anahtar kelime
+  sayısı, makale uzunluğu ve eksik bölümler bildirilir. İlk beş dergi: Akademik Siyer, Cumhuriyet
+  İlahiyat, Milel ve Nihal, Takrir, Van İlahiyat. Gerçek Word'de henüz denenmedi (KI-174).
+
 ## 0.5.0-beta.3.25 — Tez taşıma, hızlı atıf, pencereye kısa geçiş
 
 - **Tezi başka programdan taşıma** (Belge → Başka programla eklenmiş atıflar): dipnotların yazısı,

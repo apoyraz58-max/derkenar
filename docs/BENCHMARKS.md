@@ -1361,3 +1361,16 @@ Vitest içinde `sortBooks`, yerleşik kitap verisinin ilk 4.000 kaydından 40'l�
 | Yıla göre | 0,03 ms |
 
 İndirme değişmedi: `shardedSearch` önceden de 40 adayı indirip sıralıyordu, yalnız ilk 15'i dönüyordu; şimdi 40'ı döner. Başka sıralamada 15 yerine en çok 40 satır çizilir; çizim süresi ölçülmedi. Word'de ölçülmedi.
+
+## 22 Aralık 2026 — Dergi şablonu farkları (W6.02)
+
+`node scripts/bench-dergi.mjs` (5 çalıştırmanın ortancası; aynı kapsayıcı; yapay metin).
+
+| Ölçüm | Ortanca |
+|---|---|
+| 150 paragraf, 12.000 kelime (makale) | 3,4 ms |
+| 10.000 paragraf, 800.000 kelime | 165,9 ms |
+
+İlk sürüm bölüm metnini her paragrafta yeniden birleştiriyordu: 10.000 paragrafta 9,2 sn; satır listesine
+geçildi. Yalnız "Farkları göster" ve "Seçilenleri uydur" ile çalışır. **Word'ün paragraf biçimlerini okuma
+ve yazma süresi ölçülmedi.**
