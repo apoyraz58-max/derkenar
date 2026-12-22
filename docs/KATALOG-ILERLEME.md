@@ -990,3 +990,14 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   çıkmadı; yeni kural yazılmadı, kayıtlar incelemede.
 - Sıradaki adım: ilahiyat baskılarında isnad:name-caps (851) ve isnad:nisba-article (428) uyarılarını kaynak
   kanıtıyla düzeltilebilecek olanlar açısından ölçmek.
+
+## 22 Aralık 2026 (TR) — akşam 22:48
+
+- Kalite işi: ISAM ana girişi "Tirmizî, Ebû Îsâ Muhammed b. Îsâ b. Sevre et-Tirmizî, 279/892" biçiminde nisbeyi ad
+  kısmının sonunda harf-i tarifle tekrarlıyordu; adaptör bu tekrarı düşürür (öteki ISAM girişleri gibi:
+  "Nevevî, Ebû Zekeriyyâ Yahyâ b. Şeref b. Mürî"). Başka bir nisbe ("es-Sülemî") korunur. Gözlem kanıtı aynen saklanır.
+  Etkilenen 38 katkı (Tirmizî 36, Deylemî 1, Malini 1); yerleşik veride 25 kitapta ad düzeldi. İSNAD önerisi artık
+  "et-Tirmizî et-Tirmizî" yerine doğru "et-" ekini gösteriyor.
+- Yeniden kurulum: baskı 222.131, ilahiyat 39.658 (değişmedi). İncelemede 18.747; geçersiz ISBN 999. Yerleşik veri
+  222.131 kitap, ihtilaflı 2.332. typecheck, 1.478 test ve derleme geçti. ISAM toplayıcısı boşta.
+- Sıradaki adım: isnad:name-caps (851) uyarılarından Türkçe harf belirsizliği (I/İ) olmadan düzeltilebilenleri ölçmek.
