@@ -24,7 +24,9 @@ describe("dergi profilleri: veri", () => {
   it("derginin yazmadığı ya da çelişen kural boş kalır", () => {
     expect(samer.abstractWords).toBeUndefined();
     expect(takrir.words).toBeUndefined();
-    expect(takrir.body.after).toBeUndefined();
+    // Sayfa "6 nk" diyor, önce ve sonra olduğu Türkçe makale şablonunda yazılı.
+    expect([takrir.body.before, takrir.body.after]).toEqual([6, 6]);
+    expect([takrir.page!.width, takrir.page!.height]).toEqual([16, 24]);
     expect(milel.page!.width).toBeUndefined();
   });
 });
@@ -93,6 +95,10 @@ describe("farklar ve uygulanacak değerler", () => {
     expect(plan.headingStyles).toEqual([{ level: 1, patch: { size: 11 }, black: true }, { level: 3, patch: {}, black: true }]);
     expect(plan.differences).toContainEqual({ group: "baslik", label: "Punto (Başlık 1 stili)", now: "16", want: "11" });
     expect(plan.differences).toContainEqual({ group: "baslik", label: "Renk (Başlık 1, 3 stili)", now: "renkli", want: "siyah" });
+  });
+  it("iki dilli kaynakça başlığı tanınır (Takrir)", () => {
+    expect(sectionOf("Kaynakça | References")?.name).toBe("kaynakca");
+    expect(sectionOf("Giriş / Sonuç")).toBeNull();
   });
   it("başlık stili istemeyen dergide stiller değişmez", () => {
     const style = { level: 1, font: "Calibri", size: 16, bold: false, align: "Left", line: 12, before: 12, after: 0, first: 0, left: 0, color: "#2F5496" };

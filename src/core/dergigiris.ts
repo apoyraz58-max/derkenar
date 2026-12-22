@@ -57,7 +57,10 @@ const V: ParaRule = { font: "Cambria", size: 9, line: 1.25, before: 0, after: 0,
 const VH: ParaRule = { font: "Cambria", size: 11, bold: true, line: 1.25, before: 6, after: 3, first: 0, left: 0, justify: true };
 const VC: ParaRule = { font: "Cambria", size: 10, line: 1.25, before: 0, after: 0, first: 0, left: 0 };
 const VB: ParaRule = { font: "Cambria", size: 10, line: 1.25, before: 0, after: 0, first: 0, left: 0, justify: true };
-const T: ParaRule = { font: "Cambria", size: 10, line: 1, first: 0, left: 0 };
+const T: ParaRule = { font: "Cambria", size: 10, line: 1, before: 0, after: 0, first: 0, left: 0, justify: true };
+const TH: ParaRule = { font: "Cambria", size: 10, bold: true, line: 1, before: 12, after: 6, first: 0, left: 0 };
+const TT: ParaRule = { font: "Cambria", size: 12, bold: true, line: 1, before: 24, after: 12, first: 0, left: 0 };
+const TA: ParaRule = { font: "Cambria", size: 9, line: 1, before: 3, after: 3, first: 0, left: 0 };
 const S: ParaRule = { font: "Book Antiqua", size: 10, line: 1, before: 6, after: 6, first: 0, left: 0, justify: true };
 const SH: ParaRule = { font: "Book Antiqua", size: 11, bold: true, line: 1.25, before: 6, after: 6, first: 0, left: 0, justify: true };
 
@@ -140,14 +143,50 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
     ],
   },
   takrir: {
-    note: "Derginin yazım kuralları sayfasına göre hazırlandı; Drive'daki şablonu incelenmedi. Bölümlerin sırasını göndermeden önce şablonla karşılaştırın.",
+    note: "Derginin Türkçe makale şablonundaki sıra: Türkçe giriş sayfası, İngilizce giriş sayfası, metin. Tarihleri, cilt ve sayfayı dergi doldurur; beyanları siz yazın, uymayan seçeneği silin.",
     parts: [
-      title("kapak", "Türkçe ve İngilizce başlık", [{ ...T, text: "{baslik}", size: 12, bold: true, center: true }, { ...T, text: "{baslikEn}", size: 12, bold: true, center: true }]),
-      title("yazar", "Yazar bilgileri", [{ ...T, text: "{yazar}", center: true }, { ...T, text: "{unvan}, {kurum}, {sehir}", center: true }, { ...T, text: "{eposta} | ORCID: {orcid}", center: true }]),
-      section("oz", "Öz", [{ ...T, text: "Öz", heading: true, bold: true }, { ...T, text: "[Öz: 250–350 kelime, tek paragraf]" }]),
-      section("anahtar", "Anahtar Kelimeler", [{ ...T, text: "Anahtar Kelimeler: [ilki anabilim dalı olmak üzere 5 kelime, sonunda nokta]" }]),
-      section("abstract", "Abstract", [{ ...T, text: "Abstract", heading: true, bold: true }, { ...T, text: "[Abstract: 250–350 words, one paragraph]" }]),
-      section("keywords", "Keywords", [{ ...T, text: "Keywords: [5 keywords, the discipline first, ending with a full stop]" }]),
+      title("kapak", "Türkçe başlık", [{ ...TT, text: "{baslik}", center: true }]),
+      title("yazar", "Yazar bilgileri", [
+        { ...TA, text: "{yazar} | https://orcid.org/{orcid} | {eposta}", center: true },
+        { ...TA, text: "{kurum}, {sehir}", center: true },
+        { ...TA, text: "https://ror.org/[ROR]", center: true },
+      ]),
+      section("oz", "Öz", [{ ...TH, text: "Öz", heading: true }, { ...T, text: "[Öz: 250–300 kelime, tek paragraf]" }]),
+      section("anahtar", "Anahtar Kelimeler", [{ ...TH, text: "Anahtar Kelimeler", heading: true }, { ...T, text: "[5 anahtar kelime, ilki bilim dalı, sonunda nokta]" }]),
+      title("bilgi", "Atıf bilgisi ve makale bilgileri tablosu", [
+        { ...TH, size: 9, text: "Atıf Bilgisi" },
+        { ...T, size: 9, text: "[Yazar Soyadı, Adı]. “{baslik}”. Takrir X/X ([Dönem Yıl]), [İlk Sayfa-Son Sayfa]. https://doi.org/" },
+        { ...TH, size: 9, text: "Makale Bilgileri" },
+        { font: "Cambria", size: 9, text: "", table: [
+          ["Geliş Tarihi", ""], ["Kabul Tarihi", ""], ["Yayım Tarihi", ""], ["Değerlendirme", "İki Dış Hakem / Çift Taraflı Körleme"],
+          ["Etik Beyan", "[Tezden üretildiyse danışman, tez adı, üniversite; etik kurul izni varsa kurul, tarih ve sayı; gerekmiyorsa bunu yazın]"],
+          ["Yapay Zekâ Kullanımı", "[Kullanıldıysa araç ve aşama; kullanılmadıysa belirtin]"], ["Benzerlik Taraması", ""],
+          ["Yazar Katkıları", "[Çok yazarlıysa yüzdeler]"], ["Çıkar Çatışması", "[Varsa yazın; yoksa belirtin]"], ["Finansman", "[Varsa fon; yoksa belirtin]"],
+          ["Telif Hakkı & Lisans", "Yazarlar dergide yayınlanan çalışmalarının telif hakkına sahiptirler ve çalışmaları CC BY-NC 4.0 lisansı altında yayımlanmaktadır."],
+        ] },
+        { ...T, text: "", pageBreak: true },
+      ]),
+      section("abstract", "İngilizce başlık, yazar bilgileri ve Abstract", [
+        { ...TT, text: "{baslikEn}", center: true },
+        { ...TA, text: "{yazar} | https://orcid.org/{orcid} | {eposta}", center: true },
+        { ...TA, text: "{kurumEn}", center: true },
+        { ...TA, text: "https://ror.org/[ROR]", center: true },
+        { ...TH, text: "Abstract", heading: true }, { ...T, text: "[Abstract: 250–300 words, one paragraph]" },
+      ]),
+      section("keywords", "Keywords", [{ ...TH, text: "Keywords", heading: true }, { ...T, text: "[5 keywords, the discipline first, ending with a full stop]" }]),
+      title("bilgiEn", "Citation ve Article Information tablosu", [
+        { ...TH, size: 9, text: "Citation" },
+        { ...T, size: 9, text: "[Author Last Name, First Name]. “{baslikEn}”. Takrir X/X ([Period Year]), [First page-last page]. https://doi.org/" },
+        { ...TH, size: 9, text: "Article Information" },
+        { font: "Cambria", size: 9, text: "", table: [
+          ["Date of Submission", ""], ["Date of Acceptance", ""], ["Date of Publication", ""], ["Peer-Review", "Two External - Double anonymized"],
+          ["Ethical Statement", "[Thesis, supervisor and university; ethics committee, date and number; or say that no approval was needed]"],
+          ["Use of AI", "[Tool and stage; or say that none was used]"], ["Plagiarism Checks", ""], ["Author Contributions", "[Percentages, if several authors]"],
+          ["Conflicts of Interest", "[State them, or that there are none]"], ["Grant Support", "[Funding, or that there was none]"],
+          ["Copyright & License", "Authors publishing with the journal retain the copyright to their work licensed under the CC BY-NC 4.0."],
+        ] },
+        { ...T, text: "", pageBreak: true },
+      ]),
     ],
   },
   samer: {
@@ -167,7 +206,7 @@ export function fieldsOf(f: FrontMatter): FieldId[] {
 }
 
 export const fillLine = (text: string, fields: Fields): string =>
-  text.replace(/\{(\w+)\}/g, (_, k: FieldId) => fields[k]?.trim() || `[${FIELD_LABELS[k]}]`);
+  text.replace(/\{(\w+)\}/g, (_, k: FieldId) => (k === "orcid" ? fields[k]?.replace(/^\s*(?:https?:\/\/)?(?:www\.)?orcid\.org\//i, "") : fields[k])?.trim() || `[${FIELD_LABELS[k]}]`);
 
 export interface FrontStatus {
   readonly part: FrontPart;
@@ -185,10 +224,10 @@ export function frontStatus(f: FrontMatter, paras: readonly ParaInfo[]): FrontSt
   const p = readParts(paras);
   const open = opening(paras, p);
   const hasAuthor = open.some((i) => /@|orcid|\d{4}-\d{4}-\d{4}-\d{3}[\dX]/i.test(paras[i]!.text));
-  const hasTable = paras.some((x) => x.inTable && /^Geliş Tarihi/.test(x.text.trim()));
+  const hasTable = (part: FrontPart) => part.lines.some((l) => l.table && paras.some((x) => x.inTable && x.text.trim().startsWith(l.table![0]![0])));
   return f.parts.map((part) => ({
     part,
-    present: part.section ? p.found.has(part.section) : part.id === "yazar" ? hasAuthor : part.id === "bilgi" ? hasTable : open.length > 0,
+    present: part.section ? p.found.has(part.section) : part.id === "yazar" ? hasAuthor : part.lines.some((l) => l.table) ? hasTable(part) : open.length > 0,
   }));
 }
 

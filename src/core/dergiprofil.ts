@@ -156,6 +156,10 @@ export function sectionOf(text: string): { name: SectionName | "ek"; rest: strin
   if (t.length <= 60) {
     const name = find(t);
     if (name) return { name, rest: "" };
+    // "Kaynakça | References", "Giriş / Introduction": both names of the same section.
+    const both = t.split(/\s*[|/]\s*/);
+    const first = both.length === 2 && find(both[0]!);
+    if (first && first === find(both[1]!)) return { name: first, rest: "" };
   }
   const m = /^([^:]{2,40}):\s*(\S.*)$/.exec(t);
   const name = m && find(m[1]!);

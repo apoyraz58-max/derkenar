@@ -38,6 +38,7 @@ describe("derginin giriş sayfası", () => {
   });
   it("boş alan köşeli parantezle kalır", () => {
     expect(fillLine("{yazar} | {orcid}", { yazar: " Ali Veli " })).toBe("Ali Veli | [ORCID]");
+    expect(fillLine("https://orcid.org/{orcid}", { orcid: "https://orcid.org/0000-0000-0000-0000" })).toBe("https://orcid.org/0000-0000-0000-0000");
     expect(fillLine("{baslik}", { baslik: "$& denemesi" })).toBe("$& denemesi");
   });
   it("var olan bölümler korunur, eksikler aralarına derginin sırasıyla girer", () => {

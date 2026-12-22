@@ -11,11 +11,12 @@
   paragrafının değişeceği önceden yazılır.
 - **Başlık stilleri**: Başlık 1, 2, 3 stillerinin kendisi de dergiye göre ayarlanır ve siyah olur;
   sonradan eklenen başlıklar da uygun gelir.
+- **Takrir** kuralları derginin Türkçe makale şablonuyla tamamlandı: 16×24 cm kâğıt, paragraf
+  aralıkları, dipnot girintisi, İSNAD metin içi stilinin de kabulü.
 - Yazı tipi karışık paragraflarda Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.
 - Akademik Siyer ve Cumhuriyet İlahiyat'ta Öz, Abstract ve Kaynakça başlıklarının kendi biçimi uygulanır.
 - Bilinen sorunlar: bu değişiklikler gerçek Word'de henüz denenmedi, belgenin bir kopyasında
-  çalışın (KI-174). Dergi logosu ve derginin kendi dolduracağı metinler eklenmez. Takrir'in giriş
-  sayfası yazım kurallarına göre hazırlandı, şablonu incelenmedi.
+  çalışın (KI-174). Dergi logosu ve derginin kendi dolduracağı metinler eklenmez.
 
 ## 0.5.0-beta.3.26 — Dergi şablonuna uydurma
 

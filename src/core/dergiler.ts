@@ -62,6 +62,7 @@ export interface Journal {
 }
 
 const SAMER_HEADING: ParaRule = { font: "Book Antiqua", size: 11, bold: true, line: 1.25, before: 6, after: 6, first: 0, left: 0, justify: true };
+const TAKRIR_FRONT: ParaRule = { font: "Cambria", size: 10, bold: true, line: 1, before: 12, after: 6, first: 0, left: 0 };
 const CUID_ABSTRACT: ParaRule = { font: "Gentium Plus", size: 9, bold: true, line: 1 };
 const A4 = { width: 21, height: 29.7 };
 const DERGIPARK = (slug: string) => `https://dergipark.org.tr/tr/pub/${slug}/writing-rules`;
@@ -127,20 +128,21 @@ export const JOURNALS: readonly Journal[] = [
     ],
   },
   {
-    id: "takrir", name: "Takrir", publisher: "Muş Alparslan Üniversitesi İlahiyat Fakültesi", url: DERGIPARK("takrir"), checked: "2026-12-22", updated: "2026-08-24", sources: ["sayfa"],
-    page: { top: 2, right: 2, bottom: 2, left: 2 },
-    body: { font: "Cambria", size: 10, line: 1, first: 0.75, left: 0 },
-    abstract: { font: "Cambria", size: 10, line: 1 },
-    heading: { font: "Cambria", size: 10, bold: true },
-    bibliography: { font: "Cambria", first: -1, left: 1 },
-    footnote: { font: "Cambria", size: 8, line: 1 },
-    styles: ["isnad-dipnotlu"],
+    id: "takrir", name: "Takrir", publisher: "Muş Alparslan Üniversitesi İlahiyat Fakültesi", url: DERGIPARK("takrir"), checked: "2026-12-22", updated: "2026-08-24", sources: ["sayfa", "şablon"],
+    page: { width: 16, height: 24, top: 2, right: 2, bottom: 2, left: 2 },
+    body: { font: "Cambria", size: 10, line: 1, before: 6, after: 6, first: 0.75, left: 0, justify: true },
+    abstract: { font: "Cambria", size: 10, line: 1, first: 0, left: 0, justify: true },
+    heading: { font: "Cambria", size: 10, bold: true, line: 1, before: 9, after: 6, first: 0.75, left: 0, justify: true },
+    headings: { oz: TAKRIR_FRONT, anahtar: TAKRIR_FRONT, abstract: TAKRIR_FRONT, keywords: TAKRIR_FRONT },
+    bibliography: { font: "Cambria", size: 10, line: 1, before: 3, after: 3, first: -1, left: 1, justify: true },
+    footnote: { font: "Cambria", size: 8, line: 1, before: 0, after: 2, first: -0.3, left: 0.3, justify: true },
+    styles: ["isnad-dipnotlu", "isnad-metinici"],
     abstractWords: { min: 250, max: 350 },
     keywords: { min: 5, max: 5 },
     required: ["oz", "anahtar", "abstract", "keywords", "giris", "sonuc", "kaynakca"],
     notes: [
-      "Paragraf aralığı metinde 6 nk, kaynakçada 3 nk; önce mi sonra mı olduğu yazmadığı için Künye uygulamaz.",
-      "Dergi kendi şablonunu şart koşuyor; şablon Künye'de incelenmedi, göndermeden önce karşılaştırın.",
+      "Öz için sayfa 250–350, Türkçe makale şablonu 250–300 kelime istiyor; Künye sayfadaki sınırı denetler.",
+      "Paragraf aralıkları, kâğıt boyutu (16×24 cm) ve dipnot girintisi Türkçe makale şablonundan okundu. İngilizce ve Arapça şablonlar incelenmedi.",
       "Giriş, Sonuç, Kaynakça ve ana başlık dışındaki başlıklar numaralanır. Giriş ve Kaynakça yeni sayfadan başlar. İlk anahtar kelime bilim dalı olmalı.",
       "Türkçe metinde Arapça kelime ve adlar transkripsiyonsuz yazılır; yazımda DİA esastır.",
       "Sayfada makale uzunluğu için sınır yazmıyor.",
