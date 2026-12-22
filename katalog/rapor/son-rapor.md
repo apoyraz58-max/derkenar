@@ -1,4 +1,4 @@
-<!-- son yayın 2026-12-21T23:20:11Z: aylık güncelleme artimli:2026-12-21 (DergiPark yeni 4547; sayfa, PDF ve DOI doğrulaması eklendi), dp_pdf pdf 829605 -->
+<!-- son yayın 2026-12-22T21:25:05Z: düz HTTP sunan 39 derginin PDF bağlantıları yeniden denendi (17.618 hatadan 337 kaldı), dp_pdf pdf 846883 -->
 
 Zaman: 2026-12-21T23:04:29Z
 
