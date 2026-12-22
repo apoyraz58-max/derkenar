@@ -180,6 +180,10 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.06-6 | Z | Önceki atıf yazılırken verilen ikinci atıf kaybolmaz |
 | AC-W2.06-7 | Z | Kütüphane ve belgede en az üç sonuç varsa kataloglar yalnız istenince aranır; bağlantı yoksa sonuçların eksik olabileceği yazılır |
 | AC-W2.06-8 | Z | Gerçek Word'de (Windows M365) denenmiş |
+| AC-W2.06-9 | Z | Pencere Atıf düğmesiyle açılırken arama kutusu hemen yazmaya hazırdır; kütüphane okunmadan yazılan ve basılan Enter kaybolmaz |
+| AC-W2.06-10 | Z | Atıf kutusunda kütüphanede bulunmayan eser için Enter, Künye Komut'u aynı sözcüklerle açar; sepette kaynak varken ya da atıf düzenlenirken açmaz |
+| AC-W2.06-11 | Z | WordApiDesktop 1.4 varsa klavyeyle verilen atıftan sonra imleç dipnot işaretinin ardına, klavye metne döner; yoksa ya da Word reddederse atıf yine yazılır, hata gösterilmez |
+| AC-W2.06-12 | Z | Cilt yazılmışsa makale ve ansiklopedi maddeleri kitapların altında sıralanır |
 
 ## Evre 3 (W3) — Akademik bilgi altyapısı
 

@@ -31,6 +31,7 @@ Durum: çalışır · sınırlı · yok · denenmedi.
 | Elle yazılmış gönderme taraması, seçme | `Body.text`, `NoteItem.body.text`, `Body.search` | WordApi 1.1 (+1.5 dipnotlar) | var (beklenen; dipnotlar yok) | denenmedi | denenmedi | denenmedi | Dipnotsuz sürümde yalnız ana metin taranır |
 | Künye Komut penceresi | bölme içi HTML; Word çağrısı yok | — | — | denenmedi | denenmedi | denenmedi | — |
 | Künye Komut'u belgeden açma | Atıf kısayolu (Alt+Shift+Z) iki kez; yalnız klavye kısayolu manifesti | SharedRuntime 1.1, KeyboardShortcuts 1.1 | yok | denenmedi | denenmedi | yok (kısayol desteklenmez) | Bölmede Ctrl+K (F6 ile bölmeye geçilir) |
+| Atıftan sonra metne dönme (W2.06) | `Document.activeWindow`, `Window.activate`, `Window.setFocus`, `NoteItem.reference.getRange` | WordApiDesktop 1.4 (+1.5 dipnot) | yok (beklenen) | denenmedi | denenmedi | yok (beklenen) | Klavye pencerede kalır, imleç önceki gibi dipnotta; F6 |
 
 Notlar:
 
