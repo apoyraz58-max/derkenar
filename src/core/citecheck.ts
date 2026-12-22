@@ -56,7 +56,7 @@ export function checkCitations(order: readonly { id: string; noteIndex: number }
       return;
     }
     if (pending.has(f.id)) out.push({ ...at, level: "warning", code: "pending", message: "Atıf henüz kesinleşmedi. Belgeyi güncelleyip yeniden denetleyin." });
-    if (c.override) out.push({ ...at, level: "info", code: "hand-edited", message: "Atıf metni elle yazılmış hâliyle korunuyor; Künye bu atıfı güncellemiyor." });
+    if (c.override) out.push({ ...at, level: "info", code: "hand-edited", message: "Atıf metni olduğu gibi korunuyor; Künye bu atıfı güncellemiyor." });
     const text = state.edited?.[f.id];
     if (text !== undefined) out.push({ ...at, level: "warning", code: "edited-in-word", message: `Atıf Word'de elle değiştirilmiş ("${text.length > 80 ? text.slice(0, 80) + "…" : text}"). Künye bu atıfı şimdilik güncellemiyor.` });
     const own = c.override ?? text;

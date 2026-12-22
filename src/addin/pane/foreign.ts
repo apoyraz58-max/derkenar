@@ -9,6 +9,7 @@ import {
   type FieldSources,
   isZoteroFieldCode,
   parseZoteroField,
+  uriKey,
   type ZoteroField,
 } from "../../core/zoterodoc.js";
 import {
@@ -21,12 +22,14 @@ import {
   TAG_BIBLIOGRAPHY,
   TAG_CITATION,
 } from "../../core/docstate.js";
+import { compareBibliography, differences, printed, sameLook, segmentsToHtml } from "../../core/foreigncopy.js";
 import { htmlToSegments, htmlToText } from "../../core/html.js";
-import { fromCsl, titleOf, toCsl } from "../../core/zotero.js";
+import type { CslItem, Segment } from "../../core/types.js";
+import { creatorLine, fromCsl, titleOf, toCsl, type Item } from "../../core/zotero.js";
 import { fieldCodes } from "../word.js";
 import { IS_TEST } from "../channel.js";
 import { $, doc, getPreviewRenderer, S, setMessage } from "./core.js";
-import { showReview, type Review, type Issue, partialWarning } from "./foreign-review.js";
+import { showReview, type Review, type Issue, type Conflict, partialWarning } from "./foreign-review.js";
 import { documentFile } from "./vefeyat-import.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -41,7 +44,37 @@ function xml(bytes: Uint8Array) {
   return d;
 }
 const encode = (d: Document) => strToU8(new XMLSerializer().serializeToString(d));
-const text = (nodes: Element[]) => nodes.flatMap((n) => all(n, "t").map((t) => t.textContent)).join("");
+/** Characters Word keeps as elements of their own. */
+const SIGNS: Record<string, string> = { tab: "\t", br: "\n", noBreakHyphen: "\u2011", softHyphen: "\u00ad" };
+/** The visible text of one run ("tab" in paragraph properties is a tab stop, not text). */
+const runText = (r: Element) =>
+  Array.from(r.children)
+    .map((c) => (c.namespaceURI !== W ? "" : c.localName === "t" ? (c.textContent ?? "") : (SIGNS[c.localName] ?? "")))
+    .join("");
+const text = (nodes: Element[]) => nodes.flatMap((n) => (n.localName === "r" ? [n] : all(n, "r")).map(runText)).join("");
+/** Runs as Künye keeps them: text with italics, bold … */
+function segmentsOf(nodes: Element[]): Segment[] {
+  return nodes
+    .flatMap((n) => (n.localName === "r" ? [n] : all(n, "r")))
+    .map((r) => {
+      const props = Array.from(r.children).find((c) => c.localName === "rPr");
+      const value = (name: string) => {
+        const e = props && Array.from(props.children).find((c) => c.localName === name);
+        return e ? (e.getAttributeNS(W, "val") ?? "1") : "0";
+      };
+      const on = (name: string) => !["0", "false", "off", "none"].includes(value(name));
+      return {
+        text: runText(r),
+        ...(on("i") ? { italic: true } : {}),
+        ...(on("b") ? { bold: true } : {}),
+        ...(on("smallCaps") ? { smallCaps: true } : {}),
+        ...(on("u") ? { underline: true } : {}),
+        ...(value("vertAlign") === "superscript" ? { superscript: true } : {}),
+        ...(value("vertAlign") === "subscript" ? { subscript: true } : {}),
+      };
+    })
+    .filter((x) => x.text);
+}
 const normal = (s: string) => s.replace(/\s+/g, " ").trim();
 interface Existing {
   id: string;
@@ -58,7 +91,10 @@ interface Target {
   place: string;
   noteIndex: number;
   id: string;
+  /** The runs stay as they are. */
   keep: boolean;
+  /** The text was changed by hand: never written by Künye, whatever it would write. */
+  own: boolean;
   story: string;
   code: string;
 }
@@ -113,6 +149,7 @@ function scan(
   existing: Existing[],
   sources: FieldSources,
   check: Inspection,
+  keepTexts = false,
 ) {
   const stack: { begin: Element; code: string; split?: Element; nested: boolean }[] = [];
   // Note IDs and XML storage order need not follow the visible reference order.
@@ -210,9 +247,16 @@ function scan(
         );
         continue;
       }
+      if (field?.kind === "bibliography") {
+        const unknown = (field.uncited ?? []).filter((u) => !S.byKey.has(uriKey(u)) && !sources.get(u));
+        if (unknown.length) {
+          problem(`Kaynakçaya atıf yapılmadan eklenmiş ${unknown.length} eserin künyesi belgede yok. Eski programdaki kütüphanenizi Künye'ye aktarıp yeniden inceleyin.`);
+          continue;
+        }
+      }
       if (
         !field ||
-        frame.nested ||
+        (frame.nested && !block) ||
         !frame.split ||
         start.localName !== "r" ||
         end.localName !== "r" ||
@@ -235,15 +279,21 @@ function scan(
       // Word's proofing markers contain no user text. All other unfamiliar
       // children (bookmarks, links, comments, drawings) remain protected.
       const proof = (e: Element) => e.namespaceURI === W && e.localName === "proofErr" && !e.childNodes.length;
+      // Marks Word leaves by itself (where a page ended, where the cursor was) and signs that are text.
+      const mark = (e: Element) => e.namespaceURI === W && ["bookmarkStart", "bookmarkEnd"].includes(e.localName);
+      const known = ["pPr", "rPr", "r", "t", "instrText", "fldChar", "lastRenderedPageBreak", ...Object.keys(SIGNS)];
+      // The bibliography is written anew: links Word made in the old one go with it.
+      if (block) known.push("hyperlink");
+      const pageBreak = (e: Element) => e.localName === "br" && !["", "textWrapping"].includes(e.getAttributeNS(W, "type") ?? "");
       const unsupported = nodes.some(
         (e) =>
-          (e.localName !== (block ? "p" : "r") && !(!block && proof(e))) ||
+          (e.localName !== (block ? "p" : "r") && !(!block && (proof(e) || mark(e)))) ||
           [e, ...all(e, "*")].some(
             (x) =>
               ["p", "r"].includes(x.localName) &&
               Array.from(x.children).some(
                 (c) =>
-                  !proof(c) && (c.namespaceURI !== W || !["pPr", "rPr", "r", "t", "instrText", "fldChar", "tab"].includes(c.localName)),
+                  !proof(c) && !mark(c) && (c.namespaceURI !== W || !known.includes(c.localName) || pageBreak(c)),
               ),
           ),
       );
@@ -253,21 +303,19 @@ function scan(
         (block &&
           (Array.from(p.children)
             .slice(0, Array.from(p.children).indexOf(start))
-            .some((e) => e.localName !== "pPr" && !proof(e)) ||
+            .some((e) => e.localName !== "pPr" && !proof(e) && !mark(e)) ||
             Array.from(last.children)
               .slice(Array.from(last.children).indexOf(end) + 1)
-              .some((e) => !proof(e)))) ||
-        nodes.flatMap((e) => all(e, "fldChar")).length !== 3
+              .some((e) => !proof(e) && !mark(e)))) ||
+        (!block && nodes.flatMap((e) => all(e, "fldChar")).length !== 3)
       ) {
         const labels: Record<string, string> = {
-          bookmarkStart: "yer işareti",
-          bookmarkEnd: "yer işareti",
           hyperlink: "bağlantı",
           commentRangeStart: "yorum",
           drawing: "görsel",
           sectPr: "bölüm sonu",
           sdt: "içerik denetimi",
-          br: "satır sonu",
+          br: "sayfa veya sütun sonu",
         };
         const extra = new Set(
           nodes
@@ -283,8 +331,9 @@ function scan(
         problem("Görünen metin boş.");
         continue;
       }
-      const keep = field.kind === "citation" && (!!field.edited || normal(before) !== normal(field.text));
-      out.push({ order, story, code: frame.code, field, nodes, before, place, noteIndex, id: newCitationId(), keep });
+      const own = field.kind === "citation" && (!!field.edited || normal(before) !== normal(field.text));
+      const keep = own || (keepTexts && field.kind === "citation");
+      out.push({ order, story, code: frame.code, field, nodes, before, place, noteIndex, id: newCitationId(), keep, own });
     }
   }
   if (stack.length) errors.push("Kapanmamış Word alanı.");
@@ -305,13 +354,20 @@ function replace(t: Target, lines: string[]) {
   pr.append(make("alias", bib ? "Kaynakça" : "Atıf"), make("tag", bib ? TAG_BIBLIOGRAPHY : TAG_CITATION + t.id));
   control.append(pr, content);
   first.before(control);
+  const marks = t.nodes.flatMap((n) => [...all(n, "bookmarkStart"), ...all(n, "bookmarkEnd"), ...(/^bookmark/.test(n.localName) ? [n] : [])]);
   if (t.keep) {
     // Keep the actual formatted Word result, not the possibly stale plainCitation.
     let result = false;
     for (const run of t.nodes) {
       const marker = all(run, "fldChar")[0];
-      if (marker) result = marker.getAttributeNS(W, "fldCharType") === "separate";
-      else if (result) content.append(run.cloneNode(true));
+      if (marker) {
+        result = marker.getAttributeNS(W, "fldCharType") === "separate";
+        // Text can share the run of the field's own marks.
+        if (!runText(run)) continue;
+        const rest = run.cloneNode(true) as Element;
+        for (const e of [...all(rest, "fldChar"), ...all(rest, "instrText")]) e.remove();
+        content.append(rest);
+      } else if (result || /^bookmark/.test(run.localName)) content.append(run.cloneNode(true));
     }
     if (text([content]) !== t.before) throw new Error(t.place + " korunamadı.");
   } else
@@ -337,8 +393,12 @@ function replace(t: Target, lines: string[]) {
         parent.append(run);
       }
     }
+  // Bookmarks inside a rewritten range stay in it, so nothing that points to them breaks.
+  if (!t.keep) (bib ? (all(content, "p")[0] ?? content) : content).append(...marks);
   for (const node of t.nodes) node.remove();
 }
+
+const partialBibliography = (check: Inspection) => check.issues.some((i) => /ZOTERO_BIBL/i.test(i.code));
 
 function settings(d: Document) {
   const references = all(d, "reference", WE);
@@ -350,6 +410,7 @@ function settings(d: Document) {
 export async function preview(review: Review = { partial: false, choices: new Map() }) {
   const check: Inspection = { review, issues: [], seen: [], kept: [] };
   const ticket = $("foreign-actions").firstChild;
+  const keepTexts = $<HTMLInputElement>("foreign-keep").checked;
   const file = await documentFile();
   if (!file) throw new Error("Word dosyanın tamamını veremedi. Dönüşüm durdu.");
   let size = 0;
@@ -398,7 +459,7 @@ export async function preview(review: Review = { partial: false, choices: new Ma
     const d = story === "body" ? main : xml(files[name]);
     if (["ins", "del", "moveFrom", "moveTo"].some((k) => all(d, k).length)) errors.push("İzlenen değişiklik içeren belge dönüştürülmedi.");
     stories.set(name, d);
-    scan(d, main, story, targets, errors, existing, sources, check);
+    scan(d, main, story, targets, errors, existing, sources, check, keepTexts);
   }
   for (const n of names)
     if (/^word\/.*\.xml$/i.test(n) && !stories.has(n) && !n.includes("/webextensions/") && /ZOTERO_(ITEM|BIBL)/i.test(strFromU8(files[n]!)))
@@ -476,7 +537,46 @@ export async function preview(review: Review = { partial: false, choices: new Ma
   if (new Set(ordered.map((t) => t.story)).size > 1) errors.push("Farklı bölümlerdeki atıfların ilk kullanım sırası doğrulanamadı.");
   if (cites.some((t) => t.story === "endnote")) state.notes = "endnote";
   const keys = new Map<string, string>();
-  const signatures = new Map<string, string>();
+  // One work can carry different künyes in different footnotes (it was corrected while the thesis was
+  // being written). The library's record decides; without one the user chooses. Nothing is guessed.
+  const identityOf = (w: { key?: string; uri?: string; data: CslItem }) =>
+    w.key ?? JSON.stringify(w.data.id != null ? ["id", w.data.id] : ["data", w.uri, w.data]);
+  const versions = new Map<string, Map<string, { data: CslItem; places: string[] }>>();
+  for (const t of cites)
+    if (t.field.kind === "citation")
+      for (const w of t.field.works) {
+        if (w.selectedKey) continue;
+        const identity = identityOf(w);
+        const list = versions.get(identity) ?? new Map<string, { data: CslItem; places: string[] }>();
+        versions.set(identity, list);
+        const signature = JSON.stringify(printed(w.data));
+        const same = list.get(signature);
+        if (same) same.places.push(t.place);
+        else list.set(signature, { data: w.data, places: [t.place] });
+      }
+  const conflicts: Conflict[] = [];
+  const notes: string[] = [];
+  const known = (key: string | undefined) => (key ? (state.items[key] ?? source.items[key] ?? S.byKey.get(key)) : undefined);
+  for (const [identity, list] of versions) {
+    if (list.size < 2) continue;
+    const first = [...list.values()][0]!.data;
+    if (known(keys.get(identity) ?? (/^[A-Z0-9]{8}$/.test(identity) ? identity : undefined))) continue;
+    const chosen = review.versions?.get(identity);
+    if (chosen && list.has(chosen)) {
+      notes.push(`${first.title} — seçtiğiniz künye kullanıldı.`);
+      continue;
+    }
+    const base = printed(first);
+    conflicts.push({
+      identity,
+      title: String(first.title),
+      options: [...list].map(([signature, v], i) => ({
+        signature,
+        label: `${i + 1}. künye · ${v.places.length} atıf (${v.places.slice(0, 3).join(", ")}${v.places.length > 3 ? " …" : ""})`,
+        detail: i ? differences(base, printed(v.data)).join("; ") : [...list.values()].slice(1).flatMap((o) => differences(printed(o.data), base)).join("; "),
+      })),
+    });
+  }
   let count = 0;
   for (const t of cites) {
     if (t.field.kind !== "citation") continue;
@@ -494,24 +594,21 @@ export async function preview(review: Review = { partial: false, choices: new Ma
         state.items[w.selectedKey] = selected;
         return { ...w.ref, id: w.selectedKey };
       }
-      const { id, ...info } = w.data;
-      const signature = JSON.stringify([w.uri, info]);
-      const identity = w.key ?? JSON.stringify(id != null ? ["id", id] : ["data", signature]);
-      if (signatures.has(identity) && signatures.get(identity) !== signature)
-        errors.push(t.place + " — aynı kimlikte farklı künye bilgileri var.");
-      signatures.set(identity, signature);
+      const identity = identityOf(w);
+      const list = versions.get(identity)!;
+      const data = list.get(review.versions?.get(identity) ?? "")?.data ?? [...list.values()][0]!.data;
       let key = keys.get(identity);
       if (!key) {
-        const item = fromCsl(w.data, "belge", w.key);
+        const item = fromCsl(data, "belge", w.key);
         if (!titleOf(item) || (!w.key && state.items[item.key])) errors.push(t.place + " — eser kimliği veya başlığı doğrulanamadı.");
-        const old = state.items[item.key] ?? source.items[item.key] ?? S.byKey.get(item.key);
-        if (
-          old &&
-          (old.itemType !== item.itemType ||
-            JSON.stringify(old.creators) !== JSON.stringify(item.creators) ||
-            Object.entries(item.fields).some(([k, v]) => old.fields[k] !== v))
-        )
-          errors.push(t.place + " — kütüphanede aynı kimlikle farklı kayıt var.");
+        const old = known(item.key);
+        if (old) {
+          const mine = printed(toCsl(old));
+          const theirs = printed(data);
+          if (mine.title !== theirs.title && mine.author !== theirs.author) errors.push(t.place + " — kütüphanede aynı kimlikle başka bir eser var.");
+          const diff = [...new Set([...list.values()].flatMap((v) => differences(printed(v.data), mine)))];
+          if (diff.length) notes.push(`${titleOf(old)} — kütüphanenizdeki künye kullanıldı. Belgedekinden farkı: ${diff.join("; ")}`);
+        }
         key = item.key;
         state.items[key] = old ?? item;
         keys.set(identity, key);
@@ -523,11 +620,29 @@ export async function preview(review: Review = { partial: false, choices: new Ma
       continue;
     }
     putCitation(state, t.id, refs, {});
-    if (t.keep) state.citations[t.id]!.override = t.before.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  // Works in the old bibliography without a citation, and cited works taken out of it.
+  for (const t of targets) {
+    if (t.field.kind !== "bibliography") continue;
+    const find = (uri: string): Item | undefined => {
+      const data = sources.get(uri);
+      return known(uriKey(uri)) ?? (data ? fromCsl(data, "belge", uriKey(uri)) : undefined);
+    };
+    for (const uri of t.field.uncited ?? []) {
+      const item = find(uri);
+      if (!item) continue;
+      state.items[item.key] = item;
+      if (!state.bibUncited?.includes(item.key)) state.bibUncited = [...(state.bibUncited ?? []), item.key];
+    }
+    const taken = (t.field.omitted ?? []).map(uriKey).filter((k) => state.items[k] && !state.bibExcluded?.includes(k));
+    if (taken.length) {
+      state.bibExcluded = [...(state.bibExcluded ?? []), ...taken];
+      notes.push(...taken.map((k) => `${titleOf(state.items[k]!)} — eski kaynakçadan çıkarılmıştı, yeni kaynakçada da yok.`));
+    }
   }
   if (ticket !== $("foreign-actions").firstChild) return;
-  if (errors.length || !part || (check.issues.length && !review.partial)) {
-    const canKeep = !errors.length && !!part && cites.length > 0;
+  if (errors.length || conflicts.length || !part || (check.issues.length && !review.partial)) {
+    const canKeep = !errors.length && !conflicts.length && !!part && cites.length > 0;
     showReview(
       [
         "İncelenen alan — " + check.seen.length + " · Sorunlu alan — " + check.issues.length + " · Mevcut Künye atfı — " + existing.length,
@@ -537,6 +652,7 @@ export async function preview(review: Review = { partial: false, choices: new Ma
       review,
       canKeep,
       preview,
+      conflicts,
     );
     setMessage("Kopya oluşturulmadı. İncelenecek alanlar aşağıda. Özgün belge değişmedi.", "warning");
     return;
@@ -551,10 +667,29 @@ export async function preview(review: Review = { partial: false, choices: new Ma
     renderer,
     true,
   );
+  // Every footnote as Künye would write it. A kept one that already reads and looks so stays under
+  // Künye's care (first and later citations follow the order); any other becomes the user's own text.
+  let same = 0;
+  for (const t of cites) {
+    if (!t.keep) continue;
+    const mine = plan.updates.get(t.id);
+    const segments = segmentsOf(t.nodes);
+    if (mine === undefined) continue;
+    if (!t.own && sameLook(segments, htmlToSegments(mine))) {
+      same++;
+      continue;
+    }
+    const html = segmentsToHtml(segments);
+    state.citations[t.id]!.override = html;
+    plan.updates.set(t.id, html);
+  }
   if (cites.some((t) => !plan.updates.has(t.id)) || plan.duplicates.length || plan.orphans.length)
     throw new Error("Atıf sayısı doğrulanamadı.");
   // Existing controls and their last-rendered texts must remain paired.
-  for (const old of existing) plan.updates.delete(old.id);
+  for (const old of existing) {
+    plan.updates.delete(old.id);
+    plan.restored.delete(old.id);
+  }
   commitPlan(state, plan);
   const used = new Set(ordered.flatMap((t) => state.citations[t.id]!.items.map((ref) => ref.id)));
   const bibKeys = new Set([...used, ...(state.bibUncited ?? [])].filter((k) => !state.bibExcluded?.includes(k)));
@@ -580,6 +715,17 @@ export async function preview(review: Review = { partial: false, choices: new Ma
     }
     const after = t.keep ? t.before : lines.map(htmlToText).join("\n");
     if (!after.trim()) throw new Error(t.place + " için çıktı boş.");
+    if (bib) {
+      const { lost, added } = compareBibliography(
+        t.before.split("\n"),
+        [...bibKeys].map((k) => state.items[k]!).map((item) => ({ title: titleOf(item), author: item.creators[0]?.lastName ?? item.creators[0]?.name ?? "" })),
+      );
+      notes.unshift(
+        `Kaynakça — ${bibKeys.size} eser`,
+        ...lost.map((l) => "DİKKAT · Eski kaynakçadaki bu satırın karşılığı bulunamadı, kontrol edin: " + l),
+        ...added.map((w) => `Eski kaynakçada bulunamadı, yenisine girdi: ${[w.author, w.title].filter(Boolean).join(", ")}`),
+      );
+    }
     replace(t, lines);
     expected.set(bib ? TAG_BIBLIOGRAPHY : TAG_CITATION + t.id, normal(after));
     rows.push(
@@ -588,11 +734,7 @@ export async function preview(review: Review = { partial: false, choices: new Ma
           ? t.field.works.map((w, i) => (w.selectedKey ? " · " + (i + 1) + ". kaynak kütüphaneden seçildi — " + w.data.title : "")).join("")
           : "") +
         (t.field.kind === "citation" && t.field.works.some((w) => w.recovered) ? " · künye aynı kaynağın diğer atfından alındı" : "") +
-        (t.keep ? " · görünen metin korundu" : "") +
-        "\nÖnce — " +
-        t.before +
-        "\nSonra — " +
-        after,
+        (t.keep ? " · görünen metin korundu\n" + t.before : "\nÖnce — " + t.before + "\nSonra — " + after),
     );
   }
   const properties = settings(part.d)!;
@@ -666,6 +808,29 @@ export async function preview(review: Review = { partial: false, choices: new Ma
   if (JSON.stringify(audit.kept) !== JSON.stringify(check.kept) || check.kept.length + targets.length !== live.length)
     throw new Error("Korunan alanlar özgün belgeyle eşleşmedi.");
   if (expected.size || retained.size) throw new Error("Kopyada eksik alan var.");
+  // Footnotes no program wrote: untouched, and said so.
+  const plainNotes = ["footnote", "endnote"].flatMap((story) => {
+    const d = stories.get(`word/${story}s.xml`);
+    if (!d) return [];
+    const byId = new Map(all(d, story).map((n) => [n.getAttributeNS(W, "id"), n]));
+    return all(main, story + "Reference").flatMap((ref, i) => {
+      const note = byId.get(ref.getAttributeNS(W, "id"));
+      return note && text([note]).trim() && !all(note, "tag").some((x) => x.getAttributeNS(W, "val")?.startsWith("DERKENAR:")) && !all(note, "instrText").some((x) => /ZOTERO_/i.test(x.textContent ?? ""))
+        ? [i + 1]
+        : [];
+    });
+  });
+  if (plainNotes.length)
+    notes.push(`Programla eklenmemiş dipnot — ${plainNotes.length} (dokunulmadı): ${plainNotes.slice(0, 40).join(", ")}${plainNotes.length > 40 ? " …" : ""}. İçlerindeki eserler kaynakçaya girmez.`);
+  if (!targets.some((t) => t.field.kind === "bibliography") && !partialBibliography(check))
+    notes.push("Belgede güncellenebilir kaynakça bulunamadı. Kopyada şeritteki Kaynakça düğmesiyle ekleyin.");
+  const twins = new Map<string, number>();
+  for (const k of bibKeys) {
+    const item = state.items[k]!;
+    const name = [creatorLine(item), titleOf(item), item.fields.date].filter(Boolean).join(", ").toLocaleLowerCase("tr");
+    twins.set(name, (twins.get(name) ?? 0) + 1);
+  }
+  for (const [name, n] of twins) if (n > 1) notes.push(`DİKKAT · Aynı görünen ${n} kayıt var, kaynakçada yinelenebilir: ${name}`);
   const summary =
     cites.length +
     " atıf · " +
@@ -682,6 +847,10 @@ export async function preview(review: Review = { partial: false, choices: new Ma
       ...(partial ? [partialWarning, "Aynen korunan eski alan — " + check.kept.length, ...check.issues.map((i) => i.reason)] : []),
       "Dönüştürülen — " + summary,
       "Aynen korunan Künye atfı — " + existing.length,
+      ...(keepTexts
+        ? [`Metni aynen kalan atıf — ${cites.length}. Künye'nin yazımıyla aynı olduğu için sıraya göre güncellenecek — ${same}. Metni sabit kalacak — ${cites.length - same}.`]
+        : []),
+      ...notes,
       ...rows,
     ],
     [],

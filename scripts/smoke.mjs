@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { smokeForeign } from "./foreign-smoke.mjs";
 import { smokeHizliAtif } from "./hizliatif-smoke.mjs";
+import { smokeTezTasima } from "./tez-tasima-smoke.mjs";
 import { checkCleanup } from "./legacy-cleanup-smoke.mjs";
 import { FAKE } from "./fakeword.mjs";
 
@@ -76,6 +77,7 @@ const cite = async (q, vol, loc) => {
 
 try {
   await smokeForeign(browser, base, fail);
+  await smokeTezTasima(browser, base, fail);
   await smokeHizliAtif(browser, base, fail);
   await page.goto(`${base}taskpane.html?action=insert`);
   await page.waitForSelector("#summary:has-text('kaynak')");

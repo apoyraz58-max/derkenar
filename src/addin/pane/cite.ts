@@ -7,7 +7,7 @@ import { editionHint, openEditions, wireEditions } from "./baskilar.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, type CatalogSort, ARTICLE_CATALOG, BOOK_CATALOG, CATALOG_SORT_LABEL, sortArticles, sortBooks, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
-import { canExtend, citationAdditions, newCitationId, previewMap, putCitation } from "../../core/docstate.js";
+import { canExtend, citationAdditions, newCitationId, previewMap, putCitation, releaseChanged } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
@@ -933,6 +933,8 @@ function focusSearch(): void {
   if ($("komut").hidden) $<HTMLInputElement>("q").focus();
 }
 
+const KEPT = "Bu dipnotun metni olduğu gibi korunuyor. Kaynak eklemek için önce Denetim'de bu atıfta \"Künye'nin metnine dön\"ü seçin.";
+
 async function insertOnce(back: boolean): Promise<void> {
   if (S.editing && !S.basket.length) return deleteEditing();
   if (!S.basket.length) {
@@ -964,13 +966,14 @@ async function insertOnce(back: boolean): Promise<void> {
       if (refs.length > (d.citations[id]?.items.length ?? 0)) {
         const point = await serial(() => word.insertionPoint());
         if (point.joinWith !== id || !canExtend(d, id, point.citationText ?? "")) {
-          setMessage("Atıf veya imleç konumu değişti. Eklemeden önce ilgili atfı kontrol edin.", "warning");
+          setMessage(d.citations[id]?.override !== undefined ? KEPT : "Atıf veya imleç konumu değişti. Eklemeden önce ilgili atfı kontrol edin.", "warning");
           return;
         }
       }
+      const released = releaseChanged(d, id, refs);
       putCitation(d, id, refs, works);
       await refresh(false, true);
-      setMessage("Atıf güncellendi.", "success");
+      setMessage(released ? "Atıf güncellendi. Bu dipnotun korunan eski metni yerine Künye'nin metni yazıldı; eski metin için Word'de Geri Al." : "Atıf güncellendi.", "success");
     } else {
       // Keep the existing citation id so the selected style formats the combined group.
       // Konum okunamazsa (Word hata verir ya da bazı Word sürümlerinde sonuç boş döner) atıf her
@@ -981,7 +984,7 @@ async function insertOnce(back: boolean): Promise<void> {
       const inNote = point?.inNote === true;
       if (target && point) {
         if (!canExtend(d, target, point.citationText ?? "")) {
-          setMessage("Önceki atıf elle değiştirilmiş. Birleştirmeden önce atfı kontrol edin.", "warning");
+          setMessage(d.citations[target]?.override !== undefined ? KEPT : "Önceki atıf elle değiştirilmiş. Birleştirmeden önce atfı kontrol edin.", "warning");
           return;
         }
         const existing = d.citations[target]!.items;

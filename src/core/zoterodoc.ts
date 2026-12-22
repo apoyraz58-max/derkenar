@@ -26,7 +26,12 @@ export type ZoteroField =
       /** The user changed the citation's text by hand in Word (Zotero's dontUpdate): the text is theirs. */
       readonly edited?: true;
     }
-  | { readonly kind: "bibliography" };
+  | {
+      readonly kind: "bibliography";
+      /** Works put in the bibliography without a citation, and cited works taken out of it (item URIs). */
+      readonly uncited?: string[];
+      readonly omitted?: string[];
+    };
 
 export function isZoteroFieldCode(code: string): boolean {
   return /^\s*ADDIN\s+ZOTERO_(ITEM|BIBL)\b/i.test(code);
@@ -82,6 +87,11 @@ function itemUri(ci: CitationItem): string | undefined {
 }
 
 export type FieldSources = Map<string, CslItem | null>;
+
+/** The item key at the end of an item's URI. */
+export function uriKey(uri: string): string {
+  return uri.slice(-8).toUpperCase();
+}
 
 /** Only complete embedded data from the exact same library and item URI.
  * Conflicting versions make the URI unusable for recovery. */
@@ -139,15 +149,18 @@ export function parseZoteroField(code: string, sources?: FieldSources, selected?
   if (!isZoteroFieldCode(code)) return null;
   if (/^\s*ADDIN\s+ZOTERO_BIBL\b/i.test(code)) {
     const bib = jsonIn(code);
-    // Omitted, uncited and customised entries must never disappear on refresh.
-    if (
-      !bib ||
-      typeof bib !== "object" ||
-      Array.isArray(bib) ||
-      Object.entries(bib).some(([k, v]) => !["omitted", "uncited", "custom"].includes(k) || !Array.isArray(v) || v.length)
-    )
-      return null;
-    return { kind: "bibliography" };
+    if (!bib || typeof bib !== "object" || Array.isArray(bib)) return null;
+    // Uncited and omitted works are carried over; a hand-written (custom) entry cannot be, and is never dropped.
+    const lists: { uncited?: string[]; omitted?: string[] } = {};
+    for (const [k, v] of Object.entries(bib)) {
+      if (!["omitted", "uncited", "custom"].includes(k) || !Array.isArray(v)) return null;
+      if (!v.length) continue;
+      if (k === "custom") return null;
+      const uris = v.map((uri: unknown) => itemUri({ uris: Array.isArray(uri) ? uri : [uri] } as CitationItem));
+      if (uris.some((u) => !u)) return null;
+      lists[k as "uncited" | "omitted"] = uris as string[];
+    }
+    return { kind: "bibliography", ...lists };
   }
   const json = jsonIn(code) as ZCitation | null;
   if (
