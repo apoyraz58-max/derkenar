@@ -324,6 +324,15 @@
         <button id="abbreviations" type="button" title="Atıflarda ve metinde geçen İSNAD kısaltmalarının listesini imlecin olduğu yere koyar">Kısaltmalar listesi</button>
       </div>
       <p id="refresh-stat" class="muted small"></p>
+      <details id="journal-box" class="section-like">
+        <summary>Dergi şablonuna uydur</summary>
+        <p class="muted small">Belgenin biçimini seçilen derginin yayımladığı kurallarla karşılaştırır. Önce farklar gösterilir; yalnız işaretledikleriniz uygulanır. Kapak kısmına, tablolara, blok alıntılara, listelere ve ortalanmış satırlara dokunulmaz.</p>
+        <label>Dergi <select id="journal"></select></label>
+        <div id="journal-about"></div>
+        <div class="actions"><button id="journal-check" type="button" disabled>Farkları göster</button></div>
+        <p id="journal-status" class="muted small" role="status"></p>
+        <div id="journal-result"></div>
+      </details>
       <details id="work-map" class="section-like">
         <summary>Atıf pusulası (eser kullanım haritası)</summary>
         <p class="small muted">Her eserin bu belgedeki atıfları: kaç kez, hangi cilt ve sayfalar, aynı yerin tekrarı, ilk ve son atıf. Satıra basınca Word o atıfa gider. Bölümler için başlıklar istendiğinde okunur (Başlık 1–9 biçemi).</p>
@@ -390,6 +399,8 @@
         <h2>Başka programla eklenmiş atıflar</h2>
         <p class="muted small" id="foreign-info"></p>
         <p class="muted small">Önce belgenizi kaydedin. İnceleme açık belgeyi ve kütüphaneyi değiştirmez. Kopyada dönüştürülen atıfları Künye yönetir. Eski programa dönmek için özgün dosyayı açın. Kopyada yaptığınız değişiklikler özgün dosyaya aktarılmaz.</p>
+        <label class="inline"><input id="foreign-keep" type="checkbox" checked /> Dipnotlarımın metnini aynen koru</label>
+        <p class="muted small">İşaretliyken hiçbir dipnotun yazısı ve italiği değişmez; yeni ekleyeceğiniz dipnotlar ve kaynakça Künye biçimiyle yazılır. İşareti kaldırırsanız eski dipnotlar da Künye biçimiyle yeniden yazılır.</p>
         <button id="foreign-convert" type="button">İncele ve karşılaştır</button>
         <div id="foreign-actions" hidden></div>
         <div id="foreign-report" hidden class="small" style="max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere" tabindex="0"></div>
@@ -607,10 +618,12 @@
         <h2>Başlarken</h2>
         <ol class="guide">
           <li><strong>Kütüphaneyi alın:</strong> Atıf programınızda Dosya → Kütüphaneyi Dışa Aktar → <b>RDF</b>; sonra Künye → <strong>İçe Aktar</strong>. Koleksiyonlar, notlar ve etiketler de gelir. Ya da çevrimiçi kütüphane numaranız ve API anahtarınızla eşitleyin.</li>
-          <li><strong>Atıf ekleyin:</strong> İmleci yerleştirin, <strong>Atıf Ekle/Düzenle</strong>. Yazar, başlık ya da yıl yazın; sayfayı da aynı kutuya yazabilirsiniz: <code>gazzali 1/45</code>. Enter sepete ekler, Ctrl+Enter atıfı belgeye koyar.</li>
-          <li><strong>Künye Komut (Ctrl+K, ya da başlıktaki ⌨):</strong> pencerede iken açılır; Word metnindeyken F6 ile pencereye geçin. <code>tahrir 1/45</code> Enter: atıf. Yalnız <code>47</code>: son eserin yeni sayfası (önceki cilt ayrı satırda, görerek seçersiniz). <code>&gt;</code> komutlar (kaynakça, pusula, önceki dipnot, iç gönderme, görevler), <code>!</code> denetim, <code>+</code> yeni (görev, kaynak, eser kısayolu), <code>?</code> kütüphane ve katalog araması, <code>@</code> şahıs. Ctrl+D favori, Esc kapatır.</li>
+          <li><strong>Atıf ekleyin:</strong> İmleci yerleştirin, <strong>Atıf Ekle/Düzenle</strong>. Yazar, başlık ya da yıl yazın; sayfayı da aynı kutuya yazabilirsiniz: <code>gazzali 1/45</code>. Enter sepete ekler, Ctrl+Enter atıfı belgeye koyar. Eser kütüphanede yoksa Enter, Künye Komut'u aynı sözcüklerle açar ve kataloglarda arar.</li>
+          <li><strong>Pencereye tek tuşla geçin:</strong> Şeritte <strong>Atıf Ekle/Düzenle</strong> düğmesine sağ tıklayın → <b>Hızlı Erişim Araç Çubuğuna Ekle</b>. Word'de Alt'a basınca düğmenin üstünde bir rakam çıkar: yazarken Alt ve o rakam Künye'yi açar, aradığınızı hemen yazabilirsiniz.</li>
+          <li><strong>Künye Komut (Ctrl+K, ya da başlıktaki ⌨):</strong> pencerede iken açılır; Word metnindeyken F6 ile pencereye geçin. <code>tahrir 1/45</code> Enter: atıf. Eser kütüphanede yoksa kataloglardan bulunur ya da künyenin tamamını yapıştırırsınız; Enter kütüphaneye eklemeden dipnotu yazar. Yalnız <code>47</code>: son eserin yeni sayfası (önceki cilt ayrı satırda, görerek seçersiniz). <code>&gt;</code> komutlar (kaynakça, pusula, önceki dipnot, iç gönderme, görevler), <code>!</code> denetim, <code>+</code> yeni (görev, kaynak, eser kısayolu), <code>?</code> kütüphane ve katalog araması, <code>@</code> şahıs. Ctrl+D favori, Esc kapatır.</li>
           <li><strong>Kaynakça:</strong> Tezin sonunda şeritte <strong>Kaynakça</strong>. Başlığıyla eklenir, atıflarla birlikte kendiliğinden güncellenir.</li>
           <li><strong>Ölüm tarihleri:</strong> metinde bir şahıs adını seçip <strong>Ölüm tarihi ekle</strong> (şeritte Vefeyât grubu, sağ tık menüsünde de).</li>
+          <li><strong>Dergiye gönderirken:</strong> Belge → <strong>Dergi şablonuna uydur</strong>. Dergiyi seçin, <b>Farkları göster</b>; işaretledikleriniz uygulanır. Uzunluk ve eksik bölümler yalnız bildirilir.</li>
           <li><strong>Teslimden önce</strong>, bir kopyada: şeritte <strong>Teslim</strong> grubu — <strong>Teslim öncesi temizle</strong>: Vefeyât'ın tarih alanları ve dizin işaretleri kalkar, Künye'nin atıfları ve kaynakçası düz metne çevrilir (görünen metin değişmez). Yalnız atıfları çevirmek için <strong>Düz Metne Çevir</strong>.</li>
         </ol>
       </section>

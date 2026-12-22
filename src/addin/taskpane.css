@@ -331,8 +331,8 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 #komut-list li[aria-selected="true"] { background: var(--surface); border-color: var(--accent); }
 #komut-list li.disabled { opacity: .6; cursor: default; }
 #komut-list .r-more { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
-#komut-preview { margin: 6px 0 0; font-size: 12px; min-height: 1.2em; overflow-wrap: anywhere; }
-.komut-hint { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+#komut-preview { flex: none; margin: 6px 0 0; font-size: 12px; min-height: 1.2em; overflow-wrap: anywhere; }
+.komut-hint { flex: none; margin: 4px 0 0; font-size: 11px; color: var(--muted); }
 .place-hint { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .place-hint button { font-size: 11px; padding: 1px 6px; }
 .pusula div + div { margin-top: 2px; }

@@ -85,6 +85,7 @@ kriterleri `docs/ACCEPTANCE.md`'ye yazılır; adı tek başına kapsamı belli e
 | W1.07 | Office.js destek matrisi: her özelliğin gerektirdiği API kümesi; Word 2016/2019/2021/M365, Mac, Online; çalışma anında özellik denetimi ve açıklamalı geri çekilme | yeni | — |
 | W1.08 | Güvenlik, mahremiyet ve veri bütünlüğü kapanışı: CSP, belge mahremiyeti ve IndexedDB'nin gerçek Word'de (WebView2, WKWebView) doğrulanması; yedek ve geri yükleme | E1.03, E1.04, E1.10, E1.11 | W1.01 |
 | W1.09 | Yayın ve kurulum güvenilirliği: kararlı/deneme kanalı, etiket ve geri dönüş disiplini (tek yayın sorumlusu), kurulum betiklerinin Windows ve Mac'te doğrulanması | E1.06, E1.07 | — |
+| W1.10 | Tezi başka atıf programından taşıma: dipnot metni aynen, yeni atıflar kısa künyeyle, eksiksiz kaynakça (kullanıcı isteği 2026-12-22) | yeni (temel: AC-ATIF-17…20) | W1.05 |
 
 ### Evre 2 — Künye Komut, dipnot hafızası, atıf pusulası, akıllı iç atıflar, kaynaklandırma görevleri
 
@@ -95,6 +96,7 @@ kriterleri `docs/ACCEPTANCE.md`'ye yazılır; adı tek başına kapsamı belli e
 | W2.03 | Atıf pusulası¹: imlecin olduğu yerde kaynağın belgedeki kullanımı, ilk/sonraki atıf durumu ve sıradaki biçim | yeni (temel: eser kullanım haritası AC-ATIF-13/14) | W1.05 |
 | W2.04 | Akıllı iç atıflar: "bk. yukarıda, dn. …, s. …" gibi belge içi göndermeler alan olarak tutulur, numara değişince güncellenir | E5.04 | W1.05 |
 | W2.05 | Kaynaklandırma görevleri: metinde kaynak bekleyen yerler işaretlenir, liste hâlinde izlenir, teslimden önce bildirilir | yeni | W1.05 |
+| W2.06 | Hızlı atıf: katalogdaki ya da yapıştırılan künyedeki eser, kütüphaneye eklenmeden Künye Komut'tan tek Enter ile dipnot olur (kullanıcı isteği 2026-12-22) | yeni | W2.01, W3.02 |
 
 ### Evre 3 — Bibliyografik katalog, Vefeyât, Künye ID, Istılah, kaynak doğrulama
 
@@ -132,7 +134,7 @@ kriterleri `docs/ACCEPTANCE.md`'ye yazılır; adı tek başına kapsamı belli e
 | Kimlik | İş paketi | Devraldığı | Bağımlılık |
 | --- | --- | --- | --- |
 | W6.01 | Künye Editör: belge yazım kuralları denetimi | E6.01 | W1.04, W3.05 |
-| W6.02 | Dergi profilleri: dergi ve kurum yazım kuralları paketleri | E6.01 (kısım) | W6.01 |
+| W6.02 | Dergi profilleri: dergi ve kurum yazım kuralları paketleri (kullanıcı isteğiyle öne alındı 2026-12-22) | E6.01 (kısım) | — |
 | W6.03 | Kaynakça çapraz denetimi: dipnot ↔ kaynakça ↔ kütüphane tutarlılığı | yeni (temel: AC-ATIF-9/10) | W1.05 |
 | W6.04 | Revizyon raporu: iki sürüm arasında atıf ve kaynak değişikliklerinin raporu | yeni | W6.03 |
 | W6.05 | Teslim sihirbazı: denetim, temizlik ve dışa aktarmanın tek akışta toplanması | yeni (temel: teslim temizliği, belge denetimi) | W6.01, W6.03 |

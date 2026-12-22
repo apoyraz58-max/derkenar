@@ -2,6 +2,7 @@
  * Aktar: Zotero exports and the Zotero API in, DOI/ISBN lookups, exports out,
  * and the list of where the library's items came from.
  */
+import { documentOnly, sameOrigin } from "../../core/hizliatif.js";
 import type { SavedSearch } from "../../core/searchquery.js";
 import { type BackupExtra, backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
 import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, mergeReimport, parseFile, pushToZotero, splitPasted, syncZotero } from "../../core/importers.js";
@@ -516,10 +517,21 @@ export async function addByIdentifier(id: string): Promise<Item[]> {
   return addParsed([found]);
 }
 
-/** Records read elsewhere (search box, a pasted reference): İSNAD fixes, no duplicates; the library's own copy when it has one. */
-export async function addParsed(items: Item[]): Promise<Item[]> {
+/** Copies with the İSNAD fixes of newly added works; nothing is stored. */
+export function prepared(items: readonly Item[]): Item[] {
   const list = items.map((i) => ({ ...i }));
   isnadFix(list);
+  return list;
+}
+
+/** Records read elsewhere (search box, a pasted reference): İSNAD fixes, no duplicates; the library's own copy when it has one. */
+export async function addParsed(items: Item[]): Promise<Item[]> {
+  // Cited in this document before it entered the library: it keeps that key, so it stays one work there.
+  const cited = documentOnly(doc().items, (k) => S.byKey.has(k));
+  const list = prepared(items).map((i) => {
+    const same = sameOrigin(i, [], cited);
+    return same ? { ...i, key: same.key } : i;
+  });
   const { fresh, already } = splitExisting(list);
   if (fresh.length) await putItems(fresh);
   return [...already, ...fresh];

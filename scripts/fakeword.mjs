@@ -106,7 +106,12 @@ export const FAKE = String.raw`
     return r;
   }
   const cursorRange = () => range(doc.cursor, doc.cursor);
-  const paraAt = (i) => { const x = doc.flow[i]; return { get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.styleName ?? x.style ?? "Normal"; }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; } }; };
+  // Paragraph layout (W6.02): kept in x.fmt, written only when a value is set; Word's defaults otherwise.
+  const LAYOUT = { alignment: "Left", lineSpacing: 12, spaceBefore: 0, spaceAfter: 8, firstLineIndent: 0, leftIndent: 0, rightIndent: 0 };
+  const FONT = { name: "Calibri", size: 11, bold: false };
+  const stored = (get, defaults) => Object.defineProperties({ load() { return this; } }, Object.fromEntries(Object.keys(defaults).map((k) => [k, { enumerable: true, get: () => (k in get() ? get()[k] : defaults[k]), set: (v) => { get()[k] = v; doc.layoutWrites = (doc.layoutWrites ?? 0) + 1; } }])));
+  const layout = (x) => ({ font: stored(() => ((x.fmt ??= {}).font ??= {}), FONT) });
+  const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.styleName ?? x.style ?? "Normal"; }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, LAYOUT))); };
   const selection = {
     get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
@@ -150,7 +155,7 @@ export const FAKE = String.raw`
           if (noteAtCursor()) throw Object.assign(new Error("Word: NotAllowed"), { code: "NotAllowed" });
           const fn = { controls: [], text: "" };
           insertAtCursor({ fn });
-          return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.controls.push(cc); return cc; } }; } }; } } };
+          return { reference: { getRange() { return { select() { doc.noteCursor = null; doc.cursor = doc.flow.findIndex((x) => x.fn === fn) + 1; doc.cursorAfterMark = true; } }; } }, body: { getRange() { return { insertText(t) { return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.controls.push(cc); return cc; } }; } }; } } };
         },
       };
     },
@@ -247,9 +252,17 @@ export const FAKE = String.raw`
     },
   };
   // doc.syncDelay (ms) models Word's round trip for the performance laboratory; the smoke test leaves it 0.
+  doc.noteStyle = { font: {}, format: {} };
+  doc.pages = [{}];
+  const noteStyle = { isNullObject: false, nameLocal: "Dipnot Metni", load() { return this; }, font: stored(() => doc.noteStyle.font, { name: "Calibri", size: 10, bold: false }), paragraphFormat: stored(() => doc.noteStyle.format, { ...LAYOUT, spaceAfter: 0 }) };
+  const PAGE = { pageWidth: 595.3, pageHeight: 841.9, topMargin: 70.85, rightMargin: 70.85, bottomMargin: 70.85, leftMargin: 70.85 };
   const document_ = {
     body,
+    // A Turkish Word: the style is found by its Turkish name only.
+    getStyles: () => ({ getByNameOrNullObject: (n) => (n === "Dipnot Metni" ? noteStyle : { isNullObject: true, load() { return this; } }) }),
+    get sections() { return collection(doc.pages.map((_, i) => ({ pageSetup: stored(() => doc.pages[i], PAGE) }))); },
     getSelection: () => selection,
+    get activeWindow() { return { activate() {}, setFocus() { if (doc.desktop === "reddeder") throw new Error("Word: NotImplemented"); doc.focused = (doc.focused ?? 0) + 1; } }; },
     getBookmarkRangeOrNullObject(name) {
       const b = doc.bookmarks[name];
       const i = b ? markPos(b) : -1;
@@ -269,7 +282,7 @@ export const FAKE = String.raw`
     AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     EventType: { DocumentSelectionChanged: "sel" },
     context: {
-      requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
+      requirements: { isSetSupported: (name, v) => (name === "WordApiDesktop" && Boolean(doc.desktop)) || name === "WordApi" && (v !== "1.5" || doc.footnotes) },
       document: {
         settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }), refreshAsync: (cb) => cb?.({ status: "succeeded" }) },
         addHandlerAsync: (_t, h, cb) => {

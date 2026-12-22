@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-22 — W2.06 hızlı atıf (taklit Word, yerel sunucu)
+
+Boş belge, 6 sorgu, birer kez; Chromium. Ağ gecikmesi yok: gerçek bağlantıda ilk satır daha geç gelir.
+Gerçek Word ölçülmedi; uzun belgede (s700) yeniden ölçülmedi.
+
+| Ölçüm | Ortanca | En çok |
+| --- | --- | --- |
+| Yazmanın bitişinden katalog satırına (180 ms bekleme dahil) | 303 ms | 711 ms (ilk arama) |
+| Enter'dan dipnotun belgeye yazılmasına | 20 ms | 28 ms |
+
 ### 2026-12-17 — Evre 2: normal atıf eklemede gerileme denetimi
 
 **Taklit Word**, s700 (4.900 atıf, 980 eser). Gerçek Word'de ölçülmedi. Kayıtlar
@@ -1351,3 +1361,16 @@ Vitest içinde `sortBooks`, yerleşik kitap verisinin ilk 4.000 kaydından 40'l�
 | Yıla göre | 0,03 ms |
 
 İndirme değişmedi: `shardedSearch` önceden de 40 adayı indirip sıralıyordu, yalnız ilk 15'i dönüyordu; şimdi 40'ı döner. Başka sıralamada 15 yerine en çok 40 satır çizilir; çizim süresi ölçülmedi. Word'de ölçülmedi.
+
+## 22 Aralık 2026 — Dergi şablonu farkları (W6.02)
+
+`node scripts/bench-dergi.mjs` (5 çalıştırmanın ortancası; aynı kapsayıcı; yapay metin).
+
+| Ölçüm | Ortanca |
+|---|---|
+| 150 paragraf, 12.000 kelime (makale) | 3,4 ms |
+| 10.000 paragraf, 800.000 kelime | 165,9 ms |
+
+İlk sürüm bölüm metnini her paragrafta yeniden birleştiriyordu: 10.000 paragrafta 9,2 sn; satır listesine
+geçildi. Yalnız "Farkları göster" ve "Seçilenleri uydur" ile çalışır. **Word'ün paragraf biçimlerini okuma
+ve yazma süresi ölçülmedi.**

@@ -1,0 +1,146 @@
+// Dergi şablonuna uydurma (W6.02) in the fake Word: preview writes nothing, only ticked groups are
+// applied, untouched parts stay, and a Word without the API sets says so. Part of `npm run smoke`;
+// alone (after `npm run build`): node scripts/dergi-smoke.mjs
+import { FAKE } from "./fakeword.mjs";
+
+export async function smokeDergi(browser, base, fail) {
+  const open = async (setup) => {
+    const context = await browser.newContext({ viewport: { width: 380, height: 900 } });
+    const d = await context.newPage();
+    const errs = [];
+    d.on("pageerror", (e) => errs.push(e.message));
+    await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+    await d.goto(base + "taskpane.html");
+    await d.waitForSelector("#summary:has-text('kaynak')");
+    await d.evaluate(setup);
+    await d.evaluate(() => {
+      const t = (text, more = {}) => ({ kind: "text", text, ...more });
+      window.__doc.flow.push(
+        t("Makalenin Adı", { fmt: { alignment: "Centered", font: { size: 16, bold: true } } }),
+        t("Öz", { style: "Heading1" }),
+        t("Bu makale kısa bir özdür."),
+        t("Anahtar Kelimeler: Fıkıh, Usul, İstihsan"),
+        t("Giriş", { style: "Heading1", fmt: { font: { size: 14 } } }),
+        t("Ana metnin ilk paragrafı."),
+        t("Hücre", { inTable: true }),
+        t("Blok alıntı.", { fmt: { leftIndent: 28, rightIndent: 28 } }),
+        t("Arapça ibareli paragraf.", { fmt: { font: { name: "" } } }),
+        t("Sonuç", { style: "Heading1" }),
+        t("Sonuç metni."),
+        t("Kaynakça", { style: "Heading1" }),
+        t("Topaloğlu, Bekir. Kelâm Terimleri Sözlüğü. İstanbul: İSAM, 2010."),
+      );
+    });
+    await d.click("#tab-belge");
+    await d.click("#journal-box summary");
+    return { d, errs, context };
+  };
+  const flow = (d) => d.evaluate(() => window.__doc.flow.map((x) => ({ text: x.text, fmt: x.fmt })));
+  const at = (list, text) => list.find((x) => x.text.startsWith(text)).fmt ?? {};
+  const result = (d, text, what) => d.waitForSelector(`#journal-result:has-text("${text}")`, { timeout: 8000 }).catch(async () => fail(`${what}: ${await d.textContent("#journal-box")} / ${await d.textContent("#message")}`));
+
+  {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    if (!(await d.$eval("#journal-check", (e) => e.disabled))) fail("dergi seçilmeden denetim açık");
+    await d.selectOption("#journal", "vanid");
+    await d.waitForFunction(() => JSON.parse(window.__doc.settings.derkenar ?? "{}").journal === "vanid", null, { timeout: 8000 }).catch(() => fail("seçilen dergi belgeye kaydedilmedi"));
+    await d.click("#journal-check");
+    await result(d, "Seçilenleri uydur", "fark listesi");
+    if (await d.evaluate(() => window.__doc.layoutWrites ?? 0)) fail("önizleme belgenin biçimini değiştirdi");
+    const text = await d.textContent("#journal-result");
+    for (const want of ["Calibri → Cambria", "Punto: 10 → 8", "Öz: 5 kelime; dergi 250–500 istiyor", "Anahtar Kelimeler: 3 tane; dergi en az 5 istiyor", "Bulunamayan bölüm: Abstract, Keywords"]) if (!text.includes(want)) fail(`fark listesinde "${want}" yok: ${text}`);
+    if (text.includes("Sayfa düzeni")) fail("kenar boşlukları zaten uygun, yine de fark gösterildi");
+    // Kaynakça işareti kalkar: ona dokunulmaz.
+    await d.uncheck('#journal-result input[value="kaynakca"]');
+    await d.click("#journal-apply");
+    await d.waitForSelector("#message:has-text('Van İlahiyat Dergisi: ')", { timeout: 8000 }).catch(async () => fail(`uydurma: ${await d.textContent("#message")}`));
+    const f = await flow(d);
+    const body = at(f, "Ana metnin");
+    if (body.font?.name !== "Cambria" || body.font?.size !== 10 || body.lineSpacing !== 15 || Math.abs(body.firstLineIndent - 28.35) > 0.01 || body.alignment !== "Justified" || body.spaceAfter !== 0) fail(`ana metin: ${JSON.stringify(body)}`);
+    if (at(f, "Giriş").font?.size !== 11 || at(f, "Giriş").font?.bold !== true) fail(`başlık: ${JSON.stringify(at(f, "Giriş"))}`);
+    if (at(f, "Bu makale").font?.size !== 9) fail(`öz: ${JSON.stringify(at(f, "Bu makale"))}`);
+    if (JSON.stringify(at(f, "Makalenin Adı")) !== JSON.stringify({ alignment: "Centered", font: { size: 16, bold: true } })) fail(`kapak değişti: ${JSON.stringify(at(f, "Makalenin Adı"))}`);
+    for (const x of ["Hücre", "Topaloğlu"]) if (Object.keys(at(f, x)).some((k) => k !== "font") || Object.keys(at(f, x).font ?? {}).length) fail(`"${x}" değişti: ${JSON.stringify(at(f, x))}`);
+    if (at(f, "Blok").leftIndent !== 28 || at(f, "Blok").font?.name) fail("blok alıntı değişti");
+    if (at(f, "Arapça").font.name !== "" || at(f, "Arapça").font.size !== 10) fail(`karışık yazı tipi: ${JSON.stringify(at(f, "Arapça"))}`);
+    if ((await d.evaluate(() => window.__doc.noteStyle.font.size)) !== 8) fail("dipnot stili değişmedi");
+    // Uygulamadan sonra yalnız işareti kaldırılan kalır.
+    const left = await d.$$eval("#journal-result input[type=checkbox]", (l) => l.map((x) => x.value));
+    if (left.join() !== "kaynakca") fail(`uydurduktan sonra kalan: ${left}`);
+    // Başka dergi: kenar boşlukları değişir.
+    await d.selectOption("#journal", "cuid");
+    await d.click("#journal-check");
+    await result(d, "Sağ kenar: 2,5 cm → 2 cm", "sayfa düzeni farkı");
+    await context.close();
+    if (errs.length) fail("dergi sayfa hatası: " + errs.join("; "));
+  }
+  {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    await d.selectOption("#journal", "samer");
+    await d.click("#journal-check");
+    await result(d, "Sayfa düzeni", "sayfa düzeni");
+    await d.click("#journal-apply");
+    await d.waitForSelector("#message:has-text('sayfa düzeni')", { timeout: 8000 }).catch(async () => fail(`sayfa düzeni: ${await d.textContent("#message")}`));
+    const page = await d.evaluate(() => window.__doc.pages[0]);
+    if (Math.abs(page.topMargin - 56.7) > 0.05 || Math.abs(page.leftMargin - 56.7) > 0.05) fail(`kenar boşluğu: ${JSON.stringify(page)}`);
+    await context.close();
+    if (errs.length) fail("dergi sayfa hatası: " + errs.join("; "));
+  }
+  // Eski Word: sayfa düzeni ve dipnot stili okunamaz; elle yapılacak yazılır, yapılmış gösterilmez.
+  {
+    const { d, errs, context } = await open(() => { window.__doc.footnotes = false; });
+    await d.selectOption("#journal", "samer");
+    await d.click("#journal-check");
+    await result(d, "sayfa düzenini eklentilere açmıyor", "eski Word: sayfa");
+    await result(d, "Dipnot Metni stilini eklentilere açmıyor", "eski Word: dipnot");
+    await d.click("#journal-apply");
+    await d.waitForSelector("#message:has-text('uyduruldu')", { timeout: 8000 });
+    const m = await d.textContent("#message");
+    if (/dipnot|sayfa düzeni/.test(m)) fail(`eski Word'de yapılmayan iş yapılmış gösterildi: ${m}`);
+    await context.close();
+    if (errs.length) fail("dergi sayfa hatası: " + errs.join("; "));
+  }
+  // Künye Komut.
+  {
+    const { d, context } = await open(() => {});
+    await d.click("#tab-atif");
+    await d.keyboard.press("Control+k");
+    await d.fill("#komut-q", ">dergi");
+    await d.press("#komut-q", "Enter");
+    await d.waitForSelector("#journal-box[open]", { timeout: 8000 }).catch(() => fail(">dergi kutuyu açmadı"));
+    if (process.env.SMOKE_SCREENSHOT) {
+      await d.selectOption("#journal", "vanid");
+      await d.click("#journal-check");
+      await result(d, "Seçilenleri uydur", "ekran");
+      await (await d.$("#journal-box")).screenshot({ path: `${process.env.SMOKE_SCREENSHOT}/dergi.png` });
+    }
+    await context.close();
+  }
+}
+
+if (process.argv[1]?.endsWith("dergi-smoke.mjs")) {
+  const { createRequire } = await import("node:module");
+  const { createServer } = await import("node:http");
+  const { readFile } = await import("node:fs/promises");
+  const { chromium } = createRequire(import.meta.url)("playwright");
+  const dist = new URL("../dist/addin/", import.meta.url);
+  const types = { html: "text/html", js: "text/javascript", css: "text/css", xml: "application/xml", csl: "application/xml" };
+  const server = createServer(async (req, res) => {
+    try {
+      const path = new URL(`.${new URL(req.url, "http://x").pathname}`, dist);
+      const body = await readFile(path);
+      res.writeHead(200, { "content-type": types[path.pathname.split(".").pop()] ?? "application/octet-stream" }).end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    await smokeDergi(browser, `http://127.0.0.1:${server.address().port}/`, (m) => { throw new Error(m); });
+    console.log("dergi smoke ok");
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}

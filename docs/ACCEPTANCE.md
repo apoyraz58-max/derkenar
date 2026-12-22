@@ -55,9 +55,9 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-13 | Z | Belge sekmesinde istek üzerine okunan harita, etkin atıfları eser anahtarına göre gruplar. Aynı alandaki farklı yerler birlikte görünür. Dipnot, sonnot ve metin konumu ayrılır. |
 | AC-ATIF-14 | Z | Yazar, eser ve atıf yeri aranır. Konuma geçişte kayıp veya yinelenen kimlik seçilmez. Arama, liste genişletme ve kopyalama Word’e yazmaz. |
 | AC-ATIF-17 | Z | Başka programın alanlarını dönüştürme açık belgeyi veya kütüphaneyi değiştirmez. Önce ve sonra karşılaştırılır. Yalnız ayrı DOCX indirilir. Vazgeçince bağlantı kaldırılır. |
-| AC-ATIF-18 | Z | Tek eksik eser, özel kaynakça, değişmiş alan, korunmuş belge veya belirsiz yapı kopyayı engeller. İndirilecek dosya yeniden okunur. Her bağlantı, metin, belge ayarı ve kaynakça kimliği doğrulanır. Gerçek Word’de özgün ve kopya ayrı ayrı açılıp düzenlenir. |
+| AC-ATIF-18 | Z | Tek eksik eser, elle yazılmış girdisi olan kaynakça (atıfsız eklenen ve çıkarılan eserler: AC-W1.10-5), değişmiş alan, korunmuş belge veya belirsiz yapı kopyayı engeller. İndirilecek dosya yeniden okunur. Her bağlantı, metin, belge ayarı ve kaynakça kimliği doğrulanır. Gerçek Word’de özgün ve kopya ayrı ayrı açılıp düzenlenir. |
 | AC-ATIF-19 | Z | Karma belgede mevcut Künye atfının kimliği, kaynak bağlantısı ve görünen metni korunur. Tekrarlı kimlik, çelişen ayar veya kayıpsız doğrulanamayan içerikte kopya engellenir. Eksik gömülü künye yalnız aynı tam URI için çelişkisiz kayıtla tamamlanır. Konum ve ekler kendi atfından gelir. |
-| AC-ATIF-20 | Z | Yalnız tekil alana git. Eksik kaynağı sırası ve konumuyla eşleştir. Rapor yerel indirilsin. Kısmi kopya ayrı seçim gerektirsin. Korunan alan ve kaynakça XML'i tekrar okunarak karşılaştırılsın. Dosya koruması, künyelerin çelişmesi ve değişen alanlar kısmi seçimle geçilemesin. |
+| AC-ATIF-20 | Z | Yalnız tekil alana git. Eksik kaynağı sırası ve konumuyla eşleştir. Rapor yerel indirilsin. Kısmi kopya ayrı seçim gerektirsin. Korunan alan ve kaynakça XML'i tekrar okunarak karşılaştırılsın. Dosya koruması, künyelerin çelişmesi ve değişen alanlar kısmi seçimle geçilemesin. (Çelişen künye W1.10’dan beri kullanıcıya seçtirilir: AC-W1.10-4.) |
 | AC-ATIF-21 | Z | Eski ayar açık olsa bile tam kütüphane Word’e yazılmaz. Yalnız saklanan atıfların ve ayrıca kaynakçaya eklenen eserlerin künyeleri kaydedilir. Eski yedeği indirme belgeyi değiştirmez. Elle kaldırma ayrı onay ister. Eski yedekli belgeyi yeni atıf biçimine dönüştürmeden önce uyarılır. |
 | AC-ATIF-22 | Z | Otomatik temizlik yalnız doğrulanmış tek eski Künye yedeğinde, yerel eşleşme ve geri okunmuş yedek varsa çalışır. Bağlı, korumalı, imzalı, değişmiş veya belirsiz belgede işlem yapılmaz. Metin, alanlar, diğer XML parçaları ve dosya kaydı değişikliğin dışındadır. |
 
@@ -129,6 +129,17 @@ Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
 | AC-W1.09-2 | Z | Etiket ve yayın kuralı yazılı (`docs/SURUM.md`): tek yayın sorumlusu, etiket adı kuralı, bir oturum başka oturumun yayınını değiştirmez; geri dönüş bir kez denenmiş |
 | AC-W1.09-3 |  | Kullanılmayan etiketlerin (`v0.5.0-beta.3`, `v0.5.0-beta.4`) durumu kullanıcı kararıyla kayıtlı |
 
+### W1.10 Tezi başka programdan taşıma (2026-12-22)
+
+| Kimlik | Tür | Ölçüt |
+|---|---|---|
+| AC-W1.10-1 | Z | Dönüştürmede varsayılan seçim dipnot metnini aynen korur: her dipnotun yazısı, italiği ve yazı tipi kopyada özgünüyle aynıdır; işaret kaldırılırsa Künye biçimiyle yeniden yazılır |
+| AC-W1.10-2 | Z | Korunan metin güncellemede ve Nihai denetim’de yeniden yazılmaz; Word’de sonradan değiştirilmişse ezilmez. Künye’nin yazacağıyla harf ve biçim olarak aynı olan dipnot sıraya göre güncellenmeyi sürdürür |
+| AC-W1.10-3 | Z | Kopyada, korunan dipnotlarda geçen esere yeni atıf kısa künyeyle yazılır; korunan atıfta sayfa ya da eser Künye’den değiştirilirse metni Künye yazar ve bunu söyler |
+| AC-W1.10-4 | Z | Bir eserin belgede farklı künyeleri varsa ve kütüphanede kaydı yoksa farklar gösterilip kullanıcıya seçtirilir; kütüphanede varsa o kullanılır ve fark raporlanır. Özet, erişim tarihi gibi basılmayan alanlar çelişki sayılmaz |
+| AC-W1.10-5 | Z | Kaynakça, atıf yapılan bütün eserleri ve eski kaynakçaya atıfsız eklenenleri içerir; künyesi bulunamayan eser sessizce düşmez. Eski kaynakçada olup karşılığı bulunmayan satırlar ve programla eklenmemiş dipnotlar raporda sayılır |
+| AC-W1.10-6 | Z | Word’ün kendi işaretleri (sayfa sonu izi, yer imi, bölünmez tire) dönüşümü durdurmaz, yer imleri korunur |
+
 ## Evre 2 (W2) — Klavye merkezli yazım: Künye Komut, dipnot hafızası, pusula, iç atıflar, görevler
 
 2026-12-17'de yazıldı. "Taklit Word" satırları `npm run smoke` (Playwright + sahte Office.js)
@@ -172,6 +183,18 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.05-3 | Z | Tür, öncelik, durum ve bölüme göre süzülür; bölüm istenince başlıklardan okunur |
 | AC-W2.05-4 | Z | "Git" yer imini seçer; metin değiştiyse uyarır, yer silindiyse başka yere gitmez ve kayıtlı metni gösterir; "Bağlantıları doğrula" hepsini denetler |
 | AC-W2.05-5 | Z | Açık görevler belge denetiminde, Teslim bölümünde ve "Düz metne çevir"/Teslim öncesi temizle iletisinde raporlanır; atıf durumu silinince görev yer imleri de silinir |
+| AC-W2.06-1 | Z | Künye Komut'ta "eser cilt/sayfa" yazılınca kütüphanede olmayan eser kitap, makale, Şâmile ve DİA kataloglarından önerilir; Enter dipnotu yazar, kütüphaneye kayıt girmez, künye yalnız belgede saklanır |
+| AC-W2.06-2 | Z | Künyenin tamamı yapıştırılınca (sonundaki sayfayla) aynı şekilde atıf olur; metinden okunduğu satırda ve iletide söylenir |
+| AC-W2.06-3 | Z | Atıf seçili satırın önizlemesiyle aynıdır; tek kaynaklı, ihtilaflı ya da basım bilgisi eksik kayıt satırda ve iletide "kontrol edin" diye işaretlenir; sonuç gelmeden Enter hiçbir şey yazmaz |
+| AC-W2.06-4 | Z | Aynı katalog kaydı belgede tek eserdir: ikinci atıf kısalır, eser sonradan kütüphaneye alınınca belgedeki anahtar korunur; başka baskı ayrı eserdir (`test/hizliatif.test.ts`) |
+| AC-W2.06-5 | Z | Adı yazılan eser, o eser hakkındaki incelemeden önce sıralanır |
+| AC-W2.06-6 | Z | Önceki atıf yazılırken verilen ikinci atıf kaybolmaz |
+| AC-W2.06-7 | Z | Kütüphane ve belgede en az üç sonuç varsa kataloglar yalnız istenince aranır; bağlantı yoksa sonuçların eksik olabileceği yazılır |
+| AC-W2.06-8 | Z | Gerçek Word'de (Windows M365) denenmiş |
+| AC-W2.06-9 | Z | Pencere Atıf düğmesiyle açılırken arama kutusu hemen yazmaya hazırdır; kütüphane okunmadan yazılan ve basılan Enter kaybolmaz |
+| AC-W2.06-10 | Z | Atıf kutusunda kütüphanede bulunmayan eser için Enter, Künye Komut'u aynı sözcüklerle açar; sepette kaynak varken ya da atıf düzenlenirken açmaz |
+| AC-W2.06-11 | Z | WordApiDesktop 1.4 varsa klavyeyle verilen atıftan sonra imleç dipnot işaretinin ardına, klavye metne döner; yoksa ya da Word reddederse atıf yine yazılır, hata gösterilmez |
+| AC-W2.06-12 | Z | Cilt yazılmışsa makale ve ansiklopedi maddeleri kitapların altında sıralanır |
 
 ## Evre 3 (W3) — Akademik bilgi altyapısı
 
@@ -277,6 +300,26 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-12 | Z | Atıf ve kaynakça metni sayımdan çıkarılır |
 | AC-W3.05-13 | Z | Toplu değiştirme önizlemeyle: "önce → sonra (sayı)" onay kutuları, yalnız seçilenler, tam sözcük ve büyük/küçük harf korunur, Künye içerik denetimlerindeki (atıf, kaynakça) metne dokunulmaz, eş yazımlı terimde tercih seçilmeden önerilmez |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
+
+## Evre 6 (W6) — Editör, dergi profilleri, teslim
+
+#### W6.02 — Dergi profilleri
+
+Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı. W6.01'e bağlı değildir.
+
+| No | Durum | Kriter |
+|---|---|---|
+| AC-W6.02-1 | Z | Her kural derginin kendi sayfasından ya da sayfanın verdiği şablondan okunmuş; adres ve okuma tarihi kayıtlı ve arayüzde görünür. Yazmayan kural boş; çelişki açıklanır (`src/core/dergiler.ts`, `test/dergiprofil.test.ts`) |
+| AC-W6.02-2 | Z | Dergilerin Word şablonları depoya girmez, dağıtılmaz; yalnız kurallar |
+| AC-W6.02-3 | Z | Önizleme belgeye yazmaz; yalnız işaretlenen gruplar uygulanır (taklit Word) |
+| AC-W6.02-4 | Z | Kapak, tablo, blok alıntı, liste, ortalanmış satır, resim yazısı ve yatay sayfa değişmez; bölümleri tanınmayan belgede metne dokunulmaz |
+| AC-W6.02-5 | Z | Birden çok yazı tipi ya da punto içeren paragraf (Arapça ibare) düzleştirilmez, sayısı bildirilir |
+| AC-W6.02-6 | Z | Uygulanan plan ikinci denetimde fark bırakmaz (beş dergi) |
+| AC-W6.02-7 | Z | Öz, geniş özet, anahtar kelime ve makale uzunluğu derginin sayım kapsamıyla denetlenir; eksik bölüm bildirilir; metin değiştirilmez |
+| AC-W6.02-8 | Z | Sayfa düzenini ya da stilleri açmayan Word'de elle yapılacak yazılır, yapılmış gösterilmez |
+| AC-W6.02-9 | Z | Seçilen dergi belgeyle kaydedilir |
+| AC-W6.02-10 | Z | Gerçek Word'de (Windows M365) gerçek bir makalede denenmiş. **Karşılanmadı** |
+| AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
 
 ## E0.01 — Proje hafızası
 

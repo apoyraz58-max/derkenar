@@ -74,6 +74,7 @@ export const KOMUTLAR: readonly KomutDef[] = [
   { id: "gorevler", prefix: ">", title: "Kaynaklandırma görevleri", words: "gorev yapilacak" },
   { id: "kutuphane", prefix: ">", title: "Kütüphaneyi aç", words: "kutuphane library" },
   { id: "tercihler", prefix: ">", title: "Belge tercihleri ve stil", words: "stil tercih ayar" },
+  { id: "dergi", prefix: ">", title: "Dergi şablonuna uydur", words: "dergi sablon makale yazim kurallari format" },
   { id: "duz-metin", prefix: ">", title: "Düz metne çevir (teslim kopyası)", words: "teslim duz metin unlink" },
   { id: "denetle", prefix: "!", title: "Belgeyi denetle (İSNAD)", words: "denetle kontrol" },
   { id: "denetle-atif", prefix: "!", title: "İmleçteki atıfın eserlerini denetle", words: "denetle dipnot atif imlec" },

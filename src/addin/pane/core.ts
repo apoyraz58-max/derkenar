@@ -19,6 +19,8 @@ import { measure } from "../perf.js";
 export const S = {
   items: [] as Item[],
   byKey: new Map<string, Item>(),
+  /** Works shown by Künye Komut that are neither in the library nor in the document (hizliatif.ts). */
+  guests: new Map<string, Item>(),
   index: new SearchIndex(),
   collections: [] as Collection[],
   searches: [] as SavedSearch[],
@@ -372,9 +374,9 @@ export async function setTagColors(colors: { tag: string; color: string }[]): Pr
   libraryChanged();
 }
 
-/** The item as the library has it, else the copy stored in the document. */
+/** The item as the library has it, else the copy stored in the document, else a catalog work about to be cited. */
 export function work(key: string): Item | undefined {
-  return S.byKey.get(key) ?? doc().items[key];
+  return S.byKey.get(key) ?? doc().items[key] ?? S.guests.get(key);
 }
 
 // ---------------------------------------------------------------- styles and renderer

@@ -31,6 +31,10 @@ Durum: çalışır · sınırlı · yok · denenmedi.
 | Elle yazılmış gönderme taraması, seçme | `Body.text`, `NoteItem.body.text`, `Body.search` | WordApi 1.1 (+1.5 dipnotlar) | var (beklenen; dipnotlar yok) | denenmedi | denenmedi | denenmedi | Dipnotsuz sürümde yalnız ana metin taranır |
 | Künye Komut penceresi | bölme içi HTML; Word çağrısı yok | — | — | denenmedi | denenmedi | denenmedi | — |
 | Künye Komut'u belgeden açma | Atıf kısayolu (Alt+Shift+Z) iki kez; yalnız klavye kısayolu manifesti | SharedRuntime 1.1, KeyboardShortcuts 1.1 | yok | denenmedi | denenmedi | yok (kısayol desteklenmez) | Bölmede Ctrl+K (F6 ile bölmeye geçilir) |
+| Atıftan sonra metne dönme (W2.06) | `Document.activeWindow`, `Window.activate`, `Window.setFocus`, `NoteItem.reference.getRange` | WordApiDesktop 1.4 (+1.5 dipnot) | yok (beklenen) | denenmedi | denenmedi | yok (beklenen) | Klavye pencerede kalır, imleç önceki gibi dipnotta; F6 |
+| Dergi şablonu: paragraf biçimini okuma ve yazma (W6.02) | `Paragraph.font`, `alignment`, `lineSpacing`, `spaceBefore/After`, `firstLineIndent`, `leftIndent`, `rightIndent`; `styleBuiltIn`, `tableNestingLevel`, `isListItem` | WordApi 1.1 (+1.3) | yok (beklenen; 1.3 gerekir) | denenmedi | denenmedi | denenmedi | "Paragraf biçimlerini okuyamıyor (WordApi 1.3 gerekli)" |
+| Dergi şablonu: dipnot stili ve dipnotların sayımı (W6.02) | `Document.getStyles`, `StyleCollection.getByNameOrNullObject`, `Style.font`, `Style.paragraphFormat`, `Body.footnotes/endnotes` | WordApi 1.5 | yok (beklenen) | denenmedi | denenmedi | denenmedi | Elle ayarlanacak punto yazılır; dipnotların sayılamadığı bildirilir |
+| Dergi şablonu: kenar boşluğu ve kâğıt (W6.02) | `Section.pageSetup` | WordApiDesktop 1.3 | yok (beklenen) | denenmedi | denenmedi | yok (beklenen) | Elle ayarlanacak değerler yazılır |
 
 Notlar:
 
