@@ -6,7 +6,7 @@ import { BUILTIN_STYLES } from "../src/core/styles.js";
 const p = (text: string, more: Partial<ParaInfo> = {}): ParaInfo => ({ text, level: 0, align: "Left", font: "Calibri", size: 11, bold: false, line: 12, before: 0, after: 8, first: 0, left: 0, right: 0, ...more });
 const h = (text: string, level = 1) => p(text, { level });
 const A4 = { width: 595.3, height: 841.9, top: 70.85, right: 70.85, bottom: 70.85, left: 70.85 };
-const doc = (paras: ParaInfo[], more: Partial<DocInfo> = {}): DocInfo => ({ paras, sections: [A4], noteStyle: { font: "Calibri", size: 10, bold: false, align: "Left", line: 12, before: 0, after: 0, first: 0, left: 0 }, noteText: "", notes: [], style: "isnad-dipnotlu", ...more });
+const doc = (paras: ParaInfo[], more: Partial<DocInfo> = {}): DocInfo => ({ paras, sections: [A4], noteStyle: { font: "Calibri", size: 10, bold: false, align: "Left", line: 12, before: 0, after: 0, first: 0, left: 0 }, noteText: "", notes: [], headingStyles: [], style: "isnad-dipnotlu", ...more });
 const vanid = journalById("vanid")!, samer = journalById("samer")!, milel = journalById("milel")!, cuid = journalById("cuid")!, takrir = journalById("takrir")!;
 const texts = (d: DocInfo, j = vanid) => planFor(j, d).findings.map((f) => f.text).join("\n");
 
@@ -87,6 +87,17 @@ describe("farklar ve uygulanacak değerler", () => {
     expect(plan.notes[0]!.patch).toMatchObject({ font: "Gentium Plus", size: 8 });
     expect(plan.differences).toContainEqual({ group: "dipnot", label: "Punto", now: "10", want: "8", count: 1 });
   });
+  it("Başlık 1–3 stilleri de derginin biçimine göre; uygun ve siyah olan stile dokunulmaz", () => {
+    const ok = { font: "Cambria", size: 11, bold: true, align: "Justified", line: 15, before: 6, after: 3, first: 0, left: 0, color: "#000000" };
+    const plan = planFor(vanid, doc([h("Giriş")], { headingStyles: [{ ...ok, level: 1, size: 16, color: "#2F5496" }, { ...ok, level: 2 }, { ...ok, level: 3, color: "#1F3763" }] }));
+    expect(plan.headingStyles).toEqual([{ level: 1, patch: { size: 11 }, black: true }, { level: 3, patch: {}, black: true }]);
+    expect(plan.differences).toContainEqual({ group: "baslik", label: "Punto (Başlık 1 stili)", now: "16", want: "11" });
+    expect(plan.differences).toContainEqual({ group: "baslik", label: "Renk (Başlık 1, 3 stili)", now: "renkli", want: "siyah" });
+  });
+  it("başlık stili istemeyen dergide stiller değişmez", () => {
+    const style = { level: 1, font: "Calibri", size: 16, bold: false, align: "Left", line: 12, before: 12, after: 0, first: 0, left: 0, color: "#2F5496" };
+    expect(planFor(samer, doc([h("Giriş")], { headingStyles: [style] })).headingStyles).toEqual([]);
+  });
   it("Öz ve Kaynakça başlığının kendi biçimi", () => {
     const plan = planFor(samer, doc([h("Öz"), h("Giriş"), h("Kaynakça")]));
     expect(plan.paras.map((x) => [x.patch.size ?? 11, x.patch.first ?? 0])).toEqual([[11, 0], [12, 19.85], [12, 0]]);
@@ -104,7 +115,7 @@ describe("farklar ve uygulanacak değerler", () => {
     expect(planFor(vanid, doc([])).style).toBeNull();
   });
   it("Word'ün okuyamadığı fark sayılmaz, elle yapılacak yazılır", () => {
-    const d = doc([h("Giriş")], { sections: null, noteStyle: null, notes: null });
+    const d = doc([h("Giriş")], { sections: null, noteStyle: null, notes: null, headingStyles: null });
     const plan = planFor(samer, d);
     expect(plan.differences.some((x) => x.group === "sayfa" || x.group === "dipnot")).toBe(false);
     expect(texts(d, samer)).toMatch(/üst 2, alt 2, sol 2, sağ 2 cm[\s\S]*Book Antiqua 10 punto/);

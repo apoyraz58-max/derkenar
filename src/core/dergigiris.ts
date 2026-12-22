@@ -23,6 +23,8 @@ export interface Line extends ParaRule {
   readonly text: string;
   readonly center?: boolean;
   readonly italic?: boolean;
+  /** Written in the Başlık 1 style, so it is in the navigation pane and the contents. */
+  readonly heading?: boolean;
   /** The next line begins a new page. */
   readonly pageBreak?: boolean;
   /** A two-column table instead of a paragraph. */
@@ -78,7 +80,7 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
         { ...G, text: "[Öz: 200–250 kelime, tek paragraf]" },
       ]),
       section("extended", "Extended (Structured) Abstract (kaynakçadan sonra)", [
-        { ...G, text: "Extended (Structured) Abstract", size: 10, bold: true, before: 15, after: 6, first: 1 },
+        { ...G, text: "Extended (Structured) Abstract", heading: true, size: 10, bold: true, before: 15, after: 6, first: 1 },
         { ...G, text: "[Extended abstract: 750–1000 words]", before: 3, after: 3, first: 1 },
       ], "end"),
     ],
@@ -126,15 +128,15 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
         { ...VC, text: "Yayın Tarihi | Published:", center: true, after: 12 },
         { ...VC, text: "[Çalışma bir lisansüstü tez, proje ya da bildiriden üretildiyse yazın; değilse bu satırı silin]", center: true, pageBreak: true },
       ]),
-      section("oz", "Türkçe başlık ve Öz", [{ ...VH, text: "{baslik}", center: true, justify: false, before: 6, after: 6 }, { ...VH, text: "Öz" }, { ...V, text: "[Öz: 250–500 kelime]" }]),
+      section("oz", "Türkçe başlık ve Öz", [{ ...VH, text: "{baslik}", center: true, justify: false, before: 6, after: 6 }, { ...VH, text: "Öz", heading: true }, { ...V, text: "[Öz: 250–500 kelime]" }]),
       section("anahtar", "Anahtar Kelimeler", [{ ...V, text: "Anahtar Kelimeler: [ilki bilim dalı olmak üzere 5 kelime]" }]),
-      section("abstract", "İngilizce başlık ve Abstract", [{ ...VH, text: "{baslikEn}", center: true, justify: false, before: 6, after: 6 }, { ...VH, text: "Abstract" }, { ...V, text: "[Abstract: 250–500 words]" }]),
+      section("abstract", "İngilizce başlık ve Abstract", [{ ...VH, text: "{baslikEn}", center: true, justify: false, before: 6, after: 6 }, { ...VH, text: "Abstract", heading: true }, { ...V, text: "[Abstract: 250–500 words]" }]),
       section("keywords", "Keywords", [{ ...V, text: "Keywords: [5 keywords, the discipline first]" }]),
       section("beyanname", "Beyanname (kaynakçadan önce)", [
-        { ...VH, text: "Beyanname" },
+        { ...VH, text: "Beyanname", heading: true },
         ...["1. Finans/Teşvik: [Fon veya teşvik sağlayan kişi ya da kurum; yoksa belirtin]", "2. Çıkar Çatışması: [Varsa yazın; yoksa belirtin]", "3. Etik Beyan: [Araştırma ve yayın etiğine uyulduğu; gerekiyorsa etik kurul kararı]", "4. Yazar Katkısı: [Çok yazarlıysa her yazarın katkısı]", "5. Yapay Zekâ Kullanımı: [Kullanıldıysa araç ve aşama; kullanılmadıysa belirtin]", "6. Teşekkür: [Varsa]"].map((text) => ({ ...VB, text })),
       ], "beforeBibliography"),
-      section("extended", "Extended Abstract", [{ ...VH, text: "Extended Abstract" }, { ...V, text: "[Extended abstract: 250–500 words]" }], "end"),
+      section("extended", "Extended Abstract", [{ ...VH, text: "Extended Abstract", heading: true }, { ...V, text: "[Extended abstract: 250–500 words]" }], "end"),
     ],
   },
   takrir: {
@@ -142,9 +144,9 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
     parts: [
       title("kapak", "Türkçe ve İngilizce başlık", [{ ...T, text: "{baslik}", size: 12, bold: true, center: true }, { ...T, text: "{baslikEn}", size: 12, bold: true, center: true }]),
       title("yazar", "Yazar bilgileri", [{ ...T, text: "{yazar}", center: true }, { ...T, text: "{unvan}, {kurum}, {sehir}", center: true }, { ...T, text: "{eposta} | ORCID: {orcid}", center: true }]),
-      section("oz", "Öz", [{ ...T, text: "Öz", bold: true }, { ...T, text: "[Öz: 250–350 kelime, tek paragraf]" }]),
+      section("oz", "Öz", [{ ...T, text: "Öz", heading: true, bold: true }, { ...T, text: "[Öz: 250–350 kelime, tek paragraf]" }]),
       section("anahtar", "Anahtar Kelimeler", [{ ...T, text: "Anahtar Kelimeler: [ilki anabilim dalı olmak üzere 5 kelime, sonunda nokta]" }]),
-      section("abstract", "Abstract", [{ ...T, text: "Abstract", bold: true }, { ...T, text: "[Abstract: 250–350 words, one paragraph]" }]),
+      section("abstract", "Abstract", [{ ...T, text: "Abstract", heading: true, bold: true }, { ...T, text: "[Abstract: 250–350 words, one paragraph]" }]),
       section("keywords", "Keywords", [{ ...T, text: "Keywords: [5 keywords, the discipline first, ending with a full stop]" }]),
     ],
   },
@@ -152,8 +154,8 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
     note: "Dergi şablon yayımlamıyor; yazım kuralları sayfasına göre hazırlandı, bölümlerin sırası sayfada yazmıyor. Yazar bilgisi makaleye eklenmez.",
     parts: [
       title("kapak", "Başlık", [{ ...SH, text: "{baslik}", size: 12, center: true, justify: false }]),
-      section("oz", "Öz", [{ ...SH, text: "Öz" }, { ...S, text: "[Öz]" }]),
-      section("abstract", "İngilizce başlık ve Abstract", [{ ...SH, text: "{baslikEn}", size: 12, center: true, justify: false }, { ...SH, text: "Abstract" }, { ...S, text: "[Abstract]" }]),
+      section("oz", "Öz", [{ ...SH, text: "Öz", heading: true }, { ...S, text: "[Öz]" }]),
+      section("abstract", "İngilizce başlık ve Abstract", [{ ...SH, text: "{baslikEn}", size: 12, center: true, justify: false }, { ...SH, text: "Abstract", heading: true }, { ...S, text: "[Abstract]" }]),
     ],
   },
 };

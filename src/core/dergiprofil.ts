@@ -42,11 +42,18 @@ export interface SectionSetup {
 /** The Footnote Text style (null: this Word cannot read styles). */
 export type NoteStyle = Pick<ParaInfo, "font" | "size" | "bold" | "line" | "before" | "after" | "first" | "left" | "align">;
 
+export interface HeadingStyle extends NoteStyle {
+  readonly level: number;
+  readonly color: string;
+}
+
 export interface DocInfo {
   readonly paras: readonly ParaInfo[];
   /** null: this Word cannot read the page setup / the styles / the notes. */
   readonly sections: readonly SectionSetup[] | null;
   readonly noteStyle: NoteStyle | null;
+  /** Word's Başlık 1–3 styles, where found (null: this Word cannot read styles). */
+  readonly headingStyles: readonly HeadingStyle[] | null;
   readonly noteText: string | null;
   /** Every paragraph of the footnotes and endnotes (null: this Word cannot read them). */
   readonly notes: readonly ParaInfo[] | null;
@@ -112,6 +119,8 @@ export interface Plan {
   readonly sections: readonly { readonly index: number; readonly patch: Partial<SectionSetup> }[];
   /** The Footnote Text style, for notes added later. */
   readonly note: ParaPatch | null;
+  /** The heading styles, for headings added later; `black`: Word's own headings are coloured. */
+  readonly headingStyles: readonly { readonly level: number; readonly patch: ParaPatch; readonly black: boolean }[];
   readonly style: string | null;
   /** Paragraphs with Arabic text and several fonts or sizes: only their other words are changed. */
   readonly mixed: number;
@@ -361,6 +370,26 @@ export function planFor(j: Journal, d: DocInfo): Plan {
     findings.push({ level: "warning", text: "Dipnot Metni stili bulunamadı: var olan dipnotlar uydurulur, sonradan eklenenler eski biçimle gelir; ekleyince yeniden uydurun." });
   }
 
+  const headingStyles: { level: number; patch: ParaPatch; black: boolean }[] = [];
+  if (j.heading && !j.noHeadingStyles && d.headingStyles) {
+    const want = target(j.heading);
+    for (const h of d.headingStyles) {
+      const { patch } = patchFor(h, want);
+      const black = !/^(?:#000000|black|)$/i.test(h.color);
+      if (black || Object.keys(patch).length) headingStyles.push({ level: h.level, patch, black });
+    }
+    const of = (list: readonly { level: number }[]) => `Başlık ${list.map((x) => x.level).join(", ")} stili`;
+    for (const { field, label, show } of FIELDS) {
+      const hit = headingStyles.filter((h) => h.patch[field] !== undefined);
+      const now = new Set(hit.map((h) => show(d.headingStyles!.find((x) => x.level === h.level)![field])));
+      if (hit.length) differences.push({ group: "baslik", label: `${label} (${of(hit)})`, now: [...now].join(", "), want: show(want[field]) });
+    }
+    const coloured = headingStyles.filter((h) => h.black);
+    if (coloured.length) differences.push({ group: "baslik", label: `Renk (${of(coloured)})`, now: "renkli", want: "siyah" });
+  } else if (j.heading && !j.noHeadingStyles && d.headingStyles === null) {
+    findings.push({ level: "warning", text: "Bu Word sürümü başlık stillerini eklentilere açmıyor: var olan başlıklar uydurulur, sonradan eklenenler eski biçimle gelir." });
+  }
+
   // What Künye only reports.
   const known = parts.found.size > 0 || d.paras.some((p) => p.level > 0);
   if (!known) findings.push({ level: "warning", text: "Belgede Öz, Giriş, Kaynakça gibi bir başlık bulunamadı; hangi paragrafın ana metin olduğu bilinmediği için metne dokunulmaz." });
@@ -393,5 +422,5 @@ export function planFor(j: Journal, d: DocInfo): Plan {
     if (n) findings.push({ level: "warning", text: `Dergi başlık stili istemiyor, yalnız "Normal"; belgede başlık stilli ${n} paragraf var. Künye stili değiştirmez (içindekiler ve iç göndermeler ona bağlıdır); göndereceğiniz kopyada değiştirin.` });
   }
   if (mixed) findings.push({ level: "info", text: `${mixed} paragrafta Arapça ibare var ve yazı tipi ya da punto karışık: Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.` });
-  return { differences, findings, paras, notes, sections, note, style, mixed };
+  return { differences, findings, paras, notes, sections, note, headingStyles, style, mixed };
 }

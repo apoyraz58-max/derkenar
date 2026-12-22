@@ -24,7 +24,7 @@ describe("derginin giriş sayfası", () => {
       const parts = readParts(paras);
       for (const part of f.parts) if (part.section) expect(parts.found.has(part.section), `${j.id} ${part.section}`).toBe(true);
       expect((j.required ?? []).filter((s) => !parts.found.has(s)), j.id).toEqual([]);
-      const plan = planFor(j, { paras, sections: null, noteStyle: null, noteText: null, notes: null, style: "isnad-dipnotlu" });
+      const plan = planFor(j, { paras, sections: null, noteStyle: null, noteText: null, notes: null, headingStyles: null, style: "isnad-dipnotlu" });
       expect(plan.differences.filter((d) => d.group === "oz"), j.id).toEqual([]);
       const heads = plan.paras.filter((x) => x.group === "baslik" && !base.includes(paras[x.index]!)).map((x) => paras[x.index]!.text);
       expect(heads, j.id).toEqual([]);

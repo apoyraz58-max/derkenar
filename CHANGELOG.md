@@ -9,6 +9,8 @@
   bilgisayarda saklanır.
 - **Dipnotlar**: elle ya da başka stille biçimlenmiş dipnotlar da dergiye uydurulur; kaç dipnot
   paragrafının değişeceği önceden yazılır.
+- **Başlık stilleri**: Başlık 1, 2, 3 stillerinin kendisi de dergiye göre ayarlanır ve siyah olur;
+  sonradan eklenen başlıklar da uygun gelir.
 - Yazı tipi karışık paragraflarda Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.
 - Akademik Siyer ve Cumhuriyet İlahiyat'ta Öz, Abstract ve Kaynakça başlıklarının kendi biçimi uygulanır.
 - Bilinen sorunlar: bu değişiklikler gerçek Word'de henüz denenmedi, belgenin bir kopyasında

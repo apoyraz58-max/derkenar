@@ -266,11 +266,13 @@ export const FAKE = String.raw`
   doc.noteStyle = { font: {}, format: {} };
   doc.pages = [{}];
   const noteStyle = { isNullObject: false, nameLocal: "Dipnot Metni", load() { return this; }, font: stored(() => doc.noteStyle.font, { name: "Calibri", size: 10, bold: false }), paragraphFormat: stored(() => doc.noteStyle.format, { ...LAYOUT, spaceAfter: 0 }) };
+  doc.headStyles = {};
+  const headStyle = (l) => { const s = (doc.headStyles[l] ??= { font: {}, format: {} }); return { isNullObject: false, nameLocal: "Başlık " + l, load() { return this; }, font: stored(() => s.font, { name: "Calibri Light", size: 18 - 2 * l, bold: false, color: "#2F5496" }), paragraphFormat: stored(() => s.format, { ...LAYOUT, spaceBefore: 12, spaceAfter: 0 }) }; };
   const PAGE = { pageWidth: 595.3, pageHeight: 841.9, topMargin: 70.85, rightMargin: 70.85, bottomMargin: 70.85, leftMargin: 70.85 };
   const document_ = {
     body,
     // A Turkish Word: the style is found by its Turkish name only.
-    getStyles: () => ({ getByNameOrNullObject: (n) => (n === "Dipnot Metni" ? noteStyle : { isNullObject: true, load() { return this; } }) }),
+    getStyles: () => ({ getByNameOrNullObject: (n) => (n === "Dipnot Metni" ? noteStyle : /^Başlık [1-3]$/.test(n) ? headStyle(Number(n.at(-1))) : { isNullObject: true, load() { return this; } }) }),
     get sections() { return collection(doc.pages.map((_, i) => ({ pageSetup: stored(() => doc.pages[i], PAGE) }))); },
     getSelection: () => selection,
     get activeWindow() { return { activate() {}, setFocus() { if (doc.desktop === "reddeder") throw new Error("Word: NotImplemented"); doc.focused = (doc.focused ?? 0) + 1; } }; },

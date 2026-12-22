@@ -72,6 +72,8 @@ export async function smokeDergi(browser, base, fail) {
     if (note.font.name !== "Cambria" || note.font.size !== 8) fail(`elle biçimlenmiş dipnot değişmedi: ${JSON.stringify(note)}`);
     if (!(await d.textContent("#message")).includes("1 dipnot paragrafı")) fail("dipnot sayısı bildirilmedi");
     if ((await d.evaluate(() => window.__doc.noteStyle.font.size)) !== 8) fail("dipnot stili değişmedi");
+    const heads = await d.evaluate(() => [1, 2, 3].map((l) => window.__doc.headStyles[l]).map((s) => [s.font.name, s.font.size, s.font.bold, s.font.color, s.format.spaceBefore, s.format.spaceAfter].join()));
+    if (heads.some((x) => x !== "Cambria,11,true,#000000,6,3")) fail(`başlık stilleri: ${heads.join(" | ")}`);
     // Uygulamadan sonra yalnız işareti kaldırılan kalır.
     const left = await d.$$eval("#journal-result input[type=checkbox]", (l) => l.map((x) => x.value));
     if (left.join() !== "kaynakca") fail(`uydurduktan sonra kalan: ${left}`);

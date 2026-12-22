@@ -71,7 +71,7 @@ async function apply(j: Journal, groups: ReadonlySet<Group>): Promise<void> {
   if (groups.has("atif") && !j.styles.includes(doc().style)) await changeStyle(j.styles[0]!);
   const r = await serial(() => applyLayout(doc().style, groups, (d) => planFor(j, d)));
   await check();
-  const done = [r.paragraphs ? `${r.paragraphs} paragraf` : "", r.sections ? "sayfa düzeni" : "", r.notes ? `${r.notes} dipnot paragrafı` : "", r.noteStyle ? "dipnot stili" : ""].filter(Boolean).join(", ");
+  const done = [r.paragraphs ? `${r.paragraphs} paragraf` : "", r.sections ? "sayfa düzeni" : "", r.notes ? `${r.notes} dipnot paragrafı` : "", r.noteStyle ? "dipnot stili" : "", r.headingStyles ? "başlık stilleri" : ""].filter(Boolean).join(", ");
   setMessage(`${j.name}: ${done || "biçim"} uyduruldu. Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
 }
 
@@ -104,7 +104,7 @@ async function openFront(): Promise<void> {
 async function addFront(j: Journal, f: FrontMatter, parts: ReadonlySet<string>): Promise<void> {
   if (!parts.size) return setMessage("Eklenecek bölüm seçilmedi.", "info");
   await setMeta(AUTHOR_KEY, Object.fromEntries(AUTHOR_FIELDS.flatMap((k) => (typed[k]?.trim() ? [[k, typed[k]!.trim()]] : [])))).catch(() => undefined);
-  await serial(() => insertFront(doc().style, (d) => planInsertions(f, d.paras, parts, typed)));
+  await serial(() => insertFront(doc().style, !j.noHeadingStyles, (d) => planInsertions(f, d.paras, parts, typed)));
   $("journal-front-box").replaceChildren();
   setMessage(`${j.name}: giriş sayfası eklendi. Köşeli parantezli yerleri doldurun. Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
 }
