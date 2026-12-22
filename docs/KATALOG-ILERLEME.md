@@ -977,3 +977,16 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   gerçek ad farkını gizlemek olduğundan yeni kural yazılmadı; kayıtlar incelemede kalıyor.
 - Sıradaki adım: 1.504 kayıtta yıl/yer/yayınevi/sayfa ayrılıyor (aynı ISBN'in sonraki baskılarda kullanılması
   bekleniyor); ayrı baskı olarak açılabilecek güvenli alt grubu ölçmek.
+
+## 22 Aralık 2026 (TR) — sabah 10:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı. ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.658. İncelemede 18.747 ham kayıt; geçersiz ISBN 999. Yerleşik veri
+  222.131 kitap, ihtilaflı 2.332. main 21 Aralık sürümünde (ac74334).
+- Kalite incelemesi (kod değişikliği yok): ISBN'i tek baskıya giden, yıl/yer/yayınevi/sayfa/cilt alanlarından en
+  az biri ayrılan 1.504 ISAM kaydı sınıflandırıldı. ISAM kartlarında baskı numarası neredeyse hiç yok, bu yüzden
+  "aynı ISBN'li sonraki baskı" kanıtlanamıyor. Gruplar dağınık: en büyüğü 91 kayıt (sayfa ve yazar farkı); başlık
+  ve yazarı aynı, yalnız yıl farklı olan 22, yalnız yayınevi ilk sözcüğü farklı olan 34+51. Güvenli bir alt grup
+  çıkmadı; yeni kural yazılmadı, kayıtlar incelemede.
+- Sıradaki adım: ilahiyat baskılarında isnad:name-caps (851) ve isnad:nisba-article (428) uyarılarını kaynak
+  kanıtıyla düzeltilebilecek olanlar açısından ölçmek.
