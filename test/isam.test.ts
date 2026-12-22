@@ -49,6 +49,14 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(r.fields.find(f => f.field === "numPages")?.value).toBe("185");
   });
 
+  it("ana girişte soyadı olarak yazılan nisbe ad kısmının sonunda tekrarlanırsa düşer", () => {
+    const creators = (heading: string) => isamRecord(isamCards(card("9", "Şemail-i şerif / Ebû Îsâ Muhammed b. Îsâ b. Sevre et-Tirmizî Tirmizî", heading,
+      "İstanbul : İz, 2001", "200 s.", "", "297.12 TİR.Ş 2001"), "q", 1)[0]!, "{}").creators.map(x => [x.creator.lastName, x.creator.firstName]);
+    expect(creators("Tirmizî, Ebû Îsâ Muhammed b. Îsâ b. Sevre et-Tirmizî, 279/892")).toEqual([["Tirmizî", "Ebû Îsâ Muhammed b. Îsâ b. Sevre"]]);
+    // Another nisba at the end is part of the name and stays.
+    expect(creators("Tirmizî, Ebû Îsâ Muhammed b. Îsâ b. Sevre es-Sülemî, 279/892")).toEqual([["Tirmizî", "Ebû Îsâ Muhammed b. Îsâ b. Sevre es-Sülemî"]]);
+  });
+
   it("'trc.:' mütercimi ve 'yay.haz.:' hazırlayanı rolleriyle alır", () => {
     const [c] = isamCards(card("1", "Ayet ve hadislerle İslami hayat / İzzeddin Belik; trc.: İbrahim Cücük, Vecdi Akyüz; yay.haz.: Mehmet Erdoğan", "", "İstanbul : Ensar, 2010", "500 s. ; 24 cm.", "", "297 BEL.A 2010"), "q", 1);
     const r = isamRecord(c!, "{}");
