@@ -855,13 +855,27 @@ export function citeLast(): boolean {
   return true;
 }
 
-/** Künye Komut: these works and places become the citation and go into Word at once. */
-export async function citeNow(refs: CiteRef[]): Promise<void> {
+/**
+ * Künye Komut: these works and places become the citation and go into Word at once. A second one
+ * given while the first is still being written waits for it; it used to be lost without a word.
+ * True when it was written.
+ */
+let citing: Promise<unknown> = Promise.resolve();
+export function citeNow(refs: CiteRef[]): Promise<boolean> {
+  const next = citing.then(() => citeOne(refs));
+  citing = next.catch(() => undefined);
+  return next;
+}
+
+async function citeOne(refs: CiteRef[]): Promise<boolean> {
+  while (inserting) await inserting.catch(() => undefined);
   S.basket = refs.map((r) => ({ ...r }));
   S.editing = null;
   S.basketDirty = true;
   renderBasket();
   await insert();
+  // A citation that could not be written stays in the basket.
+  return !S.basket.length;
 }
 
 /** The citation these works and places would give here (Künye Komut's preview). No Word call. */
@@ -901,16 +915,21 @@ function defaultHeadword(ref: CiteRef): string {
   return item?.itemType === "dictionaryEntry" ? item.fields.title?.trim() ?? "" : "";
 }
 
-let inserting = false;
+let inserting: Promise<void> | null = null;
 
 export async function insert(): Promise<void> {
   if (inserting) return;
-  inserting = true;
+  inserting = insertOnce();
   try {
-    await insertOnce();
+    await inserting;
   } finally {
-    inserting = false;
+    inserting = null;
   }
+}
+
+/** After an insert the search box is ready for the next work, unless Künye Komut was opened meanwhile. */
+function focusSearch(): void {
+  if ($("komut").hidden) $<HTMLInputElement>("q").focus();
 }
 
 async function insertOnce(): Promise<void> {
@@ -981,7 +1000,7 @@ async function insertOnce(): Promise<void> {
         clearBasket();
         $<HTMLInputElement>("q").value = "";
         search();
-        $<HTMLInputElement>("q").focus();
+        focusSearch();
         return;
       }
       const id = newCitationId();
@@ -1011,7 +1030,7 @@ async function insertOnce(): Promise<void> {
     clearBasket();
     $<HTMLInputElement>("q").value = "";
     search();
-    $<HTMLInputElement>("q").focus();
+    focusSearch();
   });
 }
 

@@ -25,10 +25,18 @@ declare const __VERSION__: string;
 
 const url = (p: string) => `${DATA_BASE}data/${p}?v=${encodeURIComponent(typeof __VERSION__ === "string" ? __VERSION__ : "0")}`;
 
+/** İndirilemeyen parça sayısı: katalog araması eksik parçayı boş sayar, eksik olduğunu bu sayı söyler. */
+let failures = 0;
+
 async function json<T>(p: string): Promise<T> {
-  const r = await fetch(url(p));
-  if (!r.ok) throw new Error(`${p}: ${r.status}`);
-  return (await r.json()) as T;
+  try {
+    const r = await fetch(url(p));
+    if (!r.ok) throw new Error(`${p}: ${r.status}`);
+    return (await r.json()) as T;
+  } catch (e) {
+    failures++;
+    throw e;
+  }
 }
 
 let dia: Promise<DiaData | null> | null = null;
@@ -78,14 +86,15 @@ async function searchAll(q: string): Promise<void> {
 }
 
 /** Kaynak doğrulama için: sorgunun yerleşik veritabanı adayları, beklemeden ve Atıf listesine dokunmadan. */
-export async function builtinCandidates(q: string, limit = 20): Promise<{ dia: DiaEntry[]; articles: ArticleRec[]; books: BookRec[] }> {
-  if (q.trim().length < 3) return { dia: [], articles: [], books: [] };
+export async function builtinCandidates(q: string, limit = 20): Promise<{ dia: DiaEntry[]; articles: ArticleRec[]; books: BookRec[]; incomplete: boolean }> {
+  if (q.trim().length < 3) return { dia: [], articles: [], books: [], incomplete: false };
+  const before = failures;
   const [dia, a, b] = await Promise.all([
     loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
     shardedSearch(articleCatalog, rankArticles, q, limit, initialMatch),
     shardedSearch(bookCatalog, rankBooks, q, limit),
   ]);
-  return { dia, articles: a.recs, books: b.recs };
+  return { dia, articles: a.recs, books: b.recs, incomplete: failures > before };
 }
 
 /** Bu sorgunun yerleşik veritabanı sonuçları; henüz inmediyse boş döner ve inince onBuiltinReady çağrılır. */
