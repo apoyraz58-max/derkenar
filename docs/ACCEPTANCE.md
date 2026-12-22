@@ -55,9 +55,9 @@ başlarken ayrıntılandırılır; başladıktan sonra gevşetilmez, değişirse
 | AC-ATIF-13 | Z | Belge sekmesinde istek üzerine okunan harita, etkin atıfları eser anahtarına göre gruplar. Aynı alandaki farklı yerler birlikte görünür. Dipnot, sonnot ve metin konumu ayrılır. |
 | AC-ATIF-14 | Z | Yazar, eser ve atıf yeri aranır. Konuma geçişte kayıp veya yinelenen kimlik seçilmez. Arama, liste genişletme ve kopyalama Word’e yazmaz. |
 | AC-ATIF-17 | Z | Başka programın alanlarını dönüştürme açık belgeyi veya kütüphaneyi değiştirmez. Önce ve sonra karşılaştırılır. Yalnız ayrı DOCX indirilir. Vazgeçince bağlantı kaldırılır. |
-| AC-ATIF-18 | Z | Tek eksik eser, özel kaynakça, değişmiş alan, korunmuş belge veya belirsiz yapı kopyayı engeller. İndirilecek dosya yeniden okunur. Her bağlantı, metin, belge ayarı ve kaynakça kimliği doğrulanır. Gerçek Word’de özgün ve kopya ayrı ayrı açılıp düzenlenir. |
+| AC-ATIF-18 | Z | Tek eksik eser, elle yazılmış girdisi olan kaynakça (atıfsız eklenen ve çıkarılan eserler: AC-W1.10-5), değişmiş alan, korunmuş belge veya belirsiz yapı kopyayı engeller. İndirilecek dosya yeniden okunur. Her bağlantı, metin, belge ayarı ve kaynakça kimliği doğrulanır. Gerçek Word’de özgün ve kopya ayrı ayrı açılıp düzenlenir. |
 | AC-ATIF-19 | Z | Karma belgede mevcut Künye atfının kimliği, kaynak bağlantısı ve görünen metni korunur. Tekrarlı kimlik, çelişen ayar veya kayıpsız doğrulanamayan içerikte kopya engellenir. Eksik gömülü künye yalnız aynı tam URI için çelişkisiz kayıtla tamamlanır. Konum ve ekler kendi atfından gelir. |
-| AC-ATIF-20 | Z | Yalnız tekil alana git. Eksik kaynağı sırası ve konumuyla eşleştir. Rapor yerel indirilsin. Kısmi kopya ayrı seçim gerektirsin. Korunan alan ve kaynakça XML'i tekrar okunarak karşılaştırılsın. Dosya koruması, künyelerin çelişmesi ve değişen alanlar kısmi seçimle geçilemesin. |
+| AC-ATIF-20 | Z | Yalnız tekil alana git. Eksik kaynağı sırası ve konumuyla eşleştir. Rapor yerel indirilsin. Kısmi kopya ayrı seçim gerektirsin. Korunan alan ve kaynakça XML'i tekrar okunarak karşılaştırılsın. Dosya koruması, künyelerin çelişmesi ve değişen alanlar kısmi seçimle geçilemesin. (Çelişen künye W1.10’dan beri kullanıcıya seçtirilir: AC-W1.10-4.) |
 | AC-ATIF-21 | Z | Eski ayar açık olsa bile tam kütüphane Word’e yazılmaz. Yalnız saklanan atıfların ve ayrıca kaynakçaya eklenen eserlerin künyeleri kaydedilir. Eski yedeği indirme belgeyi değiştirmez. Elle kaldırma ayrı onay ister. Eski yedekli belgeyi yeni atıf biçimine dönüştürmeden önce uyarılır. |
 | AC-ATIF-22 | Z | Otomatik temizlik yalnız doğrulanmış tek eski Künye yedeğinde, yerel eşleşme ve geri okunmuş yedek varsa çalışır. Bağlı, korumalı, imzalı, değişmiş veya belirsiz belgede işlem yapılmaz. Metin, alanlar, diğer XML parçaları ve dosya kaydı değişikliğin dışındadır. |
 
@@ -128,6 +128,17 @@ Word sonucu ayrı yazılır, gerçek Word yerine sayılmaz.
 | AC-W1.09-1 | Z | AC-E1.06-1…3 ve AC-E1.07-1 karşılanmış |
 | AC-W1.09-2 | Z | Etiket ve yayın kuralı yazılı (`docs/SURUM.md`): tek yayın sorumlusu, etiket adı kuralı, bir oturum başka oturumun yayınını değiştirmez; geri dönüş bir kez denenmiş |
 | AC-W1.09-3 |  | Kullanılmayan etiketlerin (`v0.5.0-beta.3`, `v0.5.0-beta.4`) durumu kullanıcı kararıyla kayıtlı |
+
+### W1.10 Tezi başka programdan taşıma (2026-12-22)
+
+| Kimlik | Tür | Ölçüt |
+|---|---|---|
+| AC-W1.10-1 | Z | Dönüştürmede varsayılan seçim dipnot metnini aynen korur: her dipnotun yazısı, italiği ve yazı tipi kopyada özgünüyle aynıdır; işaret kaldırılırsa Künye biçimiyle yeniden yazılır |
+| AC-W1.10-2 | Z | Korunan metin güncellemede ve Nihai denetim’de yeniden yazılmaz; Word’de sonradan değiştirilmişse ezilmez. Künye’nin yazacağıyla harf ve biçim olarak aynı olan dipnot sıraya göre güncellenmeyi sürdürür |
+| AC-W1.10-3 | Z | Kopyada, korunan dipnotlarda geçen esere yeni atıf kısa künyeyle yazılır; korunan atıfta sayfa ya da eser Künye’den değiştirilirse metni Künye yazar ve bunu söyler |
+| AC-W1.10-4 | Z | Bir eserin belgede farklı künyeleri varsa ve kütüphanede kaydı yoksa farklar gösterilip kullanıcıya seçtirilir; kütüphanede varsa o kullanılır ve fark raporlanır. Özet, erişim tarihi gibi basılmayan alanlar çelişki sayılmaz |
+| AC-W1.10-5 | Z | Kaynakça, atıf yapılan bütün eserleri ve eski kaynakçaya atıfsız eklenenleri içerir; künyesi bulunamayan eser sessizce düşmez. Eski kaynakçada olup karşılığı bulunmayan satırlar ve programla eklenmemiş dipnotlar raporda sayılır |
+| AC-W1.10-6 | Z | Word’ün kendi işaretleri (sayfa sonu izi, yer imi, bölünmez tire) dönüşümü durdurmaz, yer imleri korunur |
 
 ## Evre 2 (W2) — Klavye merkezli yazım: Künye Komut, dipnot hafızası, pusula, iç atıflar, görevler
 

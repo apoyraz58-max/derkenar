@@ -85,6 +85,7 @@ kriterleri `docs/ACCEPTANCE.md`'ye yazılır; adı tek başına kapsamı belli e
 | W1.07 | Office.js destek matrisi: her özelliğin gerektirdiği API kümesi; Word 2016/2019/2021/M365, Mac, Online; çalışma anında özellik denetimi ve açıklamalı geri çekilme | yeni | — |
 | W1.08 | Güvenlik, mahremiyet ve veri bütünlüğü kapanışı: CSP, belge mahremiyeti ve IndexedDB'nin gerçek Word'de (WebView2, WKWebView) doğrulanması; yedek ve geri yükleme | E1.03, E1.04, E1.10, E1.11 | W1.01 |
 | W1.09 | Yayın ve kurulum güvenilirliği: kararlı/deneme kanalı, etiket ve geri dönüş disiplini (tek yayın sorumlusu), kurulum betiklerinin Windows ve Mac'te doğrulanması | E1.06, E1.07 | — |
+| W1.10 | Tezi başka atıf programından taşıma: dipnot metni aynen, yeni atıflar kısa künyeyle, eksiksiz kaynakça (kullanıcı isteği 2026-12-22) | yeni (temel: AC-ATIF-17…20) | W1.05 |
 
 ### Evre 2 — Künye Komut, dipnot hafızası, atıf pusulası, akıllı iç atıflar, kaynaklandırma görevleri
 
