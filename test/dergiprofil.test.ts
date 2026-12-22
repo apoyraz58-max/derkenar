@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import { JOURNALS, journalById } from "../src/core/dergiler.js";
+import { type DocInfo, type ParaInfo, countWords, planFor, readParts, sectionOf } from "../src/core/dergiprofil.js";
+import { BUILTIN_STYLES } from "../src/core/styles.js";
+
+const p = (text: string, more: Partial<ParaInfo> = {}): ParaInfo => ({ text, level: 0, align: "Left", font: "Calibri", size: 11, bold: false, line: 12, before: 0, after: 8, first: 0, left: 0, right: 0, ...more });
+const h = (text: string, level = 1) => p(text, { level });
+const A4 = { width: 595.3, height: 841.9, top: 70.85, right: 70.85, bottom: 70.85, left: 70.85 };
+const doc = (paras: ParaInfo[], more: Partial<DocInfo> = {}): DocInfo => ({ paras, sections: [A4], noteStyle: { font: "Calibri", size: 10, bold: false, align: "Left", line: 12, before: 0, after: 0, first: 0, left: 0 }, noteText: "", style: "isnad-dipnotlu", ...more });
+const vanid = journalById("vanid")!, samer = journalById("samer")!, milel = journalById("milel")!, cuid = journalById("cuid")!, takrir = journalById("takrir")!;
+const texts = (d: DocInfo, j = vanid) => planFor(j, d).findings.map((f) => f.text).join("\n");
+
+describe("dergi profilleri: veri", () => {
+  it("her profil kaynaklı, tarihli ve var olan stile bağlıdır", () => {
+    expect(new Set(JOURNALS.map((j) => j.id)).size).toBe(JOURNALS.length);
+    for (const j of JOURNALS) {
+      expect(j.url).toMatch(/^https:\/\/dergipark\.org\.tr\/tr\/pub\/[a-z]+\/writing-rules$/);
+      expect(j.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
+      expect(j.sources.length).toBeGreaterThan(0);
+      for (const s of j.styles) expect(BUILTIN_STYLES.some((b) => b.id === s)).toBe(true);
+      expect(JSON.stringify(j)).not.toMatch(/zotero/i); // arayüzde adı geçmez
+    }
+  });
+  it("derginin yazmadığı ya da çelişen kural boş kalır", () => {
+    expect(samer.abstractWords).toBeUndefined();
+    expect(takrir.words).toBeUndefined();
+    expect(takrir.body.after).toBeUndefined();
+    expect(milel.page!.width).toBeUndefined();
+  });
+});
+
+describe("bölümleri tanıma", () => {
+  it("başlık biçimleri", () => {
+    for (const [t, n] of [["GİRİŞ", "giris"], ["1. Giriş", "giris"], ["INTRODUCTION", "giris"], ["Öz:", "oz"], ["ÖZET", "oz"], ["Extended Abstract", "extended"], ["Extended (Structured) Abstract", "extended"], ["KAYNAKÇA", "kaynakca"], ["Key Words", "keywords"], ["BIBLIOGRAPHY", "kaynakca"]] as const) expect(sectionOf(t)?.name, t).toBe(n);
+  });
+  it("aynı satırda başlayan öz ve anahtar kelimeler; cümle başlık sayılmaz", () => {
+    expect(sectionOf("Öz: Bu makale fıkhı inceler.")).toEqual({ name: "oz", rest: "Bu makale fıkhı inceler." });
+    expect(sectionOf("Anahtar Kelimeler: Fıkıh, Usul")?.rest).toBe("Fıkıh, Usul");
+    expect(sectionOf("Sonuç: bu görüş zayıftır.")).toBeNull();
+    expect(sectionOf("Giriş bölümünde anlatıldı")).toBeNull();
+  });
+  it("kapak, tablo, blok alıntı, liste, ortalanmış satır ve resim yazısı metin sayılmaz", () => {
+    const r = readParts([p("Makale Adı", { bold: true }), h("Öz"), p("öz metni"), p("English Title", { bold: true }), p("Abstract: text"), h("Giriş"), p("metin"), p("hücre", { inTable: true }), p("alıntı", { left: 28, right: 28 }), p("madde", { listItem: true }), p("***", { align: "Centered" }), p("Tablo 1", { caption: true }), p("Kaynakça", { bold: true }), p("Eser."), h("Ekler"), p("ekteki metin")]).roles;
+    expect(r).toEqual(["front", "heading", "abstract", "front", "abstract", "heading", "body", "skip", "skip", "skip", "skip", "skip", "heading", "bibliography", "heading", "skip"]);
+  });
+  it("Giriş yoksa ana metin ilk başlıkla başlar", () => {
+    expect(readParts([p("Kapak"), h("Kavramsal Çerçeve"), p("metin")]).roles).toEqual(["front", "heading", "body"]);
+  });
+  it("hiçbir bölüm tanınmazsa metne dokunulmaz ve bu söylenir", () => {
+    const plan = planFor(vanid, doc([p("Düz metin."), p("Bir paragraf daha.")]));
+    expect(plan.paras).toEqual([]);
+    expect(plan.findings[0]!.text).toContain("metne dokunulmaz");
+  });
+});
+
+describe("farklar ve uygulanacak değerler", () => {
+  it("ana metin: puan cinsinden değerler ve sayım", () => {
+    const plan = planFor(vanid, doc([h("Giriş"), p("bir"), p("iki", { size: 12 })]));
+    expect(plan.paras.find((x) => x.index === 1)!.patch).toEqual({ font: "Cambria", size: 10, line: 15, after: 0, first: 28.35, align: "Justified" });
+    expect(plan.differences).toContainEqual({ group: "metin", label: "Punto", now: "11, 12", want: "10", count: 2 });
+  });
+  it("uygulanan plan ikinci denetimde fark bırakmaz (her dergi)", () => {
+    for (const j of JOURNALS) {
+      const d = doc([p("Kapak"), h("Öz"), p("öz"), p("Anahtar Kelimeler: a, b"), h("Giriş"), p("metin"), p("Alt Başlık", { bold: true }), p("metin"), h("Kaynakça"), p("Eser.")], { sections: [{ ...A4, top: 100 }] });
+      const plan = planFor(j, d);
+      const paras = d.paras.map((x, i) => ({ ...x, ...plan.paras.find((y) => y.index === i)?.patch })) as ParaInfo[];
+      const sections = d.sections!.map((s, i) => ({ ...s, ...plan.sections.find((y) => y.index === i)?.patch }));
+      const again = planFor(j, { ...d, paras, sections, noteStyle: { ...d.noteStyle!, ...plan.note } as DocInfo["noteStyle"] });
+      expect(plan.differences.length, j.id).toBeGreaterThan(5);
+      expect(again.differences, j.id).toEqual([]);
+    }
+  });
+  it("karışık yazı tipi (Arapça ibare) düzleştirilmez, sayısı bildirilir", () => {
+    const plan = planFor(vanid, doc([h("Giriş"), p("metin قال", { font: null })]));
+    expect(plan.paras.find((x) => x.index === 1)!.patch.font).toBeUndefined();
+    expect(plan.mixed).toBe(1);
+  });
+  it("asılı dipnot: metin girintisi ve negatif ilk satır", () => {
+    expect(planFor(samer, doc([h("Giriş")])).note).toMatchObject({ font: "Book Antiqua", first: -8.5, align: "Justified" });
+  });
+  it("yatay sayfa kendi düzeninde kalır; Milel'de kâğıt boyutuna dokunulmaz", () => {
+    const land = { ...A4, width: 841.9, height: 595.3 };
+    expect(planFor(samer, doc([h("Giriş")], { sections: [A4, land] })).sections.map((s) => s.index)).toEqual([0]);
+    expect(planFor(milel, doc([h("Giriş")], { sections: [{ ...A4, width: 482, height: 709 }] })).sections).toEqual([]);
+  });
+  it("atıf stili: yalnız dergi kabul etmiyorsa", () => {
+    expect(planFor(vanid, doc([], { style: "apa" })).style).toBe("isnad-dipnotlu");
+    expect(planFor(vanid, doc([])).style).toBeNull();
+  });
+  it("Word'ün okuyamadığı fark sayılmaz, elle yapılacak yazılır", () => {
+    const d = doc([h("Giriş")], { sections: null, noteStyle: null });
+    const plan = planFor(samer, d);
+    expect(plan.differences.some((x) => x.group === "sayfa" || x.group === "dipnot")).toBe(false);
+    expect(texts(d, samer)).toMatch(/üst 2, alt 2, sol 2, sağ 2 cm[\s\S]*Book Antiqua 10 punto/);
+  });
+});
+
+describe("uzunluk ve bölümler", () => {
+  const w = (n: number) => Array.from({ length: n }, (_, i) => `k${i}`).join(" ");
+  it("öz ve anahtar kelime sınırları", () => {
+    expect(texts(doc([p(`Öz: ${w(200)}`), p("Anahtar Kelimeler: a, b, c, d")]))).toMatch(/Öz: 200 kelime; dergi 250–500[\s\S]*Anahtar Kelimeler: 4 tane; dergi en az 5/);
+    expect(texts(doc([p(`Öz: ${w(250)}`), p("Anahtar Kelimeler: a, b, c, d, e")]))).not.toMatch(/Öz: |Kelimeler: \d/);
+  });
+  it("sayım derginin kapsamına göre: hepsi, geniş özetsiz, yalnız metin", () => {
+    const d = doc([p(`Öz: ${w(100)}`), h("Giriş"), p(w(1000)), h("Kaynakça"), p(w(50)), h("Extended Abstract"), p(w(300))], { noteText: w(400) });
+    expect(texts(d, cuid)).toContain("Uzunluk: 1.855 kelime"); // Öz: + Giriş + Kaynakça + Extended Abstract sözcükleri
+    expect(texts(d, vanid)).toContain("Uzunluk: 1.553 kelime");
+    expect(texts(d, milel)).toContain("Uzunluk: 1.001 kelime");
+  });
+  it("eksik bölüm ve başlık stili bildirilir", () => {
+    expect(texts(doc([h("Giriş"), p("x")]))).toContain("Bulunamayan bölüm: Öz, Anahtar Kelimeler, Abstract, Keywords, Extended Abstract (geniş özet), Sonuç, Beyanname, Kaynakça.");
+    expect(texts(doc([h("Giriş")]), samer)).toContain("başlık stilli 1 paragraf");
+  });
+  it("noktalama kelime sayılmaz", () => expect(countWords("bir – iki / « üç »")).toBe(3));
+  it("10.000 paragraf bir saniyenin altında", () => {
+    const paras = [h("Giriş"), ...Array.from({ length: 10000 }, () => p(w(80)))];
+    const t = performance.now();
+    planFor(cuid, doc(paras));
+    const ms = performance.now() - t;
+    console.log(`planFor 10.000 paragraf: ${ms.toFixed(0)} ms`);
+    expect(ms).toBeLessThan(1000);
+  });
+});

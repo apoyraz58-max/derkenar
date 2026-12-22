@@ -392,6 +392,8 @@ async function runCommand(id: string): Promise<void> {
       return dispatch("?action=library");
     case "tercihler":
       return dispatch("?action=prefs");
+    case "dergi":
+      return (await import("./dergi.js")).openJournal();
     case "duz-metin":
       return dispatch("?action=unlink");
     case "denetle":

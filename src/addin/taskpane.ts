@@ -7,6 +7,7 @@ import * as word from "./word.js";
 import { citeLast, citeReady, clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
 import { wireIstilah } from "./pane/istilah.js";
+import { wireJournal } from "./pane/dergi.js";
 import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
 import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
 import { wireEditor } from "./pane/editor.js";
@@ -200,6 +201,7 @@ Office.onReady(async () => {
   wireDocument();
   wireCheck();
   wireIstilah();
+  wireJournal();
   wireIo();
   wireScan();
   wireHandNotes();
