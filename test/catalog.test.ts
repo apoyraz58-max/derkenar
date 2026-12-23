@@ -227,6 +227,8 @@ describe("bibliyografik katalog", () => {
     const review = db.review(0, 20).map(r => r.external_id);
     expect(review).not.toContain("i1");
     expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "unidentified-page-match", level: "info" }));
+    // The gap is the note itself, not a field conflict that would hold the edition back.
+    expect(db.details(1)?.validation).not.toContainEqual(expect.objectContaining({ code: "field-conflict", detail: "numPages" }));
     // No publisher on either side, more than 5 pages though within 2% (606 / 600, 407 / 400), or 3 pages that are 3%: review.
     expect(review).toEqual(expect.arrayContaining(["i2", "i3", "i5", "i6"]));
     expect(db.details(4)?.validation.map(v => (v as { code: string }).code) ?? []).not.toContain("unidentified-page-match");

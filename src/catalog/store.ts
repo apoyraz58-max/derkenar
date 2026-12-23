@@ -483,7 +483,8 @@ export class Catalog {
         const a = Number(pages(effective.numPages)), b = Number(pages(f.numPages));
         if (sameBase && a && b && Math.abs(a - b) <= 5 && Math.abs(a - b) <= 0.02 * Math.max(a, b) &&
           effective.publisher && f.publisher && samePublisher(effective.publisher, f.publisher) && (effective.volume ?? "") === (f.volume ?? "")) {
-          this.attach(raw, possible[0]!.id, claims, identities, "matched");
+          // The page gap was the reason for this match and is noted below; it is not a field conflict as well.
+          this.attach(raw, possible[0]!.id, claims, identities, "matched", false, true);
           this.issue(raw, possible[0]!.id, "unidentified-page-match", `Ortak kimlik yok; künye uyuşuyor, sayfa sayısı ${b} / ${a}.`, null, "info");
           return;
         }
@@ -505,7 +506,7 @@ export class Catalog {
   }
 
   private attach(raw: number, edition: number, claims: readonly ClaimRow[], identities: ReadonlyMap<string, Identity>,
-    state: "matched" | "accepted", keepSelected = false) {
+    state: "matched" | "accepted", keepSelected = false, pageGap = false) {
     this.put("UPDATE raw_records SET state=?, edition_id=? WHERE id=?", state, edition, raw);
     const knownVolume = this.fields(edition).volume;
     for (const field of CHOICES) {
@@ -527,7 +528,7 @@ export class Catalog {
         // A swapped subtitle or a one-letter slip in one catalogue is shown, but does not hold the edition back.
         if (field === "title" && sameTitleSpelling(equivalent(fresh.value), equivalent(current.value))) {
           this.issue(raw, edition, "title-spelling", "Başlık başka bir yazımla ya da alt başlık yer değiştirmiş olarak kayıtlı.", null, "info");
-        } else this.issue(raw, edition, "field-conflict", field);
+        } else if (!(pageGap && field === "numPages")) this.issue(raw, edition, "field-conflict", field);
       }
       // Of two spellings of one publisher, the fuller one wins whatever the source priority: Turkish letters and
       // capitals ("Yapı Kredi Yayınları" over "Yapi Kredi Yayinlari", "Türk Dil Kurumu Yayınları" over "... yayınları")
