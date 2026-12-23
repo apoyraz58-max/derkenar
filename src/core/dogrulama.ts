@@ -260,7 +260,27 @@ export function verifyItem(mine: Item, candidates: readonly Candidate[]): Verifi
   return finish(best.c, best.by, fields, conflicts, editions, best.score);
 }
 
+/** Ayrılan ama karşılaştırılmayan alanların adı (atıfa girmez). */
+const UNCOMPARED_LABEL: Record<string, string> = { numPages: "sayfa sayısı", language: "dil", series: "seri", seriesNumber: "seri no.", abstractNote: "özet" };
+
+/**
+ * Katalogdaki kaynakların ayrıldığı ama karşılaştırılmayan alanlar (sayfa sayısı …): sonuç
+ * "Doğrulanmış" olsa da notta açıkça yazılır (KI-161).
+ */
+function uncomparedDisputes(c: Candidate): string {
+  const compared = new Set(FIELDS.map(([f]) => f));
+  const rest = Object.entries(c.disputes ?? {}).filter(([k, v]) => !compared.has(k) && !k.startsWith("creators") && v.length > 1);
+  if (!rest.length) return "";
+  return ` Katalogdaki kaynaklar karşılaştırılmayan ${rest.length > 1 ? "şu alanlarda" : "şu alanda"} ayrılıyor: ${rest.map(([k, v]) => `${UNCOMPARED_LABEL[k] ?? k} (${v.join(" / ")})`).join("; ")}; bu alan atıfa girmez, gerekirse yayının kendisinden denetleyin.`;
+}
+
 function finish(c: Candidate, by: string, fields: FieldCheck[], all: FieldCheck[], editions: Candidate[], strength: number): Verification {
+  const v = judge(c, by, fields, all, editions, strength);
+  const extra = uncomparedDisputes(c);
+  return extra ? { ...v, note: v.note + extra } : v;
+}
+
+function judge(c: Candidate, by: string, fields: FieldCheck[], all: FieldCheck[], editions: Candidate[], strength: number): Verification {
   const strong = strength >= 80;
   // Matched by its title: a title not quite the catalog's is why the match is weak, not a further conflict.
   const conflicts = by === "DOI" || by === "ISBN" ? all : all.filter((f) => f.field !== "title");

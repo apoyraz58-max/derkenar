@@ -554,7 +554,10 @@ def http_get(conn, url: str, accept: str | None = None, tries: int = 5,
                 time.sleep(float(retry_after) if retry_after and retry_after.isdigit() else delay)
                 delay = min(delay * 2, 300)
                 continue
-            raise AccessError(url, e.code, body[:120])
+            err = AccessError(url, e.code, body[:120])
+            loc = e.headers.get("Location") if e.headers and 300 <= e.code < 400 else None
+            err.location = urllib.parse.urljoin(url, loc) if loc else None
+            raise err
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError,
                 http.client.HTTPException) as e:   # IncompleteRead: kesik yanıt, yeniden dene
             log_access(conn, url, None, f"deneme {attempt}: {e}")
@@ -564,6 +567,43 @@ def http_get(conn, url: str, accept: str | None = None, tries: int = 5,
                 continue
             raise AccessError(url, None, str(e))
     raise AccessError(url, None, "deneme sınırı")
+
+
+def http_get_plain(conn, url: str, hops: int = 3) -> tuple[int, bytes]:
+    """Yalnız düz HTTP sunan alan adları (DergiPark'ın kendi alan adlı dergileri: sertifikaları dergipark.org.tr
+    adına, HTTPS tutmaz). İstek ortamın HTTPS vekilinden 80. kapıya CONNECT tüneliyle gider; aynı alandaki
+    yönlendirmeler izlenir."""
+    proxy = urllib.parse.urlparse(os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or "")
+    for _ in range(hops + 1):
+        u = urllib.parse.urlparse(url)
+        host = u.hostname or ""
+        wait = _last_call.get(host, 0) + MIN_INTERVAL.get(host, 1.0) - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[host] = time.monotonic()
+        try:
+            if proxy.hostname:
+                c = http.client.HTTPConnection(proxy.hostname, proxy.port or 80, timeout=90)
+                c.set_tunnel(host, u.port or 80)
+            else:
+                c = http.client.HTTPConnection(host, u.port or 80, timeout=90)
+            c.request("GET", (u.path or "/") + (f"?{u.query}" if u.query else ""), headers={"User-Agent": UA})
+            r = c.getresponse()
+            body, code, loc = r.read(), r.status, r.getheader("Location")
+            c.close()
+        except (OSError, http.client.HTTPException) as e:
+            log_access(conn, url, None, str(e))
+            raise AccessError(url, None, str(e))
+        if 300 <= code < 400 and loc:
+            nxt = urllib.parse.urljoin(url, loc)
+            if urllib.parse.urlparse(nxt).hostname == host and nxt.startswith("http://"):
+                url = nxt
+                continue
+            err = AccessError(url, code, f"yönlendirme: {nxt}")
+            err.location = nxt
+            raise err
+        return code, body
+    raise AccessError(url, None, "yönlendirme sınırı")
 
 
 # ---------------------------------------------------------------------------
@@ -1667,10 +1707,9 @@ def save_page(conn, raw, source, partition, page_no, url, body, recs, next_token
     return counts
 
 
-def harvest_oai(conn, raw, source, pages: int, log=print):
+def harvest_oai(conn, raw, source, pages: int, log=print, part: str = "tum", since: str | None = None):
     base, prefix, parser = ((DP_BASE, "oai_mods", parse_dergipark) if source == "dergipark"
                             else (ISAM_BASE, "dim", parse_isam))
-    part = "tum"
     totals = {"yeni": 0, "birleşti": 0, "güncellendi": 0, "kapsam-dışı": 0, "sayfa": 0}
     for _ in range(pages):
         st = get_state(conn, source, part)
@@ -1680,7 +1719,7 @@ def harvest_oai(conn, raw, source, pages: int, log=print):
         if st["next_token"]:
             url = f"{base}?verb=ListRecords&resumptionToken={urllib.parse.quote(st['next_token'], safe='')}"
         else:
-            url = f"{base}?verb=ListRecords&metadataPrefix={prefix}"
+            url = f"{base}?verb=ListRecords&metadataPrefix={prefix}" + (f"&from={since}" if since else "")
         try:
             _, body = http_get(conn, url)
             recs, tok, size = parser(body)
@@ -1707,6 +1746,36 @@ def harvest_oai(conn, raw, source, pages: int, log=print):
         if tok is None:
             break
     return totals
+
+
+def dp_update(conn, raw, log=print) -> dict:
+    """Aylık güncelleme: DergiPark'a son aktarımdan bu yana eklenen/değişen kayıtlar (OAI `from`).
+    Her güncelleme ayrı bir bölümdür: `artimli:<başlangıç günü>:<from>`. Yarım kalan bölüm kaldığı yerden sürer;
+    yeni bölümün `from` günü bir önceki tamamlanan bölümün başlangıcından bir gün öncedir (örtüşme zararsız:
+    kaynak kimliği tekil, kayıt güncellenir). Biten bölümde kaydı gelen dergilerin arşivi yeniden alınmak üzere
+    işaretlenir ('yenile': eski arşiv yenisi gelene dek geçerli)."""
+    row = conn.execute("SELECT partition FROM harvest_state WHERE source='dergipark' AND partition LIKE 'artimli:%' "
+                       "AND done=0 ORDER BY partition LIMIT 1").fetchone()
+    if row:
+        part = row[0]
+    else:
+        last = conn.execute("SELECT MAX(substr(partition, 9, 10)) FROM harvest_state WHERE source='dergipark' "
+                            "AND partition LIKE 'artimli:%' AND done=1").fetchone()[0]
+        if not last:   # ilk güncelleme: tam aktarımın başladığı gün
+            last = conn.execute("SELECT MIN(fetched_at) FROM harvest_page WHERE source='dergipark' "
+                                "AND partition='tum'").fetchone()[0][:10]
+        since = (dt.date.fromisoformat(last) - dt.timedelta(days=1)).isoformat()
+        part = f"artimli:{dt.datetime.now(dt.timezone.utc).date().isoformat()}:{since}"
+    since = part.split(":")[2]
+    log(f"DergiPark güncellemesi {part} (from={since})")
+    t = harvest_oai(conn, raw, "dergipark", 100_000, log, part=part, since=since)
+    if conn.execute("SELECT done FROM harvest_state WHERE source='dergipark' AND partition=?", (part,)).fetchone()[0]:
+        slugs = {dp_slug(u) for (u,) in conn.execute(
+            "SELECT url FROM source_record WHERE source='dergipark' AND partition=? AND url IS NOT NULL", (part,))} - {None}
+        conn.executemany("UPDATE dp_journal SET status='yenile' WHERE slug=? AND status='tamam'", [(x,) for x in slugs])
+        conn.commit()
+        log(f"DergiPark güncellemesi bitti: {t}; arşivi yenilenecek dergi {len(slugs)}")
+    return t
 
 
 def trdizin_years(conn):
@@ -1863,7 +1932,8 @@ def dp_issue_info(conn, slug: str | None, volume, issue):
     if not slug:
         return None, None, None, None
     if slug not in _DP_CACHE:
-        j = conn.execute("SELECT issn, eissn FROM dp_journal WHERE slug=? AND status='tamam'", (slug,)).fetchone()
+        j = conn.execute("SELECT issn, eissn FROM dp_journal WHERE slug=? AND status IN ('tamam','yenile')",
+                         (slug,)).fetchone()
         rows = conn.execute("SELECT volume, issue, year, month FROM dp_issue WHERE slug=?", (slug,)).fetchall()
         entry = (j, [(_nv(v), _nv(i), y, m) for v, i, y, m in rows])
         if not j:  # arşiv henüz alınmadı: önbelleğe koyma, sonra yeniden bak
@@ -2124,15 +2194,22 @@ def harvest_dp_pages(conn, limit: int = 0, log=print) -> dict:
     return n
 
 
-def harvest_dp_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
+def harvest_dp_pdf(conn, limit: int = 0, gap: float = 1.5, log=print, retry: bool = False) -> dict:
     """Bütün DergiPark makalelerinin PDF dosya numarası (makale sayfasındaki citation_pdf_url). Yeni makaleler önce.
     Sayfa toplayıcıyla aynı anda çalıştığı için istekler arası en az `gap` saniye (DergiPark'a toplam ≤ 2/sn)."""
     import collections as _c
     done = {r[0] for r in conn.execute("SELECT source_id FROM dp_pdf")} | \
            {r[0] for r in conn.execute("SELECT source_id FROM dp_page WHERE pdf IS NOT NULL")}
-    todo = [(sid, url) for sid, url in conn.execute(
-        "SELECT source_id, url FROM source_record WHERE source='dergipark' AND in_scope=1 AND url IS NOT NULL "
-        "ORDER BY CAST(source_id AS INTEGER) DESC") if sid not in done]
+    if retry:   # hata alanları yeniden: kendi alan adına (düz HTTP) yönlenen dergiler
+        todo = conn.execute(
+            "SELECT p.source_id, s.url FROM dp_pdf p JOIN source_record s ON s.source='dergipark' "
+            "AND s.source_id=p.source_id WHERE p.status='hata' AND s.url IS NOT NULL "
+            "ORDER BY CAST(p.source_id AS INTEGER) DESC").fetchall()
+        done = set()
+    else:
+        todo = [(sid, url) for sid, url in conn.execute(
+            "SELECT source_id, url FROM source_record WHERE source='dergipark' AND in_scope=1 AND url IS NOT NULL "
+            "ORDER BY CAST(source_id AS INTEGER) DESC") if sid not in done]
     if limit:
         todo = todo[:limit]
     log(f"PDF bağlantıları: {len(todo):,} makale ({len(done):,} hazır)")
@@ -2145,7 +2222,13 @@ def harvest_dp_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
         last = time.monotonic()
         pdf = fp = lp = None
         try:
-            code, body = http_get(conn, url.replace("/en/", "/tr/"), ok_404=True)
+            try:
+                code, body = http_get(conn, url.replace("/en/", "/tr/"), ok_404=True)
+            except AccessError as e:
+                loc = getattr(e, "location", None) or ""
+                if not loc.startswith("http://"):
+                    raise
+                code, body = http_get_plain(conn, loc)
             page = body.decode("utf-8", errors="replace")
             m = re.search(r'<meta name="citation_pdf_url" content="[^"]*/article-file/(\d+)', page)
             pdf = m.group(1) if m else None
@@ -2915,6 +2998,7 @@ def main(argv=None):
     sub.add_parser("dp-archive", help="DergiPark dergi arşivleri: sayı tarihleri ve ISSN")
     dpp = sub.add_parser("dp-pages", help="sayfası olmayan DergiPark makalelerinin sayfalarını makale sayfasından/PDF'ten topla")
     dpp.add_argument("--limit", type=int, default=0)
+    sub.add_parser("dp-update", help="aylık: DergiPark'a son aktarımdan bu yana eklenen kayıtlar (kaldığı yerden)")
     sub.add_parser("fix-bad-dois", help="bozuk DOI'leri sil, bu yüzden birleşmiş makaleleri ayır")
     vpc = sub.add_parser("verify-pages", help="sayfa farkıyla işaretli makaleleri PDF'teki basılı sayfa numaralarıyla çöz")
     vpc.add_argument("--limit", type=int, default=0)
@@ -2922,6 +3006,7 @@ def main(argv=None):
     dpf = sub.add_parser("dp-pdf", help="bütün DergiPark makalelerinin PDF bağlantıları (yeni makaleler önce)")
     dpf.add_argument("--limit", type=int, default=0)
     dpf.add_argument("--gap", type=float, default=1.5)
+    dpf.add_argument("--retry", action="store_true", help="hata alan makaleleri yeniden dene (kendi alan adlı dergiler)")
     sub.add_parser("crossref-links", help="Crossref'ten yayıncının PDF/tam metin adresleri")
     dip = sub.add_parser("dp-issue-pdf", help="PDF bağlantıları DergiPark sayı sayfalarından (sayı başına bir istek)")
     dip.add_argument("--limit", type=int, default=0)
@@ -2970,7 +3055,7 @@ def main(argv=None):
         harvest_dp_pages(conn, a.limit, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "dp-pdf":
-        harvest_dp_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True))
+        harvest_dp_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True), retry=a.retry)
         return
     if a.cmd == "crossref-links":
         crossref_links(conn, log=lambda m: print(m, flush=True))
@@ -3008,6 +3093,9 @@ def main(argv=None):
             print(harvest_trdizin(conn, raw, a.pages))
         else:
             print(harvest_oai(conn, raw, a.source, a.pages))
+        return
+    if a.cmd == "dp-update":
+        dp_update(conn, raw, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "run":
         sources = [s for s in a.sources.split(",") if s]

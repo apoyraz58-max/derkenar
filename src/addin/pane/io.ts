@@ -2,6 +2,7 @@
  * Aktar: Zotero exports and the Zotero API in, DOI/ISBN lookups, exports out,
  * and the list of where the library's items came from.
  */
+import { documentOnly, sameOrigin } from "../../core/hizliatif.js";
 import type { SavedSearch } from "../../core/searchquery.js";
 import { type BackupExtra, backup, cslJson, formatAs, isBackup, parseBackup } from "../../core/exporters.js";
 import { type ZoteroConfig, cleanArxiv, cleanDoi, cleanIsbn, cleanPmid, detectFormat, lookupArxiv, lookupDoi, lookupIsbn, lookupPmid, mergeReimport, parseFile, pushToZotero, splitPasted, syncZotero } from "../../core/importers.js";
@@ -133,6 +134,19 @@ async function restoreExtra(extra: BackupExtra): Promise<string[]> {
       done.push(`${list.length} ${label}`);
     }
     if (restored) (await import("./eser-iliskileri.js")).resetWorkRecords();
+  }
+  if (extra.manuscripts || extra.passages) {
+    const m = await import("../../core/otorite/nusha-pasaj.js");
+    let restored = false;
+    for (const [value, key, parse, label] of [[extra.manuscripts, m.MANUSCRIPTS_KEY, m.parseManuscripts, "nüsha"], [extra.passages, m.PASSAGES_KEY, m.parsePassages, "pasaj"]] as const) {
+      if (!value || (await getMeta<unknown>(key)) !== undefined) continue;
+      const list = parse(value);
+      if (!list.length) continue;
+      await setMeta(key, list);
+      restored = true;
+      done.push(`${list.length} ${label}`);
+    }
+    if (restored) (await import("./nusha-pasaj.js")).resetManuscriptsAndPassages();
   }
   return done;
 }
@@ -503,10 +517,21 @@ export async function addByIdentifier(id: string): Promise<Item[]> {
   return addParsed([found]);
 }
 
-/** Records read elsewhere (search box, a pasted reference): İSNAD fixes, no duplicates; the library's own copy when it has one. */
-export async function addParsed(items: Item[]): Promise<Item[]> {
+/** Copies with the İSNAD fixes of newly added works; nothing is stored. */
+export function prepared(items: readonly Item[]): Item[] {
   const list = items.map((i) => ({ ...i }));
   isnadFix(list);
+  return list;
+}
+
+/** Records read elsewhere (search box, a pasted reference): İSNAD fixes, no duplicates; the library's own copy when it has one. */
+export async function addParsed(items: Item[]): Promise<Item[]> {
+  // Cited in this document before it entered the library: it keeps that key, so it stays one work there.
+  const cited = documentOnly(doc().items, (k) => S.byKey.has(k));
+  const list = prepared(items).map((i) => {
+    const same = sameOrigin(i, [], cited);
+    return same ? { ...i, key: same.key } : i;
+  });
   const { fresh, already } = splitExisting(list);
   if (fresh.length) await putItems(fresh);
   return [...already, ...fresh];
@@ -551,10 +576,10 @@ async function exportText(only?: readonly Item[]): Promise<{ name: string; text:
     case "backup": {
       if ($<HTMLSelectElement>("ex-scope").value === "library") {
         // The whole library, losslessly: trash too, and what is kept beside the records (no API keys, no files).
-        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari", "otorite:iliskiler", "otorite:eser-iliskileri", "otorite:nispetler"].map((k) => getMeta<unknown>(k)));
+        const [persons, citeTemplates, customStyles, tombstones, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions, manuscripts, passages] = await Promise.all(["persons", "citeTemplates", "customStyles", "tombstones", "otorite:kararlar", "otorite:ekler", "otorite:baski-gruplari", "otorite:iliskiler", "otorite:eser-iliskileri", "otorite:nispetler", "otorite:nushalar", "otorite:pasajlar"].map((k) => getMeta<unknown>(k)));
         return {
           name: `kunye-yedek-${date}.json`,
-          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions }),
+          text: backup(S.items, S.collections, { searches: S.searches, tagColors: S.tagColors, persons, citeTemplates, customStyles, tombstones: tombstones as Record<string, string> | undefined, personDecisions, personAdditions, editionChoices, personRelations, workRelations, workAttributions, manuscripts, passages }),
           type: "application/json",
         };
       }

@@ -9,6 +9,7 @@
  * pasted, or moved, the order changes and the citations are re-rendered: the
  * first citation of a work becomes the full form, later ones the short form.
  */
+import { TEXT_STYLES } from "../../core/dergiprofil.js";
 import { vefeyatVisible } from "./vefeyat.js";
 import { pickerOpen } from "./picker.js";
 import { type FoundCitation, type PlanTimings, commitPlan, emptyState, newCitationId, planBibliography, planRefresh, putCitation, renderInput, signature, syncWorks } from "../../core/docstate.js";
@@ -160,7 +161,7 @@ export async function refresh(force = false, quiet = false): Promise<void> {
       // Kısaltmalar listesi: from the citations, the bibliography and the last scan of the text.
       const abbreviations = lists.abbreviations ? abbreviationsFor(draft, list, plan.bibliography?.entries ?? [], force || plan.updates.size > 0 || plan.restored.size > 0 || plan.bibliographyChanged || nextSignature !== lastSignature) : (draft.abbrSig = undefined, null);
       planMs = performance.now() - planStart;
-      return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyHeadings, abbreviations, retag };
+      return { citations, bibliography: bib, hangingIndent: plan.bibliography?.hangingIndent ?? true, bibliographyStyle: S.doc?.journal ? TEXT_STYLES.kaynakca : null, bibliographyHeadings, abbreviations, retag };
     });
     const wrote = performance.now();
     Object.assign(d.rendered, draft.rendered);
@@ -696,6 +697,7 @@ export function wireDocument(): void {
   $<HTMLInputElement>("bib-add-q").oninput = searchUncited;
   $("foreign-convert").onclick = () => void run("Kopya inceleniyor", () => serial(previewForeign));
   $("foreign-cancel").onclick = clearPreview;
+  $("foreign-keep").onchange = clearPreview;
   $("bib-edit").addEventListener("toggle", renderBibEdit);
   $("bibliography").onclick = () => void run("Kaynakça hazırlanıyor", bibliography);
   $("abbreviations").onclick = () => void run("Kısaltmalar hazırlanıyor", abbreviationsList);

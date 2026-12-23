@@ -23,6 +23,12 @@ paragraf.
 | K9 | Arapça başlıklı eseri harekesiz yazımla arayın | Bulunur |
 | K10 | Kısayol manifestiyle kuruluysa: Alt+Shift+Z iki kez (2 sn içinde) | İlk basış Atıf penceresi, ikincisi Künye Komut |
 | K11 | Esc | Kutu kapanır, odak önceki yere döner |
+| K12 | Kütüphanede olmayan bir kitap: "umdetül kari 1/45", satır gelince Enter | Dipnot önizlemedeki gibi; kütüphanedeki kaynak sayısı değişmez |
+| K13 | Aynı eser "2/7"; sonra belgeyi kaydedip kapatın, açın, bir kez daha atıf yapın | Sonraki atıflar kısa biçimde |
+| K14 | Bir künyenin tamamını sayfasıyla yapıştırıp Enter, hemen Ctrl+K, "93", Enter | İki atıf da yazılır (imleç yerinden oynamadıysa ikincisi aynı dipnota eklenebilir) |
+| K15 | Şeritte Atıf Ekle/Düzenle'ye sağ tık → Hızlı Erişim Araç Çubuğuna Ekle; Word'ü kapatıp açın; metinde Alt, sonra düğmenin rakamı | Düğme çubukta kalmış; Künye açılır, tıklamadan yazılabilir |
+| K16 | K15'ten sonra beklemeden kütüphanede olmayan bir eser ve sayfa, Enter, satır gelince Enter | Künye Komut aynı sözcüklerle açılır; dipnot eklenir |
+| K17 | Atıftan sonra hiçbir yere tıklamadan yazmaya devam edin | Microsoft 365'te yazı metinde, dipnot işaretinin ardında sürer (denenmedi); olmazsa ve Word 2021'de F6 ile dönülür |
 
 ## W2.02 Dipnot hafızası
 

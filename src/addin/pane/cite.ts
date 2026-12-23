@@ -5,9 +5,9 @@
 import { catalogHits } from "./catalog.js";
 import { editionHint, openEditions, wireEditions } from "./baskilar.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
-import { type ArticleLink, type ArticleRec, ARTICLE_CATALOG, BOOK_CATALOG, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
+import { type ArticleLink, type ArticleRec, type CatalogSort, ARTICLE_CATALOG, BOOK_CATALOG, CATALOG_SORT_LABEL, sortArticles, sortBooks, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
-import { canExtend, citationAdditions, newCitationId, previewMap, putCitation } from "../../core/docstate.js";
+import { canExtend, citationAdditions, newCitationId, previewMap, putCitation, releaseChanged } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
@@ -285,15 +285,46 @@ function catalogRows(): HTMLElement[] {
     });
 }
 
+/** İlgi sırasında gösterilen katalog sonucu; başka sıralamada aday kümesinin hepsi gösterilir. */
+const SHOWN = 15;
+const SORT_KEY = "derkenar.katalogSirasi";
+let catalogSort: CatalogSort = (() => {
+  try {
+    const v = localStorage.getItem(SORT_KEY);
+    return v && v in CATALOG_SORT_LABEL ? (v as CatalogSort) : "ilgi";
+  } catch {
+    return "ilgi";
+  }
+})();
+
+/** Katalog sonuçlarının sıralama seçicisi (yalnız katalogdan kitap ya da makale çıkınca görünür). */
+function sortControl(): HTMLElement {
+  const sel = h("select", { id: "catalog-sort", "aria-label": "Katalog sonuçlarını sırala" }, ...(Object.keys(CATALOG_SORT_LABEL) as CatalogSort[]).map((k) => h("option", { value: k }, CATALOG_SORT_LABEL[k]))) as HTMLSelectElement;
+  sel.value = catalogSort;
+  sel.onchange = () => {
+    catalogSort = sel.value as CatalogSort;
+    try {
+      localStorage.setItem(SORT_KEY, catalogSort);
+    } catch {
+      /* yalnız bu oturum için */
+    }
+    renderResults();
+    $("catalog-sort").focus();
+  };
+  return h("label", { class: "catalog-sort small muted" }, "Katalog sonuçları: ", sel);
+}
+
 /** Yerleşik veritabanının (DİA, Künye makale ve kitap katalogları) kütüphanede olmayan kayıtları: tek tıkla eklenir ve atıfa konur. */
 function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HTMLElement[] } {
   const q = parseQuick($<HTMLInputElement>("q").value).words;
-  const hits = builtinHits(q);
+  const found = builtinHits(q);
+  const sorted = catalogSort !== "ilgi";
+  const hits = { ...found, books: sortBooks(found.books, catalogSort).slice(0, sorted ? undefined : SHOWN), articles: sortArticles(found.articles, catalogSort).slice(0, sorted ? undefined : SHOWN) };
   const out = { books: [] as HTMLElement[], articles: [] as HTMLElement[], dia: [] as HTMLElement[] };
   if (!hits.dia.length && !hits.articles.length && !hits.books.length) return out;
   const have = new Set(S.items.filter((i) => !i.deleted).map((i) => builtinSource(i)).filter(Boolean));
   const row = (title: string, more: string, make: () => Item, warn?: string, open?: ArticleLink) => {
-    const b = h("button", { type: "button", class: "outside" }, h("div", { class: "r-title" }, `＋ ${title}`), h("div", { class: "r-more" }, more + (warn ? " · kontrol edilecek" : "")));
+    const b = h("button", { type: "button", class: "outside", title: warn ? `Kontrol edilecek: ${warn}` : undefined }, h("div", { class: "r-title" }, `＋ ${title}`), h("div", { class: "r-more" }, more + (warn ? " · kontrol edilecek" : "")));
     b.onclick = () =>
       void run("Ekleniyor", async () => {
         const io = await import("./io.js");
@@ -333,10 +364,15 @@ function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HT
       : tek ? "tek kaynakta, künyeyi gözden geçirin" : undefined;
     out.books.push(row(r[2], `${who} · ${imprint || "kitap"}${r[5] ? ` (${r[5]})` : ""}${r[9] ? " · ISBN" : ""}${disputes.length ? ` · ihtilaflı: ${disputes.map((d) => disputeLabel(d[0]).toLocaleLowerCase("tr")).join(", ")}` : tek ? " · tek kaynak" : ""}`, () => bookItem(r), warn));
   }
-  if (hits.bookTotal > hits.books.length)
-    out.books.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.bookTotal.toLocaleString("tr-TR")} kitap eşleşti; ilk ${hits.books.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
-  if (hits.total > hits.articles.length)
-    out.articles.push(h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${hits.total.toLocaleString("tr-TR")} makale eşleşti; ilk ${hits.articles.length} gösteriliyor. Daraltmak için başlıktan bir sözcük ekleyin.`));
+  // Sıralama yalnız en uygun adaylar içinde yapılır: eşleşen kaydın hepsi değilse açıkça söylenir.
+  const more = (total: number, shown: number, what: string) =>
+    total > shown
+      ? h("div", { class: "r-more muted small" }, `Yerleşik veritabanında ${total.toLocaleString("tr-TR")} ${what} eşleşti; ${sorted ? `en uygun ${shown} aday ${CATALOG_SORT_LABEL[catalogSort].toLocaleLowerCase("tr")} sıralandı` : `ilk ${shown} gösteriliyor`}. Daraltmak için başlıktan bir sözcük ekleyin.`)
+      : null;
+  const mb = more(hits.bookTotal, hits.books.length, "kitap");
+  if (mb) out.books.push(mb);
+  const ma = more(hits.total, hits.articles.length, "makale");
+  if (ma) out.articles.push(ma);
   return out;
 }
 
@@ -489,7 +525,8 @@ function renderResults(): void {
   const rows = (el: HTMLElement[]) => el.filter((x) => !x.classList.contains("r-more")).length;
   const section = (title: string, el: HTMLElement[]) => (rows(el) ? [groupHead(`${title} · kütüphanede yok`, rows(el), "div"), ...el] : []);
   const extQ = parseQuick($<HTMLInputElement>("q").value).words.trim();
-  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia), ...(offer ? [] : externalBlock(extQ)));
+  const sortable = built.books.length + built.articles.length > 0;
+  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...(sortable ? [sortControl()] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia), ...(offer ? [] : externalBlock(extQ)));
   // Keep headings outside the selectable options for keyboard navigation.
   const grouped = Boolean($<HTMLInputElement>("q").value.trim());
   const count = new Map<string, number>();
@@ -818,13 +855,27 @@ export function citeLast(): boolean {
   return true;
 }
 
-/** Künye Komut: these works and places become the citation and go into Word at once. */
-export async function citeNow(refs: CiteRef[]): Promise<void> {
+/**
+ * Künye Komut: these works and places become the citation and go into Word at once. A second one
+ * given while the first is still being written waits for it; it used to be lost without a word.
+ * True when it was written.
+ */
+let citing: Promise<unknown> = Promise.resolve();
+export function citeNow(refs: CiteRef[]): Promise<boolean> {
+  const next = citing.then(() => citeOne(refs));
+  citing = next.catch(() => undefined);
+  return next;
+}
+
+async function citeOne(refs: CiteRef[]): Promise<boolean> {
+  while (inserting) await inserting.catch(() => undefined);
   S.basket = refs.map((r) => ({ ...r }));
   S.editing = null;
   S.basketDirty = true;
   renderBasket();
-  await insert();
+  await insert(true);
+  // A citation that could not be written stays in the basket.
+  return !S.basket.length;
 }
 
 /** The citation these works and places would give here (Künye Komut's preview). No Word call. */
@@ -864,19 +915,27 @@ function defaultHeadword(ref: CiteRef): string {
   return item?.itemType === "dictionaryEntry" ? item.fields.title?.trim() ?? "" : "";
 }
 
-let inserting = false;
+let inserting: Promise<void> | null = null;
 
-export async function insert(): Promise<void> {
+/** `back`: given from the keyboard; a new citation done, the cursor and the keyboard return to the text. */
+export async function insert(back = false): Promise<void> {
   if (inserting) return;
-  inserting = true;
+  inserting = insertOnce(back && word.canReturnToText());
   try {
-    await insertOnce();
+    await inserting;
   } finally {
-    inserting = false;
+    inserting = null;
   }
 }
 
-async function insertOnce(): Promise<void> {
+/** After an insert the search box is ready for the next work, unless Künye Komut was opened meanwhile. */
+function focusSearch(): void {
+  if ($("komut").hidden) $<HTMLInputElement>("q").focus();
+}
+
+const KEPT = "Bu dipnotun metni olduğu gibi korunuyor. Kaynak eklemek için önce Denetim'de bu atıfta \"Künye'nin metnine dön\"ü seçin.";
+
+async function insertOnce(back: boolean): Promise<void> {
   if (S.editing && !S.basket.length) return deleteEditing();
   if (!S.basket.length) {
     const top = results[cursor];
@@ -892,6 +951,7 @@ async function insertOnce(): Promise<void> {
     $("basket").children[missing]?.querySelector<HTMLInputElement>('[data-f="madde"]')?.focus();
     return;
   }
+  const editing = Boolean(S.editing);
   await run(S.editing ? "Atıf güncelleniyor" : "Atıf ekleniyor", async () => {
     const r = await getRenderer();
     const d = doc();
@@ -906,13 +966,14 @@ async function insertOnce(): Promise<void> {
       if (refs.length > (d.citations[id]?.items.length ?? 0)) {
         const point = await serial(() => word.insertionPoint());
         if (point.joinWith !== id || !canExtend(d, id, point.citationText ?? "")) {
-          setMessage("Atıf veya imleç konumu değişti. Eklemeden önce ilgili atfı kontrol edin.", "warning");
+          setMessage(d.citations[id]?.override !== undefined ? KEPT : "Atıf veya imleç konumu değişti. Eklemeden önce ilgili atfı kontrol edin.", "warning");
           return;
         }
       }
+      const released = releaseChanged(d, id, refs);
       putCitation(d, id, refs, works);
       await refresh(false, true);
-      setMessage("Atıf güncellendi.", "success");
+      setMessage(released ? "Atıf güncellendi. Bu dipnotun korunan eski metni yerine Künye'nin metni yazıldı; eski metin için Word'de Geri Al." : "Atıf güncellendi.", "success");
     } else {
       // Keep the existing citation id so the selected style formats the combined group.
       // Konum okunamazsa (Word hata verir ya da bazı Word sürümlerinde sonuç boş döner) atıf her
@@ -923,7 +984,7 @@ async function insertOnce(): Promise<void> {
       const inNote = point?.inNote === true;
       if (target && point) {
         if (!canExtend(d, target, point.citationText ?? "")) {
-          setMessage("Önceki atıf elle değiştirilmiş. Birleştirmeden önce atfı kontrol edin.", "warning");
+          setMessage(d.citations[target]?.override !== undefined ? KEPT : "Önceki atıf elle değiştirilmiş. Birleştirmeden önce atfı kontrol edin.", "warning");
           return;
         }
         const existing = d.citations[target]!.items;
@@ -944,7 +1005,8 @@ async function insertOnce(): Promise<void> {
         clearBasket();
         $<HTMLInputElement>("q").value = "";
         search();
-        $<HTMLInputElement>("q").focus();
+        focusSearch();
+        if (back) await word.returnToText();
         return;
       }
       const id = newCitationId();
@@ -954,7 +1016,7 @@ async function insertOnce(): Promise<void> {
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";
       // Written at once as a first citation; the refresh then puts it in order (first/later, a.mlf.).
-      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want, typeof point?.place === "string" ? point.place : undefined)), (w) => ({ yer: w }));
+      const where = await measure("atıf ekleme: Word'e yazma", () => serial(() => word.insertCitation(id, segments, want, typeof point?.place === "string" ? point.place : undefined, back)), (w) => ({ yer: w }));
       word.enableAutoOpen();
       // Hızlı yazım, or a long document still being prepared in the background: the citation
       // stays provisional (told in the banner, kept in the document) and is put in order later.
@@ -974,7 +1036,8 @@ async function insertOnce(): Promise<void> {
     clearBasket();
     $<HTMLInputElement>("q").value = "";
     search();
-    $<HTMLInputElement>("q").focus();
+    focusSearch();
+    if (back && !editing && $("komut").hidden) await word.returnToText();
   });
 }
 
@@ -1090,8 +1153,50 @@ function wireTemplates(): void {
   void loadTemplates();
 }
 
+let libraryReady = false;
+let earlyEnter: KeyboardEvent | null = null;
+let openPalette: (text: string) => void = () => undefined;
+
+/** Künye Komut's opener (it imports this file). */
+export function onNotInLibrary(open: (text: string) => void): void {
+  openPalette = open;
+}
+
+/** The library is read and the results are drawn: an Enter pressed before that is done now. */
+export function citeReady(): void {
+  libraryReady = true;
+  const e = earlyEnter;
+  earlyEnter = null;
+  if (e) $<HTMLInputElement>("q").onkeydown?.(e);
+}
+
+/**
+ * Enter on words the library does not know: Künye Komut goes on with them, where the catalogs and
+ * a whole reference are cited with one more Enter. Never over a citation being built or edited.
+ */
+function handOver(): boolean {
+  const text = $<HTMLInputElement>("q").value.trim();
+  if (!text || results.length || S.basket.length || S.editing) return false;
+  openPalette(text);
+  return true;
+}
+
 export function wireCite(): void {
-  wireEditions({ cite: (item) => addToBasket(item), redraw: () => (renderBasket(), renderResults()) });
+  wireEditions({
+    cite: (item, at) => {
+      addToBasket(item);
+      // Pasaj: cilt ve sayfa sepetteki atıfa yazılır (belgeye Ekle'yle girer).
+      const ref = at && [...S.basket].reverse().find((b) => b.id === item.key);
+      if (ref && at) {
+        ref.locator = at.locator;
+        if (at.volume) ref.volume = at.volume;
+        else delete ref.volume;
+        S.basketDirty = true;
+        renderBasket();
+      }
+    },
+    redraw: () => (renderBasket(), renderResults()),
+  });
   wireTemplates();
   void loadHafiza().then(() => {
     rankedOrder = undefined;
@@ -1115,18 +1220,26 @@ export function wireCite(): void {
   onShow("atif", updateSuggestions);
   q.oninput = search;
   q.onkeydown = (e) => {
+    if (e.key === "Enter" && !libraryReady) {
+      // Typed while the pane was still opening: done as soon as the library is there.
+      e.preventDefault();
+      earlyEnter = e;
+      return;
+    }
     if (e.key === "ArrowDown") (e.preventDefault(), moveCursor(1));
     else if (e.key === "ArrowUp") (e.preventDefault(), moveCursor(-1));
     else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
+      if (handOver()) return;
       if (S.editing && !S.basketDirty && q.value.trim()) {
         const item = results[cursor];
         if (!item) return;
         addSearchResult(item);
       }
-      void insert();
+      void insert(true);
     } else if (e.key === "Enter") {
       e.preventDefault();
+      if (handOver()) return;
       const item = results[cursor];
       if (item) addSearchResult(item);
       q.select();

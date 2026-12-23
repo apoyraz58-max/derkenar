@@ -20,3 +20,8 @@ console.log(`karışık baskı denetimi: ${REFS} atıf → ${mixed.length} eser,
 const [msW, found] = med(() => B.findLibraryWorks(lib, "deneme eseri 2499", ""));
 const [msMiss] = med(() => B.findLibraryWorks(lib, "yokboyle", ""));
 console.log(`karşı eser araması: ${found.length} eser, ortanca ${msW.toFixed(1)} ms; sonuçsuz (bütün kütüphane) ${msMiss.toFixed(1)} ms`);
+// AC-W3.04-13: pasaj formunda eserin kütüphanedeki baskıları (her panel çiziminde) ve versiyon.
+const self = B.workRefOfItem(lib[7]);
+const [msEd, same] = med(() => lib.filter((it) => B.workKeyOfItem(it) === self.key));
+const [msV] = med(() => eds.map((e) => B.editionVersion(e, self)));
+console.log(`pasaj formu: ${LIB} kayıttan eserin ${same.length} baskısı, ortanca ${msEd.toFixed(1)} ms; ${eds.length} baskının versiyonu ${msV.toFixed(2)} ms`);

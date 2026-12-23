@@ -12,7 +12,8 @@ import type { CiteRef } from "../../core/types.js";
 import { type Item, creatorLine, isNoteItem, titleOf, yearOf } from "../../core/zotero.js";
 import { getMeta, setMeta } from "../store.js";
 import { $, S, h, run, setMessage, showView, work } from "./core.js";
-import { addToBasket, citeNow, clearBasket, getHafiza, lastCitedWork, loadHafiza, previewText, search, toggleDocFavorite, updateHafiza } from "./cite.js";
+import { addToBasket, citeNow, clearBasket, getHafiza, lastCitedWork, loadHafiza, onNotInLibrary, previewText, search, toggleDocFavorite, updateHafiza } from "./cite.js";
+import { type QuickHit, catalogWorks, documentWorks, typedReference } from "./hizliatif.js";
 import { openVefeyatQuery } from "./vefeyat.js";
 
 interface Row {
@@ -34,6 +35,8 @@ let cursor = 0;
 let recentCommands: string[] = [];
 let favoriteCommands: string[] = [];
 let dispatch: (query: string) => Promise<void> = async () => undefined;
+/** The words whose catalogs the user asked for although the library had enough results. */
+let askedCatalogs = "";
 /** Asking for a work's alias: the next Enter saves the typed word for this work. */
 let aliasFor: Item | null = null;
 let lastFocus: HTMLElement | null = null;
@@ -77,6 +80,32 @@ function citeRow(w: Item, place: { volume?: string; locator?: string; label?: st
       closeKomut();
       showView("atif");
       await citeNow(refs);
+    },
+  };
+}
+
+/** Types whose cilt comes from the record: "13/5" is not a cilt of the work there. */
+const OWN_VOLUME = new Set(["journalArticle", "magazineArticle", "newspaperArticle", "encyclopediaArticle"]);
+
+/** A work outside the library: cited at once, kept in this document only. */
+function quickRow(hit: QuickHit, place: { volume?: string; locator?: string; label?: string }): Row {
+  const w = hit.item;
+  const at = { ...place, ...hit.place };
+  if (OWN_VOLUME.has(w.itemType)) delete at.volume;
+  const row = citeRow(w, at);
+  const refs: CiteRef[] = [{ id: w.key, ...at }];
+  const print = [w.fields.publicationTitle, [w.fields.place, w.fields.publisher].filter(Boolean).join(": ")].filter(Boolean)[0];
+  return {
+    ...row,
+    refs,
+    sub: [describe(w), print, hit.from, hit.known ? "" : "kütüphaneye eklenmez", hit.warn ? `kontrol edin: ${hit.warn}` : ""].filter(Boolean).join(" · "),
+    ...(hit.known ? {} : { work: undefined }),
+    run: async () => {
+      closeKomut();
+      showView("atif");
+      if (!(await citeNow(refs)) || S.byKey.has(w.key)) return;
+      const said = $("message").textContent?.trim();
+      setMessage([said || "Atıf eklendi.", "Eser kütüphaneye alınmadı, künyesi yalnız bu belgede (Belge → Belgedeki kaynakları kütüphaneye al).", hit.warn ? `Kontrol edin: ${hit.warn}.` : ""].filter(Boolean).join(" "), hit.warn ? "warning" : "success");
     },
   };
 }
@@ -164,12 +193,17 @@ function build(value: string): Row[] {
     } else if (place) out.push({ title: `${placeText(place)}: önce bir esere atıf yapın`, disabled: "Bu bilgisayarda henüz atıf yok; eseri adıyla arayın (ör. tahrir 45)." });
     const q = parseQuick(text);
     if (q.words.trim() && !(place && /^\d+$/.test(q.words.trim()))) {
+      const typed = typedReference(text, refill);
+      if (typed) out.push({ title: "Yazdığınız künye", head: true }, quickRow(typed, {}));
       const works = findWorks(q.words, 8);
+      const inDoc = documentWorks(q.words, 4).filter((w) => !works.includes(w));
       if (works.length) out.push({ title: "Eserler", head: true }, ...works.map((w) => citeRow(w, q)));
+      if (inDoc.length) out.push({ title: "Bu belgedeki eserler (kütüphanede yok)", head: true }, ...inDoc.map((w) => citeRow(w, q)));
+      if (typed === null) out.push(...catalogSection(q, [...works, ...inDoc]));
     }
     const cmds = rankCommands("", text, recentCommands, favoriteCommands).filter((d) => (commandScore(d, text) ?? 0) >= 2).slice(0, 3);
     if (cmds.length) out.push({ title: "Komutlar", head: true }, ...cmds.map(commandRow));
-    if (!out.some((r) => !r.head)) out.push({ title: "Eşleşen eser ya da komut yok", disabled: "Kütüphanede bulunmayan eser için: ?arama ile kataloglarda arayın ya da +kaynak" });
+    if (!out.some((r) => !r.head)) out.push({ title: "Eşleşen eser ya da komut yok", disabled: "Künyenin tamamını yapıştırıp Enter'a basabilir ya da +kaynak ile yeni kayıt açabilirsiniz" });
     return out;
   }
   if (prefix === "@") {
@@ -211,6 +245,43 @@ function build(value: string): Row[] {
     return out;
   }
   return rankCommands(prefix, text, recentCommands, favoriteCommands).map(commandRow);
+}
+
+/** Enough results at hand: the catalogs are asked only when the user wants them (each search downloads). */
+const ENOUGH = 3;
+
+function catalogSection(q: ReturnType<typeof parseQuick>, shown: readonly Item[]): Row[] {
+  const words = q.words.trim();
+  if (words.length < 3) return [];
+  const head: Row = { title: "Kataloglar (kütüphaneye eklemeden atıf)", head: true };
+  if (shown.length >= ENOUGH && askedCatalogs !== words) {
+    return [head, { title: `Kataloglarda da ara: ${words}`, run: () => {
+      askedCatalogs = words;
+      render();
+    } }];
+  }
+  const found = catalogWorks(words, refill);
+  if (!found) return [head, { title: "Kataloglarda aranıyor…", disabled: "Sonuçlar gelince burada görünür" }];
+  const hits = found.hits.filter((x) => !shown.some((w) => w.key === x.item.key));
+  // A cilt was typed: an article or a madde (its cilt is the record's own) cannot be what is meant.
+  if (q.volume) hits.sort((a, b) => Number(OWN_VOLUME.has(a.item.itemType)) - Number(OWN_VOLUME.has(b.item.itemType)));
+  const rows = hits.map((x) => quickRow(x, q));
+  if (found.failed) rows.push({ title: "Kataloglara ulaşılamadı, sonuçlar eksik olabilir", disabled: "Bağlantıyı denetleyin; künyenin tamamını yapıştırarak da atıf yapabilirsiniz" });
+  return rows.length ? [head, ...rows] : [];
+}
+
+/** Late results: the list is drawn again; the row the user is on stays chosen. */
+function refill(): void {
+  if (!isOpen() || aliasFor) return;
+  const on = rows[cursor];
+  const id = (r: Row | undefined) => r && !r.disabled ? `${r.title}|${r.refs?.[0]?.id ?? r.command ?? ""}` : null;
+  const was = id(on);
+  render();
+  const at = was ? rows.findIndex((r) => !r.head && id(r) === was) : -1;
+  if (at >= 0 && at !== cursor) {
+    cursor = at;
+    draw();
+  }
 }
 
 let previewTimer = 0;
@@ -321,6 +392,8 @@ async function runCommand(id: string): Promise<void> {
       return dispatch("?action=library");
     case "tercihler":
       return dispatch("?action=prefs");
+    case "dergi":
+      return (await import("./dergi.js")).openJournal();
     case "duz-metin":
       return dispatch("?action=unlink");
     case "denetle":
@@ -348,6 +421,7 @@ async function runCommand(id: string): Promise<void> {
 
 export function wireKomut(run: (query: string) => Promise<void>): void {
   dispatch = run;
+  onNotInLibrary(openKomut);
   void getMeta<string[]>("komut:son").then((v) => void (recentCommands = Array.isArray(v) ? v.filter((x) => typeof x === "string") : []), () => undefined);
   void getMeta<string[]>("komut:favori").then((v) => void (favoriteCommands = Array.isArray(v) ? v.filter((x) => typeof x === "string") : []), () => undefined);
   $("komut-open").onclick = () => openKomut();

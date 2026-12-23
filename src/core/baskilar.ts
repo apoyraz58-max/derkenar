@@ -15,6 +15,7 @@ import { type BookRec, BOOK_VERIFIED_HOW, bookCreators, bookDisputes } from "./b
 import { nameKey, skeleton } from "./otorite/ad.js";
 import { catalogIdOfItem, manifestationIdOf } from "./otorite/katalog.js";
 import { type WorkRef, workIdOfKey } from "./otorite/eser-kayit.js";
+import { type VersionRef, versionOf } from "./otorite/nusha-pasaj.js";
 import { normalize } from "../../vefeyat/src/core/normalize.js";
 import type { CiteRef } from "./types.js";
 import { type Creator, type Item, titleOf, yearOf } from "./zotero.js";
@@ -247,4 +248,9 @@ export function findLibraryWorks(items: readonly Item[], q: string, except: stri
 }
 
 export const workRefLabel = (w: WorkRef): string => `${w.title}${w.author ? ` — ${w.author}` : ""}`;
+
+/** Baskının metin versiyonu (KV): tercümesi olan tercüme; dil kaydın ya da katalog kaydının dili. */
+export function editionVersion(e: Edition, work: WorkRef): VersionRef {
+  return versionOf(work, e.kind === "tercume", e.item ? e.item.fields.language : e.rec?.[11]);
+}
 

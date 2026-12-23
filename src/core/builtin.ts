@@ -484,3 +484,51 @@ export function rankBooks(q: string, recs: readonly BookRec[]): BookRec[] {
   // İlahiyat yayınları önce; ad ve soyadıyla aranan yazarın (her sözcük yazar adında) öteki alanlardaki yayınları da onlarla birlikte.
   return recs.map((r, i) => ({ r, i, s: score(r), t: theologyBook(r) || named(r) ? 1 : 0 })).sort((a, b) => b.t - a.t || b.s - a.s || a.i - b.i).map((x) => x.r);
 }
+
+/** Katalog sonuçlarının sıralaması: ilgi (arama sırası), yazar ya da başlık (A–Z), yıl (yeni önce). */
+export type CatalogSort = "ilgi" | "yazar" | "baslik" | "yil";
+export const CATALOG_SORT_LABEL: Record<CatalogSort, string> = { ilgi: "İlgiye göre", yazar: "Yazara göre (A–Z)", baslik: "Başlığa göre (A–Z)", yil: "Yıla göre (yeni önce)" };
+
+const trOrder = new Intl.Collator("tr", { sensitivity: "base", numeric: true });
+/** Alfabetik sıra anahtarı: baştaki tırnak ve ayn/hemze işaretleri ile harf-i tarif ("el-", "er-" …) sayılmaz. */
+export function sortKey(s: string): string {
+  return s
+    .trim()
+    .replace(/^[\s"“”«»'ʿʾ‘’`ʻʼ([]+/, "")
+    .replace(/^(?:el|er|ez|es|eş|en|et|ed|al|ad|an|ar|as|at|az|aş)[-‑]\s*/i, "")
+    .replace(/[ʿʾ‘’'`ʻʼ]/g, "");
+}
+/** Kayıttaki ilk dört haneli yıl; yoksa null. */
+const yearOf = (s: string | number | null | undefined): number | null => {
+  const m = String(s ?? "").match(/\d{4}/);
+  return m ? Number(m[0]) : null;
+};
+
+/**
+ * Sonuçları seçilen ölçüte göre sıralar (yeni dizi; "ilgi" sırayı korur). Eşitlikte ve eksik
+ * alanda (yazarsız, yılsız kayıt sona) ilgi sırası korunur.
+ */
+function sortBy<R>(recs: readonly R[], mode: CatalogSort, author: (r: R) => string, title: (r: R) => string, year: (r: R) => number | null): R[] {
+  if (mode === "ilgi") return [...recs];
+  const rows = recs.map((r, i) => ({ r, i }));
+  const text = (get: (r: R) => string) => (a: { r: R; i: number }, b: { r: R; i: number }) => {
+    const x = sortKey(get(a.r)), y = sortKey(get(b.r));
+    return (x ? 0 : 1) - (y ? 0 : 1) || trOrder.compare(x, y);
+  };
+  const cmp =
+    mode === "yazar" ? (a: { r: R; i: number }, b: { r: R; i: number }) => text(author)(a, b) || text(title)(a, b)
+    : mode === "baslik" ? text(title)
+    : (a: { r: R; i: number }, b: { r: R; i: number }) => {
+        const x = year(a.r), y = year(b.r);
+        return (x === null ? 1 : 0) - (y === null ? 1 : 0) || (y ?? 0) - (x ?? 0);
+      };
+  return rows.sort((a, b) => cmp(a, b) || a.i - b.i).map((x) => x.r);
+}
+
+export function sortBooks(recs: readonly BookRec[], mode: CatalogSort): BookRec[] {
+  return sortBy(recs, mode, (r) => bookCreators(r)[0]?.lastName ?? "", (r) => r[2], (r) => yearOf(r[5]));
+}
+
+export function sortArticles(recs: readonly ArticleRec[], mode: CatalogSort): ArticleRec[] {
+  return sortBy(recs, mode, (r) => articleAuthors(r)[0]?.[0] ?? "", (r) => r[2], (r) => yearOf(r[4]));
+}

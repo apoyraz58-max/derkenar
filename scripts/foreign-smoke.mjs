@@ -7,6 +7,8 @@ export async function smokeForeign(browser, base, fail) {
   await d.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
   await d.goto(base + "taskpane.html?action=insert");
   await d.waitForSelector("#summary:has-text('kaynak')");
+  // These steps check the choice that rewrites the footnotes; tez-tasima-smoke.mjs checks the default.
+  await d.evaluate(() => (document.getElementById("foreign-keep").checked = false));
   const field = (loc) => {
     const text = "Eski metin " + loc;
     const citationItems = [
@@ -237,6 +239,8 @@ export async function smokeForeign(browser, base, fail) {
   await d.evaluate((json) => sessionStorage.setItem("__settings", JSON.stringify({ derkenar: json })), JSON.stringify(snapshot));
   await d.reload();
   await d.waitForSelector("#summary:has-text('kaynak')");
+  // These steps check the choice that rewrites the footnotes; tez-tasima-smoke.mjs checks the default.
+  await d.evaluate(() => (document.getElementById("foreign-keep").checked = false));
   ids.length = order.length = 3;
   const incomplete = field(10);
   const payload = JSON.parse(incomplete.code.slice(incomplete.code.indexOf("{")));

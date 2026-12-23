@@ -58,7 +58,7 @@ export const FAKE = String.raw`
     return cc;
   }
   function para(cc, i) {
-    return { leftIndent: 0, firstLineIndent: 0, insertText(t) { const run = { text: t, font: {} }; cc.paras[i].push(run); return { font: run.font }; } };
+    return { get style() { return cc.paraStyle ?? "Normal"; }, load() { return this; }, set leftIndent(v) { cc.indentWrites = (cc.indentWrites ?? 0) + 1; }, set firstLineIndent(v) {}, insertText(t) { const run = { text: t, font: {} }; cc.paras[i].push(run); return { font: run.font }; } };
   }
   const collection = (items) => ({ items, load() { return this; } });
   const bodyControls = () => doc.flow.filter((x) => x.cc).map((x) => x.cc);
@@ -106,7 +106,40 @@ export const FAKE = String.raw`
     return r;
   }
   const cursorRange = () => range(doc.cursor, doc.cursor);
-  const paraAt = (i) => { const x = doc.flow[i]; return { get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.styleName ?? x.style ?? "Normal"; }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; } }; };
+  // Paragraph layout (W6.02): kept in x.fmt, written only when a value is set; Word's defaults otherwise.
+  const LAYOUT = { alignment: "Left", lineSpacing: 12, spaceBefore: 0, spaceAfter: 8, firstLineIndent: 0, leftIndent: 0, rightIndent: 0 };
+  const FONT = { name: "Calibri", size: 11, bold: false, italic: false };
+  const stored = (get, defaults) => Object.defineProperties({ load() { return this; } }, Object.fromEntries(Object.keys(defaults).map((k) => [k, { enumerable: true, get: () => (k in get() ? get()[k] : typeof defaults[k] === "function" ? defaults[k]() : defaults[k]), set: (v) => { get()[k] = v; doc.layoutWrites = (doc.layoutWrites ?? 0) + 1; } }])));
+  // A footnote's paragraph, and words of a paragraph with several fonts (x.words: [{ text, font }]).
+  const wordRanges = (x) => collection((x.words ?? []).map((w) => ({ get text() { return w.text; }, load() { return this; }, font: stored(() => w.font, FONT) })));
+  const loose = (x) => Object.defineProperties({ get text() { return typeof x.text === "string" ? x.text : ""; }, styleBuiltIn: "FootnoteText", style: "Dipnot Metni", tableNestingLevel: 0, isListItem: false, load() { return this; }, getTextRanges: () => wordRanges(x), font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => (x.fmt ??= {}), LAYOUT)));
+  const entryOf = (t) => ({ kind: "text", text: t });
+  // With x.words the paragraph's font is what its words have in common, "" / null when they differ.
+  const common = (x, k, none) => (new Set(x.words.map((w) => w.font[k])).size === 1 ? x.words[0].font[k] : none);
+  // Künye's paragraph styles (Document.addStyle). Applying one drops the direct formatting that covers
+  // more than half of the paragraph, as Word does.
+  doc.styles = {};
+  const ofStyle = (x, part, defaults) => Object.fromEntries(Object.keys(defaults).map((k) => [k, () => doc.styles[x.named]?.[part][k] ?? defaults[k]]));
+  function applyStyle(x, name) {
+    if (!doc.styles[name]) throw new Error("Word: ItemNotFound " + name);
+    x.named = name;
+    doc.layoutWrites = (doc.layoutWrites ?? 0) + 1;
+    if (!x.words) { x.fmt = {}; return; }
+    const total = x.words.reduce((a, w) => a + w.text.length, 0);
+    for (const k of Object.keys(FONT)) {
+      const by = new Map();
+      for (const w of x.words) by.set(w.font[k] ?? FONT[k], (by.get(w.font[k] ?? FONT[k]) ?? 0) + w.text.length);
+      const [value, n] = [...by].sort((a, b) => b[1] - a[1])[0];
+      if (n * 2 > total) for (const w of x.words) if ((w.font[k] ?? FONT[k]) === value) w.font[k] = doc.styles[name].font[k] ?? FONT[k];
+    }
+  }
+  const styleObject = (name) => ({ isNullObject: false, nameLocal: name, load() { return this; }, font: stored(() => doc.styles[name].font, FONT), paragraphFormat: stored(() => doc.styles[name].format, LAYOUT) });
+  const layout = (x) => ({ font: x.words
+    ? { load() { return this; }, get name() { return common(x, "name", ""); }, set name(v) { for (const w of x.words) w.font.name = v; }, get size() { return common(x, "size", null); }, set size(v) { for (const w of x.words) w.font.size = v; }, get bold() { return common(x, "bold", null) ?? false; }, get italic() { return x.words.some((w) => w.font.italic) ? (x.words.every((w) => w.font.italic) ? true : null) : false; } }
+    : stored(() => ((x.fmt ??= {}).font ??= {}), ofStyle(x, "font", FONT)) });
+  const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.named ?? x.styleName ?? x.style ?? "Normal"; }, set style(v) { applyStyle(x, v); }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, getTextRanges: () => wordRanges(x), set styleBuiltIn(v) { x.style = v; },
+    insertParagraph(t, where) { const n = entryOf(t); doc.flow.splice(doc.flow.indexOf(x) + (where === "Before" ? 0 : 1), 0, n); return paraAt(doc.flow.indexOf(n)); },
+    insertBreak(type) { x.breakAfter = type; }, insertTable(rows, cols, where, values) { x.tableAfter = values; return { font: {} }; }, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, ofStyle(x, "format", LAYOUT)))); };
   const selection = {
     get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
@@ -150,7 +183,7 @@ export const FAKE = String.raw`
           if (noteAtCursor()) throw Object.assign(new Error("Word: NotAllowed"), { code: "NotAllowed" });
           const fn = { controls: [], text: "" };
           insertAtCursor({ fn });
-          return { body: { getRange() { return { insertText(t) { return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.controls.push(cc); return cc; } }; } }; } } };
+          return { reference: { getRange() { return { select() { doc.noteCursor = null; doc.cursor = doc.flow.findIndex((x) => x.fn === fn) + 1; doc.cursorAfterMark = true; } }; } }, body: { getRange() { return { insertText(t) { return { insertContentControl() { const cc = makeCC("inline"); cc.runs = [{ text: t, font: {} }]; fn.controls.push(cc); return cc; } }; } }; } } };
         },
       };
     },
@@ -192,6 +225,7 @@ export const FAKE = String.raw`
     getRange(loc) { return loc === "Start" ? range(0, 0) : loc === "End" ? range(doc.flow.length, doc.flow.length) : range(0, doc.flow.length); },
     get text() { return doc.flow.map((x) => (x.cc ? x.cc.text : x.fn ? "" : x.text ?? "")).join(""); },
     load() { return this; },
+    insertParagraph(t) { const n = entryOf(t); doc.flow.push(n); return paraAt(doc.flow.length - 1); },
     get fields() {
       return collection(doc.flow.filter((x) => x.field).map((x) => x.field.ref ? refField(x.field) : fieldProxy(x.field.code, (n) => { const i = doc.flow.indexOf(x); doc.flow[i] = n.block ? { cc: n.cc } : { cc: n.cc }; })));
     },
@@ -206,7 +240,7 @@ export const FAKE = String.raw`
         ccs.getByTag = (tag) => collection(x.fn.controls.filter((c) => c.tag === tag));
         return {
           type: "Footnote",
-          body: { getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, search(t, o) { const hay = o && o.matchCase === false ? x.fn.text.toLocaleLowerCase("tr") : x.fn.text; const needle = o && o.matchCase === false ? t.toLocaleLowerCase("tr") : t; const letter = (c) => c !== undefined && /[\p{L}\p{M}]/u.test(c); const out = []; let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if ((!(o && (o.matchPrefix || o.matchWholeWord)) || !letter(hay[i - 1])) && (!(o && o.matchWholeWord) || !letter(hay[i + t.length]))) { const off = i; out.push({ parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } }, select() { doc.searchSelected = { text: x.fn.text.slice(off, off + t.length), note: true }; }, insertText(nt) { x.fn.text = x.fn.text.slice(0, off) + nt + x.fn.text.slice(off + t.length); return {}; } }); } i += t.length; } return collection(out); }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
+          body: { get paragraphs() { return collection([loose((x.fn.layout ??= { get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text; } }))]); }, getRange(loc) { const whole = range(posOf(x), posOf(x) + 1, x); return { getBookmarks: whole.getBookmarks, insertBookmark: whole.insertBookmark, compareLocationWith() { const i = doc.noteCursor == null ? -1 : doc.flow.filter((y) => y.fn).indexOf(x); return { value: i === doc.noteCursor ? "Contains" : "Unrelated" }; }, insertText(t) { x.fn.text = ""; x.fn.controls = []; return { insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: t, font: {} }]; x.fn.controls.push(n); return n; } }; } }; }, search(t, o) { const hay = o && o.matchCase === false ? x.fn.text.toLocaleLowerCase("tr") : x.fn.text; const needle = o && o.matchCase === false ? t.toLocaleLowerCase("tr") : t; const letter = (c) => c !== undefined && /[\p{L}\p{M}]/u.test(c); const out = []; let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if ((!(o && (o.matchPrefix || o.matchWholeWord)) || !letter(hay[i - 1])) && (!(o && o.matchWholeWord) || !letter(hay[i + t.length]))) { const off = i; out.push({ parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } }, select() { doc.searchSelected = { text: x.fn.text.slice(off, off + t.length), note: true }; }, insertText(nt) { x.fn.text = x.fn.text.slice(0, off) + nt + x.fn.text.slice(off + t.length); return {}; } }); } i += t.length; } return collection(out); }, contentControls: ccs, get fields() { return collection((x.fn.fields ?? []).map((f) => fieldProxy(f.code, (n) => { x.fn.fields.splice(x.fn.fields.indexOf(f), 1); x.fn.controls.push(n.cc); }))); }, get text() { return x.fn.controls.map((c) => c.text).join("") + x.fn.text + (x.fn.fields ?? []).map((f) => f.text).join(""); }, load() { return this; } },
           delete() { doc.flow.splice(doc.flow.indexOf(x), 1); },
           reference: { select() { doc.selected = null; doc.noteCursor = null; doc.cursor = posOf(x); }, get start() { return posOf(x); }, get end() { return posOf(x) + 1; }, compareLocationWith(o) { return range(posOf(x), posOf(x) + 1).compareLocationWith(o); }, insertBookmark(name) { doc.bookmarks[name] = { fn: x.fn }; }, getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => b.fn === x.fn).map(([n]) => n) }; }, getRange() { return { expandTo: cursorGap }; }, insertText(t) { const at = () => doc.flow.indexOf(x); const put = (s) => ({ insertContentControl() { const n = makeCC("inline"); n.runs = [{ text: s, font: {} }]; doc.flow.splice(at(), 0, { cc: n }); return n; } }); if (t.trim()) return put(t); doc.flow.splice(at(), 0, { kind: "text", text: t }); return { font: {}, insertText: put }; } },
         };
@@ -247,9 +281,20 @@ export const FAKE = String.raw`
     },
   };
   // doc.syncDelay (ms) models Word's round trip for the performance laboratory; the smoke test leaves it 0.
+  doc.noteStyle = { font: {}, format: {} };
+  doc.pages = [{}];
+  const noteStyle = { isNullObject: false, nameLocal: "Dipnot Metni", load() { return this; }, font: stored(() => doc.noteStyle.font, { name: "Calibri", size: 10, bold: false }), paragraphFormat: stored(() => doc.noteStyle.format, { ...LAYOUT, spaceAfter: 0 }) };
+  doc.headStyles = {};
+  const headStyle = (l) => { const s = (doc.headStyles[l] ??= { font: {}, format: {} }); return { isNullObject: false, nameLocal: "Başlık " + l, load() { return this; }, font: stored(() => s.font, { name: "Calibri Light", size: 18 - 2 * l, bold: false, color: "#2F5496" }), paragraphFormat: stored(() => s.format, { ...LAYOUT, spaceBefore: 12, spaceAfter: 0 }) }; };
+  const PAGE = { pageWidth: 595.3, pageHeight: 841.9, topMargin: 70.85, rightMargin: 70.85, bottomMargin: 70.85, leftMargin: 70.85 };
   const document_ = {
     body,
+    // A Turkish Word: the style is found by its Turkish name only.
+    getStyles: () => ({ getByNameOrNullObject: (n) => (n === "Dipnot Metni" ? noteStyle : /^Başlık [1-3]$/.test(n) ? headStyle(Number(n.at(-1))) : doc.styles[n] ? styleObject(n) : { isNullObject: true, load() { return this; } }) }),
+    addStyle(n) { if (doc.styles[n]) throw new Error("Word: style exists"); doc.styles[n] = { font: {}, format: {} }; return styleObject(n); },
+    get sections() { return collection(doc.pages.map((_, i) => ({ pageSetup: stored(() => doc.pages[i], PAGE) }))); },
     getSelection: () => selection,
+    get activeWindow() { return { activate() {}, setFocus() { if (doc.desktop === "reddeder") throw new Error("Word: NotImplemented"); doc.focused = (doc.focused ?? 0) + 1; } }; },
     getBookmarkRangeOrNullObject(name) {
       const b = doc.bookmarks[name];
       const i = b ? markPos(b) : -1;
@@ -269,7 +314,7 @@ export const FAKE = String.raw`
     AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },
     EventType: { DocumentSelectionChanged: "sel" },
     context: {
-      requirements: { isSetSupported: (name, v) => name === "WordApi" && (v !== "1.5" || doc.footnotes) },
+      requirements: { isSetSupported: (name, v) => (name === "WordApiDesktop" && Boolean(doc.desktop)) || name === "WordApi" && (v !== "1.5" || doc.footnotes) },
       document: {
         settings: { get: (k) => doc.settings[k] ?? null, set: (k, v) => (doc.settings[k] = v), remove: (k) => delete doc.settings[k], saveAsync: (cb) => cb({ status: "succeeded" }), refreshAsync: (cb) => cb?.({ status: "succeeded" }) },
         addHandlerAsync: (_t, h, cb) => {

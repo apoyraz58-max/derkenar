@@ -7,6 +7,9 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { smokeForeign } from "./foreign-smoke.mjs";
+import { smokeHizliAtif } from "./hizliatif-smoke.mjs";
+import { smokeDergi } from "./dergi-smoke.mjs";
+import { smokeTezTasima } from "./tez-tasima-smoke.mjs";
 import { checkCleanup } from "./legacy-cleanup-smoke.mjs";
 import { FAKE } from "./fakeword.mjs";
 
@@ -75,6 +78,9 @@ const cite = async (q, vol, loc) => {
 
 try {
   await smokeForeign(browser, base, fail);
+  await smokeTezTasima(browser, base, fail);
+  await smokeHizliAtif(browser, base, fail);
+  await smokeDergi(browser, base, fail);
   await page.goto(`${base}taskpane.html?action=insert`);
   await page.waitForSelector("#summary:has-text('kaynak')");
   if (!(await page.isVisible("#empty-library"))) fail("empty library notice missing");
@@ -1163,6 +1169,33 @@ try {
   await page.fill("#q", "");
   await page.click("#clear-basket");
 
+  // Katalog sonuçlarının sıralaması: seçici yalnız katalog sonucu varken görünür; yıla göre yeni önce, seçim hatırlanır.
+  {
+    await page.fill("#q", "tasavvuf");
+    await page.locator("#catalog-sort").waitFor({ timeout: 8000 }).catch(() => fail("no catalog sort control"));
+    const shownBefore = await page.locator("#outside-offer .outside").count();
+    await page.selectOption("#catalog-sort", "yil");
+    const books = await page.evaluate(() => {
+      const out = [];
+      let section = "";
+      for (const el of document.getElementById("outside-offer").children) {
+        if (!el.querySelector(".outside") && !el.classList.contains("outside-row")) { section = el.textContent ?? ""; continue; }
+        if (section.startsWith("Kitaplar")) out.push(el.querySelector(".r-more")?.textContent ?? "");
+      }
+      return { rows: out, note: document.getElementById("outside-offer").textContent };
+    });
+    const years = books.rows.map((t) => Number(t.match(/\([^)]*?(\d{4})[^)]*\)/)?.[1] ?? NaN));
+    const dated = years.filter((y) => !Number.isNaN(y));
+    if (books.rows.length < 2) fail(`sorted catalog: too few book rows (${books.rows.length})`);
+    if (dated.some((y, i) => i && y > dated[i - 1])) fail(`catalog books not newest first: ${dated.join(",")}`);
+    if (years.findIndex((y) => Number.isNaN(y)) !== -1 && years.slice(years.findIndex((y) => Number.isNaN(y))).some((y) => !Number.isNaN(y))) fail(`undated catalog book before a dated one: ${books.rows.slice(0, 5).join(" | ")}`);
+    if (books.rows.length <= 15 && !books.note.includes("sıralandı") && (await page.locator("#outside-offer .outside").count()) <= shownBefore) fail("sorted catalog shows no more candidates and says nothing");
+    if (await page.evaluate(() => localStorage.getItem("derkenar.katalogSirasi")) !== "yil") fail("catalog sort not remembered");
+    await page.selectOption("#catalog-sort", "ilgi");
+    await page.fill("#q", "");
+    if (await page.locator("#catalog-sort").count()) fail("catalog sort control without catalog results");
+  }
+
   // Üç katmanlı arama (W3.02): haricî kaynaklara istek yalnız "Çevrimiçi ara" ile gider; süzülür, eklenince atıfa girer.
   {
     const extCalls = [];
@@ -1201,6 +1234,36 @@ try {
     await page.unroute("https://sru.k10plus.de/**");
     await page.fill("#q", "");
     await page.click("#clear-basket");
+  }
+
+  // KI-161 (W3.01): yayımlanmış veride gerçek bir ihtilaflı baskı: arama satırında işaret ve uyarı,
+  // kayda eklenince ek bilgide, kaynak doğrulamada "Muhtemel eşleşme" (ihtilaflı alan doğrulanmış sayılmaz).
+  {
+    await page.fill("#q", "çelen islam hukukunda icma");
+    const drow = page.locator("#outside-offer .outside-row", { hasText: "İslam Hukukunda İcma" }).first();
+    await drow.waitFor({ timeout: 15000 }).catch(async () => fail(`disputed catalog book not offered: ${await page.textContent("#outside-offer")}`));
+    const dtext = (await drow.textContent()) ?? "";
+    console.log("İhtilaflı katalog satırı:", dtext.replace(/\s+/g, " ").trim().slice(0, 200));
+    const dtitle = (await drow.locator("button.outside").first().getAttribute("title")) ?? "";
+    if (!/ihtilaflı: sayfa sayısı/.test(dtext) || !dtitle.includes("88 (isam) / 87 (isam)")) fail(`disputed row: ${dtext} | ${dtitle}`);
+    await drow.locator("button.outside").first().click();
+    await page.waitForSelector("#message:has-text('Yerleşik veritabanından eklendi')");
+    const dmsg = (await page.textContent("#message")) ?? "";
+    if (!dmsg.includes("Kontrol edilecek: kaynaklar ayrılıyor") || !(await page.getAttribute("#message", "class"))?.includes("warning")) fail(`disputed record message: ${dmsg}`);
+    await page.click("#clear-basket");
+    await page.fill("#q", "islam hukukunda icma");
+    await page.locator("#results li", { hasText: "İslam Hukukunda İcma" }).first().locator(".r-edit").click();
+    await page.waitForSelector("#view-kaynak:visible");
+    const extra = await page.inputValue('[data-field="extra"]').catch(() => "");
+    if (!extra.includes("Kaynaklar arasında ihtilaf")) fail(`disputed record without the note in extra: ${extra}`);
+    await page.click("#view-kaynak details.menu > summary");
+    await page.click("#ed-verify");
+    await page.waitForSelector("#ed-verify-box .v-verdict", { timeout: 15000 }).catch(() => {});
+    const vbox = (await page.textContent("#ed-verify-box")) ?? "";
+    // Sayfa sayısı atıf alanı değildir: karşılaştırılan alanlar tutar, ayrılık notta açıkça yazılır.
+    if ((await page.textContent("#ed-verify-box .v-verdict")) !== "Doğrulanmış" || !vbox.includes("karşılaştırılmayan şu alanda ayrılıyor: sayfa sayısı (88 / 87)")) fail(`disputed record verification: ${vbox}`);
+    await page.click("#tab-atif");
+    await page.fill("#q", "");
   }
 
   // Künye ID (W3.04): bir eserin baskıları (kütüphane + katalog), belgeye özgü tercih, sepette uyarı.
@@ -1295,6 +1358,46 @@ try {
     if (await page.evaluate(() => JSON.stringify(window.__doc.flow)) !== citedFlow) fail("work records changed the document");
     await wr(".ed-rel li").first().locator("button", { hasText: "Kaldır" }).click();
     await page.waitForSelector("#editions .ed-rel li:has-text('eklenmemiş')");
+    // AC-W3.04-13: versiyon (KV) baskı satırında; nüsha (KN) ve pasaj (KS) fişleri; pasaj atıfa cilt/sayfasıyla.
+    if (!/Versiyon: .+ · KV-[0-9A-Z]/.test((await page.locator("#editions .ed-version").first().textContent()) ?? "")) fail("edition row without its version");
+    await wr(".ed-add summary").filter({ hasText: "Nüsha ekle" }).click();
+    await wr("input[name=ms-library]").fill("Yapay Kütüphane");
+    await wr("form:has(input[name=ms-library]) button[type=submit]").click();
+    await page.waitForSelector("#message:has-text('demirbaş')");
+    await wr("input[name=ms-shelfmark]").fill("Yapay 1");
+    await wr("input[name=ms-folios]").fill("1b-85a");
+    await wr("form:has(input[name=ms-library]) button[type=submit]").click();
+    await page.waitForSelector("#message:has-text('dayanmalı')");
+    await wr("input[name=ms-inspected]").check();
+    await wr("form:has(input[name=ms-library]) button[type=submit]").click();
+    await page.waitForSelector("#editions .ed-mss li:has-text('Yapay Kütüphane, Yapay 1')");
+    const msLine = await wr(".ed-mss li").first().textContent();
+    if (!msLine.includes("vr. 1b-85a") || !msLine.includes("nüsha incelendi") || !/Nüsha kimliği: KN-/.test(msLine)) fail(`manuscript line: ${msLine}`);
+    await wr(".ed-add summary").filter({ hasText: "Pasaj ekle" }).click();
+    const placeOpts = await wr("select[name=ps-place] option").evaluateAll((os) => os.map((o) => o.value));
+    if (!placeOpts.some((v) => v.startsWith("b:")) || !placeOpts.some((v) => v.startsWith("n:"))) fail(`passage places: ${placeOpts.join(" | ")}`);
+    await wr("select[name=ps-place]").selectOption(placeOpts.find((v) => v.startsWith("b:")));
+    await wr("input[name=ps-start]").fill("45");
+    await wr("input[name=ps-end]").fill("47");
+    await wr("textarea[name=ps-quote]").fill("Yapay alıntı.");
+    await wr("form:has(select[name=ps-place]) button[type=submit]").click();
+    await page.waitForSelector("#editions .ed-passages li:has-text('45-47')");
+    await wr(".ed-add summary").filter({ hasText: "Pasaj ekle" }).click();
+    await wr("select[name=ps-place]").selectOption(placeOpts.find((v) => v.startsWith("n:")));
+    await wr("input[name=ps-start]").fill("12");
+    await wr("form:has(select[name=ps-place]) button[type=submit]").click();
+    await page.waitForSelector("#message:has-text('yüzüyle')");
+    await wr("input[name=ps-start]").fill("12a");
+    await wr("form:has(select[name=ps-place]) button[type=submit]").click();
+    await page.waitForSelector("#editions .ed-passages li:has-text('vr. 12a')");
+    const flowP = await page.evaluate(() => JSON.stringify(window.__doc.flow));
+    if (await page.isVisible("#clear-basket")) await page.click("#clear-basket");
+    await wr(".ed-passages li", ).filter({ hasText: "45-47" }).locator(".ed-passage-cite").click();
+    const locs = await page.locator('#basket [data-f="locator"]').evaluateAll((e) => e.map((x) => x.value));
+    if (locs.at(-1) !== "45-47") fail(`passage into the basket: ${JSON.stringify(locs)}`);
+    if (await page.evaluate(() => JSON.stringify(window.__doc.flow)) !== flowP) fail("passage changed the document before Ekle");
+    const stored2 = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open("derkenar"); r.onsuccess = () => { const st = r.result.transaction("meta").objectStore("meta"); const a = st.get("otorite:nushalar"), b = st.get("otorite:pasajlar"); b.onsuccess = () => res(JSON.stringify([a.result ?? null, b.result ?? null])); }; }));
+    if (!stored2.includes("Yapay 1") || !stored2.includes("12a")) fail(`manuscripts/passages not in meta: ${stored2.slice(0, 200)}`);
     await page.locator("#editions .icon-btn").click();
     if (!(await page.isHidden("#editions"))) fail("editions panel does not close");
     await page.fill("#q", "");

@@ -9,6 +9,11 @@
 #     geliştirici eklentisi olarak tanıtır (yalnız bu kullanıcı için, yönetici izni gerekmez).
 #  3. Word'ün eklenti önbelleğini temizler. Künye kütüphanesinin saklandığı webview2
 #     klasörüne dokunmaz.
+#
+# Kalıcı kurulum (Künye sekmesi Word her açıldığında kayboluyorsa; yönetici PowerShell'i):
+#   $env:KUNYE_KATALOG=1; irm {{BASE_URL}}kur-windows.txt | iex
+# Manifest klasörünü yalnız bu kullanıcıya okuma izniyle paylaştırır ve Word'e güvenilen
+# eklenti kataloğu olarak tanıtır. Word'de bir kez: Ekle > Eklentilerim > Paylaşılan Klasör.
 $ErrorActionPreference = 'Stop'
 $Id = '{{ADDIN_ID}}'
 $Base = '{{BASE_URL}}'
@@ -54,11 +59,27 @@ function Find-CatalogCopies {
 }
 
 $developer = Join-Path $Office 'Developer'
+# The optional shared-folder catalog (KUNYE_KATALOG): a share of $Dir and its trusted-catalog entry.
+$Share = '{{DIR}}'
+$ShareUrl = "\\$env:COMPUTERNAME\$Share"
+$CatalogKey = Join-Path $Office "TrustedCatalogs\{$Id}"
+
+function Test-Admin {
+  # net.exe instead of .NET: works in Constrained Language Mode.
+  & net session 2>&1 | Out-Null
+  return ($LASTEXITCODE -eq 0)
+}
 
 if ($env:KUNYE_KALDIR) {
   if (Test-Path $developer) { Remove-ItemProperty -Path $developer -Name $Id -ErrorAction SilentlyContinue }
+  foreach ($copy in Find-CatalogCopies) { if (-not $copy.StartsWith("$ShareUrl\")) { Remove-Item -LiteralPath $copy -Force; Say "Silindi: $copy" } }
+  if (Test-Path $CatalogKey) { Remove-Item -Path $CatalogKey -Recurse -Force }
+  # The share goes before its folder.
+  if (Get-SmbShare -Name $Share -ErrorAction SilentlyContinue) {
+    try { Remove-SmbShare -Name $Share -Force -ErrorAction Stop; Say "Paylaşım kaldırıldı: $ShareUrl" }
+    catch { Say "Paylaşım kaldırılamadı ($ShareUrl): PowerShell'i yönetici olarak açıp yeniden deneyin." }
+  }
   if (Test-Path $Dir) { Remove-Item -LiteralPath $Dir -Recurse -Force }
-  foreach ($copy in Find-CatalogCopies) { Remove-Item -LiteralPath $copy -Force; Say "Silindi: $copy" }
   Clear-AddinCache
   Remove-Item Env:\KUNYE_KALDIR
   Say '{{NAME}} kaldırıldı. Belgelerinizdeki atıflar ve kütüphaneniz silinmedi.'
@@ -78,9 +99,27 @@ if (-not $src.StartsWith($Base) -or ($text -like '*DefaultValue="http://*')) { R
 Move-Item -LiteralPath $Download -Destination $Manifest -Force
 $version = if ($text -match '<Version>([^<]+)</Version>') { $Matches[1] } else { '?' }
 
+if ($env:KUNYE_KATALOG) {
+  Remove-Item Env:\KUNYE_KATALOG
+  if (-not (Test-Admin)) { throw 'Kalıcı kurulum için PowerShell''i yönetici olarak açın (Başlat''a sağ tıklayın > Terminal (Yönetici)) ve satırı yeniden yapıştırın.' }
+  if (-not (Get-SmbShare -Name $Share -ErrorAction SilentlyContinue)) {
+    try { New-SmbShare -Name $Share -Path $Dir -ReadAccess "$env:USERDOMAIN\$env:USERNAME" -ErrorAction Stop | Out-Null }
+    catch { throw "Klasör paylaşılamadı ($($_.Exception.Message)). Windows'ta dosya paylaşımı (Sunucu hizmeti) kapalı olabilir." }
+  }
+  New-Item -Path $CatalogKey -Force | Out-Null
+  New-ItemProperty -Path $CatalogKey -Name Id -Value "{$Id}" -PropertyType String -Force | Out-Null
+  New-ItemProperty -Path $CatalogKey -Name Url -Value $ShareUrl -PropertyType String -Force | Out-Null
+  New-ItemProperty -Path $CatalogKey -Name Flags -Value 1 -PropertyType DWord -Force | Out-Null
+  Say "Güvenilen eklenti kataloğu: $ShareUrl"
+}
+
+# Copies in other shared folders are refreshed; our own share serves $Manifest itself.
 $copies = @(Find-CatalogCopies)
 if ($copies.Count -gt 0) {
-  foreach ($copy in $copies) { Copy-Item -LiteralPath $Manifest -Destination $copy -Force; Say "Güncellendi: $copy" }
+  foreach ($copy in $copies) {
+    if ($copy.StartsWith("$ShareUrl\")) { continue }
+    Copy-Item -LiteralPath $Manifest -Destination $copy -Force; Say "Güncellendi: $copy"
+  }
   # One installation is enough: drop an older developer registration of the same add-in.
   if (Test-Path $developer) { Remove-ItemProperty -Path $developer -Name $Id -ErrorAction SilentlyContinue }
 } else {
@@ -91,5 +130,10 @@ if ($copies.Count -gt 0) {
 
 Clear-AddinCache
 Say "{{NAME}} $version hazır. Word'ü açın: şeritte {{NAME}} sekmesi görünür."
-Say 'Görünmezse: Ekle > Eklentilerim > Geliştirici Eklentileri (ya da Paylaşılan Klasör) > {{NAME}}.'
+if ($copies.Count -gt 0) {
+  Say 'Görünmezse: Ekle > Eklentilerim > Paylaşılan Klasör > {{NAME}} (bir kez; sonra kalıcıdır).'
+} else {
+  Say 'Görünmezse: Ekle > Eklentilerim > Geliştirici Eklentileri > {{NAME}}.'
+  Say 'Sekme Word her açıldığında kayboluyorsa kalıcı kurulumu deneyin (kur.html > Sekme kayboluyorsa).'
+}
 Write-Host ''

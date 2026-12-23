@@ -110,6 +110,17 @@ export function canExtend(state: DocState, id: string, text: string): boolean {
     (!rendered || sameText(htmlToText(rendered)) === sameText(text));
 }
 
+/**
+ * The user changed the works or pages of a citation whose text is kept as it was: the kept text no
+ * longer says what is cited, so Künye writes it from now on. True when a kept text was let go.
+ */
+export function releaseChanged(state: DocState, id: string, items: readonly CiteRef[]): boolean {
+  const c = state.citations[id];
+  if (c?.override === undefined || JSON.stringify(c.items.map(refKey)) === JSON.stringify(items.map(refKey))) return false;
+  delete c.override;
+  return true;
+}
+
 /** Stores a citation and copies the cited works into the document. */
 export function putCitation(state: DocState, id: string, items: CiteRef[], works: Record<string, Item>): void {
   for (const r of items) {
@@ -230,7 +241,13 @@ export function planRefresh(state: DocState, found: readonly FoundCitation[], re
     const inWord = texts.get(id) ?? "";
     // Text changed by hand in Word since Künye wrote it: kept (Zotero asks the same).
     const before = state.rendered[id];
-    if (before && !c.override && inWord.trim() && sameText(htmlToText(before)) !== sameText(inWord)) {
+    // A kept text that still stands in Word is not written again, not even by the Nihai denetim:
+    // its fonts and languages stay as the user has them.
+    if (c.override !== undefined && inWord.trim() && sameText(htmlToText(out)) === sameText(inWord)) {
+      if (before !== out) restored.set(id, out);
+      continue;
+    }
+    if (before && inWord.trim() && sameText(htmlToText(before)) !== sameText(inWord)) {
       // Undo can restore both the old order and the text Word showed in that
       // order. Accept only the exact expected output, never an arbitrary edit.
       if (sameText(htmlToText(out)) === sameText(inWord)) {
@@ -548,9 +565,9 @@ export function withSections(bib: Bibliography, items: Record<string, Item>): Bi
   return { ...bib, entries };
 }
 
-/** Text compared without regard to spaces (Word may give non-breaking ones back). */
+/** Text compared without regard to spaces and Word's own signs for non-breaking and optional hyphens. */
 function sameText(s: string): string {
-  return s.normalize("NFC").replace(/[\s\u00a0\u202f]+/g, "");
+  return s.normalize("NFC").replace(/[\s\u00a0\u202f\u001f\u00ad]+/g, "").replace(/[\u001e\u2011]/g, "-");
 }
 
 /** "Elle yazılanı koru": the hand-written text becomes the citation's own text. */

@@ -19,8 +19,8 @@ function load(): Promise<Core> {
 }
 
 export interface EditionHooks {
-  /** Kaydı atıf sepetine koyar (sepet ve sonuçlar yeniden çizilir). */
-  cite(item: Item): void;
+  /** Kaydı atıf sepetine koyar (sepet ve sonuçlar yeniden çizilir); pasajda cilt ve sayfasıyla. */
+  cite(item: Item, at?: { volume?: string; locator: string }): void;
   /** Sepet yeniden çizilir. */
   redraw(): void;
 }
@@ -47,7 +47,7 @@ async function libraryItem(e: Edition): Promise<Item | null> {
 
 const HOW_SHORT: Record<string, string> = { iki: "iki kaynakla doğrulanmış", oclc: "WorldCat ile doğrulanmış", kutuphane: "kütüphane kataloğu kaydı", tek: "tek kaynak", ihtilaf: "kaynaklar ayrılıyor" };
 
-function editionRow(e: Edition, key: string, c: Core, redraw: () => void): HTMLElement {
+function editionRow(e: Edition, key: string, c: Core, redraw: () => void, work: import("../../core/otorite/eser-kayit.js").WorkRef | null): HTMLElement {
   const preferred = doc().editions?.[key]?.item;
   const isPref = Boolean(e.item && preferred === e.item.key);
   const title = e.item ? titleOf(e.item) : (e.rec?.[2] ?? "");
@@ -87,6 +87,7 @@ function editionRow(e: Edition, key: string, c: Core, redraw: () => void): HTMLE
     h("div", { class: "r-title" }, `${isPref ? "★ " : ""}${e.imprint}`),
     h("div", { class: "r-more" }, [title, e.contributors].filter(Boolean).join(" · ")),
     h("div", { class: "r-more small" }, tags.join(" · ")),
+    work ? ((v) => h("div", { class: "r-more small muted ed-version" }, `Versiyon: ${v.label} · ${v.id}`))(c.editionVersion(e, work)) : null,
     e.editionId ? h("div", { class: "r-more small muted ed-ids" }, `Baskı kimliği: ${e.editionId} · Katalog no.: ${e.catalogId}`) : null,
     h("div", { class: "ed-actions" }, cite, " ", pref),
   );
@@ -122,10 +123,11 @@ export function openEditions(item: Item): void {
       status.textContent = `${list.length} baskı: ${list.filter((e) => e.item).length} kütüphanede, ${verified} katalogda doğrulanmış, ${list.length - verified - list.filter((e) => e.item).length} katalogda doğrulanmamış.${pref ? ` Bu belgede tercih edilen: ${pref.label}.` : ""}`;
       const note = h("p", { class: "muted small" }, "Başlık ve müellife göre aynı eser olabilecek baskılar; aynı eser oldukları kesinleşmiş değildir ve hiçbir kayıt birleştirilmez. Tercih yalnız bu belgede, sonraki atıflar için geçerlidir; var olan atıfların baskısı ve sayfası değişmez. Farklı başlıklı tercüme ve neşirler burada görünmeyebilir.");
       const records = h("div", { class: "ed-records" });
-      box.replaceChildren(head, status, note, h("ol", { class: "results ed-list" }, ...list.map((e) => editionRow(e, key, c, draw))), records);
+      const workRef = c.workRefOfItem(item);
+      box.replaceChildren(head, status, note, h("ol", { class: "results ed-list" }, ...list.map((e) => editionRow(e, key, c, draw, workRef))), records);
       // Eser ilişkileri ve nispet (AC-W3.04-8): ayrı modül, panel açılınca.
       void import("./eser-iliskileri.js")
-        .then((m) => m.workSection(item, draw))
+        .then((m) => m.workSection(item, draw, (it, at) => hooks?.cite(it, at)))
         .then((section) => { if (section && records.isConnected) records.replaceChildren(section); })
         .catch((e: unknown) => records.replaceChildren(h("p", { class: "warn small" }, `Eser ilişkileri okunamadı: ${e instanceof Error ? e.message : String(e)}`)));
     };

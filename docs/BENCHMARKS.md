@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-22 — W2.06 hızlı atıf (taklit Word, yerel sunucu)
+
+Boş belge, 6 sorgu, birer kez; Chromium. Ağ gecikmesi yok: gerçek bağlantıda ilk satır daha geç gelir.
+Gerçek Word ölçülmedi; uzun belgede (s700) yeniden ölçülmedi.
+
+| Ölçüm | Ortanca | En çok |
+| --- | --- | --- |
+| Yazmanın bitişinden katalog satırına (180 ms bekleme dahil) | 303 ms | 711 ms (ilk arama) |
+| Enter'dan dipnotun belgeye yazılmasına | 20 ms | 28 ms |
+
 ### 2026-12-17 — Evre 2: normal atıf eklemede gerileme denetimi
 
 **Taklit Word**, s700 (4.900 atıf, 980 eser). Gerçek Word'de ölçülmedi. Kayıtlar
@@ -1327,3 +1337,43 @@ kod değişmedi, fark kapsayıcı gürültüsü).
 
 Fişler yalnız "Baskılar" açılınca okunur; modül o zaman yüklenir. Word'de ölçülmedi.
 
+## 20 Aralık 2026 — Versiyon, nüsha, pasaj (W3.04, AC-W3.04-13)
+
+`node scripts/bench-baskilar.mjs` (5 çalıştırmanın ortancası; aynı kapsayıcı; 10.000 yapay kayıt).
+
+| Ölçüm | Ortanca |
+|---|---|
+| Pasaj formu: eserin kütüphanedeki baskıları (her panel çiziminde) | 18,9 ms |
+| 64 baskının versiyonu (KV) | 0,37 ms |
+
+İlk sürüm baskıları eser kimliğiyle (her kayıt için SHA-256) karşılaştırıyordu: 125,7 ms; eser
+anahtarıyla karşılaştırmaya geçildi (aynı sonuç). Yalnız "Baskılar" açılınca çalışır. Word'de ölçülmedi.
+
+
+## 21 Aralık 2026 — Katalog sonuçlarını sıralama (W3.02, AC-W3.02-10)
+
+Vitest içinde `sortBooks`, yerleşik kitap verisinin ilk 4.000 kaydından 40'lık dilimlerle (100 tekrar ortalaması; aynı kapsayıcı).
+
+| Ölçüm (40 kayıt) | Ortalama |
+|---|---|
+| Yazara göre | 0,45 ms |
+| Başlığa göre | 0,14 ms |
+| Yıla göre | 0,03 ms |
+
+İndirme değişmedi: `shardedSearch` önceden de 40 adayı indirip sıralıyordu, yalnız ilk 15'i dönüyordu; şimdi 40'ı döner. Başka sıralamada 15 yerine en çok 40 satır çizilir; çizim süresi ölçülmedi. Word'de ölçülmedi.
+
+## 22 Aralık 2026 — Dergi şablonu farkları (W6.02)
+
+`node scripts/bench-dergi.mjs` (5 çalıştırmanın ortancası; aynı kapsayıcı; yapay metin).
+
+| Ölçüm | Ortanca |
+|---|---|
+| 150 paragraf, 12.000 kelime (makale) | 3,4 ms |
+| 10.000 paragraf, 800.000 kelime | 165,9 ms |
+
+Aynı gün, dipnotlar da tek tek karşılaştırılırken: 150 paragraf ve 75 dipnot 2,7 ms; 10.000 paragraf ve
+5.000 dipnot 166,5 ms. Metin stilleri de karşılaştırılırken 3,4 ms ve 133,8 ms.
+
+İlk sürüm bölüm metnini her paragrafta yeniden birleştiriyordu: 10.000 paragrafta 9,2 sn; satır listesine
+geçildi. Yalnız "Farkları göster" ve "Seçilenleri uydur" ile çalışır. **Word'ün paragraf biçimlerini okuma
+ve yazma süresi ölçülmedi.**
