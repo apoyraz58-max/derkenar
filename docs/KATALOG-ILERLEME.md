@@ -1006,3 +1006,18 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 - Kullanıcı onayıyla ("maine al") nisbe düzeltmesi main'e alındı (9b88c56): 222.131 kitap, ihtilaflı 2.332.
   Birleştirme sonrası 1.541 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
+
+## 23 Aralık 2026 (TR) — sabah 10:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı. ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.658. İncelemede 18.747 ham kayıt; geçersiz ISBN 999. Yerleşik veri
+  222.131 kitap, ihtilaflı 2.332 (main 9b88c56 ile aynı).
+- Ölçüm 1 — isnad:name-caps (851): 772'si Crossref, 78'i K10plus, 1'i ISAM; ilahiyat payı küçük. 648'inde "I"
+  harfi var ama başka Türkçe harf yok, I/ı ayrımı kanıtsız; katalog tarafında düzeltme yapılmadı (eklentideki
+  "Düzelt" önerisi kullanıcıya bırakılıyor).
+- Ölçüm 2 — ISAM olası mükerrer (1.454): yıl, yer, yayınevi ve başlığı aynı olup yalnız sayfa sayısı ayrılan 308
+  kayıt var; 97'sinde fark %2'yi aşmıyor (ön sayfaların sayılıp sayılmaması gibi), 47'sinde %2–5. 19 Aralık kararı
+  "sayfa sayısı birebir aynı" dediği için kural değiştirilmedi.
+- Açık soru (kullanıcı kararı gerekir): kimliksiz eşleştirmede sayfa farkı %2'ye kadar (en az 1, en çok 10 sayfa)
+  kabul edilsin mi? Kabul edilirse yaklaşık 97 ISAM kaydı eşleşir.
+- Sıradaki adım: kullanıcı kararını beklemek; aksi hâlde DNB/K10plus'tan ilahiyat sınıflı yeni kayıt kapsamını ölçmek.
