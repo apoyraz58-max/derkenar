@@ -958,3 +958,46 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   (değişmedi). isnad:name-caps 849 → 851 (dolu listeden gelen büyük harfli iki ad; İSNAD denetimi işaretliyor).
 - Yerleşik veri: 222.131 kitap, ihtilaflı 2.666 → 2.332. typecheck, 1.444 test ve derleme geçti.
 - Kalan 317 çelişki gerçek farklı ad ya da kurum adı; incelemede. main değişmedi.
+
+## 21 Aralık 2026 (TR) — main'e alındı
+
+- Kullanıcı onayıyla ("maine al") aksan ve alt küme kuralları main'e alındı (ac74334): 222.131 kitap, ihtilaflı 2.332.
+  Birleştirme sonrası 1.477 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
+
+## 21 Aralık 2026 (TR) — akşam 22:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı (sabahki alt küme kurulumu güncel). ISAM toplayıcısı boşta
+  (yeni kullanıcı sorgusu yok). main 21 Aralık'ta canlıya alındı (ac74334).
+- Benzersiz baskı 222.131; ilahiyat 39.658. İncelemede 18.747 ham kayıt (kimlik çelişkisi 9.488, olası mükerrer
+  5.371); geçersiz ISBN 999. Yerleşik veri 222.131 kitap, ihtilaflı 2.332.
+- Kalite incelemesi (kod değişikliği yok): ISAM'ın incelemedeki 3.402 kimlik çelişkisi sınıflandırıldı. ISBN'i tek
+  bir baskıya giden ve yıl, yer, yayınevi, sayfa, cilt aynı olan 343 kayıt var; bunların yalnız 20'sinde başlık
+  ötekinin uzantısı ve yazar aynı (birkaçı "Kitap 1" gibi cilt ekiyle ayrılıyor). Geri kalanında yazar adı gerçekten
+  farklı ("Bayzan/Baykan", "Radloff/Radlov", "Hanım" unvanı, ek yazar) ya da başlık farklı. Kazanç küçük, risk
+  gerçek ad farkını gizlemek olduğundan yeni kural yazılmadı; kayıtlar incelemede kalıyor.
+- Sıradaki adım: 1.504 kayıtta yıl/yer/yayınevi/sayfa ayrılıyor (aynı ISBN'in sonraki baskılarda kullanılması
+  bekleniyor); ayrı baskı olarak açılabilecek güvenli alt grubu ölçmek.
+
+## 22 Aralık 2026 (TR) — sabah 10:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı. ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.658. İncelemede 18.747 ham kayıt; geçersiz ISBN 999. Yerleşik veri
+  222.131 kitap, ihtilaflı 2.332. main 21 Aralık sürümünde (ac74334).
+- Kalite incelemesi (kod değişikliği yok): ISBN'i tek baskıya giden, yıl/yer/yayınevi/sayfa/cilt alanlarından en
+  az biri ayrılan 1.504 ISAM kaydı sınıflandırıldı. ISAM kartlarında baskı numarası neredeyse hiç yok, bu yüzden
+  "aynı ISBN'li sonraki baskı" kanıtlanamıyor. Gruplar dağınık: en büyüğü 91 kayıt (sayfa ve yazar farkı); başlık
+  ve yazarı aynı, yalnız yıl farklı olan 22, yalnız yayınevi ilk sözcüğü farklı olan 34+51. Güvenli bir alt grup
+  çıkmadı; yeni kural yazılmadı, kayıtlar incelemede.
+- Sıradaki adım: ilahiyat baskılarında isnad:name-caps (851) ve isnad:nisba-article (428) uyarılarını kaynak
+  kanıtıyla düzeltilebilecek olanlar açısından ölçmek.
+
+## 22 Aralık 2026 (TR) — akşam 22:48
+
+- Kalite işi: ISAM ana girişi "Tirmizî, Ebû Îsâ Muhammed b. Îsâ b. Sevre et-Tirmizî, 279/892" biçiminde nisbeyi ad
+  kısmının sonunda harf-i tarifle tekrarlıyordu; adaptör bu tekrarı düşürür (öteki ISAM girişleri gibi:
+  "Nevevî, Ebû Zekeriyyâ Yahyâ b. Şeref b. Mürî"). Başka bir nisbe ("es-Sülemî") korunur. Gözlem kanıtı aynen saklanır.
+  Etkilenen 38 katkı (Tirmizî 36, Deylemî 1, Malini 1); yerleşik veride 25 kitapta ad düzeldi. İSNAD önerisi artık
+  "et-Tirmizî et-Tirmizî" yerine doğru "et-" ekini gösteriyor.
+- Yeniden kurulum: baskı 222.131, ilahiyat 39.658 (değişmedi). İncelemede 18.747; geçersiz ISBN 999. Yerleşik veri
+  222.131 kitap, ihtilaflı 2.332. typecheck, 1.478 test ve derleme geçti. ISAM toplayıcısı boşta.
+- Sıradaki adım: isnad:name-caps (851) uyarılarından Türkçe harf belirsizliği (I/İ) olmadan düzeltilebilenleri ölçmek.

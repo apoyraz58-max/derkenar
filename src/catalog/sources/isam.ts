@@ -196,7 +196,15 @@ const personName = (heading: string): Omit<Creator, "creatorType"> => {
   let name = heading;
   for (let prev = ""; prev !== name;) { prev = name; name = name.replace(/\s*,?\s*\([^()]*\)/g, ""); }
   const comma = name.indexOf(",");
-  if (comma > 0) return { lastName: name.slice(0, comma).trim(), firstName: name.slice(comma + 1).replace(HEADING_DATE, "").trim() };
+  if (comma > 0) {
+    const lastName = name.slice(0, comma).trim();
+    let firstName = name.slice(comma + 1).replace(HEADING_DATE, "").trim();
+    // "Tirmizî, Ebû Îsâ Muhammed b. Îsâ b. Sevre et-Tirmizî": the nisba of the entry word repeated with its article at
+    // the end of the given names. Other headings ("Nevevî, Ebû Zekeriyyâ Yahyâ b. Şeref b. Mürî") omit it, so it is dropped.
+    const tail = firstName.match(/\s+\p{L}{1,2}-(\S+)$/u);
+    if (tail && tail[1]!.toLocaleLowerCase("tr") === lastName.toLocaleLowerCase("tr")) firstName = firstName.slice(0, tail.index).trim();
+    return { lastName, firstName };
+  }
   const parts = name.trim().split(/\s+/);
   return parts.length > 1 ? { lastName: parts.pop()!, firstName: parts.join(" ") } : { name: name.trim() };
 };
