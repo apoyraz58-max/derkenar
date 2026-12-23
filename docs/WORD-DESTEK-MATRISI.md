@@ -38,6 +38,8 @@ Durum: çalışır · sınırlı · yok · denenmedi.
 | Dergi şablonu: dipnotların kendi biçimi (W6.02) | `NoteItem.body.paragraphs` ve paragraf biçimi | WordApi 1.5 | yok (beklenen) | denenmedi | denenmedi | denenmedi | Elle ayarlanacak punto yazılır |
 | Dergi şablonu: karışık yazı tipli paragrafta kelime kelime yazma (W6.02) | `Paragraph.getTextRanges`, `Range.font` | WordApi 1.3 | yok (beklenen) | denenmedi | denenmedi | denenmedi | Komut açıklamayla durur |
 | Dergi şablonu: giriş sayfası (W6.02) | `Paragraph.insertParagraph`, `Body.insertParagraph`, `Paragraph.insertBreak`, `Paragraph.insertTable`, `styleBuiltIn` | WordApi 1.1 (+1.3) | yok (beklenen; 1.3 gerekir) | denenmedi | denenmedi | denenmedi | "Paragraf biçimlerini okuyamıyor (WordApi 1.3 gerekli)" |
+| Dergi şablonu: üst ve alt yazılar (W6.02) | `Section.getHeader/getFooter`, `Body.clear`; sayfa numarası `Range.insertField`; ilk/çift sayfa ayrımı `PageSetup.differentFirstPageHeaderFooter`, `oddAndEvenPagesHeaderFooter` | WordApi 1.1; 1.5; WordApiDesktop 1.3 | kısmen (beklenen) | denenmedi | denenmedi | denenmedi (alan ekleme beklenmez) | Yazılamayan üst yazı ve sayfa numarası adıyla, elle yapılacak yoluyla yazılır |
+| Dergi şablonu: eklenen girişi kaldırma (W6.02) | `Range.insertBookmark`, `Document.getBookmarkRangeOrNullObject`, `deleteBookmark`, `Range.paragraphs/tables`, `Paragraph.delete`, `Table.delete` | WordApi 1.4 | yok (beklenen) | denenmedi | denenmedi | denenmedi | Giriş eklenir, sonradan kendiliğinden kaldırılamadığı bildirilir |
 | Dergi şablonu: kenar boşluğu ve kâğıt (W6.02) | `Section.pageSetup` | WordApiDesktop 1.3 | yok (beklenen) | denenmedi | denenmedi | yok (beklenen) | Elle ayarlanacak değerler yazılır |
 
 Notlar:

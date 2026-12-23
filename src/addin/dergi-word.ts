@@ -2,6 +2,9 @@
  * Reading and writing a document's layout for Dergi şablonuna uydurma (W6.02).
  *
  * Office.js used here (docs/WORD-DESTEK-MATRISI.md, W1.07):
+ *   Section.getHeader / getFooter, Body.clear                           WordApi 1.1
+ *   Range.insertBookmark, Document.getBookmarkRangeOrNullObject         WordApi 1.4
+ *   Range.insertField (page number; not in Word on the web)             WordApi 1.5
  *   Paragraph font, alignment, indents, spacing                         WordApi 1.1
  *   Body.paragraphs with styleBuiltIn, tableNestingLevel, isListItem    WordApi 1.3
  *   Paragraph.getTextRanges, Paragraph.insertTable                      WordApi 1.3
@@ -12,7 +15,7 @@
  * A part this Word cannot read comes back as null and is never reported as done.
  */
 import { ARABIC, type DocInfo, type Group, type NoteStyle, type ParaChange, type ParaInfo, type ParaPatch, type Plan, type SectionSetup, TEXT_STYLES, type TextStyle, target } from "../core/dergiprofil.js";
-import type { Insertion, Line } from "../core/dergigiris.js";
+import { type FrontRecord, type Insertion, type Line, type PageLine, ownWords, samePageLine } from "../core/dergigiris.js";
 import { headingLevel, isCaption, supports } from "./yapi.js";
 
 const PARA = ["text", "styleBuiltIn", "style", "alignment", "tableNestingLevel", "isListItem", "lineSpacing", "spaceBefore", "spaceAfter", "firstLineIndent", "leftIndent", "rightIndent", "font/name", "font/size", "font/bold", "font/italic"].map((x) => `items/${x}`).join(",");
@@ -275,9 +278,9 @@ function reason(e: unknown): string {
 /**
  * The journal's front matter; `plan` is computed on the document as it is now. The text goes in
  * first; layout, tables and page breaks follow in steps of their own, so one Word refuses does not
- * take the rest with it. Returns the steps that failed.
+ * take the rest with it. Returns the steps that failed and what must be kept to take it out again.
  */
-export async function insertFront(style: string, headingStyles: boolean, plan: (d: DocInfo) => readonly Insertion[], styles: ReadonlyMap<TextStyle, ParaPatch>): Promise<string[]> {
+export async function insertFront(style: string, headingStyles: boolean, plan: (d: DocInfo) => readonly Insertion[], styles: ReadonlyMap<TextStyle, ParaPatch>, pageLines: readonly PageLine[] = []): Promise<InsertedFront> {
   need();
   return Word.run(async (context) => {
     const failed: string[] = [];
@@ -340,6 +343,143 @@ export async function insertFront(style: string, headingStyles: boolean, plan: (
       });
       if (l.pageBreak) await attempt("sayfa sonu", () => p.insertBreak("Page", "After"));
     }
-    return failed;
+    // The run of paragraphs with its table and page break, so that it can be found and taken out.
+    const blocks: FrontRecord["blocks"][number][] = [];
+    let k = 0;
+    for (const { before, lines } of insertions) {
+      const own = made.slice(k, (k += lines.length));
+      const first = own[0];
+      if (!first) continue;
+      const mark = `_KunyeGiris_${Date.now().toString(36)}${blocks.length}`;
+      const next = r.paras[before];
+      const texts = [...new Set(own.flatMap(({ l }) => [l.text, ...(l.table ?? []).flat()]).filter((x) => x.trim()))];
+      if (await attempt("sonradan kaldırabilmek için işaret", () => {
+        const end = next ? next.getPrevious() : context.document.body.paragraphs.getLast();
+        first.p.getRange("Whole").expandTo(end.getRange("Whole")).insertBookmark(mark);
+      })) blocks.push({ mark, texts });
+    }
+    const kept: string[] = [];
+    const written = pageLines.length ? await writePageLines(context, pageLines, attempt, kept) : [];
+    return { failed, kept, blocks, pageLines: written };
+  });
+}
+
+export interface InsertedFront {
+  failed: string[];
+  /** Headers and footers left alone because they had text. */
+  kept: string[];
+  blocks: FrontRecord["blocks"];
+  pageLines: NonNullable<FrontRecord["pageLines"]>;
+}
+
+const PAGES = { all: "Primary", even: "EvenPages", first: "FirstPage" } as const;
+const pageLineName = (l: { where: PageLine["where"]; pages: PageLine["pages"] }) => `${{ all: "", even: "çift sayfa ", first: "ilk sayfa " }[l.pages]}${l.where === "header" ? "üst yazısı" : "alt yazısı"}`;
+const pageBody = (s: Word.Section, l: { where: PageLine["where"]; pages: PageLine["pages"] }): Word.Body => (l.where === "header" ? s.getHeader(PAGES[l.pages]) : s.getFooter(PAGES[l.pages]));
+
+/** Into the first section; later ones follow it unless the user unlinked them. A header with text is never overwritten. */
+async function writePageLines(context: Word.RequestContext, lines: readonly PageLine[], attempt: (what: string, step: () => void) => Promise<boolean>, kept: string[]): Promise<NonNullable<FrontRecord["pageLines"]>> {
+  const written: NonNullable<FrontRecord["pageLines"]>[number][] = [];
+  const special = (["first", "even"] as const).filter((x) => lines.some((l) => l.pages === x));
+  const section = context.document.sections.getFirst();
+  // Word shows these only when the page setup separates them.
+  let separate = !special.length;
+  if (special.length && pageSetupSupported()) separate = await attempt("ilk ve çift sayfa üst yazılarını ayırma", () => {
+    if (special.includes("first")) section.pageSetup.differentFirstPageHeaderFooter = true;
+    if (special.includes("even")) section.pageSetup.oddAndEvenPagesHeaderFooter = true;
+  });
+  else if (special.length) kept.push("ilk ve çift sayfa üst yazıları (Word'de Üst Bilgi > \"İlk sayfada farklı\" ve \"Tek ve çift sayfalarda farklı\" kutularını işaretleyip elle yazın)");
+  for (const l of lines) {
+    if (l.pages !== "all" && !separate) continue;
+    const name = pageLineName(l);
+    let body: Word.Body | undefined;
+    if (!(await attempt(name, () => { body = pageBody(section, l); body.load("text"); })) || !body) continue;
+    if (body.text.trim()) {
+      kept.push(`${name} (belgede zaten yazı var)`);
+      continue;
+    }
+    const [before, ...rest] = l.text.split("{sayfa}");
+    let p: Word.Paragraph | undefined;
+    if (!(await attempt(name, () => {
+      p = body!.paragraphs.getFirst();
+      p.insertText(before!, "Start");
+      p.alignment = l.center ? "Centered" : l.right ? "Right" : "Left";
+      p.firstLineIndent = 0;
+      p.leftIndent = 0;
+      if (l.font) p.font.name = l.font;
+      if (l.size) p.font.size = l.size;
+      p.font.bold = Boolean(l.bold);
+      p.font.italic = Boolean(l.italic);
+    }))) continue;
+    if (rest.length) {
+      if (!supports("1.5") || !(await attempt(`${name}: sayfa numarası`, () => { p!.getRange("Content").insertField("End", "Page" as Word.FieldType); }))) {
+        if (!supports("1.5")) kept.push(`${name}: sayfa numarası (Word'de Ekle > Sayfa Numarası)`);
+        written.push({ where: l.where, pages: l.pages, text: before! });
+        continue;
+      }
+      const after = rest.join("");
+      if (after) await attempt(name, () => { p!.insertText(after, "End"); });
+    }
+    written.push({ where: l.where, pages: l.pages, text: l.text });
+  }
+  return written;
+}
+
+/** What is still in the document of the front matter Künye wrote, and what the user wrote into it. */
+export async function inspectFront(front: FrontRecord): Promise<{ found: boolean; own: string[] }> {
+  if (!supports("1.4")) return { found: false, own: [] };
+  return Word.run(async (context) => {
+    const blocks = await readBlocks(context, front);
+    return { found: blocks.length > 0 || Boolean(front.pageLines?.length), own: blocks.flatMap((b) => b.paras.items.flatMap((p, i) => (b.own[i] ? [p.text.trim()] : []))) };
+  });
+}
+
+async function readBlocks(context: Word.RequestContext, front: FrontRecord) {
+  const ranges = front.blocks.map((b) => ({ b, range: context.document.getBookmarkRangeOrNullObject(b.mark) }));
+  for (const x of ranges) x.range.load("isNullObject");
+  await context.sync();
+  const live = ranges.filter((x) => !x.range.isNullObject).map((x) => ({ ...x, paras: x.range.paragraphs, tables: x.range.tables }));
+  for (const x of live) {
+    x.paras.load("items/text,items/tableNestingLevel");
+    x.tables.load("items/values");
+  }
+  await context.sync();
+  return live.map((x) => ({ ...x, own: ownWords(x.paras.items.map((p) => p.text), x.b) }));
+}
+
+/**
+ * Takes out the front matter Künye wrote. With `keepOwn` the paragraphs the user wrote or changed
+ * stay, and so does a table with the user's words. Headers go only when they are as written.
+ */
+export async function removeFront(front: FrontRecord, keepOwn: boolean): Promise<{ removed: number; kept: number }> {
+  need();
+  return Word.run(async (context) => {
+    let removed = 0;
+    let kept = 0;
+    for (const { b, paras, tables, own } of await readBlocks(context, front)) {
+      const tableKept = tables.items.map((t) => keepOwn && ownWords(t.values.flat(), b).some(Boolean));
+      paras.items.forEach((p, i) => {
+        if (p.tableNestingLevel > 0) return;
+        if (keepOwn && own[i]) return void kept++;
+        p.delete();
+        removed++;
+      });
+      tables.items.forEach((t, i) => (tableKept[i] ? kept++ : (t.delete(), removed++)));
+      context.document.deleteBookmark(b.mark);
+      await context.sync();
+    }
+    if (front.pageLines?.length) {
+      const section = context.document.sections.getFirst();
+      const bodies = front.pageLines.map((l) => ({ l, body: pageBody(section, l) }));
+      for (const x of bodies) x.body.load("text");
+      await context.sync();
+      for (const { l, body } of bodies) {
+        if (samePageLine(body.text, l.text)) {
+          body.clear();
+          removed++;
+        } else if (body.text.trim()) kept++;
+      }
+      await context.sync();
+    }
+    return { removed, kept };
   });
 }

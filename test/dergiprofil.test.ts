@@ -67,8 +67,9 @@ describe("farklar ve uygulanacak değerler", () => {
       const plan = planFor(j, d);
       const paras = d.paras.map((x, i) => ({ ...x, ...plan.paras.find((y) => y.index === i)?.patch })) as ParaInfo[];
       const sections = d.sections!.map((s, i) => ({ ...s, ...plan.sections.find((y) => y.index === i)?.patch }));
-      const again = planFor(j, { ...d, paras, sections, noteStyle: { ...d.noteStyle!, ...plan.note } as DocInfo["noteStyle"] });
-      expect(plan.differences.length, j.id).toBeGreaterThan(5);
+      const again = planFor(j, { ...d, style: plan.style ?? d.style, paras, sections, noteStyle: { ...d.noteStyle!, ...plan.note } as DocInfo["noteStyle"] });
+      // Yalnız birkaç kural yazan dergiler.
+      expect(plan.differences.length, j.id).toBeGreaterThan(["is", "nazariyat"].includes(j.id) ? 2 : 5);
       expect(again.differences, j.id).toEqual([]);
     }
   });

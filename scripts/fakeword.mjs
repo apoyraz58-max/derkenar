@@ -92,7 +92,10 @@ export const FAKE = String.raw`
       get endnotes() { return collection([]); },
       get contentControls() { return collection(doc.flow.slice(start, end).filter((x) => x.cc).map((x) => x.cc)); },
       getBookmarks() { return { value: Object.entries(doc.bookmarks).filter(([, b]) => { const i = markPos(b); return i >= start && i < Math.max(end, start + 1) && (fnEntry ? b.fn === fnEntry.fn : !b.fn); }).map(([n]) => n) }; },
-      insertBookmark(name) { doc.bookmarks[name] = fnEntry ? { fn: fnEntry.fn } : { entry: doc.flow[start] }; },
+      insertBookmark(name) { refuse("bookmark"); doc.bookmarks[name] = fnEntry ? { fn: fnEntry.fn } : { entry: doc.flow[start], last: doc.flow[end - 1] }; },
+      // Paragraphs and tables of a bookmark over several paragraphs (the front matter).
+      get paragraphs() { return collection(doc.flow.slice(start, end).filter((x) => x.kind === "text").map((x) => paraAt(doc.flow.indexOf(x)))); },
+      get tables() { return collection(doc.flow.slice(start, end).filter((x) => x.tableAfter).map((x) => { const values = x.tableAfter; return { values, delete() { const o = doc.flow.find((y) => y.tableAfter === values) ?? doc.orphans?.find((y) => y.tableAfter === values); if (o) delete o.tableAfter; } }; })); },
       insertField(_loc, type, text) {
         const f = { code: String(type).toUpperCase() + " " + text, text: "", ref: true };
         f.text = fieldText(f);
@@ -141,6 +144,9 @@ export const FAKE = String.raw`
     ? { load() { return this; }, get name() { return common(x, "name", ""); }, set name(v) { for (const w of x.words) w.font.name = v; }, get size() { return common(x, "size", null); }, set size(v) { for (const w of x.words) w.font.size = v; }, get bold() { return common(x, "bold", null) ?? false; }, get italic() { return x.words.some((w) => w.font.italic) ? (x.words.every((w) => w.font.italic) ? true : null) : false; } }
     : stored(() => ((x.fmt ??= {}).font ??= {}), ofStyle(x, "font", FONT)) });
   const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.named ?? x.styleName ?? x.style ?? "Normal"; }, set style(v) { applyStyle(x, v); }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, getTextRanges: () => wordRanges(x), set styleBuiltIn(v) { x.style = v; },
+    getPrevious() { return paraAt(doc.flow.indexOf(x) - 1); },
+    // A table after a deleted paragraph stays in the document, as in Word.
+    delete() { const i = doc.flow.indexOf(x); if (x.tableAfter) (doc.orphans ??= []).push(x); for (const b of Object.values(doc.bookmarks)) { if (b.entry === x && b.last !== x) b.entry = doc.flow[i + 1]; else if (b.last === x) b.last = doc.flow[i - 1]; } doc.flow.splice(i, 1); },
     insertParagraph(t, where) { refuse("insert"); const n = entryOf(t); doc.flow.splice(doc.flow.indexOf(x) + (where === "Before" ? 0 : 1), 0, n); return paraAt(doc.flow.indexOf(n)); },
     insertBreak(type) { refuse("break"); x.breakAfter = type; }, insertTable(rows, cols, where, values) { refuse("table"); x.tableAfter = values; return { font: {} }; }, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, ofStyle(x, "format", LAYOUT)))); };
   const selection = {
@@ -289,20 +295,28 @@ export const FAKE = String.raw`
   const noteStyle = { isNullObject: false, nameLocal: "Dipnot Metni", load() { return this; }, font: stored(() => doc.noteStyle.font, { name: "Calibri", size: 10, bold: false }), paragraphFormat: stored(() => doc.noteStyle.format, { ...LAYOUT, spaceAfter: 0 }) };
   doc.headStyles = {};
   const headStyle = (l) => { const s = (doc.headStyles[l] ??= { font: {}, format: {} }); return { isNullObject: false, nameLocal: "Başlık " + l, load() { return this; }, font: stored(() => s.font, { name: "Calibri Light", size: 18 - 2 * l, bold: false, color: "#2F5496" }), paragraphFormat: stored(() => s.format, { ...LAYOUT, spaceBefore: 12, spaceAfter: 0 }) }; };
-  const PAGE = { pageWidth: 595.3, pageHeight: 841.9, topMargin: 70.85, rightMargin: 70.85, bottomMargin: 70.85, leftMargin: 70.85 };
+  const PAGE = { pageWidth: 595.3, pageHeight: 841.9, topMargin: 70.85, rightMargin: 70.85, bottomMargin: 70.85, leftMargin: 70.85, differentFirstPageHeaderFooter: false, oddAndEvenPagesHeaderFooter: false };
+  const withFirst = (items) => ({ ...collection(items), getFirst: () => items[0] });
+  // Headers and footers of the first section: { text, fmt }, a page number field shown as "7".
+  doc.pageLines = {};
+  const pageLine = (key) => {
+    const x = (doc.pageLines[key] ??= { text: "" });
+    const p = Object.defineProperties({ insertText(t, loc) { refuse("header"); x.text = loc === "Start" ? t + x.text : x.text + t; }, getRange: () => ({ insertField(_l, type) { refuse("pagefield"); if (type !== "Page") throw new Error("field " + type); x.text += "7"; } }), font: stored(() => ((x.fmt ??= {}).font ??= {}), FONT) }, Object.getOwnPropertyDescriptors(stored(() => (x.fmt ??= {}), LAYOUT)));
+    return { get text() { return x.text; }, load() { return this; }, clear() { x.text = ""; }, paragraphs: { getFirst: () => p } };
+  };
   const document_ = {
     body,
     // A Turkish Word: the style is found by its Turkish name only.
     getStyles: () => ({ getByNameOrNullObject: (n) => (n === "Dipnot Metni" ? noteStyle : /^Başlık [1-3]$/.test(n) ? headStyle(Number(n.at(-1))) : doc.styles[n] ? styleObject(n) : { isNullObject: true, load() { return this; } }) }),
     addStyle(n) { if (doc.styles[n]) throw new Error("Word: style exists"); doc.styles[n] = { font: {}, format: {} }; return styleObject(n); },
-    get sections() { return collection(doc.pages.map((_, i) => ({ pageSetup: stored(() => doc.pages[i], PAGE) }))); },
+    get sections() { return withFirst(doc.pages.map((_, i) => ({ pageSetup: stored(() => doc.pages[i], PAGE), getHeader: (t) => pageLine("header" + t), getFooter: (t) => pageLine("footer" + t) }))); },
     getSelection: () => selection,
     get activeWindow() { return { activate() {}, setFocus() { if (doc.desktop === "reddeder") throw new Error("Word: NotImplemented"); doc.focused = (doc.focused ?? 0) + 1; } }; },
     getBookmarkRangeOrNullObject(name) {
       const b = doc.bookmarks[name];
       const i = b ? markPos(b) : -1;
       if (i < 0) return { isNullObject: true, load() { return this; } };
-      return range(i, i + 1, b.fn ? doc.flow[i] : undefined);
+      return range(i, b.last && posOf(b.last) >= i ? posOf(b.last) + 1 : i + 1, b.fn ? doc.flow[i] : undefined);
     },
     deleteBookmark(name) { delete doc.bookmarks[name]; },
   };

@@ -6,11 +6,12 @@
  *
  * Parts already in the document are not written again and nothing in it is moved or replaced.
  */
-import type { ParaRule, SectionName } from "./dergiler.js";
+import type { ParaRule } from "./dergiler.js";
+import { ESCI } from "./dergi-esci.js";
+import { type FieldId, type Fields, type FrontMatter, type FrontPart, type Line, type PageLine, footer, header, section, title } from "./dergiparca.js";
 import { type ParaInfo, type TextStyle, readParts, sectionOf } from "./dergiprofil.js";
 
-export type FieldId = "baslik" | "baslikEn" | "yazar" | "unvan" | "kurum" | "kurumEn" | "sehir" | "eposta" | "orcid";
-export type Fields = Partial<Record<FieldId, string>>;
+export type { FieldId, Fields, FrontMatter, FrontPart, Line, PageLine } from "./dergiparca.js";
 
 /** The form in the pane; an empty field leaves its hint in the document, in square brackets. */
 export const FIELD_LABELS: Readonly<Record<FieldId, string>> = {
@@ -18,38 +19,6 @@ export const FIELD_LABELS: Readonly<Record<FieldId, string>> = {
   kurum: "Üniversite, Fakülte, Anabilim Dalı", kurumEn: "University, Faculty, Department", sehir: "Şehir, Ülke", eposta: "E-posta", orcid: "ORCID",
 };
 export const AUTHOR_FIELDS: readonly FieldId[] = ["yazar", "unvan", "kurum", "kurumEn", "sehir", "eposta", "orcid"];
-
-export interface Line extends ParaRule {
-  readonly text: string;
-  readonly center?: boolean;
-  readonly italic?: boolean;
-  /** Written in the Başlık 1 style, so it is in the navigation pane and the contents. */
-  readonly heading?: boolean;
-  /** Künye's style for this line (set by planInsertions). */
-  readonly style?: TextStyle;
-  /** The next line begins a new page. */
-  readonly pageBreak?: boolean;
-  /** A two-column table instead of a paragraph. */
-  readonly table?: readonly (readonly [string, string])[];
-}
-
-export interface FrontPart {
-  readonly id: string;
-  readonly label: string;
-  /** The section it stands for: left out when the document already has it. */
-  readonly section?: SectionName;
-  readonly place: "front" | "beforeBibliography" | "end";
-  readonly lines: readonly Line[];
-}
-
-export interface FrontMatter {
-  /** What the user is told about it. */
-  readonly note: string;
-  readonly parts: readonly FrontPart[];
-}
-
-const title = (id: string, label: string, lines: Line[]): FrontPart => ({ id, label, place: "front", lines });
-const section = (id: SectionName, label: string, lines: Line[], place: FrontPart["place"] = "front"): FrontPart => ({ id, label, section: id, place, lines });
 
 const G: ParaRule = { font: "Gentium Plus", size: 9, line: 1, before: 0, after: 0, first: 0, left: 0, justify: true };
 const M: ParaRule = { font: "Times New Roman", size: 9, line: 1, before: 6, after: 0, first: 0.5, left: 0, justify: true };
@@ -66,7 +35,7 @@ const TA: ParaRule = { font: "Cambria", size: 9, line: 1, before: 3, after: 3, f
 const S: ParaRule = { font: "Book Antiqua", size: 10, line: 1, before: 6, after: 6, first: 0, left: 0, justify: true };
 const SH: ParaRule = { font: "Book Antiqua", size: 11, bold: true, line: 1.25, before: 6, after: 6, first: 0, left: 0, justify: true };
 
-export const FRONT: Readonly<Record<string, FrontMatter>> = {
+const FIRST_FIVE: Readonly<Record<string, FrontMatter>> = {
   cuid: {
     note: "Derginin Word şablonundaki sıra: başlık sayfası, sonra Abstract, Öz ve metin. Makalede yazar bilgisi bulunmaz; o bilgiler derginin ayrı Yazar Bilgi Formu'na yazılır.",
     parts: [
@@ -115,7 +84,7 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
     ],
   },
   vanid: {
-    note: "Derginin Başlık Sayfası ve Makale şablonlarındaki sıra. Logo ve derginin dolduracağı atıf ve hakemlik metni eklenmez; dergi başlık sayfasını ayrı dosya olarak veriyor, gönderirken ayırmanız istenebilir.",
+    note: "Derginin Başlık Sayfası ve Makale şablonlarındaki sıra. Logo ve derginin dolduracağı atıf ve hakemlik metni eklenmez; dergi başlık sayfasını ayrı dosya olarak veriyor, gönderirken ayırmanız istenebilir. Dergi üst ve alt yazı eklenmemesini istiyor; şablondaki üst yazıyı kendisi yazar.",
     parts: [
       title("yazar", "Başlık sayfası (başlıklar, yazar ve makale bilgisi)", [
         { ...VC, text: "Araştırma Makalesi | Research Article", center: true, after: 36 },
@@ -145,7 +114,13 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
     ],
   },
   takrir: {
-    note: "Derginin Türkçe makale şablonundaki sıra: Türkçe giriş sayfası, İngilizce giriş sayfası, metin. Tarihleri, cilt ve sayfayı dergi doldurur; beyanları siz yazın, uymayan seçeneği silin.",
+    note: "Derginin Türkçe makale şablonundaki sıra: Türkçe giriş sayfası, İngilizce giriş sayfası, metin. Tarihleri, cilt ve sayfayı dergi doldurur; beyanları siz yazın, uymayan seçeneği silin. Şablonda giriş sayfaları ile metnin üst yazısı ayrıdır; Künye metnin üst yazısını (makale adı ve sayfa numarası) ekler, ilk sayfaya dergi satırını koyar.",
+    pageLines: [
+      header({ font: "Cambria", size: 8 }, "Takrir [Cilt/Sayı] ([Ay Yıl]), [İlk Sayfa-Son Sayfa] | Araştırma Makalesi", "first", { italic: true }),
+      footer({ font: "Cambria", size: 8 }, "Takrir | ISSN: [ISSN]", "first"),
+      header({ font: "Cambria", size: 8 }, "{baslik} • {sayfa}", "all", { right: true }),
+      header({ font: "Cambria", size: 8 }, "{sayfa} • {baslikEn}", "even"),
+    ],
     parts: [
       title("kapak", "Türkçe başlık", [{ ...TT, text: "{baslik}", center: true }]),
       title("yazar", "Yazar bilgileri", [
@@ -201,9 +176,14 @@ export const FRONT: Readonly<Record<string, FrontMatter>> = {
   },
 };
 
+export const FRONT: Readonly<Record<string, FrontMatter>> = {
+  ...FIRST_FIVE,
+  ...Object.fromEntries(ESCI.flatMap((x) => (x.front ? [[x.journal.id, x.front]] : []))),
+};
+
 /** The fields a journal's front matter uses. */
 export function fieldsOf(f: FrontMatter): FieldId[] {
-  const text = JSON.stringify(f.parts);
+  const text = JSON.stringify([f.parts, f.pageLines ?? []]);
   return (Object.keys(FIELD_LABELS) as FieldId[]).filter((k) => text.includes(`{${k}}`));
 }
 
@@ -241,7 +221,7 @@ export interface Insertion {
 
 /** The text of Öz, Abstract and the keywords; their headings and titles keep their own layout. */
 function styleFor(part: FrontPart, l: Line): { style?: TextStyle } {
-  if (!part.section || part.section === "beyanname" || l.center || l.heading || sectionOf(l.text)?.rest === "") return {};
+  if (!part.section || part.ownLayout || part.section === "beyanname" || l.center || l.heading || sectionOf(l.text)?.rest === "") return {};
   return { style: part.section === "oz" || part.section === "anahtar" ? "oz" : "abstract" };
 }
 
@@ -267,4 +247,33 @@ export function planInsertions(f: FrontMatter, paras: readonly ParaInfo[], chose
     else out.push({ before, lines });
   }
   return out;
+}
+
+/** The header and footer lines with the fields filled in; `{sayfa}` stays for Word's field. */
+export const fillPageLines = (f: FrontMatter, fields: Fields): PageLine[] =>
+  (f.pageLines ?? []).map((l) => ({ ...l, text: l.text.split("{sayfa}").map((x) => fillLine(x, fields)).join("{sayfa}") }));
+
+/** What Künye wrote as front matter, kept in the document so that it can be taken out again. */
+export interface FrontRecord {
+  readonly journal: string;
+  /** Each run of paragraphs: its hidden bookmark, its paragraphs and its table cells. */
+  readonly blocks: readonly { readonly mark: string; readonly texts: readonly string[] }[];
+  readonly pageLines?: readonly { readonly where: PageLine["where"]; readonly pages: PageLine["pages"]; readonly text: string }[];
+}
+
+const plain = (s: string) => s.replace(/[\s\f\v\u0007]+/g, " ").trim();
+
+/** The texts in a block that Künye did not write: the user's, never deleted without asking. */
+export function ownWords(texts: readonly string[], block: { readonly texts: readonly string[] }): boolean[] {
+  const ours = new Set(block.texts.map(plain));
+  return texts.map((t) => plain(t) !== "" && !ours.has(plain(t)));
+}
+
+/** A header still as Künye wrote it; Word shows a number where `{sayfa}` was. */
+export function samePageLine(now: string, text: string): boolean {
+  const [a, ...rest] = plain(text).split("{sayfa}");
+  const n = plain(now);
+  if (!rest.length) return n === a;
+  const b = rest.join("");
+  return n.startsWith(a!.trimEnd()) && n.endsWith(b.trimStart()) && /^\s*(?:\d*|PAGE.*)\s*$/.test(n.slice(a!.trimEnd().length, n.length - b.trimStart().length));
 }

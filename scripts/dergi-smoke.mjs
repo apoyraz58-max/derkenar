@@ -177,6 +177,54 @@ export async function smokeDergi(browser, base, fail) {
     await context.close();
     if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
   }
+  // Yanlış dergi: Künye'nin eklediği giriş ve üst yazılar gider, belge eski hâline döner.
+  const addFront = async (d, id) => {
+    await d.selectOption("#journal", id);
+    await d.waitForFunction((x) => JSON.parse(window.__doc.settings.derkenar ?? "{}").journal === x, id, { timeout: 8000 });
+    await d.click("#journal-front");
+    await d.waitForSelector("#journal-front-add", { timeout: 8000 });
+    await d.click("#journal-front-add");
+    await d.waitForSelector("#journal-front-box .j-said", { timeout: 8000 }).catch(() => fail(`${id}: giriş eklenmedi`));
+    return d.textContent("#journal-front-box .j-said");
+  };
+  const pageTexts = (d) => d.evaluate(() => Object.fromEntries(Object.entries(window.__doc.pageLines).map(([k, x]) => [k, x.text]).filter(([, t]) => t)));
+  {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    const names = await d.$$eval("#journal option", (l) => l.slice(1).map((x) => x.textContent));
+    if (names.join() !== [...names].sort((a, b) => a.localeCompare(b, "tr", { sensitivity: "base" })).join()) fail(`dergiler alfabetik değil: ${names.join(" / ")}`);
+    const before = await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, { ...x.fmt, font: { ...x.fmt?.font } }])));
+    await addFront(d, "takrir");
+    const lines = await pageTexts(d);
+    if (lines.headerPrimary !== "[Makale başlığı] • 7" || lines.headerEvenPages !== "7 • [Makale başlığı (İngilizce)]" || !lines.headerFirstPage?.startsWith("Takrir ")) fail(`üst yazılar: ${JSON.stringify(lines)}`);
+    if (!(await d.evaluate(() => window.__doc.pages[0].differentFirstPageHeaderFooter && window.__doc.pages[0].oddAndEvenPagesHeaderFooter))) fail("ilk/çift sayfa üst yazıları ayrılmadı");
+    await d.selectOption("#journal", "vanid");
+    await d.waitForSelector("#journal-front-box .j-said:has-text('Takrir için eklenen giriş sayfası kaldırıldı')", { timeout: 8000 }).catch(async () => fail(`eski giriş: ${await d.textContent("#journal-front-box")} / ${await d.textContent("#message")}`));
+    const after = await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, { ...x.fmt, font: { ...x.fmt?.font } }])));
+    if (after !== before) fail(`giriş kaldırılınca belge eski hâline dönmedi: ${after}`);
+    if (Object.keys(await pageTexts(d)).length) fail(`üst yazı kaldı: ${JSON.stringify(await pageTexts(d))}`);
+    if (await d.evaluate(() => (window.__doc.orphans ?? []).some((x) => x.tableAfter) || Object.keys(window.__doc.bookmarks).length || JSON.parse(window.__doc.settings.derkenar).front)) fail("tablo, işaret ya da kayıt kaldı");
+    await context.close();
+    if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
+  // Kullanıcının yazdığı yer sorulmadan silinmez; belgede olan üst yazıya dokunulmaz.
+  for (const keep of [true, false]) {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; window.__doc.pageLines.headerPrimary = { text: "Benim üst yazım" }; });
+    const said = await addFront(d, "kiid");
+    if (!said.includes("üst yazısı (belgede zaten yazı var)")) fail(`dolu üst yazı bildirilmedi: ${said}`);
+    await d.evaluate(() => { window.__doc.flow.find((x) => x.text?.startsWith("[Abstract")).text = "My own abstract."; window.__doc.flow.find((x) => x.tableAfter?.[0][0] === "Research Article").tableAfter[4][1] = "Based on my thesis."; });
+    await d.selectOption("#journal", "hid");
+    await d.waitForSelector("#journal-front-keep", { timeout: 8000 }).catch(async () => fail(`sorulmadı: ${await d.textContent("#journal-front-box")}`));
+    if (!(await d.textContent("#journal-front-box")).includes("My own abstract.")) fail("kullanıcının yazdığı gösterilmedi");
+    if (!(await d.evaluate(() => window.__doc.flow.some((x) => x.text === "Keywords: [at least 5 keywords, the discipline first, ending with a full stop]")))) fail("sorulmadan silindi");
+    await d.click(keep ? "#journal-front-keep" : "#journal-front-all");
+    await d.waitForSelector("#journal-front-box .j-said:has-text('kaldırıldı')", { timeout: 8000 }).catch(async () => fail(`kaldırma: ${await d.textContent("#message")}`));
+    const left = await d.evaluate(() => ({ texts: window.__doc.flow.map((x) => x.text).filter(Boolean), tables: [...window.__doc.flow, ...(window.__doc.orphans ?? [])].filter((x) => x.tableAfter).length }));
+    if (left.texts.includes("My own abstract.") !== keep || left.tables !== (keep ? 1 : 0) || left.texts.some((t) => t.startsWith("Keywords:")) || !left.texts.includes("Bu makale kısa bir özdür.")) fail(`kaldırma (${keep}): ${JSON.stringify(left)}`);
+    const lines = await pageTexts(d);
+    if (JSON.stringify(lines) !== '{"headerPrimary":"Benim üst yazım"}') fail(`üst yazılar: ${JSON.stringify(lines)}`);
+    await context.close();
+    if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
   // Künye kaynakçayı yenileyince Künye Kaynakça stilinin girintisi kalır; stil başkaysa Künye'ninki yazılır.
   {
     const { d, errs, context } = await open(() => { window.__doc.desktop = true; });

@@ -118,6 +118,8 @@ export interface DocState {
   terms?: import("./istilah.js").DocTerms;
   /** The journal chosen for this document (W6.02, src/core/dergiler.ts). */
   journal?: string;
+  /** The front matter Künye wrote into this document, so that another journal's can replace it. */
+  front?: import("./dergigiris.js").FrontRecord;
   /** Künye ID (W3.04): eser anahtarı → bu belgede tercih edilen baskı. Var olan atıfları değiştirmez. */
   editions?: import("./baskilar.js").DocEditions;
 }

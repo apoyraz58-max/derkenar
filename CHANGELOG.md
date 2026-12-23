@@ -1,5 +1,18 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.29 — ESCI dergileri, üst yazılar, yanlış derginin geri alınması
+
+- **ESCI'deki ilahiyat dergileri** eklendi: Bilimname, Dinbilimleri Akademik Araştırma, Eskiyeni,
+  Hitit İlahiyat, Ilahiyat Studies, İlahiyat Tetkikleri, Kocatepe İslami İlimler, Nazariyat,
+  Sakarya ve Şırnak İlahiyat. Kurallar derginin kendi sayfasından ve açılabildiyse şablonundan
+  okundu; çelişen ve yazılmayan yerler derginin notlarında belirtilir.
+- Dergi listesi alfabetik; derginin dizini ve kuralların okunduğu tarih yazılır.
+- **Üst ve alt yazılar**: şablonunda olan dergide giriş sayfasıyla birlikte eklenir, sayfa numarası
+  dahil. Belgede olan üst yazıya dokunulmaz.
+- **Yanlış dergi seçildiyse**: doğru dergi seçilince Künye'nin önceki dergi için eklediği giriş,
+  tablo ve üst yazı kaldırılır. İçine bir şey yazdıysanız önce sorulur. Eski sürümle eklenmiş
+  giriş kendiliğinden kaldırılamaz.
+
 ## 0.5.0-beta.3.28 — Giriş sayfası düzeltmesi
 
 - **Giriş sayfasını ekle**: sonuç ve hata artık düğmenin yanında yazılır (pencerenin üstünde kalıp

@@ -326,6 +326,9 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | AC-W6.02-16 | Z | Ana metin, Öz, Abstract ve Kaynakça paragrafları Künye'nin dört stiline ("Künye Ana Metin", "Künye Öz", "Künye Abstract", "Künye Kaynakça") bağlanır; stiller derginin biçimindedir, dergi değişince değişir. Stil verilirken italik, kalın ve Arapça ibare korunur (taklit Word). Yalnız Normal stil isteyen dergide (Akademik Siyer) ve WordApi 1.5 olmayan Word'de yalnız biçim uydurulur |
 | AC-W6.02-17 | Z | Künye kaynakçayı yenileyince Künye Kaynakça stilinin girinti ve aralığı kalır |
 | AC-W6.02-18 | Z | Giriş sayfasının sonucu ve hatası düğmenin yanında görünür; Word'ün reddettiği adım (stil, tablo, sayfa sonu) ötekileri durdurmaz ve adıyla yazılır (taklit Word) |
+| AC-W6.02-19 | Z | Dergi listesi Türk alfabesine göre sıralıdır; ESCI'deki ilahiyat dergileri listededir, her derginin dizini ve okunduğu tarih yazılır |
+| AC-W6.02-20 | Z | Şablonunda üst ve alt yazı olan dergide bunlar da eklenir (sayfa numarası Word alanıdır, ilk ve çift sayfa ayrılır); belgede olan üst yazıya dokunulmaz ve adıyla bildirilir; dergi istemiyorsa eklenmez |
+| AC-W6.02-21 | Z | Başka dergi seçilince Künye'nin önceki dergi için eklediği giriş, tablo ve üst yazı kaldırılır; kullanıcı içine yazdıysa önce yazdıkları gösterilir ve sorulur; belgenin kalanı değişmez (taklit Word) |
 | AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
 
 ## E0.01 — Proje hafızası

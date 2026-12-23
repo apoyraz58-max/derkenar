@@ -5,8 +5,8 @@
  */
 import { JOURNALS, type Journal, journalById } from "../../core/dergiler.js";
 import { type Difference, type Group, GROUP_TITLES, type Plan, planFor, textStyleTargets } from "../../core/dergiprofil.js";
-import { AUTHOR_FIELDS, FIELD_LABELS, FRONT, type FieldId, type Fields, type FrontMatter, fieldsOf, frontStatus, planInsertions } from "../../core/dergigiris.js";
-import { applyLayout, insertFront, readLayout } from "../dergi-word.js";
+import { AUTHOR_FIELDS, FIELD_LABELS, FRONT, type FieldId, type Fields, type FrontMatter, fieldsOf, fillPageLines, frontStatus, planInsertions } from "../../core/dergigiris.js";
+import { applyLayout, insertFront, inspectFront, readLayout, removeFront } from "../dergi-word.js";
 import { getMeta, setMeta } from "../store.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
@@ -30,7 +30,7 @@ function renderAbout(): void {
   $("journal-front").toggleAttribute("disabled", !j || !FRONT[j.id]);
   $("journal-about").replaceChildren(...(j ? [
     h("p", { class: "small" }, j.publisher ? `${j.publisher}. ` : "", "Kaynak: ", h("a", { href: j.url, target: "_blank", rel: "noopener noreferrer" }, "derginin yazım kuralları"),
-      j.sources.includes("şablon") ? " ve Word şablonu" : "", `; ${day(j.checked)} tarihinde okundu. Göndermeden önce sayfanın değişmediğine bakın.`),
+      j.sources.includes("şablon") ? " ve Word şablonu" : "", `; ${day(j.checked)} tarihinde okundu.${j.indexes ? ` Dizin: ${j.indexes.join(", ")}.` : ""} Göndermeden önce sayfanın değişmediğine bakın.`),
     h("details", {}, h("summary", { class: "small" }, "Künye'nin denetlemediği kurallar"), h("ul", { class: "small" }, ...j.notes.map((n) => h("li", {}, n)))),
   ] : []));
 }
@@ -111,26 +111,64 @@ async function openFront(): Promise<void> {
   for (const k of AUTHOR_FIELDS) if (typed[k] === undefined && typeof saved?.[k] === "string") typed[k] = saved[k];
   $("journal-front-box").replaceChildren(h("p", { class: "muted small", role: "status" }, "Belge okunuyor…"));
   const status = frontStatus(f, (await serial(() => readLayout(doc().style))).paras);
-  const boxes = new Map(status.map((s) => [s.part.id, h("input", { type: "checkbox", checked: !s.present, value: s.part.id }) as HTMLInputElement]));
+  const boxes = new Map(status.map((s) => [s.part.id, h("input", { type: "checkbox", checked: !s.present && !s.part.later, value: s.part.id }) as HTMLInputElement]));
+  const pageBox = f.pageLines?.length ? h("input", { type: "checkbox", checked: true, value: "ust-yazi" }) as HTMLInputElement : null;
   const input = (k: FieldId) => h("label", {}, FIELD_LABELS[k], h("input", { type: "text", value: typed[k] ?? "", "data-front": k, autocomplete: "off", oninput: (e: Event) => { typed[k] = (e.target as HTMLInputElement).value; } }));
   $("journal-front-box").replaceChildren(
     h("p", {}, h("strong", {}, "Bilgileri doldurun, sonra en alttaki Belgeye ekle düğmesine basın."), " Buraya kadar belgeye bir şey yazılmadı."),
     h("p", { class: "small" }, f.note),
     h("div", { class: "grid" }, ...fieldsOf(f).map(input)),
     h("p", { class: "muted small" }, "Boş bıraktığınız alan belgeye köşeli parantezle yazılır. Yazar bilgileri yalnız bu bilgisayarda saklanır."),
-    h("ul", { class: "plain small" }, ...status.map((s) => h("li", {}, h("label", { class: "inline" }, boxes.get(s.part.id)!, ` ${s.part.label}`, s.present ? h("span", { class: "muted" }, " (belgede var görünüyor)") : "")))),
+    h("ul", { class: "plain small" }, ...status.map((s) => h("li", {}, h("label", { class: "inline" }, boxes.get(s.part.id)!, ` ${s.part.label}`, s.present ? h("span", { class: "muted" }, " (belgede var görünüyor)") : ""))),
+      pageBox ? h("li", {}, h("label", { class: "inline" }, pageBox, " Üst ve alt yazılar", h("span", { class: "muted" }, " (belgede olan üst yazıya dokunulmaz)"))) : ""),
     h("div", { class: "actions" },
-      h("button", { type: "button", id: "journal-front-add", class: "primary", onclick: () => void run("Giriş sayfası ekleniyor", told(() => addFront(j, f, new Set([...boxes].filter(([, b]) => b.checked).map(([id]) => id))))) }, "Belgeye ekle"),
+      h("button", { type: "button", id: "journal-front-add", class: "primary", onclick: () => void run("Giriş sayfası ekleniyor", told(() => addFront(j, f, new Set([...boxes].filter(([, b]) => b.checked).map(([id]) => id)), Boolean(pageBox?.checked)))) }, "Belgeye ekle"),
       h("button", { type: "button", class: "link", onclick: () => $("journal-front-box").replaceChildren() }, "Vazgeç")),
   );
 }
 
-async function addFront(j: Journal, f: FrontMatter, parts: ReadonlySet<string>): Promise<void> {
-  if (!parts.size) return say("Eklenecek bölüm seçilmedi. Yukarıdaki listeden en az bir bölüm işaretleyin.", "info");
+async function addFront(j: Journal, f: FrontMatter, parts: ReadonlySet<string>, pageLines: boolean): Promise<void> {
+  if (!parts.size && !pageLines) return say("Eklenecek bölüm seçilmedi. Yukarıdaki listeden en az bir bölüm işaretleyin.", "info");
   await setMeta(AUTHOR_KEY, Object.fromEntries(AUTHOR_FIELDS.flatMap((k) => (typed[k]?.trim() ? [[k, typed[k]!.trim()]] : [])))).catch(() => undefined);
-  const failed = await serial(() => insertFront(doc().style, !j.noHeadingStyles, (d) => planInsertions(f, d.paras, parts, typed), textStyleTargets(j)));
+  const r = await serial(() => insertFront(doc().style, !j.noHeadingStyles, (d) => planInsertions(f, d.paras, parts, typed), textStyleTargets(j), pageLines ? fillPageLines(f, typed) : []));
+  const { failed } = r;
+  const d = doc();
+  const old = d.front?.journal === j.id ? d.front : undefined;
+  if (r.blocks.length || r.pageLines.length) d.front = { journal: j.id, blocks: [...(old?.blocks ?? []), ...r.blocks], pageLines: [...(old?.pageLines ?? []), ...r.pageLines] };
+  await serial(() => word.saveState(d));
   $("journal-front-box").replaceChildren();
-  say(`${j.name}: giriş sayfası eklendi. Köşeli parantezli yerleri doldurun.${failed.length ? ` Word şunları yapmadı, elle ekleyin: ${failed.join("; ")}.` : ""} Geri almak için Word'de Geri Al (Ctrl+Z).`, failed.length ? "warning" : "success");
+  say(`${j.name}: giriş sayfası eklendi. Köşeli parantezli yerleri doldurun.${failed.length ? ` Word şunları yapmadı, elle ekleyin: ${failed.join("; ")}.` : ""}${r.kept.length ? ` Dokunulmayan: ${r.kept.join("; ")}.` : ""} Geri almak için Word'de Geri Al (Ctrl+Z).`, failed.length ? "warning" : "success");
+}
+
+/** Another journal is chosen: the front matter Künye wrote for the earlier one goes, the user's own words only if they say so. */
+async function replaceFront(): Promise<void> {
+  const front = doc().front;
+  const j = chosen();
+  if (!front || !j || front.journal === j.id) return;
+  const name = journalById(front.journal)?.name ?? "önceki dergi";
+  const forget = async () => {
+    const d = doc();
+    delete d.front;
+    await serial(() => word.saveState(d));
+  };
+  const take = async (keepOwn: boolean) => {
+    const r = await serial(() => removeFront(front, keepOwn));
+    await forget();
+    $("journal-front-box").replaceChildren();
+    say(`${name} için eklenen giriş sayfası kaldırıldı.${r.kept ? " Sizin yazdıklarınız belgede bırakıldı." : ""} ${j.name} için "Giriş sayfasını ekle"ye basın. Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
+  };
+  const { found, own } = await serial(() => inspectFront(front));
+  if (!found) return forget();
+  if (!own.length) return take(false);
+  const short = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
+  $("journal-front-box").replaceChildren(
+    h("p", {}, h("strong", {}, `${name} için eklenen giriş sayfası belgede duruyor.`), " İçinde sizin yazdığınız ya da değiştirdiğiniz yerler var:"),
+    h("ul", { class: "small" }, ...own.slice(0, 5).map((t) => h("li", {}, short(t))), own.length > 5 ? h("li", {}, `ve ${own.length - 5} yer daha`) : ""),
+    h("div", { class: "actions" },
+      h("button", { type: "button", id: "journal-front-keep", class: "primary", onclick: () => void run("Eski giriş sayfası kaldırılıyor", told(() => take(true))) }, "Yazdıklarımı bırak, kalanını kaldır"),
+      h("button", { type: "button", id: "journal-front-all", onclick: () => void run("Eski giriş sayfası kaldırılıyor", told(() => take(false))) }, "Hepsini kaldır"),
+      h("button", { type: "button", class: "link", onclick: () => $("journal-front-box").replaceChildren() }, "Dokunma")),
+  );
 }
 
 /** Künye Komut "> dergi". */
@@ -159,6 +197,7 @@ export function wireJournal(): void {
     if (select().value) d.journal = select().value;
     else delete d.journal;
     await serial(() => word.saveState(d));
+    await told(replaceFront)();
   });
   $("journal-front").onclick = () => void run("Belge okunuyor", told(openFront));
   $("journal-check").onclick = () => void run("Belge dergiye göre denetleniyor", check);
