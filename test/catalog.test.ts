@@ -220,12 +220,13 @@ describe("bibliyografik katalog", () => {
       make("k6", { title: "İnce Kitap", numPages: "100" })], true);
     db.job("isam", "i", "i");
     // User decision, 23 December 2026: 233 / 234 is one edition counted two ways.
-    db.batch("isam", "i", 0, [make("i1", { numPages: "234" }), make("i2", { title: "Yayınevsiz Kitap", publisher: "", numPages: "234" }),
+    db.batch("isam", "i", 0, [make("i1", { numPages: "234" }), make("i1b", { numPages: "234" }), make("i2", { title: "Yayınevsiz Kitap", publisher: "", numPages: "234" }),
       make("i3", { title: "Büyük Kitap", numPages: "606" }), make("i4", { title: "Ciltli Kitap", volume: "2", numPages: "234" }),
       make("i5", { title: "Kalın Kitap", numPages: "407" }),
       make("i6", { title: "İnce Kitap", numPages: "103" })], true);
     const review = db.review(0, 20).map(r => r.external_id);
     expect(review).not.toContain("i1");
+    expect(review).not.toContain("i1b");
     expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "unidentified-page-match", level: "info" }));
     // The gap is the note itself, not a field conflict that would hold the edition back.
     expect(db.details(1)?.validation).not.toContainEqual(expect.objectContaining({ code: "field-conflict", detail: "numPages" }));

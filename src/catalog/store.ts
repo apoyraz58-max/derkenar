@@ -458,7 +458,9 @@ export class Catalog {
         const copies = possible.filter(candidate => this.rows<{ id: number }>("SELECT id FROM raw_records WHERE edition_id=? AND source=?", candidate.id, source)
           .some(r => signature(this.rows<{ field: string; value: string }>("SELECT field,value FROM claims WHERE raw_id=?", r.id)) === mine));
         if (copies.length === 1) {
-          this.attach(raw, copies[0]!.id, claims, identities, "matched");
+          // A copy of a record matched despite a small page gap carries the same gap: it is not a new conflict.
+          const pageGap = this.row<{ id: number }>("SELECT id FROM validation WHERE edition_id=? AND code='unidentified-page-match' AND raw_id IN (SELECT id FROM raw_records WHERE source=?) LIMIT 1", copies[0]!.id, source) !== undefined;
+          this.attach(raw, copies[0]!.id, claims, identities, "matched", false, pageGap);
           this.issue(raw, copies[0]!.id, "same-record-copy", "Aynı kaynakta harfi harfine aynı künyeli başka nüsha.", null, "info");
           return;
         }
