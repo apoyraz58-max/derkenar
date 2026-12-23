@@ -245,6 +245,10 @@ yayın yılı, yayın yeri ve sayfa sayısı iki tarafta da yazılı ve birebir 
 düşülür. Yeri ya da sayfa sayısı eksik ya da farklı olanlar, birden çok adayı olanlar ve 50'den fazla aynı başlıklı baskı
 bulunanlar incelemede kalır. Kural ölçüldüğünde (19 Aralık) bu ölçütü karşılayan 2.229 kayıt vardı (ISAM 897, K10plus 1.314).
 
+Sayfa sayısı küçük farkla ayrılıyorsa (kullanıcı kararı, 23 Aralık 2026) aynı koşullara ek olarak yayınevi iki tarafta da
+yazılı ve aynı, cilt aynı, fark en çok %2 **ve** en çok 5 sayfa olmalıdır ("233" / "234"); `unidentified-page-match` bilgi
+notu iki sayıyı gösterir, iki gözlem de kanıt olarak kalır. Ölçümde (23 Aralık) 127 kayıt bu ölçütü karşılıyordu.
+
 ### Kapsam ölçümü (26 Kasım 2026)
 
 K10plus’ta Türkiye ISBN grubundaki (978-975, 978-605, 978-625, 975) kitap kayıtlarından ülke, şehir ve dil sorgularına girmeyen yalnız 647 kayıt kaldı. K10plus’taki Türkiye kapsamı bu sorgularla büyük ölçüde taranmış durumdadır. Birleşik katalogdaki baskıların yayın yılına göre dağılımı şöyledir:

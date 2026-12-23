@@ -208,6 +208,31 @@ describe("bibliyografik katalog", () => {
     expect(review).toContainEqual(expect.objectContaining({ external_id: "i3", code: "possible-duplicate" }));
   });
 
+  it("kimliksiz kaydı sayfa sayısı en çok %2 ve 5 sayfa ayrılan tek baskıya bağlar; yayınevi eksik, cilt farklı ya da fark büyükse incelemede bırakır", () => {
+    const db = catalog();
+    const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Tanyu", firstName: "Hikmet" }, path: "100" }],
+      fields: Object.entries({ title: "Tek Tanrı İnancı", place: "İstanbul", publisher: "Boğaziçi Yayınları", date: "1986", numPages: "233", ...extra })
+        .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("k1"), make("k2", { title: "Yayınevsiz Kitap", publisher: "" }), make("k3", { title: "Büyük Kitap", numPages: "600" }),
+      make("k4", { title: "Ciltli Kitap", volume: "1" }), make("k5", { title: "Kalın Kitap", numPages: "400" }),
+      make("k6", { title: "İnce Kitap", numPages: "100" })], true);
+    db.job("isam", "i", "i");
+    // User decision, 23 December 2026: 233 / 234 is one edition counted two ways.
+    db.batch("isam", "i", 0, [make("i1", { numPages: "234" }), make("i2", { title: "Yayınevsiz Kitap", publisher: "", numPages: "234" }),
+      make("i3", { title: "Büyük Kitap", numPages: "606" }), make("i4", { title: "Ciltli Kitap", volume: "2", numPages: "234" }),
+      make("i5", { title: "Kalın Kitap", numPages: "407" }),
+      make("i6", { title: "İnce Kitap", numPages: "103" })], true);
+    const review = db.review(0, 20).map(r => r.external_id);
+    expect(review).not.toContain("i1");
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "unidentified-page-match", level: "info" }));
+    // No publisher on either side, more than 5 pages though within 2% (606 / 600, 407 / 400), or 3 pages that are 3%: review.
+    expect(review).toEqual(expect.arrayContaining(["i2", "i3", "i5", "i6"]));
+    expect(db.details(4)?.validation.map(v => (v as { code: string }).code) ?? []).not.toContain("unidentified-page-match");
+    expect(db.stats().counts.editions).toBeGreaterThanOrEqual(6);
+  });
+
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {
     const db = catalog();
     const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
@@ -215,7 +240,7 @@ describe("bibliyografik katalog", () => {
       fields: Object.entries({ title: "Nüshalı Kitap", place: "İstanbul", publisher: "Yayınevi", date: "1976", numPages: "200", ...extra })
         .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
     db.job("isam", "n", "n");
-    db.batch("isam", "n", 0, [make("a"), make("b"), make("c", { numPages: "201" }),
+    db.batch("isam", "n", 0, [make("a"), make("b"), make("c", { numPages: "210" }),
       make("t1", { title: "Tarihsiz Kitap", date: "" }), make("t2", { title: "Tarihsiz Kitap", date: "" })], true);
     expect(db.stats().counts.editions).toBe(2);
     expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "same-record-copy" }));

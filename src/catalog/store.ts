@@ -470,10 +470,21 @@ export class Catalog {
         const f = this.fields(possible[0]!.id);
         const year = (v?: string) => /(?<!\d)\d{4}(?!\d)/.exec(v ?? "")?.[0];
         const pages = (v?: string) => /^\d+$/.test(v?.trim() ?? "") ? String(Number(v)) : undefined;
-        if (year(effective.date) && year(effective.date) === year(f.date) && effective.place && f.place &&
-          equivalent(effective.place) === equivalent(f.place) && pages(effective.numPages) && pages(effective.numPages) === pages(f.numPages)) {
+        const sameBase = year(effective.date) && year(effective.date) === year(f.date) && effective.place && f.place &&
+          equivalent(effective.place) === equivalent(f.place);
+        if (sameBase && pages(effective.numPages) && pages(effective.numPages) === pages(f.numPages)) {
           this.attach(raw, possible[0]!.id, claims, identities, "matched");
           this.issue(raw, possible[0]!.id, "unidentified-match", "Ortak kimlik yok; başlık, yazar, yayınevi, yıl, yer ve sayfa sayısı birebir uyuşuyor.", null, "info");
+          return;
+        }
+        // Catalogues count front matter and end pages differently ("233" / "234"). A gap of at most 2% and 5 pages is
+        // accepted when the publisher is written on both sides and the volume is the same (user decision, 23 December
+        // 2026); both counts stay as evidence and the match is noted.
+        const a = Number(pages(effective.numPages)), b = Number(pages(f.numPages));
+        if (sameBase && a && b && Math.abs(a - b) <= 5 && Math.abs(a - b) <= 0.02 * Math.max(a, b) &&
+          effective.publisher && f.publisher && samePublisher(effective.publisher, f.publisher) && (effective.volume ?? "") === (f.volume ?? "")) {
+          this.attach(raw, possible[0]!.id, claims, identities, "matched");
+          this.issue(raw, possible[0]!.id, "unidentified-page-match", `Ortak kimlik yok; künye uyuşuyor, sayfa sayısı ${b} / ${a}.`, null, "info");
           return;
         }
       }
