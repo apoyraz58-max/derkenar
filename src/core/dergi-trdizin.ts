@@ -363,6 +363,15 @@ export const TRDIZIN: readonly JournalData[] = [
     extra: [before("beyan", "Yazarlık katkısı, yapay zekâ ve etik beyan", ["Yazarlık Katkısı: [Birden çok yazar varsa yüzdeler]", "Yapay Zekâ Beyanı: [Kullanıldıysa araç ve aşama; kullanılmadıysa belirtin]", "Etik Beyan: [Etik ilkelere uyulduğu]"].map((t) => line({ font: GEN, size: 10 }, t)))],
   }),
   entry({
+    id: "isad", name: "İslam Araştırmaları Dergisi", publisher: "TDV İslam Araştırmaları Merkezi (İSAM)", sources: ["sayfa"],
+    page: { top: 2.5, right: 2.5, bottom: 2.5, left: 2.5 }, body: { font: TR, size: 12, line: 1.5 },
+    styles: [], abstractWords: { min: 150, max: 200 }, extendedWords: { min: 750, max: 900 }, words: { max: 8000, scope: "all" }, required: ["oz", "extended", "kaynakca"],
+    notes: ["Dergi İSAM'ın kendi atıf ve kaynakça usulünü istiyor; Künye'de bu stil yok. Künye yalnız biçimi uydurur, atıflarınızın stiline dokunmaz.", "Makale 5.000–8.000 kelime olmalı; neyin sayıldığı yazmıyor, Künye bütün metni sayar. Kenar boşluğu \"en az 2,5 cm\"dir.", "Yazarın unvanı, kurumu, ORCID'i ve e-postası yazar adına bağlı yıldızlı dipnotta istenir. Transliterasyonda IJMES esastır.", "Kurallar derginin kendi sitesinden okundu (isad.isam.org.tr)."],
+  }, {
+    note: "Derginin yazım kılavuzuna göre hazırlandı; İngilizce geniş özet sona eklenir. Anahtar kelime, kısa Abstract ve başlık biçimi kılavuzda yazmıyor, son sayılara bakın. Yazar bilgisini yıldızlı dipnota siz taşıyın.", extended: "end",
+    title: { font: TR, size: 12 }, author: author({ font: TR, size: 12, center: true }, { font: TR, size: 10 }), text: { font: TR, size: 12, line: 1.5 },
+  }),
+  entry({
     id: "islamiilimler", name: "İslami İlimler Dergisi", publisher: "Çorum Çağrı Eğitim Vakfı", updated: "2026-12-05", sources: ["sayfa", "şablon"],
     page: { ...A4, top: 2.5, right: 2.5, bottom: 2, left: 2.5 },
     body: r(PAL, 11, 1.5, 0, 0, 1.25), heading: { font: PAL, size: 11, bold: true, before: 6, after: 6, first: 1.25, left: 0 }, bibliography: { font: PAL, size: 11, line: 1, first: -1.25, left: 1.25, justify: true },
@@ -494,11 +503,18 @@ export const TRDIZIN: readonly JournalData[] = [
     notes: ["Punto ve aralıklar şablondan okundu; şablonda dipnot Gentium Book Plus'tır, sayfa bütün yazı için Gentium Plus diyor.", "Arapça XB Zar'la yazılır. " + ANONYMOUS, EITHER],
   }, { note: "Derginin şablonundaki sıra. Yazar bilgisi istenmiyor.", keyHeading: true, title: { font: "Chaparral Pro", size: 20, bold: false, before: 12, after: 12 }, pageLines: [header({ font: GEN, size: 8 }, "• {sayfa}", "all", { right: true })] }),
   entry({
-    id: "sarkiat", name: "Şarkiyat", publisher: "Şarkiyat Araştırmaları Derneği", updated: "2025-05-02", sources: ["sayfa"],
-    page: { top: 3, right: 3, bottom: 3, left: 3 }, body: { size: 12, line: 1, before: 6, after: 6 }, footnote: { size: 10, line: 1 },
-    styles: ISNAD, abstractWords: { min: 150, max: 200 }, keywords: { min: 5, max: 6 }, required: ["oz", "anahtar", "abstract", "keywords", "kaynakca"],
-    notes: ["Yazı tipi ve öteki ayrıntılar derginin mizanpaj rehberi ile şablonundadır; Künye bunlara ulaşamadı.", "2,5 satırdan uzun alıntı iki yandan 1,5 cm içeridedir. ORCID yazılması tavsiye ediliyor.", EITHER, NO_LENGTH],
-  }, { note: "Şablona ulaşılamadığı için yazım kuralları sayfasına göre hazırlandı.", title: { size: 12 } }),
+    id: "sarkiat", name: "Şarkiyat", publisher: "Şarkiyat Araştırmaları Derneği", updated: "2025-05-02", sources: ["sayfa", "şablon"],
+    page: { top: 3, right: 3, bottom: 3, left: 3 }, body: r(TR, 12, 1, 6, 6, 0), abstract: r(TR, 12, 1, 6, 6, 0), heading: { font: TR, size: 12, bold: true, before: 6, after: 6 }, footnote: { font: TR, size: 10, line: 1, justify: true },
+    styles: ISNAD, abstractWords: { min: 150, max: 200 }, keywords: { min: 5, max: 6 }, required: REQUIRED,
+    notes: ["Yazım ayrıntıları derginin mizanpaj rehberinden okundu; hazır şablonun kenar boşluğu (üst 1,52, sol 4 cm) ondan farklıdır, sayfadaki 3 cm esas alındı.", "Türkçe ve İngilizce başlık ile Giriş, Sonuç ve Kaynakça büyük harfle yazılır; Giriş ve Sonuç numaralanmaz.", "2,5 satırdan uzun alıntı iki yandan 1,5 cm içeridedir. Makale kaynakça hariç 30 sayfayı geçmez.", "Kabulden sonra 750–1.000 kelimelik İngilizce geniş özet istenir.", EITHER],
+  }, {
+    note: "Derginin mizanpaj rehberindeki sıra. Yazar adı ilk gönderimde kesinlikle yazılmaz, kabulden sonra eklenir; kurum, e-posta ve ORCID yıldızlı dipnotta istenir, Künye onları adın altına yazar.",
+    title: { font: TR, size: 12, line: 1, before: 6, after: 6, center: false }, author: author({ font: TR, size: 12, bold: true, before: 6, after: 6, right: true }, { font: TR, size: 10, right: true }), later: true,
+    pageLines: [
+      header({ font: TR, size: 10 }, "e-Şarkiyat İlmi Araştırmalar Dergisi / Journal of Oriental Scientific Research (JOSR)", "first", { center: true, italic: true }), header({ font: TR, size: 10 }, "ISSN: 1308-9633", "first", { center: true, italic: true }),
+      header({ font: TR, size: 9 }, "{baslik}", "all", { center: true, italic: true }), ...(["all", "even", "first"] as const).map((p) => footer({ font: TR, size: 10 }, "{sayfa}", p)),
+    ],
+  }),
   entry({
     id: "spiritualpc", name: "Spiritual Psychology and Counseling", sources: ["sayfa"],
     body: {}, styles: ["apa"], abstractWords: { min: 150, max: 200 }, keywords: { min: 5, max: 8 }, words: { max: 10000, scope: "all" }, required: ["abstract", "keywords", "kaynakca"],

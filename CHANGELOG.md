@@ -2,12 +2,12 @@
 
 ## 0.5.0-beta.3.30 — TR Dizin ilahiyat dergileri
 
-- **TR Dizin'deki 57 ilahiyat dergisi daha** eklendi: Akif'ten Yakın Doğu'ya. Her biri için yazım
+- **TR Dizin'deki 58 ilahiyat dergisi daha** eklendi: Akif'ten Yakın Doğu'ya. Her biri için yazım
   kuralları, giriş sayfası ve şablonunda varsa üst ve alt yazılar.
 - Derginin sayfası biçim kuralı vermiyorsa ya da şablonuna ulaşılamadıysa bu, derginin notunda
   yazar; Künye o yerlere dokunmaz.
-- Oksident, Künye'de bulunmayan Mecra atıf sistemini istiyor: yalnız biçim uydurulur, atıf stili
-  değiştirilmez.
+- Oksident Mecra atıf sistemini, İslam Araştırmaları Dergisi İSAM'ın kendi usulünü istiyor; Künye'de
+  bu stiller yok: yalnız biçim uydurulur, atıf stili değiştirilmez.
 
 ## 0.5.0-beta.3.29 — ESCI dergileri, üst yazılar, yanlış derginin geri alınması
 

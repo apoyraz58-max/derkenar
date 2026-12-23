@@ -11,7 +11,7 @@ const vanid = journalById("vanid")!, samer = journalById("samer")!, milel = jour
 const texts = (d: DocInfo, j = vanid) => planFor(j, d).findings.map((f) => f.text).join("\n");
 
 // Yalnız birkaç kural yazan dergiler; -1: sayfa biçim kuralı vermiyor.
-const FEW: Record<string, number> = { is: 2, nazariyat: 2, auifd: 2, iuislamtd: 2, sufiyye: 2, spiritualpc: 0, emakalat: -1, k7auifd: -1, tasavvur: -1 };
+const FEW: Record<string, number> = { isad: 2, is: 2, nazariyat: 2, auifd: 2, iuislamtd: 2, sufiyye: 2, spiritualpc: 0, emakalat: -1, k7auifd: -1, tasavvur: -1 };
 
 describe("dergi profilleri: veri", () => {
   it("her profil kaynaklı, tarihli ve var olan stile bağlıdır", () => {
@@ -27,7 +27,7 @@ describe("dergi profilleri: veri", () => {
   it("derginin istediği stil Künye'de yoksa atıf stiline dokunulmaz", () => {
     const oksident = journalById("oksident")!;
     expect(oksident.styles).toEqual([]);
-    expect(JOURNALS.filter((j) => !j.styles.length).map((j) => j.id)).toEqual(["oksident"]);
+    expect(JOURNALS.filter((j) => !j.styles.length).map((j) => j.id)).toEqual(["isad", "oksident"]);
     expect(planFor(oksident, doc([p("metin")])).style).toBeNull();
   });
   it("derginin yazmadığı ya da çelişen kural boş kalır", () => {
