@@ -1038,3 +1038,16 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 
 - Kullanıcı onayıyla ("maine al") sayfa farkı kuralı main'e alındı (aa19e87): 222.131 kitap, ihtilaflı 2.338,
   ilahiyat 39.667. Birleştirme sonrası 1.563 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
+
+## 23 Aralık 2026 (TR) — akşam 22:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı (öğlenki sayfa farkı kurulumu güncel, main aa19e87). ISAM
+  toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.667. İncelemede 18.618 ham kayıt; geçersiz ISBN 999. Yerleşik veri 222.131
+  kitap, ihtilaflı 2.338.
+- Kapsam yoklaması (DNB SRU, sayım sorguları, saniyede en çok 1 istek): katalogdaki DNB kümesi "spr=tur and mat=books"
+  (10.242 kayıt; bunların 1.255'i DDC 2xx). Türkiye'de basılıp Türkçe olmayan DNB kitapları için yer dizini (vfo)
+  yalnız 79 (İstanbul) ve 23 (Ankara) kayıt veriyor; "ort" ve "location" dizinleri işe yaramıyor. DNB'den kayda değer
+  yeni ilahiyat kapsamı beklenmiyor; toplama yapılmadı.
+- Sıradaki adım: K10plus'ta RVK B* / SSG 0,1,6,22 sınıflı ve Türkiye yayın yerli olup mevcut beş K10plus sorgusuna
+  girmeyen kayıtları sayım sorgusuyla ölçmek.
