@@ -155,6 +155,28 @@ export async function smokeDergi(browser, base, fail) {
     await context.close();
     if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
   }
+  // Word bir adımı reddederse gerisi eklenir; sonuç ve hata düğmenin yanında, ekranda görünür.
+  for (const [refuse, want] of [[["style"], "metin stilleri"], [["table", "break"], "makale bilgileri tablosu"], [["insert"], "metnini eklemeyi reddetti"], [[], "giriş sayfası eklendi"]]) {
+    const { d, errs, context } = await open(() => {});
+    await d.setViewportSize({ width: 350, height: 600 });
+    await d.evaluate((r) => { window.__doc.refuse = r; }, refuse);
+    await d.selectOption("#journal", "takrir");
+    await d.click("#journal-front");
+    await d.waitForSelector("#journal-front-add", { timeout: 8000 });
+    await d.click("#journal-front-add");
+    const said = await d.waitForSelector("#journal-front-box .j-said", { timeout: 8000 }).catch(() => fail(`giriş sonucu yanında yazmıyor (${refuse})`));
+    const text = await said.textContent();
+    if (!text.includes(want)) fail(`${refuse}: ${text}`);
+    await d.waitForTimeout(200);
+    const box = await said.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight }; });
+    if (box.top < 0 || box.bottom > box.h) fail(`${refuse}: sonuç ekranda görünmüyor ${JSON.stringify(box)}`);
+    const flow = await d.evaluate(() => window.__doc.flow.map((x) => ({ text: x.text, size: x.fmt?.font?.size })));
+    const abs = flow.find((x) => x.text?.startsWith("[Abstract"));
+    if (refuse.includes("insert") ? abs : abs?.size !== 10) fail(`${refuse}: Abstract satırı ${JSON.stringify(abs)}`);
+    if (refuse.includes("insert") && !(await d.$("#journal-front-add"))) fail("hata olunca doldurulan form kapandı");
+    await context.close();
+    if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
   // Künye kaynakçayı yenileyince Künye Kaynakça stilinin girintisi kalır; stil başkaysa Künye'ninki yazılır.
   {
     const { d, errs, context } = await open(() => { window.__doc.desktop = true; });

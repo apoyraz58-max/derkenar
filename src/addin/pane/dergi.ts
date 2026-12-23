@@ -71,11 +71,33 @@ async function apply(j: Journal, groups: ReadonlySet<Group>): Promise<void> {
   if (groups.has("atif") && !j.styles.includes(doc().style)) await changeStyle(j.styles[0]!);
   const r = await serial(() => applyLayout(doc().style, groups, (d) => planFor(j, d)));
   await check();
+  const said = $("journal-status");
   const done = [r.paragraphs ? `${r.paragraphs} paragraf` : "", r.sections ? "sayfa düzeni" : "", r.notes ? `${r.notes} dipnot paragrafı` : "", r.noteStyle ? "dipnot stili" : "", r.headingStyles ? "başlık stilleri" : "", r.textStyles ? "metin stilleri" : ""].filter(Boolean).join(", ");
-  setMessage(`${j.name}: ${done || "biçim"} uyduruldu.${r.kept ? ` ${r.kept} paragrafta italik yazı bozulmasın diye stil değiştirilmedi, yalnız biçim uyduruldu.` : ""} Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
+  const text = `${j.name}: ${done || "biçim"} uyduruldu.${r.kept ? ` ${r.kept} paragrafta italik yazı bozulmasın diye stil değiştirilmedi, yalnız biçim uyduruldu.` : ""} Geri almak için Word'de Geri Al (Ctrl+Z).`;
+  setMessage(text, "success");
+  said.textContent = `${text} ${said.textContent ?? ""}`;
 }
 
 // ---------------------------------------------------------------- giriş sayfası
+
+/** The result beside the buttons too: the pane's message line is above, out of sight while this box is used. */
+function say(text: string, kind: "info" | "success" | "warning" | "error"): void {
+  setMessage(text, kind);
+  $("journal-front-box").append(h("p", { class: `message ${kind} j-said`, role: "status" }, text));
+  for (const old of [...$("journal-front-box").querySelectorAll(".j-said")].slice(0, -1)) old.remove();
+  // After the frame: closing the form and hiding the busy line move the page.
+  requestAnimationFrame(() => $("journal-front-box").querySelector(".j-said")?.scrollIntoView({ block: "center" }));
+}
+
+/** A failed step is said where the user is looking. */
+const told = (task: () => Promise<void>) => async (): Promise<void> => {
+  try {
+    await task();
+  } catch (e) {
+    say(e instanceof Error ? e.message : String(e), "error");
+    throw e;
+  }
+};
 
 /** What was typed, for this session; the author's own details are also kept on this computer. */
 const typed: Fields = {};
@@ -87,26 +109,28 @@ async function openFront(): Promise<void> {
   if (!j || !f) return;
   const saved = await getMeta<Fields>(AUTHOR_KEY).catch(() => undefined);
   for (const k of AUTHOR_FIELDS) if (typed[k] === undefined && typeof saved?.[k] === "string") typed[k] = saved[k];
+  $("journal-front-box").replaceChildren(h("p", { class: "muted small", role: "status" }, "Belge okunuyor…"));
   const status = frontStatus(f, (await serial(() => readLayout(doc().style))).paras);
   const boxes = new Map(status.map((s) => [s.part.id, h("input", { type: "checkbox", checked: !s.present, value: s.part.id }) as HTMLInputElement]));
   const input = (k: FieldId) => h("label", {}, FIELD_LABELS[k], h("input", { type: "text", value: typed[k] ?? "", "data-front": k, autocomplete: "off", oninput: (e: Event) => { typed[k] = (e.target as HTMLInputElement).value; } }));
   $("journal-front-box").replaceChildren(
+    h("p", {}, h("strong", {}, "Bilgileri doldurun, sonra en alttaki Belgeye ekle düğmesine basın."), " Buraya kadar belgeye bir şey yazılmadı."),
     h("p", { class: "small" }, f.note),
     h("div", { class: "grid" }, ...fieldsOf(f).map(input)),
     h("p", { class: "muted small" }, "Boş bıraktığınız alan belgeye köşeli parantezle yazılır. Yazar bilgileri yalnız bu bilgisayarda saklanır."),
     h("ul", { class: "plain small" }, ...status.map((s) => h("li", {}, h("label", { class: "inline" }, boxes.get(s.part.id)!, ` ${s.part.label}`, s.present ? h("span", { class: "muted" }, " (belgede var görünüyor)") : "")))),
     h("div", { class: "actions" },
-      h("button", { type: "button", id: "journal-front-add", class: "primary", onclick: () => void run("Giriş sayfası ekleniyor", () => addFront(j, f, new Set([...boxes].filter(([, b]) => b.checked).map(([id]) => id)))) }, "Belgeye ekle"),
+      h("button", { type: "button", id: "journal-front-add", class: "primary", onclick: () => void run("Giriş sayfası ekleniyor", told(() => addFront(j, f, new Set([...boxes].filter(([, b]) => b.checked).map(([id]) => id))))) }, "Belgeye ekle"),
       h("button", { type: "button", class: "link", onclick: () => $("journal-front-box").replaceChildren() }, "Vazgeç")),
   );
 }
 
 async function addFront(j: Journal, f: FrontMatter, parts: ReadonlySet<string>): Promise<void> {
-  if (!parts.size) return setMessage("Eklenecek bölüm seçilmedi.", "info");
+  if (!parts.size) return say("Eklenecek bölüm seçilmedi. Yukarıdaki listeden en az bir bölüm işaretleyin.", "info");
   await setMeta(AUTHOR_KEY, Object.fromEntries(AUTHOR_FIELDS.flatMap((k) => (typed[k]?.trim() ? [[k, typed[k]!.trim()]] : [])))).catch(() => undefined);
-  await serial(() => insertFront(doc().style, !j.noHeadingStyles, (d) => planInsertions(f, d.paras, parts, typed), textStyleTargets(j)));
+  const failed = await serial(() => insertFront(doc().style, !j.noHeadingStyles, (d) => planInsertions(f, d.paras, parts, typed), textStyleTargets(j)));
   $("journal-front-box").replaceChildren();
-  setMessage(`${j.name}: giriş sayfası eklendi. Köşeli parantezli yerleri doldurun. Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
+  say(`${j.name}: giriş sayfası eklendi. Köşeli parantezli yerleri doldurun.${failed.length ? ` Word şunları yapmadı, elle ekleyin: ${failed.join("; ")}.` : ""} Geri almak için Word'de Geri Al (Ctrl+Z).`, failed.length ? "warning" : "success");
 }
 
 /** Künye Komut "> dergi". */
@@ -136,6 +160,6 @@ export function wireJournal(): void {
     else delete d.journal;
     await serial(() => word.saveState(d));
   });
-  $("journal-front").onclick = () => void run("Belge okunuyor", openFront);
+  $("journal-front").onclick = () => void run("Belge okunuyor", told(openFront));
   $("journal-check").onclick = () => void run("Belge dergiye göre denetleniyor", check);
 }

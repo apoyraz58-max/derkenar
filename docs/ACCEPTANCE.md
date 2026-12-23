@@ -325,6 +325,7 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | AC-W6.02-15 | Z | Başlık 1–3 stillerinin kendisi de derginin biçimine göre ayarlanır ve siyah yapılır (sonradan eklenen başlık uygun gelir); giriş sayfasındaki bölüm başlıkları Başlık 1 stilindedir, belgenin Başlık 1'i numaralıysa ve makale adlarında Normal kalır |
 | AC-W6.02-16 | Z | Ana metin, Öz, Abstract ve Kaynakça paragrafları Künye'nin dört stiline ("Künye Ana Metin", "Künye Öz", "Künye Abstract", "Künye Kaynakça") bağlanır; stiller derginin biçimindedir, dergi değişince değişir. Stil verilirken italik, kalın ve Arapça ibare korunur (taklit Word). Yalnız Normal stil isteyen dergide (Akademik Siyer) ve WordApi 1.5 olmayan Word'de yalnız biçim uydurulur |
 | AC-W6.02-17 | Z | Künye kaynakçayı yenileyince Künye Kaynakça stilinin girinti ve aralığı kalır |
+| AC-W6.02-18 | Z | Giriş sayfasının sonucu ve hatası düğmenin yanında görünür; Word'ün reddettiği adım (stil, tablo, sayfa sonu) ötekileri durdurmaz ve adıyla yazılır (taklit Word) |
 | AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
 
 ## E0.01 — Proje hafızası

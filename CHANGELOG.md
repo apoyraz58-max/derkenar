@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.28 — Giriş sayfası düzeltmesi
+
+- **Giriş sayfasını ekle**: sonuç ve hata artık düğmenin yanında yazılır (pencerenin üstünde kalıp
+  görünmüyordu). Word stil, tablo ya da sayfa sonu adımını reddederse metin yine eklenir ve
+  yapılamayan adım adıyla yazılır; metin eklenemezse nedeni ve ne yapılacağı söylenir.
+- Açılan formun başında ne yapılacağı yazar: bilgileri doldurun, sonra **Belgeye ekle**'ye basın.
+
 ## 0.5.0-beta.3.27 — Derginin giriş sayfası, dipnotların uydurulması
 
 - **Giriş sayfasını ekle** (Belge → Dergi şablonuna uydur): seçilen derginin giriş kısmı belgeye

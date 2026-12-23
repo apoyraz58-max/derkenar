@@ -266,36 +266,80 @@ function writeLine(p: Word.Paragraph, l: Line, asHeading: boolean, styled: boole
   write(p.font, p, { before: 0, after: 0, ...target({ ...l, justify: false, bold: l.bold === true }) });
 }
 
-/** The journal's front matter; `plan` is computed on the document as it is now. Every part goes in in one run. */
-export async function insertFront(style: string, headingStyles: boolean, plan: (d: DocInfo) => readonly Insertion[], styles: ReadonlyMap<TextStyle, ParaPatch>): Promise<number> {
+/** Word's error with the call it refused, so a report from a real Word says where it stopped. */
+function reason(e: unknown): string {
+  const x = e as { code?: string; message?: string; debugInfo?: { errorLocation?: string } };
+  return [x.code ?? x.message ?? String(e), x.debugInfo?.errorLocation].filter(Boolean).join(", ");
+}
+
+/**
+ * The journal's front matter; `plan` is computed on the document as it is now. The text goes in
+ * first; layout, tables and page breaks follow in steps of their own, so one Word refuses does not
+ * take the rest with it. Returns the steps that failed.
+ */
+export async function insertFront(style: string, headingStyles: boolean, plan: (d: DocInfo) => readonly Insertion[], styles: ReadonlyMap<TextStyle, ParaPatch>): Promise<string[]> {
   need();
   return Word.run(async (context) => {
+    const failed: string[] = [];
+    const attempt = async (what: string, step: () => void): Promise<boolean> => {
+      try {
+        step();
+        await context.sync();
+        return true;
+      } catch (e) {
+        console.error(what, e);
+        failed.push(`${what} (${reason(e)})`);
+        return false;
+      }
+    };
     const r = await read(context, style);
-    const body = context.document.body;
-    let count = 0;
     // A numbered Başlık 1 would write "1. Öz".
     const asHeading = headingStyles && !r.info.paras.some((x) => x.level === 1 && x.listItem);
     const insertions = plan(r.info);
     const wanted = new Set(insertions.flatMap((x) => x.lines.flatMap((l) => (l.style ? [l.style] : []))));
-    // An existing style is left to "Seçilenleri uydur": changing it here would change the text.
-    const styled = r.info.textStyles !== null;
-    if (styled) ensureStyles(context, r.textStyles, [...styles].filter(([k]) => wanted.has(k) && !r.textStyles.has(k)));
-    for (const { before, lines } of insertions) {
-      const next = r.paras[before];
-      for (const l of lines) {
-        const p = next ? next.insertParagraph(l.text, "Before") : body.insertParagraph(l.text, "End");
-        writeLine(p, l, asHeading, styled && l.style !== undefined && styles.has(l.style));
-        if (l.table) {
-          const t = p.insertTable(l.table.length, 2, "After", l.table.map((x) => [...x]));
-          if (l.font) t.font.name = l.font;
-          if (l.size) t.font.size = l.size;
-          t.font.bold = false;
-        }
-        if (l.pageBreak) p.insertBreak("Page", "After");
-        count++;
+    const made: { p: Word.Paragraph; l: Line }[] = [];
+    try {
+      for (const { before, lines } of insertions) {
+        const next = r.paras[before];
+        for (const l of lines) made.push({ l, p: next ? next.insertParagraph(l.text, "Before") : context.document.body.insertParagraph(l.text, "End") });
       }
+      await context.sync();
+    } catch (e) {
+      throw new Error(`Word giriş sayfasının metnini eklemeyi reddetti (${reason(e)}). Belge korumalı ya da salt okunur olabilir; belgenin başı bir tablo ya da içerik denetimiyse önüne boş bir satır ekleyip yeniden deneyin.`);
     }
-    await context.sync();
-    return count;
+    // An existing style is left to "Seçilenleri uydur": changing it here would change the text.
+    const missing = [...styles].filter(([k]) => wanted.has(k) && !r.textStyles.has(k));
+    let styled = r.info.textStyles !== null;
+    if (styled && missing.length) styled = await attempt("metin stilleri", () => ensureStyles(context, r.textStyles, missing));
+    const lay = ({ p, l }: (typeof made)[number], own: boolean) => writeLine(p, l, asHeading, own && l.style !== undefined && styles.has(l.style));
+    try {
+      for (const x of made) lay(x, styled);
+      await context.sync();
+    } catch (e) {
+      // Line by line, without Künye's styles: writing a value twice changes nothing.
+      console.error("biçim", e);
+      let bad = 0;
+      let why = e;
+      for (const x of made) {
+        try {
+          lay(x, false);
+          await context.sync();
+        } catch (e2) {
+          bad++;
+          why = e2;
+        }
+      }
+      failed.push(bad ? `${bad} satırın biçimi (${reason(why)})` : `metin stilleri (${reason(why)})`);
+    }
+    for (const { p, l } of made) {
+      if (l.table) await attempt("makale bilgileri tablosu", () => {
+        const t = p.insertTable(l.table!.length, 2, "After", l.table!.map((x) => [...x]));
+        if (l.font) t.font.name = l.font;
+        if (l.size) t.font.size = l.size;
+        t.font.bold = false;
+      });
+      if (l.pageBreak) await attempt("sayfa sonu", () => p.insertBreak("Page", "After"));
+    }
+    return failed;
   });
 }

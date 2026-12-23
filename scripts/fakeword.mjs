@@ -120,7 +120,10 @@ export const FAKE = String.raw`
   // more than half of the paragraph, as Word does.
   doc.styles = {};
   const ofStyle = (x, part, defaults) => Object.fromEntries(Object.keys(defaults).map((k) => [k, () => doc.styles[x.named]?.[part][k] ?? defaults[k]]));
+  // doc.refuse: calls this Word refuses ("style", "table", "break", "insert").
+  const refuse = (what) => { if (doc.refuse?.includes(what)) throw Object.assign(new Error("Word: GeneralException"), { code: "GeneralException", debugInfo: { errorLocation: what } }); };
   function applyStyle(x, name) {
+    refuse("style");
     if (!doc.styles[name]) throw new Error("Word: ItemNotFound " + name);
     x.named = name;
     doc.layoutWrites = (doc.layoutWrites ?? 0) + 1;
@@ -138,8 +141,8 @@ export const FAKE = String.raw`
     ? { load() { return this; }, get name() { return common(x, "name", ""); }, set name(v) { for (const w of x.words) w.font.name = v; }, get size() { return common(x, "size", null); }, set size(v) { for (const w of x.words) w.font.size = v; }, get bold() { return common(x, "bold", null) ?? false; }, get italic() { return x.words.some((w) => w.font.italic) ? (x.words.every((w) => w.font.italic) ? true : null) : false; } }
     : stored(() => ((x.fmt ??= {}).font ??= {}), ofStyle(x, "font", FONT)) });
   const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.named ?? x.styleName ?? x.style ?? "Normal"; }, set style(v) { applyStyle(x, v); }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, getTextRanges: () => wordRanges(x), set styleBuiltIn(v) { x.style = v; },
-    insertParagraph(t, where) { const n = entryOf(t); doc.flow.splice(doc.flow.indexOf(x) + (where === "Before" ? 0 : 1), 0, n); return paraAt(doc.flow.indexOf(n)); },
-    insertBreak(type) { x.breakAfter = type; }, insertTable(rows, cols, where, values) { x.tableAfter = values; return { font: {} }; }, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, ofStyle(x, "format", LAYOUT)))); };
+    insertParagraph(t, where) { refuse("insert"); const n = entryOf(t); doc.flow.splice(doc.flow.indexOf(x) + (where === "Before" ? 0 : 1), 0, n); return paraAt(doc.flow.indexOf(n)); },
+    insertBreak(type) { refuse("break"); x.breakAfter = type; }, insertTable(rows, cols, where, values) { refuse("table"); x.tableAfter = values; return { font: {} }; }, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, ofStyle(x, "format", LAYOUT)))); };
   const selection = {
     get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
