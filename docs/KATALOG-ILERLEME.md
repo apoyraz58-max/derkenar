@@ -1021,3 +1021,15 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Açık soru (kullanıcı kararı gerekir): kimliksiz eşleştirmede sayfa farkı %2'ye kadar (en az 1, en çok 10 sayfa)
   kabul edilsin mi? Kabul edilirse yaklaşık 97 ISAM kaydı eşleşir.
 - Sıradaki adım: kullanıcı kararını beklemek; aksi hâlde DNB/K10plus'tan ilahiyat sınıflı yeni kayıt kapsamını ölçmek.
+
+## 23 Aralık 2026 (TR) — sayfa farkı kararı
+
+- Kullanıcı kararı (örnekler gösterildikten sonra "Evet, yaz"): kimliksiz kayıt, tek adayla yıl, yer, cilt ve iki
+  tarafta yazılı yayınevi aynıysa sayfa sayısı en çok %2 ve en çok 5 sayfa ayrılsa da bağlanır;
+  `unidentified-page-match` bilgi notu iki sayıyı gösterir. Bu eşleşmede (ve aynı kaynaktaki nüshalarında) sayfa
+  farkı ayrıca alan çelişkisi sayılmaz. Testler ve BIBLIYOGRAFIK-KATALOG.md güncellendi.
+- Yeniden kurulum: unidentified-page-match 106; possible-duplicate 5.371 → 5.242; ISAM eşleşen 6.073 → 6.155,
+  incelemede 4.385 → 4.303; K10plus incelemede 11.977 → 11.933. İlahiyat 39.658 → 39.667. Benzersiz baskı 222.131;
+  incelemede 18.747 → 18.618; geçersiz ISBN 999. Eşleşmeyle görünür olan 7 katkı ve 1 eser başlığı farkı
+  incelemede (contributor-conflict 317 → 324).
+- Yerleşik veri: 222.131 kitap, ihtilaflı 2.332 → 2.338. typecheck, 1.542 test ve derleme geçti.
