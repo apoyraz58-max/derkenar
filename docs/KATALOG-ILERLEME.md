@@ -1001,3 +1001,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Yeniden kurulum: baskı 222.131, ilahiyat 39.658 (değişmedi). İncelemede 18.747; geçersiz ISBN 999. Yerleşik veri
   222.131 kitap, ihtilaflı 2.332. typecheck, 1.478 test ve derleme geçti. ISAM toplayıcısı boşta.
 - Sıradaki adım: isnad:name-caps (851) uyarılarından Türkçe harf belirsizliği (I/İ) olmadan düzeltilebilenleri ölçmek.
+
+## 23 Aralık 2026 (TR) — main'e alındı
+
+- Kullanıcı onayıyla ("maine al") nisbe düzeltmesi main'e alındı (9b88c56): 222.131 kitap, ihtilaflı 2.332.
+  Birleştirme sonrası 1.541 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
