@@ -41,7 +41,8 @@ export const FAKE = String.raw`
       select() { doc.selected = cc; },
       clear() { cc.paras = [[]]; cc.runs = []; },
       get paragraphs() { return { getFirst: () => para(cc, 0) }; },
-      insertParagraph(t, where) { cc.paras.push(t ? [{ text: t, font: {} }] : []); return para(cc, cc.paras.length - 1); },
+      insertBreak(type) { cc.breakBefore = type; },
+      insertParagraph(t, where) { if (where === "Before") { const n = { kind: "text", text: t }; doc.flow.splice(doc.flow.findIndex((x) => x.cc === cc), 0, n); return doc.paraAt(doc.flow.indexOf(n)); } cc.paras.push(t ? [{ text: t, font: {} }] : []); return para(cc, cc.paras.length - 1); },
       delete(keep) {
         cc.deleted = true;
         if (keep === false) {
@@ -86,6 +87,10 @@ export const FAKE = String.raw`
       start, end, isNullObject: false,
       get text() { return fnEntry ? "" : doc.flow.slice(start, end).map((x) => (x.cc ? x.cc.text : x.fn ? "" : x.field ? x.field.text : x.text ?? "")).join(""); },
       load() { return r; },
+      // Kavram dizini: an entry's page (x.page), or the pages on both sides of a break at x.breakAt.
+      get pages() { const x = doc.flow[start] ?? {}; const p = x.page ?? 1; return collection(x.breakAt === undefined ? [{ index: p }] : [{ index: p }, { index: p + 1 }]); },
+      search(t) { const x = doc.flow[start]; const out = []; for (let i = x.text.indexOf(t); i >= 0; i = x.text.indexOf(t, i + t.length)) out.push({ text: t, pages: collection([{ index: (x.page ?? 1) + (i >= x.breakAt ? 1 : 0) }]) }); return collection(out); },
+      insertContentControl() { refuse("wrap"); const cc = makeCC("block"); cc.paras = doc.flow.slice(start, end).map((x) => [{ text: x.text, font: x.fmt?.font ?? {} }]); cc.styles = doc.flow.slice(start, end).map((x) => x.style); doc.flow.splice(start, end - start, { cc }); return cc; },
       getRange(loc) { return loc === "Start" ? range(start, start) : loc === "End" ? range(end, end) : r; },
       expandTo(o) { return range(Math.min(start, o.start), Math.max(end, o.end)); },
       get footnotes() { return collection(doc.flow.slice(start, end).filter((x) => x.fn).map((x) => ({ type: "Footnote" }))); },
@@ -149,7 +154,9 @@ export const FAKE = String.raw`
     delete() { const i = doc.flow.indexOf(x); if (x.tableAfter) (doc.orphans ??= []).push(x); for (const b of Object.values(doc.bookmarks)) { if (b.entry === x && b.last !== x) b.entry = doc.flow[i + 1]; else if (b.last === x) b.last = doc.flow[i - 1]; } doc.flow.splice(i, 1); },
     insertParagraph(t, where) { refuse("insert"); const n = entryOf(t); doc.flow.splice(doc.flow.indexOf(x) + (where === "Before" ? 0 : 1), 0, n); return paraAt(doc.flow.indexOf(n)); },
     insertBreak(type) { refuse("break"); x.breakAfter = type; }, insertTable(rows, cols, where, values) { refuse("table"); x.tableAfter = values; return { font: {} }; }, font: layout(x).font }, Object.getOwnPropertyDescriptors(stored(() => { x.fmt ??= {}; return x.fmt; }, ofStyle(x, "format", LAYOUT)))); };
+  doc.paraAt = paraAt;
   const selection = {
+    get pages() { return collection([{ index: doc.selPage ?? 1 }]); },
     get isEmpty() { return !doc.selText; },
     get text() { return doc.selText ?? ""; },
     search(t, o) { return body.search(t, o); },
@@ -268,6 +275,7 @@ export const FAKE = String.raw`
       const endsWord = (s, i) => !(o && o.matchWholeWord) || !isLetter(s[i + t.length]);
       const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; const hay = fold(x.text), needle = fold(t); let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if (startsWord(hay, i) && endsWord(hay, i)) out.push({ x, off: i }); i += t.length; } return out; });
       return collection(occurrences().map((_, n) => ({
+        get text() { const o = occurrences()[n]; return o ? o.x.text.slice(o.off, o.off + t.length) : t; },
         select() { const { x, off } = occurrences()[n]; doc.searchSelected = { text: x.text.slice(off, off + t.length), n }; },
         parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } },
         insertText(nt, where) {

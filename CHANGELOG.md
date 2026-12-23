@@ -1,5 +1,22 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.33 — Terim denetimi ve kavram dizini
+
+- **Terimleri denetle** (Denetim → Terimler): DİA yazımına uymayan kelimeler, belgede baştan sona
+  aynı yazılmış olsa da bulunur (kelam → kelâm) ve tek listede gösterilir. **Seçilenleri değiştir**
+  yalnız işaretlediklerinizi düzeltir; ekler ve büyük harf korunur. Tırnak içindekiler ve emin
+  olunamayanlar işaretsiz gelir, "Böyle kalsın" sizin yazımınızı bu belge için geçerli kılar.
+- **Sağ tıkta Terimleri denetle**: seçili metni, seçim yoksa bütün belgeyi denetler. Yeni öğenin
+  görünmesi için kurulum adımını bir kez yinelemek gerekir.
+- Tamlamalar bütün olarak tanınır: "umumül belva" → umûmü’l-belvâ, "vahdeti vücut" → vahdet-i vücûd.
+  "umûm" artık umûmü’l-belvâ sayılmaz. Şeddeli kısa terimler de denetlenir: âmm → âm, nass → nas
+  (âmmı, nassın gibi ekli yazılışlar doğrudur, bildirilmez).
+- DİA'da maddesi olmayan bir kelime belgede iki türlü yazılmışsa (umumi / umûmî) o da gösterilir.
+- **Kavram dizini** (Denetim → Kavram dizini): metindeki DİA terimlerini ve kendi eklediğiniz
+  kavramları bulur, işaretlediklerinizi belgenin sonuna sayfa numaralı alfabetik dizin olarak yazar.
+  Sayfa numaraları için bilgisayarda güncel bir Microsoft 365 Word gerekir; numaralar sabittir,
+  metin değişince dizin yeniden oluşturulur.
+
 ## 0.5.0-beta.3.32 — Dergi şablonları Künye'de hazır
 
 - 52 derginin Word şablonu (62 dosya) Künye ile gelir: dergiyi seçip "Makalemi şablona yerleştir"

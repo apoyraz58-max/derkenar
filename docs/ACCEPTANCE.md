@@ -299,6 +299,13 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-11 | Z | Türkçe ses düşmesi tanınır (fıkıh → fıkhı, fıkhın); düşmüş kök başka bir terimse (hads) ona bağlanmaz; uzun ünlülü kökler dışarıda |
 | AC-W3.05-12 | Z | Atıf ve kaynakça metni sayımdan çıkarılır |
 | AC-W3.05-13 | Z | Toplu değiştirme önizlemeyle: "önce → sonra (sayı)" onay kutuları, yalnız seçilenler, tam sözcük ve büyük/küçük harf korunur, Künye içerik denetimlerindeki (atıf, kaynakça) metne dokunulmaz, eş yazımlı terimde tercih seçilmeden önerilmez |
+| AC-W3.05-14 | Z | Belgede tutarlı ama DİA'dan farklı yazılmış terim de bulunur; DİA'nın kendisinin öyle yazdığı kelime, başka kelimenin başı ve ek olmayan kalıntı bildirilmez. Doğruluk DİA metninde ölçülmüş (`docs/BENCHMARKS.md`) |
+| AC-W3.05-15 | Z | Tırnak içi, kişi adı olabilecek ve -i eki belirsiz yerler işaretsiz gelir; yalnız işaretliler değişir; Word'ün bulduğu metin listedeki yazılışla aynı değilse değiştirilmez |
+| AC-W3.05-16 | Z | Sağ tık → Terimleri denetle: seçim varsa yalnız seçim, yoksa bütün belge; seçim değişmişse değiştirme durur ve söylenir |
+| AC-W3.05-17 | Z | Tamlama bütün olarak tanınır (boşluk, tire, kesme farkıyla), tek kelime tamlamayla karışmaz; âm/âmm, nas/nass gibi şeddeli kısa terimlerde ünlü ekteki şedde yanlış sayılmaz |
+| AC-W3.05-18 | K | DİA'da maddesi olmayan kelimede belge içi iki yazılış çoğunluğa göre, işaretsiz önerilir; eşitlikte öneri yok |
+| AC-W3.05-19 | Z | Kavram dizini: DİA terimleri ve kullanıcının kavramları; atıf, kaynakça, içindekiler ve eski dizin sayılmaz; seçim belgeyle saklanır; metne işaret konmaz; yeniden kurulunca eskisinin yerine geçer, kaldırılınca artık bırakmaz |
+| AC-W3.05-20 | Z | Sayfa okuyamayan Word'de dizin yazılmaz ve nedeni söylenir; sayfası okunamayan yer sayısıyla bildirilir |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
 
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim

@@ -919,7 +919,7 @@ export async function selectionToBibliography(): Promise<boolean> {
   });
 }
 
-const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
+export const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
 
 /** Where the texts stand in the document's body, outside Künye's own citations (how many times each). */
 async function findInBody(context: Word.RequestContext, texts: readonly string[]): Promise<Map<string, Word.Range[]>> {
@@ -1016,37 +1016,69 @@ export async function goToWordStart(stem: string, nth: number): Promise<number> 
 /**
  * Istılah (W3.05): each whole word `from` (exact case) replaced by `to` in the body, footnotes and
  * endnotes; words inside Künye's citations, bibliography and abbreviation list are left as they are
- * (a work's title keeps its own spelling). Returns how many were replaced. Word's undo takes it back.
+ * (a work's title keeps its own spelling). With `selection` (the text that was checked) only the
+ * selected text is changed, and only while it is still that text (else null). Returns how many were replaced. Word's undo takes it back.
  */
-export async function replaceWords(pairs: readonly { from: string; to: string }[]): Promise<number> {
+export async function replaceWords(pairs: readonly { from: string; to: string }[], selection?: string): Promise<number | null> {
   return Word.run(async (context) => {
+    if (selection !== undefined) {
+      const sel = context.document.getSelection();
+      sel.load("text");
+      await context.sync();
+      if (sel.text !== selection) return null;
+      return replaceIn(context, [{ search: (t, o) => sel.search(t, o) }], pairs);
+    }
     const body = context.document.body;
-    const scopes: Word.Body[] = [body];
+    const scopes: Searchable[] = [{ search: (t, o) => body.search(t, o) }];
     if (footnotesSupported()) {
       const notes = [body.footnotes, body.endnotes];
-      for (const n of notes) n.load("items");
+      for (const n of notes) n.load("items/body/text");
       await context.sync();
-      for (const n of notes) for (const item of n.items) scopes.push(item.body);
+      for (const n of notes) for (const item of n.items) scopes.push({ text: item.body.text, search: (t, o) => item.body.search(t, o) });
     }
-    let done = 0;
-    for (const p of pairs) {
-      const text = wordSearchText(p.from);
-      if (!text || text.length > 255 || p.from === p.to) continue;
-      const found = scopes.map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
-      for (const f of found) f.load("items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
-      await context.sync();
-      for (const f of found) {
-        for (let i = f.items.length - 1; i >= 0; i--) {
-          const r = f.items[i]!;
-          const cc = r.parentContentControlOrNullObject;
-          if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
-          r.insertText(p.to, "Replace");
-          done++;
-        }
+    return replaceIn(context, scopes, pairs);
+  });
+}
+
+/** Where words are looked for; with `text` known, only the notes that have the word are searched. */
+interface Searchable {
+  readonly text?: string;
+  search(text: string, options: { matchCase: boolean; matchWholeWord: boolean }): Word.RangeCollection;
+}
+
+export const plainQuotes = (s: string): string => s.replace(/[’‘ʼ]/g, "'");
+
+async function replaceIn(context: Word.RequestContext, scopes: readonly Searchable[], pairs: readonly { from: string; to: string }[]): Promise<number> {
+  let done = 0;
+  for (const p of pairs) {
+    const text = wordSearchText(p.from);
+    if (!text || text.length > 255 || p.from === p.to) continue;
+    const found = scopes.filter((s) => s.text === undefined || s.text.includes(p.from)).map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
+    for (const f of found) f.load("items/text,items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
+    await context.sync();
+    for (const f of found) {
+      for (let i = f.items.length - 1; i >= 0; i--) {
+        const r = f.items[i]!;
+        const cc = r.parentContentControlOrNullObject;
+        if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
+        // Word's find may take "â" for "a": only the very spelling that was listed is replaced.
+        if (plainQuotes(r.text) !== plainQuotes(p.from)) continue;
+        r.insertText(p.to, "Replace");
+        done++;
       }
-      await context.sync();
     }
-    return done;
+    await context.sync();
+  }
+  return done;
+}
+
+/** The selected text, "" when nothing is selected. */
+export async function selectedText(): Promise<string> {
+  return Word.run(async (context) => {
+    const sel = context.document.getSelection();
+    sel.load("text,isEmpty");
+    await context.sync();
+    return sel.isEmpty ? "" : sel.text;
   });
 }
 

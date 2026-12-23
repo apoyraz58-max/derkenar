@@ -1383,3 +1383,19 @@ ve yazma süresi ölçülmedi.**
 Chromium, taklit Word; `DERGI_PERF=1 node scripts/dergi-smoke.mjs`. 6.000 paragraf ve dipnotlu makale:
 okuma, yerleştirme, yeniden okuyup karşılaştırma toplam 2,8 sn (yalnız düğmeye basınca çalışır).
 Word'ün belgeyi verme ve yeni belgeyi açma süresi bunun dışındadır, ölçülmedi.
+
+## 23 Aralık 2026 — DİA yazımı denetimi ve kavram dizini (W3.05)
+
+Node 22, Linux kabı, başka işler çalışırken; Word'ün okuma ve sayfa verme süresi dahil değildir.
+Metin: DİA'nın kısa tanımları (yaklaşık 182.000 kelime, 17.068 paragraf) ve `docs/*.md` (yaklaşık
+109.000 kelime, 7.321 paragraf).
+
+| İşlem | DİA tanımları | docs |
+| --- | --- | --- |
+| Terim dizini + DİA yazım sayımı (oturumda bir kez) | 0,6 + 1,0 sn | aynı |
+| DİA yazımına uymayanlar | 1,1–1,2 sn | 0,4–0,5 sn |
+| Belge içi tutarsızlık | 0,4 sn | 0,2 sn |
+| Kavram taraması | 4,0 sn | 1,4 sn |
+
+Doğruluk: DİA'nın kendi metninde 56 bildirim (çoğu DİA'nın eser adlarındaki yazılışı); düzeltme
+işaretleri silinmiş aynı metinde tek kelime önerilerinin 2.880'i DİA'nın aslıyla aynı, 30'u farklı.

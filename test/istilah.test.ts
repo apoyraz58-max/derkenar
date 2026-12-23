@@ -1,7 +1,7 @@
 // Künye Istılah (W3.05): yapay DİA maddeleriyle; kullanıcı verisi yok.
 import { describe, expect, it } from "vitest";
 import type { DiaEntry } from "../src/core/builtin.js";
-import { buildIndex, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFromDia, termUsage } from "../src/core/istilah.js";
+import { buildCorpus, buildIndex, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
 
 const e = (n: number, t: string, d: string, extra: Partial<DiaEntry> = {}): DiaEntry => ({ n, t, a: [], d, v: "1", pg: "1-2", y: "2000", ...extra });
 const entries: DiaEntry[] = [
@@ -118,5 +118,57 @@ describe("yazım tutarlılığı", () => {
   it("sözlükte olmayan kelime ve uzun bileşik sayılmaz", () => {
     expect(termUsage("Kelâmîyatçılarımızdandır kelâmsız", index).get("kelam")).toEqual(new Map([["kelâm", 1]]));
     expect(termUsage("masa sandalye", index).size).toBe(0);
+  });
+});
+
+describe("DİA yazımına uymayan kelimeler", () => {
+  const e = (n: number, t: string, d: string): DiaEntry => ({ n, t, d }) as DiaEntry;
+  const E = [
+    e(1, "Kelâm", "İslâm inançlarını konu edinen ilim."), e(2, "İhtilâf", "Farklı görüş anlamında fıkıh terimi."),
+    e(3, "Umûmü’l-Belvâ", "Kaçınılması güç durumları ifade eden fıkıh terimi."), e(4, "Âm", "Bütün fertleri içine alan lafız anlamında usul terimi."),
+    e(5, "Nas", "Kitap ve Sünnet’in ifadeleri."), e(6, "Küllî", "Mantık terimi."), e(7, "Külliye", "Cami çevresindeki yapılar topluluğu."),
+    e(8, "Resmî", "Resmî yazı türü anlamında terim. Resmî. Resmî."), e(9, "Dahîl", "Aruz terimi. Olaylar dahil."), e(10, "Sâlih", "İyi kimse anlamında terim."),
+    e(11, "Sâlih b. Abdullah", "(ö. 200/815) Muhaddis."), e(12, "İslâmî", "İslâmî ilim terimi. İslâmî. İslâmî."), e(13, "Vahdet-i Vücûd", "Tasavvuf terimi."),
+    e(14, "Ulûmü’l-Kur’ân", "Kur’an ilimleri anlamında terim."), e(15, "Usûl-i Hamse", "Mu‘tezile’nin beş ilkesi anlamında terim."),
+  ];
+  const idx = buildIndex(E);
+  const corpus = buildCorpus(E, idx);
+  const fix = (text: string, doc: DocTerms = {}, own = "") => termFixes(text, idx, corpus, doc, own).map((f) => `${f.from}→${f.to}${f.doubt ? `?${f.doubt}` : ""}${f.quoted ? `“${f.quoted}` : ""} ${f.count}`).sort();
+
+  it("belgede baştan sona aynı yazılmış olsa da bulunur; ek ve büyük harf korunur", () => {
+    expect(fix("Kelam ilmi, kelamın konusu, KELAM; ihtilaflı.")).toEqual(["Kelam→Kelâm 1", "KELAM→KELÂM 1", "ihtilaflı→ihtilâflı 1", "kelamın→kelâmın 1"].sort());
+    expect(fix("kelâm, ihtilâf, Kelâm’ın")).toEqual([]);
+  });
+
+  it("başka bir kelimenin başı, DİA'nın da öyle yazdığı kelime ve ek olmayan kalıntı bildirilmez", () => {
+    expect(fix("külliye, külliyesi, dahil, dahildir, kelamızgp")).toEqual([]);
+  });
+
+  it("emin olunamayan kelime işaretlenir: kişi adı, -i eki", () => {
+    expect(fix("Salih geldi, salih kimse, resmi")).toEqual(["Salih→Sâlih?ad 1", "resmi→resmî?ek 1", "salih→sâlih 1"].sort());
+    expect(fix("islami")).toEqual(["islami→islâmî 1"]);
+  });
+
+  it("tırnak içi sayılır, atıflardaki geçiş düşülür, belge tercihi ve yok sayma gözetilir", () => {
+    expect(fix("kelam ve “eski kelam kitabı”")).toEqual(["kelam→kelâm“1 2"]);
+    expect(fix("kelam kelam", {}, "kelam")).toEqual(["kelam→kelâm 1"]);
+    expect(fix("kelâm", { prefer: { kelam: "kelam" } })).toEqual(["kelâm→kelam 1"]);
+    expect(fix("kelam", { ignore: ["kelam"] })).toEqual([]);
+  });
+
+  it("tamlama bütün olarak tanınır; tek kelime tamlamayla karışmaz", () => {
+    expect(fix("umumül belva; umumu'l-belvâda; Vahdeti Vücut")).toEqual(["Vahdeti Vücut→Vahdet-i Vücûd 1", "umumu'l-belvâda→umûmü’l-belvâda 1", "umumül belva→umûmü’l-belvâ 1"].sort());
+    expect(fix("Ulumu'l-Kur'an, ulumul kuran")).toEqual(["Ulumu'l-Kur'an→Ulûmü’l-Kur’ân 1", "ulumul kuran→ulûmü’l-Kur’ân 1"].sort());
+    expect(fix("umûmü’l-belvâ, Umûmü’l-Belvâ, umûmu ifade eder")).toEqual([]);
+    expect([...idx.terms.keys()]).toContain("umum");
+    expect([...idx.terms.keys()]).not.toContain("umumu");
+  });
+
+  it("şeddeli kısa terim yalın hâlde tek ünsüzle; ünlü ekte şedde yerindedir", () => {
+    expect(fix("âmm lafız, nass, nasslar")).toEqual(["nasslar→naslar 1", "nass→nas 1", "âmm→âm 1"].sort());
+    expect(fix("âmmı, nassın, nass-ı kat‘î, Amman, amma, hasta, âm")).toEqual([]);
+    expect(fix("ammı")).toEqual(["ammı→âmmı?kelime 1"]);
+    expect(fix("âm ve âmmı", { prefer: { am: "âmm" } })).toEqual(["âm→âmm 1"]);
+    expect(termFindings("âm ve âmm", idx).map((f) => [f.key, f.used.length, f.suggest])).toEqual([["am", 2, "âm"]]);
   });
 });

@@ -116,6 +116,8 @@ export interface DocState {
   tasks?: import("./gorev.js").Gorev[];
   /** Istılah (W3.05) belge sözlüğü: terim anahtarı → bu belgede tercih edilen yazılış; yok sayılan terimler. */
   terms?: import("./istilah.js").DocTerms;
+  /** Kavram dizini (W3.05): eklenen kavramlar ve önerinin tersine işaretlenenler. */
+  concepts?: import("./kavramdizini.js").ConceptChoice;
   /** The journal chosen for this document (W6.02, src/core/dergiler.ts). */
   journal?: string;
   /** The front matter Künye wrote into this document, so that another journal's can replace it. */

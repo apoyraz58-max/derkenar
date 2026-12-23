@@ -192,6 +192,8 @@ button.chip { cursor: pointer; }
 .issue.warning .lvl { background: var(--warning-bg); color: var(--warning); }
 .issue.info .lvl { background: var(--page); color: var(--muted); }
 .check-list { list-style: none; padding: 0; margin: 0; }
+.t-fix-list { list-style: none; padding: 0; margin: 0 0 6px; }
+.t-fix-list li { padding: 2px 0; }
 .check-list > li { border-top: 1px solid var(--border); padding: 8px 0; }
 .check-list .r-title { text-align: left; }
 .b-loc.three { grid-template-columns: 7.5em 4em 1fr; }

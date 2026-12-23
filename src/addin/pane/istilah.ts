@@ -1,12 +1,13 @@
 /**
- * Künye Istılah (W3.05) in the pane, on the Denetim tab: the spellings of a term that differ in
+ * Künye Istılah (W3.05) in the pane, on the Denetim tab: words that differ from DİA's spelling
+ * (kelam → kelâm), in the document or in the selected text, the spellings of a term that differ in
  * the document (usul / usûl), the dictionary built from DİA's own term articles (Arabic and English
  * names from Wikidata where it links the DİA article), and the document's dictionary (the spelling
  * chosen for this document, terms left aside). Citations and the bibliography are not counted: a
  * work's title keeps its own spelling. Nothing is changed by itself: the user goes to each place,
  * or chooses the words to change from a list and applies them (Word's undo takes it back).
  */
-import { type DocTerms, type Term, type TermFinding, type TermIndex, type WikidataNames, buildIndex, replacements, searchTerms, termFindings } from "../../core/istilah.js";
+import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, buildCorpus, buildIndex, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
 import { htmlToText } from "../../core/html.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
@@ -24,7 +25,13 @@ async function wikidataNames(): Promise<Record<string, WikidataNames>> {
 }
 
 let index: Promise<TermIndex> | null = null;
+let corpus: TermCorpus | null = null;
 const loadIndex = () => (index ??= Promise.all([diaEntries(), wikidataNames()]).then(([e, n]) => buildIndex(e, n)));
+
+export async function termData(): Promise<{ idx: TermIndex; corpus: TermCorpus }> {
+  const [idx, dia] = await Promise.all([loadIndex(), diaEntries()]);
+  return { idx, corpus: (corpus ??= buildCorpus(dia, idx)) };
+}
 
 const DIA_WEB = "https://islamansiklopedisi.org.tr/";
 
@@ -66,10 +73,11 @@ async function saveTerms(change: (t: DocTerms) => void): Promise<void> {
 }
 
 /** Text Künye wrote (citations, bibliography): not counted, not changed. */
-function ownText(): string {
+export function ownTexts(): string[] {
   const d = doc();
-  return [...Object.values(d.rendered ?? {}), d.bibliographyHtml ?? ""].map(htmlToText).join("\n");
+  return [...Object.values(d.rendered ?? {}), d.bibliographyHtml ?? ""].map(htmlToText);
 }
+const ownText = (): string => ownTexts().join("\n");
 
 const cursor = new Map<string, number>();
 let last: { text: string; own: string; idx: TermIndex } | null = null;
@@ -104,13 +112,9 @@ function replacePreview(f: TermFinding, target: string, box: HTMLElement): void 
       h("button", { type: "button", class: "link", onclick: () => box.replaceChildren() }, "Vazgeç")));
 }
 
-function findingRow(f: TermFinding): HTMLElement {
-  const note = f.homograph
-    ? `DİA bu yazılışları farklı maddelerde kullanıyor (${f.dia.join(", ")}): farklı kavramlar olabilir. Her yerde hangi anlamda kullandığınıza göre karar verin.`
-    : f.suggest
-      ? f.kind === "tercih-disi" ? `Bu belge için seçilen yazılış: ${f.suggest}.` : `DİA'nın yazımı: ${f.suggest}.`
-      : "";
-  const go = (text: string) => h("button", {
+/** "Göster": selects the next place in the document where a word starts with this spelling. */
+function goButton(text: string): HTMLElement {
+  return h("button", {
     type: "button", class: "link t-go", title: "Belgede bu yazılışın geçtiği sonraki yeri seçer",
     onclick: () => void run("Aranıyor", async () => {
       const n = cursor.get(text) ?? 0;
@@ -119,12 +123,20 @@ function findingRow(f: TermFinding): HTMLElement {
       setMessage(count ? `"${text}": ${(n % count) + 1}/${count}` : `"${text}" belgede bulunamadı.`, count ? "info" : "warning");
     }),
   }, "Göster");
+}
+
+function findingRow(f: TermFinding): HTMLElement {
+  const note = f.homograph
+    ? `DİA bu yazılışları farklı maddelerde kullanıyor (${f.dia.join(", ")}): farklı kavramlar olabilir. Her yerde hangi anlamda kullandığınıza göre karar verin.`
+    : f.suggest
+      ? f.kind === "tercih-disi" ? `Bu belge için seçilen yazılış: ${f.suggest}.` : `DİA'nın yazımı: ${f.suggest}.`
+      : "";
   const preview = h("div", { class: "t-preview" });
   // Toplu değiştirme yalnız bir yazılış seçilmişse: belge sözlüğündeki tercih ya da (eş yazımlı değilse) DİA'nın yazımı.
   const target = f.kind === "tercih-disi" || !f.homograph ? f.suggest : undefined;
   return h("li", { class: "term-finding" },
     h("div", { class: "issue warning" }, h("span", { class: "lvl" }, f.kind === "tercih-disi" ? "Tercih dışı" : "Karışık yazım"), " ",
-      ...f.used.flatMap((u, i) => [i ? " · " : "", h("strong", {}, u.text), ` (${u.count}) `, go(u.text)])),
+      ...f.used.flatMap((u, i) => [i ? " · " : "", h("strong", {}, u.text), ` (${u.count}) `, goButton(u.text)])),
     note ? h("p", { class: "small" }, note) : null,
     h("div", { class: "small" },
       ...f.used.map((u) => h("button", { type: "button", class: "link t-prefer", onclick: () => void run("Kaydediliyor", async () => { await saveTerms((t) => { t.prefer![f.key] = u.text; }); await check(); }) }, `Bu belgede "${u.text}" kullanılsın`)).flatMap((b, i) => (i ? [" · ", b] : [b])),
@@ -132,30 +144,137 @@ function findingRow(f: TermFinding): HTMLElement {
       h("button", { type: "button", class: "link t-ignore", onclick: () => void run("Kaydediliyor", async () => { await saveTerms((t) => { t.ignore!.push(f.key); delete t.prefer![f.key]; }); await check(); }) }, "Yok say"),
       ...(target ? [" · ", h("button", { type: "button", class: "link t-replace", onclick: () => replacePreview(f, target, preview) }, `Hepsini "${target}" yap…`)] : [])),
     preview,
-    f.terms.length ? h("details", {}, h("summary", { class: "small" }, `DİA'da ${f.terms.length} madde`), h("ul", { class: "terms" }, ...f.terms.slice(0, 6).map(termLine))) : null,
+    f.terms.length ? h("details", {}, h("summary", { class: "small" }, `DİA'da ${f.terms.length} madde`), h("ul", { class: "terms" }, ...[...ownTerms(f.terms, f.key).exact, ...ownTerms(f.terms, f.key).parts].slice(0, 6).map(termLine))) : null,
   );
 }
 
-/** Terim yazımını denetle: the whole document (body and notes), only when asked. */
-export async function check(): Promise<void> {
+const plural = (f: TermFix) => `${f.count}${f.quoted ? `, ${f.quoted === f.count ? "tırnak içinde" : `${f.quoted}'i tırnak içinde`}` : ""}`;
+const DOUBTS = { ad: "kişi adı olabilir", ek: "sondaki -i ek olabilir", kelime: "başka bir kelime olabilir" } as const;
+
+/** The words that differ from DİA's spelling, all in one list; the sure ones ticked. */
+function renderFixes(fixes: readonly TermFix[], selection: string | undefined): void {
+  const box = $("terms-fixes");
+  if (!fixes.length) return box.replaceChildren();
+  let rows = fixes.map((f) => ({ f, tick: h("input", { type: "checkbox", checked: !f.doubt && !f.quoted && f.reason !== "belge" }) as HTMLInputElement, item: null as HTMLElement | null }));
+  const status = h("p", { class: "small muted", role: "status" });
+  const count = () => {
+    const on = rows.filter((r) => r.tick.checked);
+    status.textContent = `${on.length} kelime, ${on.reduce((n, r) => n + r.f.count, 0)} yer seçili.`;
+    apply.toggleAttribute("disabled", !on.length);
+  };
+  const drop = (gone: (r: (typeof rows)[number]) => boolean) => {
+    rows.filter(gone).forEach((r) => r.item?.remove());
+    rows = rows.filter((r) => !gone(r));
+    if (rows.length) count();
+    else box.replaceChildren();
+  };
+  const all = (on: boolean) => () => (rows.forEach((r) => (r.tick.checked = on)), count());
+  const apply = h("button", {
+    type: "button", id: "terms-apply", class: "primary",
+    onclick: () => void run("Terimler değiştiriliyor", async () => {
+      const chosen = rows.filter((r) => r.tick.checked);
+      if (!chosen.length) return;
+      const n = await measure("terim değiştirme", () => serial(() => word.replaceWords(chosen.map(({ f }) => ({ from: f.from, to: f.to })), selection)), (x) => ({ yer: x ?? 0 }));
+      if (n === null) return setMessage("Belgedeki seçim değişmiş. Metni yeniden seçip bir daha denetleyin.", "warning");
+      setMessage(n ? `${n} yer değiştirildi. Geri almak için Word'de Geri Al (Ctrl+Z).` : "Değiştirilecek yer bulunamadı; metni yeniden denetleyin.", n ? "success" : "warning");
+      // The selection may be gone after the change: only the whole document is read again.
+      if (selection === undefined) await check();
+      else if (n) drop((r) => chosen.includes(r));
+    }),
+  }, "Seçilenleri değiştir");
+  for (const r of rows) {
+    r.tick.onchange = count;
+    const { f } = r;
+    const notes = [f.reason === "tercih" ? "bu belgenin tercihi" : f.reason === "belge" ? "DİA'da maddesi yok; belgede çoğunlukla böyle" : "", f.doubt ? DOUBTS[f.doubt] : ""].filter(Boolean).join("; ");
+    r.item = h("li", {},
+      h("label", { class: "inline" }, r.tick, ` ${f.from} → `, h("strong", {}, f.to), ` (${plural(f)})`),
+      notes ? h("span", { class: "muted" }, ` · ${notes}`) : "",
+      ...(selection === undefined ? [" ", goButton(f.from), " ·"] : []), " ",
+      h("button", { type: "button", class: "link t-skip", title: "Bu belgede sizin yazımınız kalır, bir daha bildirilmez", onclick: () => void run("Kaydediliyor", async () => {
+        await saveTerms((t) => { if (!t.ignore!.includes(f.key)) t.ignore!.push(f.key); delete t.prefer![f.key]; });
+        drop((x) => x.f.key === f.key);
+      }) }, "Böyle kalsın"));
+  }
+  box.replaceChildren(
+    h("h3", {}, "Düzeltilebilecek yazılışlar"),
+    h("p", { class: "small muted" }, "Tırnak içindekiler (kaynağın yazımı korunur) ve emin olunamayanlar işaretsizdir."),
+    h("ul", { class: "t-fix-list small" }, ...rows.map((r) => r.item!)),
+    status,
+    h("div", { class: "actions" }, apply, h("button", { type: "button", class: "link", onclick: all(true) }, "Tümünü işaretle"), h("button", { type: "button", class: "link", onclick: all(false) }, "İşaretleri kaldır")));
+  count();
+}
+
+/**
+ * Terimleri denetle: the whole document (body and notes) or the selected text, only when asked.
+ * "auto" (the context menu): the selection when there is one.
+ */
+export async function check(scope: "document" | "selection" | "auto" = "document"): Promise<void> {
   $("terms-summary").textContent = "Terimler denetleniyor…";
-  const [idx, text] = await Promise.all([loadIndex(), serial(() => word.documentText())]);
+  $("terms-fixes").replaceChildren();
+  $("terms-list").replaceChildren();
+  let selection: string | undefined;
+  if (scope !== "document") {
+    const s = await serial(() => word.selectedText());
+    if (s.trim().length > 1) selection = s;
+    else if (scope === "selection") {
+      $("terms-summary").textContent = "Belgede seçili metin yok. Bir kelimeyi ya da bölümü seçip yeniden deneyin.";
+      return;
+    }
+  }
+  const [{ idx, corpus }, text] = await Promise.all([termData(), selection ?? serial(() => word.documentText())]);
+  if (!idx.terms.size) {
+    $("terms-summary").textContent = "DİA sözlüğü yüklenemedi (bağlantıyı denetleyin).";
+    return;
+  }
   const d = doc();
-  const own = ownText();
+  // Atıflar ve kaynakça bütün belgede sayımdan düşülür; değiştirmede zaten atlanırlar.
+  const own = selection === undefined ? ownText() : "";
   last = { text, own, idx };
-  const found = await measure("terim yazımı denetimi", async () => termFindings(text, idx, d.terms ?? {}, own), (f) => ({ bulgu: f.length, binKarakter: Math.round(text.length / 1000) }));
+  const size = () => ({ binKarakter: Math.round(text.length / 1000) });
+  const fixes = await measure("terim yazımı: DİA", async () => [...termFixes(text, idx, corpus, d.terms ?? {}, own), ...(selection === undefined ? mixedSpellings(text, idx, d.terms ?? {}, own) : [])], (f) => ({ bulgu: f.length, ...size() }));
+  const found = selection === undefined ? await measure("terim yazımı denetimi", async () => termFindings(text, idx, d.terms ?? {}, own), (f) => ({ bulgu: f.length, ...size() })) : [];
+  renderFixes(fixes, selection);
   const list = $("terms-list");
   list.replaceChildren(...found.map(findingRow));
   const chosen = Object.keys(d.terms?.prefer ?? {}).length;
   const ignored = d.terms?.ignore?.length ?? 0;
-  $("terms-summary").textContent = !idx.terms.size
-    ? "DİA sözlüğü yüklenemedi (bağlantıyı denetleyin)."
-    : `${idx.terms.size} terim kökü (DİA) arandı; atıflar ve kaynakça sayılmadı: ${found.length ? `${found.length} terim farklı yazılmış` : "karışık yazım yok"}.` +
-      (chosen || ignored ? ` Belge sözlüğü: ${chosen} tercih, ${ignored} yok sayılan.` : "");
+  const own2 = fixes.filter((f) => f.reason === "belge").length;
+  const byDia = fixes.length - own2;
+  const off = (byDia ? `${byDia} kelime DİA yazımına uymuyor` : "DİA yazımına uymayan kelime yok") + (own2 ? `; DİA'da olmayan ${own2} kelime belgede iki türlü yazılmış` : "");
+  if (selection !== undefined) {
+    const s = selection.trim();
+    $("terms-summary").textContent = `Seçili metin${s.length <= 40 ? ` ("${s}")` : ""}: ${off}.`;
+    // A word or two: what DİA says about the term is shown too.
+    if (s.split(/\s+/).length <= 4) {
+      const terms = new Map([...phraseHits(s, idx).map((p) => p.term), ...termHits(s, idx).flatMap((x) => ownTerms(idx.terms.get(x.key) ?? [], x.key).exact)].map((t) => [t.id, t]));
+      // Only when the word has no article of its own: the compounds it is part of, said to be so.
+      const parts = terms.size ? [] : termHits(s, idx).flatMap((x) => idx.terms.get(x.key) ?? []);
+      list.replaceChildren(...[...terms.values()].slice(0, 6).map(termLine),
+        ...(parts.length ? [h("li", { class: "small muted" }, "DİA'da bu kelimenin kendi maddesi yok; içinde geçtiği terimler:"), ...parts.slice(0, 6).map(termLine)] : []));
+      if (!terms.size && !parts.length) $("terms-summary").textContent += " Seçimde DİA'nın terim maddesi olan bir kelime bulunamadı.";
+    }
+    return;
+  }
+  $("terms-summary").textContent = `${idx.terms.size} terim kökü (DİA) arandı; atıflar ve kaynakça sayılmadı: ${off}; ${found.length ? `${found.length} terim farklı yazılmış` : "karışık yazım yok"}.` +
+    (chosen || ignored ? ` Belge sözlüğü: ${chosen} tercih, ${ignored} yok sayılan.` : "");
   if (chosen || ignored) list.append(h("li", {}, h("button", { type: "button", class: "link t-reset", onclick: () => void run("Kaydediliyor", async () => { await saveTerms((t) => { t.prefer = {}; t.ignore = []; }); await check(); }) }, "Belge sözlüğünü sıfırla")));
 }
 
+/** The terms whose title is the word itself, apart from the compounds it only occurs in. */
+function ownTerms(terms: readonly Term[], key: string): { exact: Term[]; parts: Term[] } {
+  const exact = terms.filter((t) => spellingKey(t.title) === key);
+  return { exact, parts: terms.filter((t) => !exact.includes(t)) };
+}
+
+/** The context menu's Terimleri denetle. */
+export async function checkFromMenu(): Promise<void> {
+  $<HTMLDetailsElement>("terms-box").open = true;
+  $("terms-box").scrollIntoView({ block: "start" });
+  await run("Terimler denetleniyor", () => check("auto"));
+}
+
 async function lookup(q: string): Promise<void> {
+  $("terms-fixes").replaceChildren();
   if (q.trim().length < 2) {
     $("terms-list").replaceChildren();
     $("terms-summary").textContent = "";
@@ -168,7 +287,8 @@ async function lookup(q: string): Promise<void> {
 }
 
 export function wireIstilah(): void {
-  $("terms-run").onclick = () => void run("Terimler denetleniyor", check);
+  $("terms-run").onclick = () => void run("Terimler denetleniyor", () => check());
+  $("terms-run-selection").onclick = () => void run("Terimler denetleniyor", () => check("selection"));
   let t: ReturnType<typeof setTimeout> | undefined;
   $<HTMLInputElement>("terms-q").oninput = (e) => {
     clearTimeout(t);

@@ -6,7 +6,8 @@ import { BUILTIN_STYLES } from "../core/styles.js";
 import * as word from "./word.js";
 import { citeLast, citeReady, clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
-import { wireIstilah } from "./pane/istilah.js";
+import { checkFromMenu, wireIstilah } from "./pane/istilah.js";
+import { wireKavram } from "./pane/kavram.js";
 import { wireJournal } from "./pane/dergi.js";
 import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
 import { abbreviationsList, bibliography, changeStyle, checkForeign, choosing, nudge, refresh, renderDocList, startWatcher, wireDocument } from "./pane/document.js";
@@ -119,6 +120,9 @@ async function launch(action: string): Promise<void> {
       $<HTMLSelectElement>("chk-scope").value = "document";
       showView("denetim");
       return runCheck();
+    case "terms":
+      showView("denetim");
+      return checkFromMenu();
     case "check-lib":
       $<HTMLSelectElement>("chk-scope").value = "library";
       showView("denetim");
@@ -201,6 +205,7 @@ Office.onReady(async () => {
   wireDocument();
   wireCheck();
   wireIstilah();
+  wireKavram();
   wireJournal();
   wireIo();
   wireScan();
