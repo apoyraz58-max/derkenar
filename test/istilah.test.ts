@@ -172,3 +172,34 @@ describe("DİA yazımına uymayan kelimeler", () => {
     expect(termFindings("âm ve âmm", idx).map((f) => [f.key, f.used.length, f.suggest])).toEqual([["am", 2, "âm"]]);
   });
 });
+
+describe("ortasında hemze olan terimler", () => {
+  const dia = [
+    ...entries,
+    e(40, "Te’vil", "Naslarda yer alan bir lafza muhtemel mânalardan birini yükleme anlamında terim."),
+    e(41, "Te’vîlü’l-Hadîs", "Bir âlimin hadise dair eseri."),
+    e(42, "Te’vîl-i Âyât", "Bir âlimin tefsire dair eseri."),
+    e(43, "Re’y", "Hakkında nas bulunmayan konuda şahsî görüş anlamında fıkıh terimi."),
+    e(44, "Bey‘", "Mülkiyeti nakleden akidlerin en yaygın olanı."),
+    e(45, "Osmanlılar’da Vakıf", "Hukukî bir kurumu ifade eden fıkıh terimi."),
+    e(46, "Fezâilü’l-Kur’ân", "Kur’an’ın üstünlüklerini konu alan ilim."),
+  ];
+  const idx = buildIndex(dia);
+  const corpus = buildCorpus(dia, idx);
+
+  it("Te’vil hangi yazılışla aranırsa aransın bulunur", () => {
+    for (const q of ["te’vil", "te'vil", "tevil", "Te’vîl"]) expect(searchTerms(q, idx).map((t) => t.title), q).toEqual(["Te’vil"]);
+  });
+
+  it("kısa terim ve DİA'nın terim demediği madde de aramada çıkar; eser çıkmaz", () => {
+    expect(searchTerms("rey", idx).map((t) => t.title)).toEqual(["Re’y"]);
+    expect(searchTerms("bey'", idx).map((t) => [t.title, t.basis])).toEqual([["Bey‘", "madde"]]);
+    expect(searchTerms("Te’vîlü’l-Hadîs", idx)).toEqual([]);
+  });
+
+  it("tevil → te’vil önerilir, doğru yazılana dokunulmaz; ekli başlık ve Kur’an terim kökü olmaz", () => {
+    expect(termFixes("Bu tevil, te’vil ve te'vilin farkı; Kuran ve Kur’ân.", idx, corpus).map((f) => [f.from, f.to])).toEqual([["tevil", "te’vil"]]);
+    expect(idx.terms.has("osmanlılar")).toBe(true);
+    expect(idx.terms.has("kuran")).toBe(false);
+  });
+});

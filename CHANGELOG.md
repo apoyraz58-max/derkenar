@@ -11,6 +11,9 @@
 - Makalede yazar kimliği istemeyen dergilerde (ör. Cumhuriyet İlahiyat) adınız, ona bağlı dipnot ve
   dosya özelliklerindeki ad kopyadan çıkarılır ve bu size söylenir. Özgün makaleniz değişmez.
 - Makalenin özü yazıldıktan sonra şablonun örnek özünden kalan paragraflar artık silinir.
+- Terimler: ortasında hemze olan terimler (Te’vil, Re’y, Cüz’î) artık aramada ve denetimde
+  bulunuyor; "tevil" yazınca "te’vil" önerilir. Aramada DİA'nın "terim" demediği maddeler de
+  (Bey‘, Ba‘s) çıkar.
 
 ## 0.5.0-beta.3.33 — Terim denetimi ve kavram dizini
 

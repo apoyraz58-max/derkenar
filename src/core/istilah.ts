@@ -74,8 +74,8 @@ export interface Term {
   seeAlso: string[];
   /** Kaynak: DİA cilt, sayfa, yıl, web adresi. */
   source: { volume?: string; pages?: string; year?: string; web?: string };
-  /** "terim": DİA tanımı terim/ilim diyor; "tanim": tanımı bir ilmin kavramını tarif ediyor. */
-  basis: "terim" | "tanim";
+  /** "terim": DİA tanımı terim/ilim diyor; "tanim": tanımı bir ilmin kavramını tarif ediyor; "madde": yalnız aramada bulunur, yazımı denetlenmez. */
+  basis: "terim" | "tanim" | "madde";
   /** Arapça ve İngilizce adlar (Wikidata; EI3 ile denetlenmemiş). */
   names?: WikidataNames;
 }
@@ -163,6 +163,8 @@ export interface TermIndex {
   readonly spellings: Map<string, Set<string>>;
   /** Tamlama ve çok kelimeli terimler: `phraseKey` → terim. */
   readonly phrases: Map<string, Term>;
+  /** Başlığın tamamının anahtarı → maddeler (kişi ve eser dışında hepsi; "bey‘", "re’y"): aramada kullanılır. */
+  readonly titles: Map<string, Term[]>;
 }
 
 /**
@@ -179,11 +181,24 @@ export function phraseKey(s: string): string {
   return spellingKey(s).replace(/[^\p{L}]/gu, "").replace(/ı/g, "i").replace(/ü/g, "u").replace(/ö/g, "o").replace(/p/g, "b").replace(/t/g, "d").replace(/ç/g, "c");
 }
 
+/**
+ * Başlıktaki kelime, Türkçe eki olmadan ("Osmanlılar’da" → Osmanlılar). Kelimenin içindeki hemze ek
+ * ayırmaz: "Te’vil", "Me’haz", "Cüz’î". Baştaki en çok üç harften sonra ya da ardından ek gelmiyorsa hemzedir.
+ */
+function bare(w: string): string {
+  const m = /^(\p{L}+)[’'](\p{L}.*)$/u.exec(w);
+  if (!m || !(m[1]!.length <= 3 || !isSuffix(m[2]!.replace(/[’'].*$/, "")))) return w.replace(/[’'].*$/, "");
+  return `${m[1]}’${m[2]!.replace(/[’'].*$/, "")}`;
+}
+
+/** Terim olarak aranmaz: DİA'nın hemen her başlığında ve tanımında geçer, iki yazılışı da (Kur’an, Kur’ân) doğrudur. */
+const NOT_STEM = new Set(["kuran"]);
+
 function stems(title: string): string[] {
   // "Usûl-i Fıkıh" → Usûl, Fıkıh; izafet ekleri ("-i", "-ı", "-ü") ve kısa parçalar alınmaz.
   // "Umûmü’l-Belvâ" → Umûm, Belvâ: tamlamadaki hâl ünlüsü ve harf-i tarif kökten değildir; iki ünsüzle
   // kalan parça ("Fıkh") kendi başına kelime olmadığından alınmaz.
-  return title.replace(/(\p{L}+)[üuiıae][’']\p{L}{1,2}-/gu, (_, w: string) => (/[^aeıioöuüâîû]{2}$/i.test(w) ? " " : `${w} `)).split(/[\s-]+/).map((w) => w.replace(/[’'].*$/, "")).filter((w) => spellingKey(w).length >= MIN_STEM && /^\p{L}/u.test(w));
+  return title.replace(/(\p{L}+)[üuiıae][’']\p{L}{1,2}-/gu, (_, w: string) => (/[^aeıioöuüâîû]{2}$/i.test(w) ? " " : `${w} `)).replace(/[’']\p{L}{1,2}-/gu, " ").split(/[\s-]+/).map(bare).filter((w) => spellingKey(w).length >= MIN_STEM && !NOT_STEM.has(spellingKey(w)) && /^\p{L}/u.test(w));
 }
 
 /**
@@ -192,11 +207,15 @@ function stems(title: string): string[] {
  */
 const DROPPING = /^[^aeıioöuüâîû]*[aeıioöuü][^aeıioöuüâîû]([ıiuü])[^aeıioöuüâîû]$/;
 
+/** Kişi ve eser maddeleri aramada çıkmaz. */
+const NOT_LOOKED_UP = /^\(|\(\s*ö\.|\beseri?\b/iu;
+
 export function buildIndex(entries: readonly DiaEntry[], names: Readonly<Record<string, WikidataNames>> = {}): TermIndex {
   const terms = new Map<string, Term[]>();
   const spellings = new Map<string, Set<string>>();
   const dropped = new Map<string, { key: string; vowel: string }>();
   const phrases = new Map<string, Term>();
+  const titles = new Map<string, Term[]>();
   const twice = new Set<string>();
   for (const e of entries) {
     const title = e.t.replace(/\s*\([^)]*\)\s*$/, "");
@@ -209,8 +228,11 @@ export function buildIndex(entries: readonly DiaEntry[], names: Readonly<Record<
     // Kısa terimler listelidir; DİA'nın kısa tanımı "terim" demese ya da boş olsa da alınır (Nas, Zan).
     const whole = spellingKey(title);
     const short = (GEMINATE as readonly string[]).includes(whole);
-    if (!short && !isTermEntry(e)) continue;
+    const isTerm = short || isTermEntry(e);
+    if (!isTerm && NOT_LOOKED_UP.test(e.d ?? "")) continue;
     const t = termFromDia(e, names[e.n]);
+    titles.set(whole, [...(titles.get(whole) ?? []), isTerm ? t : { ...t, basis: "madde" }]);
+    if (!isTerm) continue;
     if (short) {
       terms.set(whole, [...(terms.get(whole) ?? []), t]);
       spellings.set(whole, (spellings.get(whole) ?? new Set<string>()).add(t.title.toLocaleLowerCase("tr")));
@@ -227,14 +249,16 @@ export function buildIndex(entries: readonly DiaEntry[], names: Readonly<Record<
       const l = terms.get(k) ?? [];
       if (!l.some((x) => x.id === t.id)) l.push(t);
       terms.set(k, l);
-      const d = DROPPING.exec(w.toLocaleLowerCase("tr").replace(/[‘’'ʿʾ]/g, ""));
+      const d = /[’']/.test(w) ? null : DROPPING.exec(w.toLocaleLowerCase("tr").replace(/[‘’'ʿʾ]/g, ""));
       if (d) dropped.set(k.slice(0, -2) + k.slice(-1), { key: k, vowel: d[1]! });
     }
   }
   // Düşmüş biçim başka bir terimin kendi anahtarıysa (ör. "hads") o terim önce gelir.
   for (const k of [...dropped.keys()]) if (terms.has(k)) dropped.delete(k);
   for (const p of twice) phrases.delete(p);
-  return { terms, dropped, spellings, phrases };
+  // Aynı başlıklı bir terim varsa öteki madde aramayı kalabalıklaştırmaz (Kelâm: ilim; ilâhî sıfat).
+  for (const [k, list] of titles) titles.set(k, list.filter((t) => t.basis !== "madde" || !list.some((x) => x.basis !== "madde" && sameMark(x.title) === sameMark(t.title))));
+  return { terms, dropped, spellings, phrases, titles };
 }
 
 /** Kullanıcının bu belge için seçtikleri: anahtar → tercih edilen yazılış; yok sayılan anahtarlar. */
@@ -632,7 +656,9 @@ export function termFixes(text: string, index: TermIndex, corpus: TermCorpus, do
       let longer = false;
       if (!apart) for (let n = tokenKey.length; n > h.key.length && !longer; n--) longer = index.spellings.has(tokenKey.slice(0, n)) && !index.terms.has(tokenKey.slice(0, n));
       if (longer || EVERYDAY.has(spellingKey(h.stem))) continue;
-      const dia = [...(index.spellings.get(h.key) ?? [])];
+      const own = new Set((index.titles.get(h.key) ?? []).filter((t) => t.basis !== "madde").map((t) => t.title.toLocaleLowerCase("tr")));
+      // Hemzeli terimin kendi maddesi varsa yazılışı odur: Te’vil (eser adındaki "Te’vîl" değil).
+      const dia = own.size === 1 && [...own][0]!.includes("’") ? [...own] : [...(index.spellings.get(h.key) ?? [])];
       const whole = apart ? undefined : dominant(corpus.words.get(tokenKey));
       if (whole) to = sameMark(whole) === sameMark(h.token) ? undefined : caseLike(h.token, whole);
       else if (!h.droppedVowel && dia.length === 1 && sameMark(dia[0]!) !== sameMark(h.spelling)) {
@@ -667,7 +693,7 @@ export function termFixes(text: string, index: TermIndex, corpus: TermCorpus, do
 export function searchTerms(q: string, index: TermIndex, limit = 20): Term[] {
   const k = spellingKey(q.trim());
   if (k.length < 2) return [];
-  const seen = new Map<number, { t: Term; rank: number }>();
+  const seen = new Map<number, { t: Term; rank: number }>((index.titles.get(k) ?? []).map((t) => [t.id, { t, rank: t.basis === "madde" ? 0.5 : 0 }]));
   for (const [key, ts] of index.terms) {
     if (!key.startsWith(k)) continue;
     for (const t of ts) {

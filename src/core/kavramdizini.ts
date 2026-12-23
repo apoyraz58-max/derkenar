@@ -80,7 +80,7 @@ function ownIndex(words: readonly string[]): TermIndex {
     // Eksi kimlik: DİA maddesi değil, kullanıcının kavramı (tek kelime de olabilir).
     if (phraseKey(title).length >= 2) phrases.set(phraseKey(title), { id: -1, title, definition: "", disciplines: [], seeAlso: [], source: {}, basis: "terim" });
   }
-  return { terms: new Map(), dropped: new Map(), spellings: new Map(), phrases };
+  return { terms: new Map(), titles: new Map(), dropped: new Map(), spellings: new Map(), phrases };
 }
 
 export function findConcepts(segments: readonly ConceptSegment[], index: TermIndex, corpus: TermCorpus, terms: DocTerms = {}, choice: ConceptChoice = {}): Concept[] {

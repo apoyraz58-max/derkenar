@@ -57,7 +57,7 @@ function termLine(t: Term): HTMLElement {
     h("div", { class: "small muted" },
       `DİA${where ? `, ${where}` : ""}`,
       ...(t.source.web ? [" · ", h("a", { href: DIA_WEB + t.source.web, target: "_blank", rel: "noopener noreferrer" }, "Madde")] : []),
-      t.basis === "tanim" ? " · DİA bu maddeyi \"terim\" diye adlandırmıyor; tanımına göre alındı" : "",
+      t.basis === "tanim" ? " · DİA bu maddeyi \"terim\" diye adlandırmıyor; tanımına göre alındı" : t.basis === "madde" ? " · Terim sözlüğünde değil; yazımı denetlenmez" : "",
       t.seeAlso.length ? ` · DİA'da bu maddeye gönderilen: ${t.seeAlso.join(", ")}` : ""));
 }
 
@@ -246,7 +246,7 @@ export async function check(scope: "document" | "selection" | "auto" = "document
     $("terms-summary").textContent = `Seçili metin${s.length <= 40 ? ` ("${s}")` : ""}: ${off}.`;
     // A word or two: what DİA says about the term is shown too.
     if (s.split(/\s+/).length <= 4) {
-      const terms = new Map([...phraseHits(s, idx).map((p) => p.term), ...termHits(s, idx).flatMap((x) => ownTerms(idx.terms.get(x.key) ?? [], x.key).exact)].map((t) => [t.id, t]));
+      const terms = new Map([...(idx.titles.get(spellingKey(s)) ?? []), ...phraseHits(s, idx).map((p) => p.term), ...termHits(s, idx).flatMap((x) => ownTerms(idx.terms.get(x.key) ?? [], x.key).exact)].map((t) => [t.id, t]));
       // Only when the word has no article of its own: the compounds it is part of, said to be so.
       const parts = terms.size ? [] : termHits(s, idx).flatMap((x) => idx.terms.get(x.key) ?? []);
       list.replaceChildren(...[...terms.values()].slice(0, 6).map(termLine),
