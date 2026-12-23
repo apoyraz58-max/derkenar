@@ -1033,3 +1033,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   incelemede 18.747 → 18.618; geçersiz ISBN 999. Eşleşmeyle görünür olan 7 katkı ve 1 eser başlığı farkı
   incelemede (contributor-conflict 317 → 324).
 - Yerleşik veri: 222.131 kitap, ihtilaflı 2.332 → 2.338. typecheck, 1.542 test ve derleme geçti.
+
+## 23 Aralık 2026 (TR) — main'e alındı
+
+- Kullanıcı onayıyla ("maine al") sayfa farkı kuralı main'e alındı (aa19e87): 222.131 kitap, ihtilaflı 2.338,
+  ilahiyat 39.667. Birleştirme sonrası 1.563 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
