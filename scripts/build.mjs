@@ -106,6 +106,8 @@ for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs"]) await cp(nm(`pdfjs-dist/l
 
 // CSL styles and locales (CC BY-SA 3.0), loaded by the pane on demand.
 await cp(new URL("data/styles/", root), new URL("styles/", out), { recursive: true });
+// Dergilerin makale şablonları (scripts/dergi-sablon.mjs): panel seçilen derginin dosyasını okur.
+await cp(new URL("data/dergi-sablon/", root), new URL("dergi-sablon/", out), { recursive: true });
 // Istılah: sözlük terimlerinin Wikidata adları (CC0), panel ilk sözlük işinde okur.
 await cp(new URL("data/istilah/", root), new URL("istilah/", out), { recursive: true });
 

@@ -7,6 +7,7 @@ import { JOURNALS, type Journal, journalById } from "../../core/dergiler.js";
 import { type Difference, type Group, GROUP_TITLES, type Plan, planFor, textStyleTargets } from "../../core/dergiprofil.js";
 import { AUTHOR_FIELDS, FIELD_LABELS, FRONT, type FieldId, type Fields, type FrontMatter, fieldsOf, fillPageLines, frontStatus, planInsertions } from "../../core/dergigiris.js";
 import { applyLayout, insertFront, inspectFront, readLayout, removeFront } from "../dergi-word.js";
+import { type BuiltinTemplate, TEMPLATES } from "../../core/dergisablonlar.js";
 import { type Fitted, fitToTemplate } from "../dergisablon.js";
 import { getMeta, setMeta } from "../store.js";
 import { supports } from "../yapi.js";
@@ -84,13 +85,19 @@ async function apply(j: Journal, groups: ReadonlySet<Group>): Promise<void> {
 
 // ---------------------------------------------------------------- şablonun kendisi
 
-/** The journal's own file, kept on this computer only: Künye neither ships nor sends it. */
+/** A template of the user's own (kept on this computer only) or one that came with Künye. */
 interface Template {
   readonly name: string;
   readonly date: string;
   readonly bytes: Uint8Array;
+  readonly hash?: string;
 }
+const OWN = "kendi";
 const templateKey = (id: string) => `dergi:sablon:${id}`;
+/** The template last used for a journal: a file name of the built-in list, or OWN. */
+const choiceKey = (id: string) => `dergi:sablon-secim:${id}`;
+const builtins = (id: string): readonly BuiltinTemplate[] => TEMPLATES[id] ?? [];
+const which = () => $<HTMLSelectElement>("journal-template-which");
 const MAX_TEMPLATE = 30 * 1024 * 1024;
 let ready: string | null = null;
 
@@ -103,19 +110,76 @@ const XML = {
   serialize: (d: Document) => new XMLSerializer().serializeToString(d),
 };
 
+/** The template that came with Künye: fetched on first use, then kept for work without a connection. */
+async function builtinTemplate(t: BuiltinTemplate): Promise<Template> {
+  const key = `dergi:hazir:${t.file}`;
+  const kept = await getMeta<Template>(key).catch(() => undefined);
+  if (kept?.hash === t.hash) return kept;
+  let bytes: Uint8Array | null = null;
+  try {
+    const r = await fetch(`dergi-sablon/${t.file}?v=${t.hash}`);
+    if (r.ok) bytes = new Uint8Array(await r.arrayBuffer());
+  } catch { /* no connection */ }
+  if (bytes?.[0] === 0x50 && bytes[1] === 0x4b) {
+    const fresh: Template = { name: t.file, date: t.date, hash: t.hash, bytes };
+    await setMeta(key, fresh).catch(() => undefined);
+    return fresh;
+  }
+  if (kept) return kept;
+  throw new Error("Derginin şablonu indirilemedi. İnternet bağlantınızı denetleyip yeniden deneyin; bir kez indikten sonra bağlantı gerekmez.");
+}
+
 async function renderTemplate(): Promise<void> {
   const j = chosen();
-  $("journal-template").hidden = !j;
+  $("journal-template").hidden = $("journal-inline").hidden = !j;
   $("journal-template-result").replaceChildren();
   $<HTMLInputElement>("journal-template-pick").value = "";
   if (ready) (URL.revokeObjectURL(ready), (ready = null));
   if (!j) return;
-  const have = await getMeta<Template>(templateKey(j.id)).catch(() => undefined);
+  const list = builtins(j.id);
+  const [own, last] = await Promise.all([getMeta<Template>(templateKey(j.id)), getMeta<string>(choiceKey(j.id))].map((p) => p.catch(() => undefined))) as [Template | undefined, string | undefined];
   if (chosen()?.id !== j.id) return;
-  $("journal-template-fit").toggleAttribute("disabled", !have);
-  $("journal-template-file").replaceChildren(...(have
-    ? [h("strong", {}, "Kayıtlı şablon: "), `${have.name} (${day(have.date)}). Dergi şablonu yenilediyse yenisini seçin.`]
-    : [h("a", { href: j.url, target: "_blank", rel: "noopener noreferrer" }, "Derginin sayfasından"), " makale şablonunu bir kez indirin, sonra aşağıdan seçin. Künye onu bu bilgisayarda saklar; bir daha sormaz."]));
+  which().replaceChildren(
+    ...list.map((t) => h("option", { value: t.file }, t.label ?? "Künye'deki şablon")),
+    h("option", { value: OWN }, own ? `Kendi şablonum: ${own.name}` : "Kendi şablonumu ekleyeceğim…"));
+  which().value = last === OWN || list.some((t) => t.file === last) ? last! : list[0]?.file ?? OWN;
+  $("journal-template-choice").hidden = !list.length;
+  arrange(Boolean(list.length || own));
+  showChoice(j, own);
+}
+
+/** With a template at hand it comes first; without one, editing the open document does. */
+function arrange(template: boolean): void {
+  const box = $<HTMLDetailsElement>("journal-template");
+  const inline = $("journal-inline");
+  if (template) inline.before(box); else inline.after(box);
+  box.open = template;
+  $("journal-template-title").textContent = template ? "Şablonun kendisine yerleştir" : "Elinizde derginin şablonu varsa ekleyin";
+  $("journal-check").classList.toggle("primary", !template);
+  $("journal-inline-about").textContent = `${template ? "Şablona geçmeden yalnız biçimi düzeltmek isterseniz: " : "Bu derginin Word şablonu Künye'de yok; yazım kuralları metninizin kendisine uygulanır: "}kenar boşluğu, yazı tipi, satır aralığı, başlıklar, öz, kaynakça ve dipnotlar. Önce farklar gösterilir, yalnız işaretledikleriniz değişir. Kapağa, tablolara, blok alıntılara, listelere ve ortalanmış satırlara dokunulmaz.`;
+}
+
+/** What is said about the chosen template; a file is asked for only when it is the user's own. */
+function showChoice(j: Journal, own: Template | undefined): void {
+  const t = builtins(j.id).find((x) => x.file === which().value);
+  const page = (text: string) => h("a", { href: j.url, target: "_blank", rel: "noopener noreferrer" }, text);
+  $("journal-template-own").hidden = Boolean(t);
+  $("journal-template-fit").toggleAttribute("disabled", !t && !own);
+  $("journal-template-file").replaceChildren(...(t
+    ? ["Şablon ", page("derginin sayfasından"), ` ${day(t.date)} tarihinde alındı${t.note ? `. ${t.note}` : ""}. Dergi yenilediyse listeden kendi şablonunuzu ekleyin.`]
+    : own
+      ? [h("strong", {}, "Kayıtlı şablon: "), `${own.name} (${day(own.date)}). Yenisini seçerseniz onun yerine geçer.`]
+      : [page("Derginin sayfasından"), " makale şablonunu bir kez indirin, sonra aşağıdan seçin. Künye onu bu bilgisayarda saklar; bir daha sormaz."]));
+}
+
+async function chooseTemplate(): Promise<void> {
+  const j = chosen();
+  if (!j) return;
+  $("journal-template-result").replaceChildren();
+  const own = await getMeta<Template>(templateKey(j.id)).catch(() => undefined);
+  if (chosen()?.id !== j.id) return;
+  showChoice(j, own);
+  await setMeta(choiceKey(j.id), which().value);
 }
 
 async function pickTemplate(): Promise<void> {
@@ -125,6 +189,7 @@ async function pickTemplate(): Promise<void> {
   if (f.size > MAX_TEMPLATE) throw new Error("Bu dosya bir makale şablonu için çok büyük (30 MB üstü).");
   const bytes = new Uint8Array(await f.arrayBuffer());
   await setMeta(templateKey(j.id), { name: f.name, date: new Date().toISOString().slice(0, 10), bytes } satisfies Template);
+  await setMeta(choiceKey(j.id), OWN);
   await renderTemplate();
   await fit();
 }
@@ -154,8 +219,11 @@ async function fit(): Promise<void> {
   const j = chosen();
   const box = $("journal-template-result");
   try {
-    const template = j && (await getMeta<Template>(templateKey(j.id)));
-    if (!j || !template) return;
+    if (!j) return;
+    const built = builtins(j.id).find((t) => t.file === which().value);
+    if (built) box.replaceChildren(h("p", { class: "muted small", role: "status" }, "Şablon açılıyor…"));
+    const template = built ? await builtinTemplate(built) : await getMeta<Template>(templateKey(j.id));
+    if (!template) return;
     box.replaceChildren(h("p", { class: "muted small", role: "status" }, "Makale okunuyor…"));
     const article = await serial(documentFile);
     if (!article) throw new Error("Word açık belgeyi veremedi. Belgeyi kaydedip yeniden deneyin.");
@@ -305,6 +373,7 @@ export function wireJournal(): void {
     await serial(() => word.saveState(d));
     await told(replaceFront)();
   });
+  which().onchange = () => void run("Şablon seçiliyor", chooseTemplate);
   $("journal-template-pick").onchange = () => void run("Şablona yerleştiriliyor", pickTemplate);
   $("journal-template-fit").onclick = () => void run("Şablona yerleştiriliyor", fit);
   $("journal-front").onclick = () => void run("Belge okunuyor", told(openFront));

@@ -326,18 +326,21 @@
       <p id="refresh-stat" class="muted small"></p>
       <details id="journal-box" class="section-like">
         <summary>Dergi şablonuna uydur</summary>
-        <p class="muted small">En doğru sonuç için derginin Word şablonunu seçin. Şablon yoksa Künye bu belgeyi derginin yazım kurallarına yaklaştırır: önce farklar gösterilir, yalnız işaretledikleriniz uygulanır; kapağa, tablolara, blok alıntılara, listelere ve ortalanmış satırlara dokunulmaz.</p>
+        <p class="muted small">Dergiyi seçin. Makalenizi derginin Word şablonuna yerleştirebilir ya da yalnız biçimini açık belgede düzenletebilirsiniz.</p>
         <label>Dergi <select id="journal"></select></label>
         <div id="journal-about"></div>
-        <section id="journal-template" hidden>
-          <h3>Şablonun kendisine yerleştir</h3>
+        <details id="journal-template" class="j-way" hidden>
+          <summary id="journal-template-title">Şablonun kendisine yerleştir</summary>
           <p class="small">Makaleniz derginin kendi Word şablonunun içine yerleştirilir: kâğıt, kenarlar, giriş sayfaları, bütün diller, tablolar, üst ve alt yazılar şablondan aynen gelir. Yeni bir belge hazırlanır; açık olan makaleniz değişmez.</p>
+          <label id="journal-template-choice" hidden>Şablon <select id="journal-template-which"></select></label>
           <p id="journal-template-file" class="small"></p>
-          <label>Derginin makale şablonu (.docx) <input id="journal-template-pick" type="file" accept=".docx,.dotx" /></label>
+          <label id="journal-template-own" hidden>Derginin makale şablonu (.docx) <input id="journal-template-pick" type="file" accept=".docx,.dotx" /></label>
           <div class="actions"><button id="journal-template-fit" type="button" class="primary" disabled>Makalemi şablona yerleştir</button></div>
           <div id="journal-template-result"></div>
-        </section>
-        <h3>Şablon dosyası olmadan</h3>
+        </details>
+        <section id="journal-inline" class="j-way" hidden>
+        <h3>Açık belgede düzenle</h3>
+        <p id="journal-inline-about" class="small"></p>
         <div class="actions">
           <button id="journal-check" type="button" disabled>Farkları göster</button>
           <button id="journal-front" type="button" disabled>Giriş sayfasını ekle…</button>
@@ -345,6 +348,7 @@
         <div id="journal-front-box"></div>
         <p id="journal-status" class="muted small" role="status"></p>
         <div id="journal-result"></div>
+        </section>
       </details>
       <details id="work-map" class="section-like">
         <summary>Atıf pusulası (eser kullanım haritası)</summary>

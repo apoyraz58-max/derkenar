@@ -332,6 +332,8 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | AC-W6.02-22 | Z | TR Dizin'deki ilahiyat dergileri listededir; okunamayan ya da çelişen kural derginin notunda yazar, tahmin edilmez; giriş sayfası derginin kendi kurallarıyla denetlenince fark vermez; Künye'de olmayan bir atıf sistemi isteyen dergide atıf stiline dokunulmaz |
 | AC-W6.02-23 | Z | Seçilen şablon dosyasıyla makale derginin kendi dosyasına yerleşir: kâğıt, kenar, kesimler, üst/alt yazılar ve giriş sayfaları (bütün diller, tablolar, `*` dipnotları) şablondakiyle aynıdır; hazırlanan dosya yeniden okunarak karşılaştırılır ve fark varsa adıyla yazılır | `test/dergisablon.test.ts`; `scripts/dergi-smoke.mjs`; gerçek Word'de bekliyor |
 | AC-W6.02-24 | Z | Yerleştirme açık belgeyi değiştirmez; makalenin hiçbir paragrafı ve dipnotu kaybolmaz (kaybolursa dosya verilmez); yerini bulamayan satır bildirilir; Künye atıf denetimleri korunur | aynı |
+| AC-W6.02-25 | Z | Künye ile gelen her şablon makaleyi alır ve denetimlerden geçer; dosya özeti listedekiyle aynıdır; belge özelliği, yorum, yazı tipi ve makro taşımaz | `test/dergi-sablonlar.test.ts` |
+| AC-W6.02-26 | Z | Şablonu Künye'de olan dergide dosya istenmez; olmayanda açık belgede düzenleme öne gelir, dosya eklemek isteğe bağlıdır; kullanıcı kendi şablonunu ekleyip hazır olana dönebilir, seçim hatırlanır; kullanılmış şablon çevrimdışı açılır, indirilemeyen açıklanır | `scripts/dergi-smoke.mjs`; gerçek Word'de bekliyor |
 | AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
 
 ## E0.01 — Proje hafızası

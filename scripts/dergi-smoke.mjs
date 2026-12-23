@@ -257,9 +257,45 @@ export async function smokeDergi(browser, base, fail) {
       const run = Word.run;
       Word.run = (fn) => run((c) => fn(Object.assign(c, { application: { createDocument: (b) => ({ open() { if (window.__doc.noOpen) throw new Error("Word: NotImplemented"); window.__opened = b; } }) } })));
     }, [...docx(ARTICLE)]);
-    const before = await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, x.fmt])));
+    // Reading a format makes an empty object in the fake Word; only written values count.
+    const shape = () => d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, x.fmt]), (_k, v) => (v && typeof v === "object" && !Array.isArray(v) && !Object.values(v).some((y) => y !== undefined && !(y && typeof y === "object" && !Object.keys(y).length)) ? undefined : v)));
+    const before = await shape();
     if (await d.isVisible("#journal-template")) fail("dergi seçilmeden şablon bölümü açık");
+    // Künye ile gelen şablon: dosya istenmez.
     await d.selectOption("#journal", "usul");
+    await d.waitForSelector("#journal-template-file:has-text('tarihinde alındı')", { timeout: 8000 });
+    if (await d.isVisible("#journal-template-pick")) fail("Künye'deki şablon varken dosya istendi");
+    await d.click("#journal-template-fit");
+    await d.waitForSelector("#journal-template-open", { timeout: 15000 }).catch(async () => fail(`hazır şablon: ${await d.textContent("#journal-template")}`));
+    const built = await d.textContent("#journal-template-result");
+    if (built.includes("⚠") || !built.includes("kâğıt 16 × 23,5 cm")) fail(`hazır şablon sonucu: ${built}`);
+    if (process.env.SMOKE_SCREENSHOT) await (await d.$("#journal-box")).screenshot({ path: `${process.env.SMOKE_SCREENSHOT}/dergi-hazir.png` });
+    // Bağlantı yokken: kullanılmış şablon açılır, indirilmemiş olan açıklanır.
+    await context.route("**/dergi-sablon/**", (r) => r.abort());
+    await d.click("#journal-template-fit");
+    await d.waitForSelector("#journal-template-open", { timeout: 15000 }).catch(() => fail("şablon çevrimdışı açılmadı"));
+    await d.selectOption("#journal", "sakaifd");
+    await d.waitForSelector("#journal-template-which option:has-text('İngilizce makale, yazar bilgisi yok')", { state: "attached", timeout: 8000 });
+    await d.click("#journal-template-fit");
+    await d.waitForSelector("#journal-template-result .error:has-text('indirilemedi')", { timeout: 8000 }).catch(() => fail("çevrimdışı indirme hatası söylenmedi"));
+    await context.unroute("**/dergi-sablon/**");
+    await d.selectOption("#journal-template-which", { label: "İngilizce makale, yazar bilgisi yok" });
+    await d.click("#journal-template-fit");
+    await d.waitForSelector("#journal-template-open", { timeout: 15000 }).catch(() => fail("ikinci şablon açılmadı"));
+    // Şablonu Künye'de olmayan dergi: açık belgede düzenleme öndedir, şablon eklemek isteğe bağlıdır.
+    await d.selectOption("#journal", "bilimname");
+    await d.waitForSelector("#journal-inline-about:has-text(\"Künye'de yok\")", { timeout: 8000 });
+    if (await d.isVisible("#journal-template-pick")) fail("şablonu olmayan dergide dosya öne kondu");
+    if (!(await d.evaluate(() => document.getElementById("journal-inline").nextElementSibling?.id === "journal-template"))) fail("açık belgede düzenleme önde değil");
+    await d.click("#journal-check");
+    await d.waitForSelector("#journal-apply", { timeout: 8000 }).catch(async () => fail(`açık belgede düzenleme: ${await d.textContent("#journal-inline")}`));
+    if (process.env.SMOKE_SCREENSHOT) await (await d.$("#journal-box")).screenshot({ path: `${process.env.SMOKE_SCREENSHOT}/dergi-yok.png` });
+    await d.click("#journal-template-title");
+    if (await d.isVisible("#journal-template-which") || !(await d.isVisible("#journal-template-pick"))) fail("şablonu olmayan dergide dosya eklenemedi");
+    // Kullanıcının kendi şablonu.
+    await d.selectOption("#journal", "usul");
+    await d.waitForSelector("#journal-template-file:has-text('tarihinde alındı')", { timeout: 8000 });
+    await d.selectOption("#journal-template-which", "kendi");
     await d.waitForSelector("#journal-template-file:has-text('bir kez indirin')", { timeout: 8000 });
     if (!(await d.$eval("#journal-template-fit", (e) => e.disabled))) fail("şablon seçilmeden düğme açık");
     const pick = (name, bytes) => d.setInputFiles("#journal-template-pick", { name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes) });
@@ -269,7 +305,7 @@ export async function smokeDergi(browser, base, fail) {
     await d.waitForSelector("#journal-template-open", { timeout: 8000 }).catch(async () => fail(`şablon: ${await d.textContent("#journal-template")}`));
     const said = await d.textContent("#journal-template-result");
     if (said.includes("⚠") || !said.includes("kâğıt 16 × 23,5 cm") || !said.includes("Arapça öz")) fail(`şablon sonucu: ${said}`);
-    if ((await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, x.fmt])))) !== before) fail("şablona yerleştirme açık belgeyi değiştirdi");
+    if ((await shape()) !== before) fail("şablona yerleştirme açık belgeyi değiştirdi");
     await d.click("#journal-template-open");
     await d.waitForFunction(() => window.__opened?.startsWith("UEsD"), null, { timeout: 8000 }).catch(() => fail("yeni belge açılmadı"));
     if (process.env.SMOKE_SCREENSHOT) await (await d.$("#journal-box")).screenshot({ path: `${process.env.SMOKE_SCREENSHOT}/dergi-sablon.png` });
@@ -279,10 +315,13 @@ export async function smokeDergi(browser, base, fail) {
     if (!(await d.$eval("#journal-template-result a[download]", (a) => a.download.endsWith(".docx") && a.href.startsWith("blob:")))) fail("indirme bağlantısı yok");
     // Şablon hatırlanır, başka dergiye karışmaz.
     await d.selectOption("#journal", "milel");
-    await d.waitForSelector("#journal-template-file:has-text('bir kez indirin')", { timeout: 8000 });
+    await d.waitForSelector("#journal-template-file:has-text('tarihinde alındı')", { timeout: 8000 });
     if (await d.textContent("#journal-template-result")) fail("önceki derginin sonucu ekranda kaldı");
     await d.selectOption("#journal", "usul");
     await d.waitForSelector("#journal-template-file:has-text('Usul_Makale_Sablonu.docx')", { timeout: 8000 }).catch(() => fail("şablon hatırlanmadı"));
+    // Künye'deki şablona dönülebilir.
+    await d.selectOption("#journal-template-which", "usul.docx");
+    await d.waitForSelector("#journal-template-file:has-text('tarihinde alındı')", { timeout: 8000 });
     // Büyük makale: 6.000 paragraf.
     if (process.env.DERGI_PERF) {
       const big = docx([...ARTICLE.slice(0, 10), ...Array.from({ length: 6000 }, () => ARTICLE[9]), ...ARTICLE.slice(10)]);

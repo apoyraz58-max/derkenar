@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.32 — Dergi şablonları Künye'de hazır
+
+- 52 derginin Word şablonu (62 dosya) Künye ile gelir: dergiyi seçip "Makalemi şablona yerleştir"
+  demeniz yeter, dosya indirmeniz gerekmez. Türkçe, İngilizce, Arapça ya da yazar bilgisiz ayrı
+  şablonu olan dergilerde hangisini istediğinizi listeden seçersiniz.
+- Şablon bir kez açıldıktan sonra internetsiz de kullanılır.
+- Dergi şablonunu yenilediyse listeden "Kendi şablonumu ekleyeceğim" ile kendi dosyanızı
+  kullanabilirsiniz.
+- Şablonu olmayan 21 dergide **Açık belgede düzenle** öne gelir: farklar gösterilir, yalnız
+  işaretledikleriniz metnin kendisinde düzeltilir. Bu yol şablonu olan dergilerde de altta durur.
+
 ## 0.5.0-beta.3.31 — Makaleyi derginin kendi şablonuna yerleştirme
 
 - **Şablonun kendisine yerleştir** (Belge → Dergi şablonuna uydur): derginin Word şablonunu bir kez

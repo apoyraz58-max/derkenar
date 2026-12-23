@@ -27,6 +27,12 @@ kaynakta bulunabilir).
 | DergiPark (kitap) | 325 | Bkz. makale kataloğu | **Belgelenmemiş** |
 | DOAB | 69 | CC0 (kaynağın SSS'si bağlantılı) | Belgeli |
 
+### Dergi şablonları (`data/dergi-sablon/`, 62 dosya, 52 dergi)
+
+| Kaynak | Dosya | Dayanak | Durum |
+| --- | ---: | --- | --- |
+| Dergilerin kendi sayfaları (DergiPark ve dergi siteleri; adresler `src/core/dergi*.ts` `url`) | 62 | Dergiler dosyayı yazarların kullanması için yayımlıyor; yeniden dağıtım için açık izin de yasak da yazılı değil (dosyalardaki CC BY-NC notları makaleler içindir). Belge özellikleri, yorumlar ve gömülü yazı tipleri çıkarıldı | **Belgelenmemiş**; kullanıcı kararı (2026-12-23). Dergi isterse dosya kaldırılır |
+
 ### Makale kataloğu (`data/builtin/makale-*.jsonl.gz`, 1.244.662 kayıt)
 
 Kayıtların bağlantı alanındaki önekler sayıldı: DergiPark (p:, d:) ≈ 797.000, TR Dizin (t:)
