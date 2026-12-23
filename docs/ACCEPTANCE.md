@@ -342,6 +342,10 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | AC-W6.02-25 | Z | Künye ile gelen her şablon makaleyi alır ve denetimlerden geçer; dosya özeti listedekiyle aynıdır; belge özelliği, yorum, yazı tipi ve makro taşımaz | `test/dergi-sablonlar.test.ts` |
 | AC-W6.02-26 | Z | Şablonu Künye'de olan dergide dosya istenmez; olmayanda açık belgede düzenleme öne gelir, dosya eklemek isteğe bağlıdır; kullanıcı kendi şablonunu ekleyip hazır olana dönebilir, seçim hatırlanır; kullanılmış şablon çevrimdışı açılır, indirilemeyen açıklanır | `scripts/dergi-smoke.mjs`; gerçek Word'de bekliyor |
 | AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
+| AC-W6.02-27 | Z | Şablonda anahtar kelime yeri yoksa her dilin anahtar kelimeleri kendi özünün hemen altına, özün biçiminde yazılır |
+| AC-W6.02-28 | Z | Şablonun örnek makale adı kaç yerde geçiyorsa (kapak, öz üstü) hepsine makalenin o dildeki adı yazılır |
+| AC-W6.02-29 | Z | Yazara yönelik kırmızı açıklamalar ve uyarı listesi çıkarılır ve sayısıyla bildirilir; doldurulacak bölümün açıklaması, "…" gibi doldurulacak satırlar ve derginin ayırdığı yerler kalır |
+| AC-W6.02-30 | Z | Şablon yazar kimliği istemiyorsa ve yazar yeri yoksa ad, dipnotu ve dosya özelliğindeki ad kopyadan çıkar, kullanıcıya söylenir |
 
 ## E0.01 — Proje hafızası
 

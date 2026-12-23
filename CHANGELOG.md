@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.34 — Şablona yerleştirmede kapak, anahtar kelimeler ve uyarılar
+
+- Şablonda anahtar kelimelere yer ayrılmamışsa **Anahtar Kelimeler** Öz'ün, **Keywords** Abstract'ın
+  altına yazılır; artık ikisi birlikte Giriş'in üstünde kalmaz.
+- Makalenizin Türkçe ve İngilizce adı, şablonun kapağındaki örnek adın yerine de yazılır.
+- Şablonun yazara yönelik kırmızı açıklamaları ("Sn. Hocam…") ve sondaki "Önemli Uyarılar" listesi
+  kopyadan çıkarılır; sonuçta kaç satırın çıkarıldığı yazar. Henüz doldurmadığınız bir bölümün
+  altındaki açıklama kalır.
+- Makalede yazar kimliği istemeyen dergilerde (ör. Cumhuriyet İlahiyat) adınız, ona bağlı dipnot ve
+  dosya özelliklerindeki ad kopyadan çıkarılır ve bu size söylenir. Özgün makaleniz değişmez.
+- Makalenin özü yazıldıktan sonra şablonun örnek özünden kalan paragraflar artık silinir.
+
 ## 0.5.0-beta.3.33 — Terim denetimi ve kavram dizini
 
 - **Terimleri denetle** (Denetim → Terimler): DİA yazımına uymayan kelimeler, belgede baştan sona
