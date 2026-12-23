@@ -7,6 +7,9 @@
  * taken and the difference is written in `notes`.
  */
 
+import { ESCI } from "./dergi-esci.js";
+import { TRDIZIN } from "./dergi-trdizin.js";
+
 /** Lengths in cm, spaces and sizes in points, line spacing as a multiple (1 = tek). */
 export interface ParaRule {
   readonly font?: string;
@@ -38,10 +41,14 @@ export interface Journal {
   readonly checked: string;
   /** "Son güncelleme" on the journal's page, when it gives one. */
   readonly updated?: string;
+  /** Where the journal is indexed, as DergiPark and TR Dizin listed it on `checked`. */
+  readonly indexes?: readonly ("ESCI" | "TR Dizin")[];
   readonly sources: readonly ("sayfa" | "şablon")[];
   readonly page?: { readonly width?: number; readonly height?: number; readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
   readonly body: ParaRule;
   readonly abstract?: ParaRule;
+  /** The extended abstract, when it does not follow `abstract`. */
+  readonly extended?: ParaRule;
   readonly heading?: ParaRule;
   /** Headings that differ from `heading` (Öz, Kaynakça …). */
   readonly headings?: Partial<Readonly<Record<SectionName, ParaRule>>>;
@@ -68,9 +75,9 @@ const A4 = { width: 21, height: 29.7 };
 const DERGIPARK = (slug: string) => `https://dergipark.org.tr/tr/pub/${slug}/writing-rules`;
 const TOOL_NOTE = "Dergi, atıfların bir atıf programıyla yapılmasını zorunlu tutuyor ve programları adıyla sayıyor; Künye'nin kabul edilip edilmediğini dergiye sorun.";
 
-export const JOURNALS: readonly Journal[] = [
+const FIRST_FIVE: readonly Journal[] = [
   {
-    id: "samer", name: "Akademik Siyer Dergisi", url: DERGIPARK("samer"), checked: "2026-12-22", sources: ["sayfa"],
+    id: "samer", name: "Akademik Siyer Dergisi", indexes: ["TR Dizin"], url: DERGIPARK("samer"), checked: "2026-12-22", sources: ["sayfa"],
     page: { ...A4, top: 2, right: 2, bottom: 2, left: 2 },
     body: { font: "Book Antiqua", size: 11, line: 1.25, before: 6, after: 6, first: 0.7, left: 0, justify: true },
     abstract: { font: "Book Antiqua", size: 10, line: 1, before: 6, after: 6, first: 0, left: 0, justify: true },
@@ -88,7 +95,7 @@ export const JOURNALS: readonly Journal[] = [
     ],
   },
   {
-    id: "cuid", name: "Cumhuriyet İlahiyat Dergisi", url: DERGIPARK("cuid"), checked: "2026-12-22", updated: "2026-12-15", sources: ["sayfa", "şablon"],
+    id: "cuid", name: "Cumhuriyet İlahiyat Dergisi", indexes: ["ESCI", "TR Dizin"], url: DERGIPARK("cuid"), checked: "2026-12-22", updated: "2026-12-15", sources: ["sayfa", "şablon"],
     page: { ...A4, top: 2.5, right: 2, bottom: 1.5, left: 2 },
     body: { font: "Gentium Plus", size: 9, line: 1, before: 3, after: 3, first: 1, left: 0, justify: true },
     abstract: { font: "Gentium Plus", size: 9 },
@@ -109,7 +116,7 @@ export const JOURNALS: readonly Journal[] = [
     ],
   },
   {
-    id: "milel", name: "Milel ve Nihal", url: DERGIPARK("milel"), checked: "2026-12-22", updated: "2026-07-03", sources: ["sayfa", "şablon"],
+    id: "milel", name: "Milel ve Nihal", indexes: ["TR Dizin"], url: DERGIPARK("milel"), checked: "2026-12-22", updated: "2026-07-03", sources: ["sayfa", "şablon"],
     page: { top: 2.5, right: 2.5, bottom: 2.5, left: 2.5 },
     body: { font: "Times New Roman", size: 10, line: 1.2, before: 6, after: 6, first: 0.5, left: 0, justify: true },
     abstract: { font: "Times New Roman", size: 9, line: 1, before: 6, after: 0, first: 0.5, left: 0, justify: true },
@@ -149,7 +156,7 @@ export const JOURNALS: readonly Journal[] = [
     ],
   },
   {
-    id: "vanid", name: "Van İlahiyat Dergisi", publisher: "Van Yüzüncü Yıl Üniversitesi İlahiyat Fakültesi", url: DERGIPARK("vanid"), checked: "2026-12-22", sources: ["sayfa", "şablon"],
+    id: "vanid", name: "Van İlahiyat Dergisi", indexes: ["TR Dizin"], publisher: "Van Yüzüncü Yıl Üniversitesi İlahiyat Fakültesi", url: DERGIPARK("vanid"), checked: "2026-12-22", sources: ["sayfa", "şablon"],
     page: { ...A4, top: 2.5, right: 2.5, bottom: 2.5, left: 2.5 },
     body: { font: "Cambria", size: 10, line: 1.25, before: 0, after: 0, first: 1, left: 0, justify: true },
     abstract: { font: "Cambria", size: 9, line: 1.25, first: 0, left: 0, justify: true },
@@ -170,5 +177,8 @@ export const JOURNALS: readonly Journal[] = [
     ],
   },
 ];
+
+/** In Turkish alphabetical order. */
+export const JOURNALS: readonly Journal[] = [...FIRST_FIVE, ...[...ESCI, ...TRDIZIN].map((x) => x.journal)].sort((a, b) => a.name.localeCompare(b.name, "tr", { sensitivity: "base" }));
 
 export const journalById = (id: string | undefined): Journal | undefined => JOURNALS.find((j) => j.id === id);

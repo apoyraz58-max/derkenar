@@ -1,5 +1,46 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.31 — Makaleyi derginin kendi şablonuna yerleştirme
+
+- **Şablonun kendisine yerleştir** (Belge → Dergi şablonuna uydur): derginin Word şablonunu bir kez
+  seçin; makaleniz onun içine yerleştirilir. Kâğıt boyu, kenarlar, giriş sayfaları, Arapça öz dahil
+  bütün diller, tablolar, logolar, dipnotlu yazar bilgisi, üst ve alt yazılar şablondan aynen gelir.
+  Başlıklarınız, öz ve anahtar kelimeleriniz şablondaki yerine yazılır; ana metin, başlıklar,
+  kaynakça ve dipnotlar şablonun örnek metninin düzenini alır. Künye atıfları çalışmaya devam eder.
+- Sonuç yeni bir belgedir, açık olan makaleniz değişmez. Hazırlanan dosya yeniden okunup şablonla
+  karşılaştırılır ve sonuç madde madde yazılır; sizin doldurmanız gereken yerler ayrıca sayılır.
+- Şablon yalnız bu bilgisayarda saklanır; Künye dergilerin dosyalarını dağıtmaz.
+- Usul İslam Araştırmaları ve Mîzânü'l-Hak'ta kâğıt boyu şablondaki 16 × 23,5 cm oldu (A4 idi).
+
+## 0.5.0-beta.3.30 — TR Dizin ilahiyat dergileri
+
+- **TR Dizin'deki 58 ilahiyat dergisi daha** eklendi: Akif'ten Yakın Doğu'ya. Her biri için yazım
+  kuralları, giriş sayfası ve şablonunda varsa üst ve alt yazılar.
+- Derginin sayfası biçim kuralı vermiyorsa ya da şablonuna ulaşılamadıysa bu, derginin notunda
+  yazar; Künye o yerlere dokunmaz.
+- Oksident Mecra atıf sistemini, İslam Araştırmaları Dergisi İSAM'ın kendi usulünü istiyor; Künye'de
+  bu stiller yok: yalnız biçim uydurulur, atıf stili değiştirilmez.
+
+## 0.5.0-beta.3.29 — ESCI dergileri, üst yazılar, yanlış derginin geri alınması
+
+- **ESCI'deki ilahiyat dergileri** eklendi: Bilimname, Dinbilimleri Akademik Araştırma, Eskiyeni,
+  Hitit İlahiyat, Ilahiyat Studies, İlahiyat Tetkikleri, Kocatepe İslami İlimler, Nazariyat,
+  Sakarya ve Şırnak İlahiyat. Kurallar derginin kendi sayfasından ve açılabildiyse şablonundan
+  okundu; çelişen ve yazılmayan yerler derginin notlarında belirtilir.
+- Dergi listesi alfabetik; derginin dizini ve kuralların okunduğu tarih yazılır.
+- **Üst ve alt yazılar**: şablonunda olan dergide giriş sayfasıyla birlikte eklenir, sayfa numarası
+  dahil. Belgede olan üst yazıya dokunulmaz.
+- **Yanlış dergi seçildiyse**: doğru dergi seçilince Künye'nin önceki dergi için eklediği giriş,
+  tablo ve üst yazı kaldırılır. İçine bir şey yazdıysanız önce sorulur. Eski sürümle eklenmiş
+  giriş kendiliğinden kaldırılamaz.
+
+## 0.5.0-beta.3.28 — Giriş sayfası düzeltmesi
+
+- **Giriş sayfasını ekle**: sonuç ve hata artık düğmenin yanında yazılır (pencerenin üstünde kalıp
+  görünmüyordu). Word stil, tablo ya da sayfa sonu adımını reddederse metin yine eklenir ve
+  yapılamayan adım adıyla yazılır; metin eklenemezse nedeni ve ne yapılacağı söylenir.
+- Açılan formun başında ne yapılacağı yazar: bilgileri doldurun, sonra **Belgeye ekle**'ye basın.
+
 ## 0.5.0-beta.3.27 — Derginin giriş sayfası, dipnotların uydurulması
 
 - **Giriş sayfasını ekle** (Belge → Dergi şablonuna uydur): seçilen derginin giriş kısmı belgeye

@@ -155,6 +155,76 @@ export async function smokeDergi(browser, base, fail) {
     await context.close();
     if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
   }
+  // Word bir adımı reddederse gerisi eklenir; sonuç ve hata düğmenin yanında, ekranda görünür.
+  for (const [refuse, want] of [[["style"], "metin stilleri"], [["table", "break"], "makale bilgileri tablosu"], [["insert"], "metnini eklemeyi reddetti"], [[], "giriş sayfası eklendi"]]) {
+    const { d, errs, context } = await open(() => {});
+    await d.setViewportSize({ width: 350, height: 600 });
+    await d.evaluate((r) => { window.__doc.refuse = r; }, refuse);
+    await d.selectOption("#journal", "takrir");
+    await d.click("#journal-front");
+    await d.waitForSelector("#journal-front-add", { timeout: 8000 });
+    await d.click("#journal-front-add");
+    const said = await d.waitForSelector("#journal-front-box .j-said", { timeout: 8000 }).catch(() => fail(`giriş sonucu yanında yazmıyor (${refuse})`));
+    const text = await said.textContent();
+    if (!text.includes(want)) fail(`${refuse}: ${text}`);
+    await d.waitForTimeout(200);
+    const box = await said.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight }; });
+    if (box.top < 0 || box.bottom > box.h) fail(`${refuse}: sonuç ekranda görünmüyor ${JSON.stringify(box)}`);
+    const flow = await d.evaluate(() => window.__doc.flow.map((x) => ({ text: x.text, size: x.fmt?.font?.size })));
+    const abs = flow.find((x) => x.text?.startsWith("[Abstract"));
+    if (refuse.includes("insert") ? abs : abs?.size !== 10) fail(`${refuse}: Abstract satırı ${JSON.stringify(abs)}`);
+    if (refuse.includes("insert") && !(await d.$("#journal-front-add"))) fail("hata olunca doldurulan form kapandı");
+    await context.close();
+    if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
+  // Yanlış dergi: Künye'nin eklediği giriş ve üst yazılar gider, belge eski hâline döner.
+  const addFront = async (d, id) => {
+    await d.selectOption("#journal", id);
+    await d.waitForFunction((x) => JSON.parse(window.__doc.settings.derkenar ?? "{}").journal === x, id, { timeout: 8000 });
+    await d.click("#journal-front");
+    await d.waitForSelector("#journal-front-add", { timeout: 8000 });
+    await d.click("#journal-front-add");
+    await d.waitForSelector("#journal-front-box .j-said", { timeout: 8000 }).catch(() => fail(`${id}: giriş eklenmedi`));
+    return d.textContent("#journal-front-box .j-said");
+  };
+  const pageTexts = (d) => d.evaluate(() => Object.fromEntries(Object.entries(window.__doc.pageLines).map(([k, x]) => [k, x.text]).filter(([, t]) => t)));
+  {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    const names = await d.$$eval("#journal option", (l) => l.slice(1).map((x) => x.textContent));
+    if (names.join() !== [...names].sort((a, b) => a.localeCompare(b, "tr", { sensitivity: "base" })).join()) fail(`dergiler alfabetik değil: ${names.join(" / ")}`);
+    const before = await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, { ...x.fmt, font: { ...x.fmt?.font } }])));
+    await addFront(d, "takrir");
+    const lines = await pageTexts(d);
+    if (lines.headerPrimary !== "[Makale başlığı] • 7" || lines.headerEvenPages !== "7 • [Makale başlığı (İngilizce)]" || !lines.headerFirstPage?.startsWith("Takrir ")) fail(`üst yazılar: ${JSON.stringify(lines)}`);
+    if (!(await d.evaluate(() => window.__doc.pages[0].differentFirstPageHeaderFooter && window.__doc.pages[0].oddAndEvenPagesHeaderFooter))) fail("ilk/çift sayfa üst yazıları ayrılmadı");
+    await d.selectOption("#journal", "vanid");
+    await d.waitForSelector("#journal-front-box .j-said:has-text('Takrir için eklenen giriş sayfası kaldırıldı')", { timeout: 8000 }).catch(async () => fail(`eski giriş: ${await d.textContent("#journal-front-box")} / ${await d.textContent("#message")}`));
+    const after = await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, { ...x.fmt, font: { ...x.fmt?.font } }])));
+    if (after !== before) fail(`giriş kaldırılınca belge eski hâline dönmedi: ${after}`);
+    if (Object.keys(await pageTexts(d)).length) fail(`üst yazı kaldı: ${JSON.stringify(await pageTexts(d))}`);
+    if (await d.evaluate(() => (window.__doc.orphans ?? []).some((x) => x.tableAfter) || Object.keys(window.__doc.bookmarks).length || JSON.parse(window.__doc.settings.derkenar).front)) fail("tablo, işaret ya da kayıt kaldı");
+    await context.close();
+    if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
+  // Kullanıcının yazdığı yer sorulmadan silinmez; belgede olan üst yazıya dokunulmaz.
+  for (const keep of [true, false]) {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; window.__doc.pageLines.headerPrimary = { text: "Benim üst yazım" }; });
+    const said = await addFront(d, "kiid");
+    if (!said.includes("üst yazısı (belgede zaten yazı var)")) fail(`dolu üst yazı bildirilmedi: ${said}`);
+    await d.evaluate(() => { window.__doc.flow.find((x) => x.text?.startsWith("[Abstract")).text = "My own abstract."; window.__doc.flow.find((x) => x.tableAfter?.[0][0] === "Research Article").tableAfter[4][1] = "Based on my thesis."; });
+    await d.selectOption("#journal", "hid");
+    await d.waitForSelector("#journal-front-keep", { timeout: 8000 }).catch(async () => fail(`sorulmadı: ${await d.textContent("#journal-front-box")}`));
+    if (!(await d.textContent("#journal-front-box")).includes("My own abstract.")) fail("kullanıcının yazdığı gösterilmedi");
+    if (!(await d.evaluate(() => window.__doc.flow.some((x) => x.text === "Keywords: [at least 5 keywords, the discipline first, ending with a full stop]")))) fail("sorulmadan silindi");
+    await d.click(keep ? "#journal-front-keep" : "#journal-front-all");
+    await d.waitForSelector("#journal-front-box .j-said:has-text('kaldırıldı')", { timeout: 8000 }).catch(async () => fail(`kaldırma: ${await d.textContent("#message")}`));
+    const left = await d.evaluate(() => ({ texts: window.__doc.flow.map((x) => x.text).filter(Boolean), tables: [...window.__doc.flow, ...(window.__doc.orphans ?? [])].filter((x) => x.tableAfter).length }));
+    if (left.texts.includes("My own abstract.") !== keep || left.tables !== (keep ? 1 : 0) || left.texts.some((t) => t.startsWith("Keywords:")) || !left.texts.includes("Bu makale kısa bir özdür.")) fail(`kaldırma (${keep}): ${JSON.stringify(left)}`);
+    const lines = await pageTexts(d);
+    if (JSON.stringify(lines) !== '{"headerPrimary":"Benim üst yazım"}') fail(`üst yazılar: ${JSON.stringify(lines)}`);
+    await context.close();
+    if (errs.length) fail("giriş sayfa hatası: " + errs.join("; "));
+  }
   // Künye kaynakçayı yenileyince Künye Kaynakça stilinin girintisi kalır; stil başkaysa Künye'ninki yazılır.
   {
     const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
@@ -173,6 +243,57 @@ export async function smokeDergi(browser, base, fail) {
     if (!other.written || !other.indents) fail(`stilsiz kaynakça: ${JSON.stringify(other)}`);
     await context.close();
     if (errs.length) fail("kaynakça sayfa hatası: " + errs.join("; "));
+  }
+  // Şablonun kendisi: dosya bir kez seçilir, makale içine yerleştirilir, açık belge değişmez, yeni belge açılır.
+  {
+    const { build } = await import("esbuild");
+    const out = await build({ entryPoints: [new URL("../test/makale-docx.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", write: false });
+    const { ARTICLE, docx, template, p } = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].contents).toString("base64"));
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    await d.evaluate((bytes) => {
+      const data = bytes;
+      Office.FileType = { Compressed: "compressed" };
+      Office.context.document.getFileAsync = (_t, _o, cb) => cb({ status: "succeeded", value: { size: data.length, sliceCount: 1, getSliceAsync: (_i, c) => c({ status: "succeeded", value: { data } }), closeAsync: (c) => c() } });
+      const run = Word.run;
+      Word.run = (fn) => run((c) => fn(Object.assign(c, { application: { createDocument: (b) => ({ open() { if (window.__doc.noOpen) throw new Error("Word: NotImplemented"); window.__opened = b; } }) } })));
+    }, [...docx(ARTICLE)]);
+    const before = await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, x.fmt])));
+    if (await d.isVisible("#journal-template")) fail("dergi seçilmeden şablon bölümü açık");
+    await d.selectOption("#journal", "usul");
+    await d.waitForSelector("#journal-template-file:has-text('bir kez indirin')", { timeout: 8000 });
+    if (!(await d.$eval("#journal-template-fit", (e) => e.disabled))) fail("şablon seçilmeden düğme açık");
+    const pick = (name, bytes) => d.setInputFiles("#journal-template-pick", { name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes) });
+    await pick("form.docx", docx([p("Telif formu")]));
+    await d.waitForSelector("#journal-template-result .error:has-text('makale şablonunu seçin')", { timeout: 8000 }).catch(async () => fail(`yanlış dosya: ${await d.textContent("#journal-template")}`));
+    await pick("Usul_Makale_Sablonu.docx", template());
+    await d.waitForSelector("#journal-template-open", { timeout: 8000 }).catch(async () => fail(`şablon: ${await d.textContent("#journal-template")}`));
+    const said = await d.textContent("#journal-template-result");
+    if (said.includes("⚠") || !said.includes("kâğıt 16 × 23,5 cm") || !said.includes("Arapça öz")) fail(`şablon sonucu: ${said}`);
+    if ((await d.evaluate(() => JSON.stringify(window.__doc.flow.map((x) => [x.text, x.fmt])))) !== before) fail("şablona yerleştirme açık belgeyi değiştirdi");
+    await d.click("#journal-template-open");
+    await d.waitForFunction(() => window.__opened?.startsWith("UEsD"), null, { timeout: 8000 }).catch(() => fail("yeni belge açılmadı"));
+    if (process.env.SMOKE_SCREENSHOT) await (await d.$("#journal-box")).screenshot({ path: `${process.env.SMOKE_SCREENSHOT}/dergi-sablon.png` });
+    await d.evaluate(() => { window.__doc.noOpen = true; });
+    await d.click("#journal-template-open");
+    await d.waitForSelector("#message:has-text('indirip açın')", { timeout: 8000 }).catch(() => fail("açılamayınca indirme söylenmedi"));
+    if (!(await d.$eval("#journal-template-result a[download]", (a) => a.download.endsWith(".docx") && a.href.startsWith("blob:")))) fail("indirme bağlantısı yok");
+    // Şablon hatırlanır, başka dergiye karışmaz.
+    await d.selectOption("#journal", "milel");
+    await d.waitForSelector("#journal-template-file:has-text('bir kez indirin')", { timeout: 8000 });
+    if (await d.textContent("#journal-template-result")) fail("önceki derginin sonucu ekranda kaldı");
+    await d.selectOption("#journal", "usul");
+    await d.waitForSelector("#journal-template-file:has-text('Usul_Makale_Sablonu.docx')", { timeout: 8000 }).catch(() => fail("şablon hatırlanmadı"));
+    // Büyük makale: 6.000 paragraf.
+    if (process.env.DERGI_PERF) {
+      const big = docx([...ARTICLE.slice(0, 10), ...Array.from({ length: 6000 }, () => ARTICLE[9]), ...ARTICLE.slice(10)]);
+      await d.evaluate((b) => { const data = Uint8Array.from(atob(b), (c) => c.charCodeAt(0)); Office.context.document.getFileAsync = (_t, _o, cb) => cb({ status: "succeeded", value: { size: data.length, sliceCount: 1, getSliceAsync: (_i, c) => c({ status: "succeeded", value: { data } }), closeAsync: (c) => c() } }); }, Buffer.from(big).toString("base64"));
+      const t0 = Date.now();
+      await d.click("#journal-template-fit");
+      await d.waitForSelector("#journal-template-open", { timeout: 100000 });
+      console.log(`şablona yerleştirme, 6.000 paragraf: ${Date.now() - t0} ms`);
+    }
+    await context.close();
+    if (errs.length) fail("şablon sayfa hatası: " + errs.join("; "));
   }
   // Künye Komut.
   {

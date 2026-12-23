@@ -320,7 +320,8 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   const notes: ParaChange[] = [];
   let mixed = 0;
 
-  const style = j.styles.includes(d.style) ? null : j.styles[0]!;
+  // No style: the journal wants one Künye does not have.
+  const style = j.styles.includes(d.style) ? null : j.styles[0] ?? null;
   if (style) differences.push({ group: "atif", label: "Atıf stili", now: d.style, want: style });
 
   const sections: { index: number; patch: Partial<SectionSetup> }[] = [];
@@ -382,7 +383,7 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   d.paras.forEach((p, index) => {
     const role = parts.roles[index]!;
     const at = parts.inSection[index];
-    const key: TextStyle | null = role === "body" ? "metin" : role === "bibliography" ? "kaynakca" : role === "abstract" || role === "keywords" ? (at === "oz" || at === "anahtar" ? "oz" : "abstract") : null;
+    const key: TextStyle | null = role === "body" ? "metin" : role === "bibliography" ? "kaynakca" : role === "abstract" || role === "keywords" ? (at === "oz" || at === "anahtar" ? "oz" : at === "extended" && j.extended ? null : "abstract") : null;
     if (key && styleOf.has(key) && !mostlyArabic(p.text)) {
       used.add(key);
       if (p.style !== TEXT_STYLES[key]) {
@@ -390,8 +391,8 @@ export function planFor(j: Journal, d: DocInfo): Plan {
         note1(STYLE_GROUP[key], "style", "Stil", p.style || "—", TEXT_STYLES[key]);
       }
     }
-    const [group, rule] = groupOf[parts.roles[index]!] ?? [];
     const s = parts.inSection[index];
+    const [group, rule] = role === "abstract" && s === "extended" && j.extended ? (["oz", j.extended] as const) : groupOf[role] ?? [];
     const own = group === "baslik" && s && s !== "ek" && sectionOf(p.text)?.name === s ? j.headings?.[s] : undefined;
     if (group && rule) compare(p, index, group, own ?? rule, paras);
   });
