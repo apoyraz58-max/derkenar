@@ -444,12 +444,12 @@ export const TRDIZIN: readonly JournalData[] = [
   }, { note: "Derginin sırası; İngilizce geniş özet sona eklenir.", extended: "end", title: { font: "Candara", size: 14 } }),
   entry({
     id: "mizan", name: "Mîzânü'l-Hak: İslami İlimler Dergisi", publisher: "İzmir Katip Çelebi Üniversitesi", updated: "2026-12-18", sources: ["sayfa", "şablon"],
-    page: { ...A4, top: 1.3, right: 2.5, bottom: 1.3, left: 2.5 },
+    page: { width: 16, height: 23.5, top: 1.3, right: 2.5, bottom: 1.3, left: 2.5 },
     body: r("Calibri", 10, 1, 0, 6, 0), abstract: { font: "Calibri", size: 6.5, line: 1.1, before: 6, after: 6, justify: true }, heading: { font: "Calibri", size: 11, bold: true, before: 24, after: 6 },
     headings: { oz: { font: "Calibri", bold: true }, abstract: { font: "Calibri", bold: true } },
     bibliography: r("Calibri", 9, 1, 0, 3, -1), footnote: r("Calibri", 8, 1, 1, 1, -0.5),
     styles: NOTE, abstractWords: { min: 150, max: 200 }, keywords: { min: 5, max: 5 }, required: REQUIRED,
-    notes: ["Kâğıt sayfada A4, şablonda 16×23,5 cm; sayfadaki esas alındı.", "Arapça XB Zar'la yazılır (metin 11, dipnot 8). Dipnot numarasından sonra bir sekme konur.", NO_LENGTH, TOOL],
+    notes: ["Kâğıt sayfada A4, şablonda 16×23,5 cm; şablondaki esas alındı.", "Arapça XB Zar'la yazılır (metin 11, dipnot 8). Dipnot numarasından sonra bir sekme konur.", NO_LENGTH, TOOL],
   }, {
     note: "Derginin şablonundaki sıra ve üst yazılar. Yazar adı şablonun üst yazısında geçer; Künye onu yazmaz.", title: { font: "Calibri", size: 20, center: false },
     pageLines: [header({ font: "Calibri", size: 7 }, "{baslik}", "all", { center: true }), ...pages("Calibri", 9, { center: true })],
@@ -609,12 +609,12 @@ export const TRDIZIN: readonly JournalData[] = [
   }),
   entry({
     id: "usul", name: "Usul İslam Araştırmaları", publisher: "İstanbul Sabahattin Zaim Üniversitesi", updated: "2025-06-18", sources: ["sayfa", "şablon"],
-    page: { ...A4, top: 2.5, right: 2, bottom: 2, left: 2 },
+    page: { width: 16, height: 23.5, top: 2.5, right: 2, bottom: 2, left: 2 },
     body: r(TR, 10.5, 1.25, 6, 6, 1), abstract: r(TR, 9, 1, 0, 0, 0, 1), heading: { font: TR, size: 11, bold: true, before: 12, after: 6, first: 0, left: 1 },
     headings: { oz: { font: TR, size: 9, bold: true }, abstract: { font: TR, size: 9, bold: true } },
     bibliography: r(TR, 9, 1, 6, 6, -1), footnote: r(TR, 8, 1, 0, 0, -0.5),
     styles: ISNAD, abstractWords: { min: 150, max: 250 }, required: REQUIRED,
-    notes: ["Kâğıt sayfada A4, şablonda 16×23,5 cm; sayfadaki esas alındı.", "Öz Türkçe, İngilizce ve Arapça istenir; Arapça başlık ve özü (Traditional Arabic) siz ekleyin. Öz sağdan da 1 cm içeridedir.", "Blok alıntı 9 punto, soldan 1,25 cm içeridedir.", EITHER, NO_LENGTH],
+    notes: ["Kâğıt sayfada A4, şablonda 16×23,5 cm; şablondaki esas alındı.", "Öz Türkçe, İngilizce ve Arapça istenir; Arapça başlık ve öz (Traditional Arabic) şablon dosyasıyla gelir; şablonsuz uydurmada siz ekleyin. Öz sağdan da 1 cm içeridedir.", "Blok alıntı 9 punto, soldan 1,25 cm içeridedir.", EITHER, NO_LENGTH],
   }, {
     note: "Derginin sırası. Unvan, kurum, e-posta ve ORCID yazar adına bağlı * dipnotunda istenir; Künye onu adın altına yazar, dipnota siz taşıyın.",
     title: { font: TR, size: 13, line: 1.5, before: 12, after: 12 }, author: author({ font: TR, size: 12, line: 1.5, before: 12, after: 12, right: true }, { font: TR, size: 8 }),

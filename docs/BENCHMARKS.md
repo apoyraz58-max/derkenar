@@ -1377,3 +1377,9 @@ Aynı gün, dipnotlar da tek tek karşılaştırılırken: 150 paragraf ve 75 di
 İlk sürüm bölüm metnini her paragrafta yeniden birleştiriyordu: 10.000 paragrafta 9,2 sn; satır listesine
 geçildi. Yalnız "Farkları göster" ve "Seçilenleri uydur" ile çalışır. **Word'ün paragraf biçimlerini okuma
 ve yazma süresi ölçülmedi.**
+
+## 23 Aralık 2026 — Makaleyi şablona yerleştirme (W6.02)
+
+Chromium, taklit Word; `DERGI_PERF=1 node scripts/dergi-smoke.mjs`. 6.000 paragraf ve dipnotlu makale:
+okuma, yerleştirme, yeniden okuyup karşılaştırma toplam 2,8 sn (yalnız düğmeye basınca çalışır).
+Word'ün belgeyi verme ve yeni belgeyi açma süresi bunun dışındadır, ölçülmedi.

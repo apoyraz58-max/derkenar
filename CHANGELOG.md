@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.31 — Makaleyi derginin kendi şablonuna yerleştirme
+
+- **Şablonun kendisine yerleştir** (Belge → Dergi şablonuna uydur): derginin Word şablonunu bir kez
+  seçin; makaleniz onun içine yerleştirilir. Kâğıt boyu, kenarlar, giriş sayfaları, Arapça öz dahil
+  bütün diller, tablolar, logolar, dipnotlu yazar bilgisi, üst ve alt yazılar şablondan aynen gelir.
+  Başlıklarınız, öz ve anahtar kelimeleriniz şablondaki yerine yazılır; ana metin, başlıklar,
+  kaynakça ve dipnotlar şablonun örnek metninin düzenini alır. Künye atıfları çalışmaya devam eder.
+- Sonuç yeni bir belgedir, açık olan makaleniz değişmez. Hazırlanan dosya yeniden okunup şablonla
+  karşılaştırılır ve sonuç madde madde yazılır; sizin doldurmanız gereken yerler ayrıca sayılır.
+- Şablon yalnız bu bilgisayarda saklanır; Künye dergilerin dosyalarını dağıtmaz.
+- Usul İslam Araştırmaları ve Mîzânü'l-Hak'ta kâğıt boyu şablondaki 16 × 23,5 cm oldu (A4 idi).
+
 ## 0.5.0-beta.3.30 — TR Dizin ilahiyat dergileri
 
 - **TR Dizin'deki 58 ilahiyat dergisi daha** eklendi: Akif'ten Yakın Doğu'ya. Her biri için yazım

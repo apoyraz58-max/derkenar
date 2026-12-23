@@ -7,7 +7,10 @@ import { JOURNALS, type Journal, journalById } from "../../core/dergiler.js";
 import { type Difference, type Group, GROUP_TITLES, type Plan, planFor, textStyleTargets } from "../../core/dergiprofil.js";
 import { AUTHOR_FIELDS, FIELD_LABELS, FRONT, type FieldId, type Fields, type FrontMatter, fieldsOf, fillPageLines, frontStatus, planInsertions } from "../../core/dergigiris.js";
 import { applyLayout, insertFront, inspectFront, readLayout, removeFront } from "../dergi-word.js";
+import { type Fitted, fitToTemplate } from "../dergisablon.js";
 import { getMeta, setMeta } from "../store.js";
+import { supports } from "../yapi.js";
+import { documentFile } from "./vefeyat-import.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
 import { $, doc, h, run, serial, setMessage, showView, styleTitle } from "./core.js";
@@ -28,6 +31,7 @@ function renderAbout(): void {
   const j = chosen();
   $("journal-check").toggleAttribute("disabled", !j);
   $("journal-front").toggleAttribute("disabled", !j || !FRONT[j.id]);
+  void renderTemplate();
   $("journal-about").replaceChildren(...(j ? [
     h("p", { class: "small" }, j.publisher ? `${j.publisher}. ` : "", "Kaynak: ", h("a", { href: j.url, target: "_blank", rel: "noopener noreferrer" }, "derginin yazım kuralları"),
       j.sources.includes("şablon") ? " ve Word şablonu" : "", `; ${day(j.checked)} tarihinde okundu.${j.indexes ? ` Dizin: ${j.indexes.join(", ")}.` : ""} Göndermeden önce sayfanın değişmediğine bakın.`),
@@ -76,6 +80,108 @@ async function apply(j: Journal, groups: ReadonlySet<Group>): Promise<void> {
   const text = `${j.name}: ${done || "biçim"} uyduruldu.${r.kept ? ` ${r.kept} paragrafta italik yazı bozulmasın diye stil değiştirilmedi, yalnız biçim uyduruldu.` : ""} Geri almak için Word'de Geri Al (Ctrl+Z).`;
   setMessage(text, "success");
   said.textContent = `${text} ${said.textContent ?? ""}`;
+}
+
+// ---------------------------------------------------------------- şablonun kendisi
+
+/** The journal's own file, kept on this computer only: Künye neither ships nor sends it. */
+interface Template {
+  readonly name: string;
+  readonly date: string;
+  readonly bytes: Uint8Array;
+}
+const templateKey = (id: string) => `dergi:sablon:${id}`;
+const MAX_TEMPLATE = 30 * 1024 * 1024;
+let ready: string | null = null;
+
+const XML = {
+  parse(text: string): Document {
+    const d = new DOMParser().parseFromString(text, "application/xml");
+    if (d.getElementsByTagName("parsererror").length) throw new Error("Dosyanın bir bölümü okunamadı; Word'de açıp yeniden kaydedin ve bir daha deneyin.");
+    return d;
+  },
+  serialize: (d: Document) => new XMLSerializer().serializeToString(d),
+};
+
+async function renderTemplate(): Promise<void> {
+  const j = chosen();
+  $("journal-template").hidden = !j;
+  $("journal-template-result").replaceChildren();
+  $<HTMLInputElement>("journal-template-pick").value = "";
+  if (ready) (URL.revokeObjectURL(ready), (ready = null));
+  if (!j) return;
+  const have = await getMeta<Template>(templateKey(j.id)).catch(() => undefined);
+  if (chosen()?.id !== j.id) return;
+  $("journal-template-fit").toggleAttribute("disabled", !have);
+  $("journal-template-file").replaceChildren(...(have
+    ? [h("strong", {}, "Kayıtlı şablon: "), `${have.name} (${day(have.date)}). Dergi şablonu yenilediyse yenisini seçin.`]
+    : [h("a", { href: j.url, target: "_blank", rel: "noopener noreferrer" }, "Derginin sayfasından"), " makale şablonunu bir kez indirin, sonra aşağıdan seçin. Künye onu bu bilgisayarda saklar; bir daha sormaz."]));
+}
+
+async function pickTemplate(): Promise<void> {
+  const j = chosen();
+  const f = $<HTMLInputElement>("journal-template-pick").files?.[0];
+  if (!j || !f) return;
+  if (f.size > MAX_TEMPLATE) throw new Error("Bu dosya bir makale şablonu için çok büyük (30 MB üstü).");
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  await setMeta(templateKey(j.id), { name: f.name, date: new Date().toISOString().slice(0, 10), bytes } satisfies Template);
+  await renderTemplate();
+  await fit();
+}
+
+const base64 = (bytes: Uint8Array): Promise<string> => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).split(",")[1]!);
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(new Blob([bytes.slice()]));
+});
+
+async function openFitted(bytes: Uint8Array): Promise<void> {
+  const data = await base64(bytes);
+  try {
+    await Word.run(async (context) => {
+      context.application.createDocument(data).open();
+      await context.sync();
+    });
+    setMessage("Şablona yerleştirilmiş makale yeni pencerede açıldı. Farklı Kaydet ile adını verip kaydedin.", "success");
+  } catch (e) {
+    console.error(e);
+    setMessage("Word yeni belgeyi kendisi açamadı. Yanındaki bağlantıdan dosyayı indirip açın.", "warning");
+  }
+}
+
+async function fit(): Promise<void> {
+  const j = chosen();
+  const box = $("journal-template-result");
+  try {
+    const template = j && (await getMeta<Template>(templateKey(j.id)));
+    if (!j || !template) return;
+    box.replaceChildren(h("p", { class: "muted small", role: "status" }, "Makale okunuyor…"));
+    const article = await serial(documentFile);
+    if (!article) throw new Error("Word açık belgeyi veremedi. Belgeyi kaydedip yeniden deneyin.");
+    box.replaceChildren(h("p", { class: "muted small", role: "status" }, "Şablona yerleştiriliyor…"));
+    await new Promise((r) => setTimeout(r));
+    const r = await measure("şablona yerleştirme", async () => fitToTemplate(article, template.bytes, XML, j), (x) => ({ bayt: x.bytes.length }));
+    if (chosen()?.id === j.id) renderFitted(j, r);
+  } catch (e) {
+    box.replaceChildren(h("p", { class: "message error", role: "alert" }, e instanceof Error ? e.message : String(e)));
+    throw e;
+  }
+}
+
+function renderFitted(j: Journal, r: Fitted): void {
+  const bad = r.checks.filter((c) => !c.ok).length;
+  ready = URL.createObjectURL(new Blob([r.bytes.slice()], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+  const link = h("a", { href: ready, download: `${j.name.replace(/[^\p{L}\p{N}]+/gu, "-")}-makale.docx` }, "Dosyayı indir (.docx)");
+  $("journal-template-result").replaceChildren(
+    h("p", { class: `message ${bad ? "warning" : "success"}`, role: "status" }, bad ? `Belge hazır; ${bad} noktaya bakın. Hazırlanan dosya şablonla karşılaştırıldı:` : "Belge hazır. Hazırlanan dosya yeniden okunup şablonla karşılaştırıldı; hepsi uyuyor:"),
+    h("ul", { class: "plain small j-checks" }, ...r.checks.map((c) => h("li", {}, c.ok ? "✓ " : "⚠ ", h("strong", {}, c.label), `: ${c.detail}`))),
+    h("p", { class: "small" }, h("strong", {}, "Size kalanlar")),
+    h("ul", { class: "small j-todo" }, ...r.todo.map((t) => h("li", {}, t))),
+    h("div", { class: "actions" },
+      supports("1.3") ? h("button", { type: "button", id: "journal-template-open", class: "primary", onclick: () => void run("Yeni belge açılıyor", () => openFitted(r.bytes)) }, "Yeni belge olarak aç") : "", link),
+  );
+  setMessage(`${j.name}: makaleniz şablona yerleştirildi. Açık olan belgeniz değişmedi.`, bad ? "warning" : "success");
 }
 
 // ---------------------------------------------------------------- giriş sayfası
@@ -199,6 +305,8 @@ export function wireJournal(): void {
     await serial(() => word.saveState(d));
     await told(replaceFront)();
   });
+  $("journal-template-pick").onchange = () => void run("Şablona yerleştiriliyor", pickTemplate);
+  $("journal-template-fit").onclick = () => void run("Şablona yerleştiriliyor", fit);
   $("journal-front").onclick = () => void run("Belge okunuyor", told(openFront));
   $("journal-check").onclick = () => void run("Belge dergiye göre denetleniyor", check);
 }
