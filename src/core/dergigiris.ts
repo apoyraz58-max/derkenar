@@ -8,6 +8,7 @@
  */
 import type { ParaRule } from "./dergiler.js";
 import { ESCI } from "./dergi-esci.js";
+import { TRDIZIN } from "./dergi-trdizin.js";
 import { type FieldId, type Fields, type FrontMatter, type FrontPart, type Line, type PageLine, footer, header, section, title } from "./dergiparca.js";
 import { type ParaInfo, type TextStyle, readParts, sectionOf } from "./dergiprofil.js";
 
@@ -178,7 +179,7 @@ const FIRST_FIVE: Readonly<Record<string, FrontMatter>> = {
 
 export const FRONT: Readonly<Record<string, FrontMatter>> = {
   ...FIRST_FIVE,
-  ...Object.fromEntries(ESCI.flatMap((x) => (x.front ? [[x.journal.id, x.front]] : []))),
+  ...Object.fromEntries([...ESCI, ...TRDIZIN].flatMap((x) => (x.front ? [[x.journal.id, x.front]] : []))),
 };
 
 /** The fields a journal's front matter uses. */

@@ -68,7 +68,7 @@ async function check(): Promise<void> {
 async function apply(j: Journal, groups: ReadonlySet<Group>): Promise<void> {
   if (!groups.size) return setMessage("Uydurulacak bir şey seçilmedi.", "info");
   // The style first: it rewrites the citations and the bibliography, which are then laid out.
-  if (groups.has("atif") && !j.styles.includes(doc().style)) await changeStyle(j.styles[0]!);
+  if (groups.has("atif") && j.styles.length && !j.styles.includes(doc().style)) await changeStyle(j.styles[0]!);
   const r = await serial(() => applyLayout(doc().style, groups, (d) => planFor(j, d)));
   await check();
   const said = $("journal-status");

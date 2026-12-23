@@ -329,6 +329,7 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | AC-W6.02-19 | Z | Dergi listesi Türk alfabesine göre sıralıdır; ESCI'deki ilahiyat dergileri listededir, her derginin dizini ve okunduğu tarih yazılır |
 | AC-W6.02-20 | Z | Şablonunda üst ve alt yazı olan dergide bunlar da eklenir (sayfa numarası Word alanıdır, ilk ve çift sayfa ayrılır); belgede olan üst yazıya dokunulmaz ve adıyla bildirilir; dergi istemiyorsa eklenmez |
 | AC-W6.02-21 | Z | Başka dergi seçilince Künye'nin önceki dergi için eklediği giriş, tablo ve üst yazı kaldırılır; kullanıcı içine yazdıysa önce yazdıkları gösterilir ve sorulur; belgenin kalanı değişmez (taklit Word) |
+| AC-W6.02-22 | Z | TR Dizin'deki ilahiyat dergileri listededir; okunamayan ya da çelişen kural derginin notunda yazar, tahmin edilmez; giriş sayfası derginin kendi kurallarıyla denetlenince fark vermez; Künye'de olmayan bir atıf sistemi isteyen dergide atıf stiline dokunulmaz |
 | AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
 
 ## E0.01 — Proje hafızası

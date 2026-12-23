@@ -8,6 +8,7 @@
  */
 
 import { ESCI } from "./dergi-esci.js";
+import { TRDIZIN } from "./dergi-trdizin.js";
 
 /** Lengths in cm, spaces and sizes in points, line spacing as a multiple (1 = tek). */
 export interface ParaRule {
@@ -178,6 +179,6 @@ const FIRST_FIVE: readonly Journal[] = [
 ];
 
 /** In Turkish alphabetical order. */
-export const JOURNALS: readonly Journal[] = [...FIRST_FIVE, ...ESCI.map((x) => x.journal)].sort((a, b) => a.name.localeCompare(b.name, "tr", { sensitivity: "base" }));
+export const JOURNALS: readonly Journal[] = [...FIRST_FIVE, ...[...ESCI, ...TRDIZIN].map((x) => x.journal)].sort((a, b) => a.name.localeCompare(b.name, "tr", { sensitivity: "base" }));
 
 export const journalById = (id: string | undefined): Journal | undefined => JOURNALS.find((j) => j.id === id);

@@ -10,16 +10,25 @@ const doc = (paras: ParaInfo[], more: Partial<DocInfo> = {}): DocInfo => ({ para
 const vanid = journalById("vanid")!, samer = journalById("samer")!, milel = journalById("milel")!, cuid = journalById("cuid")!, takrir = journalById("takrir")!;
 const texts = (d: DocInfo, j = vanid) => planFor(j, d).findings.map((f) => f.text).join("\n");
 
+// Yalnız birkaç kural yazan dergiler; -1: sayfa biçim kuralı vermiyor.
+const FEW: Record<string, number> = { is: 2, nazariyat: 2, auifd: 2, iuislamtd: 2, sufiyye: 2, spiritualpc: 0, emakalat: -1, k7auifd: -1, tasavvur: -1 };
+
 describe("dergi profilleri: veri", () => {
   it("her profil kaynaklı, tarihli ve var olan stile bağlıdır", () => {
     expect(new Set(JOURNALS.map((j) => j.id)).size).toBe(JOURNALS.length);
     for (const j of JOURNALS) {
-      expect(j.url).toMatch(/^https:\/\/dergipark\.org\.tr\/tr\/pub\/[a-z]+\/writing-rules$/);
+      expect(j.url).toMatch(/^https:\/\/dergipark\.org\.tr\/tr\/pub\/[a-z0-9]+\/writing-rules$/);
       expect(j.checked).toMatch(/^\d{4}-\d\d-\d\d$/);
       expect(j.sources.length).toBeGreaterThan(0);
       for (const s of j.styles) expect(BUILTIN_STYLES.some((b) => b.id === s)).toBe(true);
       expect(JSON.stringify(j)).not.toMatch(/zotero/i); // arayüzde adı geçmez
     }
+  });
+  it("derginin istediği stil Künye'de yoksa atıf stiline dokunulmaz", () => {
+    const oksident = journalById("oksident")!;
+    expect(oksident.styles).toEqual([]);
+    expect(JOURNALS.filter((j) => !j.styles.length).map((j) => j.id)).toEqual(["oksident"]);
+    expect(planFor(oksident, doc([p("metin")])).style).toBeNull();
   });
   it("derginin yazmadığı ya da çelişen kural boş kalır", () => {
     expect(samer.abstractWords).toBeUndefined();
@@ -68,8 +77,7 @@ describe("farklar ve uygulanacak değerler", () => {
       const paras = d.paras.map((x, i) => ({ ...x, ...plan.paras.find((y) => y.index === i)?.patch })) as ParaInfo[];
       const sections = d.sections!.map((s, i) => ({ ...s, ...plan.sections.find((y) => y.index === i)?.patch }));
       const again = planFor(j, { ...d, style: plan.style ?? d.style, paras, sections, noteStyle: { ...d.noteStyle!, ...plan.note } as DocInfo["noteStyle"] });
-      // Yalnız birkaç kural yazan dergiler.
-      expect(plan.differences.length, j.id).toBeGreaterThan(["is", "nazariyat"].includes(j.id) ? 2 : 5);
+      expect(plan.differences.length, j.id).toBeGreaterThan(FEW[j.id] ?? 5);
       expect(again.differences, j.id).toEqual([]);
     }
   });

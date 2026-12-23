@@ -20,8 +20,8 @@ describe("derginin giriş sayfası", () => {
     for (const j of JOURNALS) {
       const f = FRONT[j.id];
       if (!f) {
-        // Ilahiyat Studies: sayfası giriş bölümlerini anlatmıyor.
-        expect(["is"], j.id).toContain(j.id);
+        // Ilahiyat Studies: sayfası giriş bölümlerini anlatmıyor; Spiritual Psychology: İngilizce, başlık sayfası ayrı dosya.
+        expect(["is", "spiritualpc"], j.id).toContain(j.id);
         continue;
       }
       const base = [h("Giriş"), p("metin"), h("Sonuç"), p("metin"), h("Kaynakça"), p("Eser.")];
@@ -40,6 +40,16 @@ describe("derginin giriş sayfası", () => {
     expect(fieldsOf(FRONT.cuid!)).toEqual(["baslik", "baslikEn"]);
     expect(fieldsOf(FRONT.samer!)).toEqual(["baslik", "baslikEn"]);
     expect(fieldsOf(FRONT.vanid!)).toContain("orcid");
+  });
+  it("iki başlığı üstte isteyen dergide başlıklar yazardan önce gelir; önce İngilizce öz isteyende sıra odur", () => {
+    const ids = (id: string) => FRONT[id]!.parts.map((x) => x.id);
+    expect(ids("beuifd").slice(0, 5)).toEqual(["kapak", "kapakEn", "yazar", "oz", "anahtar"]);
+    expect(ids("amailad")).toEqual(["kapak", "kapakEn", "yazar", "abstract", "keywords", "oz", "anahtar"]);
+    expect(ids("hadith").slice(0, 4)).toEqual(["kapakEn", "abstract", "keywords", "kapak"]);
+    expect(FRONT.firatilahiyat!.parts.find((x) => x.id === "yazar")!.later).toBe(true);
+  });
+  it("sayfa numarası istemeyen dergide üst yazıya numara konmaz", () => {
+    for (const id of ["yaduitmed", "ydoguilaf"]) expect(JSON.stringify(FRONT[id]!.pageLines), id).not.toContain("{sayfa}");
   });
   it("boş alan köşeli parantezle kalır", () => {
     expect(fillLine("{yazar} | {orcid}", { yazar: " Ali Veli " })).toBe("Ali Veli | [ORCID]");
@@ -77,7 +87,7 @@ describe("üst yazı ve eklenen girişin geri alınması", () => {
     expect(fillPageLines(FRONT.cuid!, {})).toEqual([]);
   });
   it("üst yazı eklenmesin diyen dergide üst yazı yoktur", () => {
-    for (const id of ["vanid", "hid", "bilimname"]) expect(FRONT[id]!.pageLines ?? [], id).toEqual([]);
+    for (const id of ["vanid", "hid", "bilimname", "atebe", "ihad", "ijisef", "uluid", "omuifd"]) expect(FRONT[id]!.pageLines ?? [], id).toEqual([]);
   });
   it("kullanıcının yazdığı ya da değiştirdiği paragraf ayrılır; boş ve aynı kalan Künye'nindir", () => {
     const block = { texts: ["Öz", "[Öz: 250 kelime]", "Etik Beyan"] };

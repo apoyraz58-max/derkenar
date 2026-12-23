@@ -320,7 +320,8 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   const notes: ParaChange[] = [];
   let mixed = 0;
 
-  const style = j.styles.includes(d.style) ? null : j.styles[0]!;
+  // No style: the journal wants one Künye does not have.
+  const style = j.styles.includes(d.style) ? null : j.styles[0] ?? null;
   if (style) differences.push({ group: "atif", label: "Atıf stili", now: d.style, want: style });
 
   const sections: { index: number; patch: Partial<SectionSetup> }[] = [];
