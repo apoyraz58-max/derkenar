@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.35 — Kavramlara atıf, ayınlı yazımlar
+
+- Terimler: her DİA maddesinin altında **Atıf yap** düğmesi. İmlecin bulunduğu yere (seçili kelime
+  varsa hemen ardına) maddeye, DİA'daki cilt ve sayfa aralığıyla atıf ekler.
+- "ta‘rîf" gibi, DİA'nın düz yazdığı (tarif) ayınlı ya da hemzeli kelimeler de listelenir. Bütün
+  belge denetlenirken bunlar en altta ve işaretsizdir; tek kelime seçip denetleyince işaretli gelir.
+  Başka bir terim olabilecekler (câmi‘ / cami, i‘câz / îcâz) önerilmez.
+
 ## 0.5.0-beta.3.34 — Şablona yerleştirmede kapak, anahtar kelimeler ve uyarılar
 
 - Şablonda anahtar kelimelere yer ayrılmamışsa **Anahtar Kelimeler** Öz'ün, **Keywords** Abstract'ın

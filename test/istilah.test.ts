@@ -203,3 +203,25 @@ describe("ortasında hemze olan terimler", () => {
     expect(idx.terms.has("kuran")).toBe(false);
   });
 });
+
+describe("DİA'dakinden ayrıntılı yazılış", () => {
+  const dia = [...entries, e(50, "Tarif", "Bir nesnenin ne olduğunu açıklayan söz anlamında mantık ve usul terimi."), e(51, "et-Ta‘rîf", "Bir âlimin tasavvufa dair eseri.")];
+  const idx = buildIndex(dia);
+  const corpus = buildCorpus(dia, idx);
+
+  it("ta‘rîf için tarif önerilir ama emin olunmadığı söylenir; kesin düzeltmelerden sonra gelir", () => {
+    const f = termFixes("Bu ta‘rîf, ta‘rîfle; ta‘rîf ve kelam.", idx, corpus);
+    expect(f.map((x) => [x.from, x.to, x.doubt])).toEqual([["kelam", "kelâm", undefined], ["ta‘rîf", "tarif", "ayrinti"], ["ta‘rîfle", "tarifle", "ayrinti"]]);
+  });
+
+  it("ayınlısı başka bir terim olan ya da kesmesi ek ayıran kelimeye öneri yapılmaz", () => {
+    const more = [...dia, e(52, "Câmi‘", "Çeşitli konulara dair hadisleri içeren kitap anlamında hadis terimi."), e(53, "Cami", "Müslümanların ibadet yeri."),
+      e(54, "Îcâz", "Az sözle çok mâna anlatma anlamında belâgat terimi."), e(55, "İ‘câz", "(ö. 900) Kur’an’ın i‘câzı üzerine yazan âlim."), e(56, "Hafiye", "Gizli görevli anlamında tarih terimi."), e(57, "Hafiye", "Gizli görevli için kullanılan terim.")];
+    const i2 = buildIndex(more);
+    expect(termFixes("câmi‘, i‘câz, Hâfî’ye", i2, buildCorpus(more, i2))).toEqual([]);
+  });
+
+  it("kelimenin başındaki tırnak ayın sayılmaz", () => {
+    expect(termFixes("Bu ‘tarif’ ve ‘kelâm’ sözü.", idx, corpus)).toEqual([]);
+  });
+});

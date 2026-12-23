@@ -1082,6 +1082,26 @@ export async function selectedText(): Promise<string> {
   });
 }
 
+/**
+ * The selection's end goes back before its trailing spaces (Word selects "tarif " on a double click),
+ * so a note's mark stands right after the word. Nothing moves when it cannot be done.
+ */
+export async function trimSelection(): Promise<void> {
+  await Word.run(async (context) => {
+    const sel = context.document.getSelection();
+    sel.load("text");
+    await context.sync();
+    const text = sel.text.trimEnd();
+    if (!text || text === sel.text || text.length > 80 || /[\r\n\t^]/.test(text)) return;
+    const found = sel.search(text, { matchCase: true });
+    found.load("items");
+    await context.sync();
+    if (found.items.length !== 1) return;
+    found.items[0]!.select();
+    await context.sync();
+  }).catch(() => undefined);
+}
+
 /** The main text only (no notes). */
 export async function bodyText(): Promise<string> {
   return Word.run(async (context) => {

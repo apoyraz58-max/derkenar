@@ -11,8 +11,10 @@ import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermF
 import { htmlToText } from "../../core/html.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
+import { diaItem } from "../../core/builtin.js";
 import { diaEntries } from "./builtin.js";
-import { $, doc, h, run, serial, setMessage } from "./core.js";
+import { citeNow, renderBasket } from "./cite.js";
+import { $, S, doc, h, run, serial, setMessage } from "./core.js";
 
 async function wikidataNames(): Promise<Record<string, WikidataNames>> {
   try {
@@ -47,6 +49,31 @@ function namesLine(n: WikidataNames): HTMLElement {
   );
 }
 
+/**
+ * Atıf yap: DİA's article on the term is cited where the cursor is (after the selected word), with the
+ * article's own page range. The work enters the library like any other the user cites.
+ */
+async function citeTerm(t: Term): Promise<void> {
+  const e = (await diaEntries()).find((x) => x.n === t.id);
+  if (!e) return setMessage("DİA maddesinin künyesi yüklenemedi (bağlantıyı denetleyin).", "warning");
+  const io = await import("./io.js");
+  const [item] = await io.addParsed([diaItem(e)]);
+  if (!item) return;
+  // A citation being prepared on the Atıf tab is put back afterwards.
+  const kept = !S.editing && S.basketDirty ? S.basket.map((r) => ({ ...r })) : [];
+  await serial(() => word.trimSelection());
+  // insert() reports its own trouble (a text box, a citation edited by hand); it is not covered by "eklendi".
+  const done = await citeNow([{ id: item.key, ...(e.pg ? { locator: e.pg } : {}) }]);
+  if (!done) return;
+  if (kept.length) {
+    S.basket = kept;
+    S.basketDirty = true;
+    renderBasket();
+  }
+  const where = [e.v && e.pg ? `${e.v}/${e.pg}` : e.v ?? e.pg].filter(Boolean).join("");
+  if (!$("message").textContent?.trim()) setMessage(`DİA'nın "${t.title}" maddesine atıf yapıldı${where ? ` (${where})` : ""}.${e.pg ? "" : " Maddenin sayfası kayıtta yok; dipnota kendiniz ekleyin."}${e.r?.length ? ` Kontrol edilecek: ${e.r.join("; ")}.` : ""}`, e.pg && !e.r?.length ? "success" : "warning");
+}
+
 function termLine(t: Term): HTMLElement {
   const where = [t.source.volume && t.source.pages ? `${t.source.volume}/${t.source.pages}` : t.source.volume, t.source.year].filter(Boolean).join(", ");
   return h("li", { class: "term" },
@@ -54,6 +81,7 @@ function termLine(t: Term): HTMLElement {
     t.disciplines.length ? h("span", { class: "muted" }, ` · ${t.disciplines.join(", ")}`) : null,
     h("div", { class: "small" }, t.definition),
     t.names ? namesLine(t.names) : h("div", { class: "small muted" }, "Arapça ve İngilizce ad: kaynakta yok."),
+    h("div", {}, h("button", { type: "button", class: "link t-cite", title: "İmlecin bulunduğu yere, seçili kelime varsa hemen ardına, DİA'nın bu maddesine sayfa aralığıyla atıf ekler", onclick: () => void citeTerm(t).catch((e: unknown) => setMessage(`Atıf yapılamadı: ${e instanceof Error ? e.message : String(e)}`, "error")) }, `Atıf yap${t.source.pages ? ` (${[t.source.volume, t.source.pages].filter(Boolean).join("/")})` : ""}`)),
     h("div", { class: "small muted" },
       `DİA${where ? `, ${where}` : ""}`,
       ...(t.source.web ? [" · ", h("a", { href: DIA_WEB + t.source.web, target: "_blank", rel: "noopener noreferrer" }, "Madde")] : []),
@@ -149,13 +177,15 @@ function findingRow(f: TermFinding): HTMLElement {
 }
 
 const plural = (f: TermFix) => `${f.count}${f.quoted ? `, ${f.quoted === f.count ? "tırnak içinde" : `${f.quoted}'i tırnak içinde`}` : ""}`;
-const DOUBTS = { ad: "kişi adı olabilir", ek: "sondaki -i ek olabilir", kelime: "başka bir kelime olabilir" } as const;
+const DOUBTS = { ad: "kişi adı olabilir", ek: "sondaki -i ek olabilir", kelime: "başka bir kelime olabilir", ayrinti: "sizin yazımınız DİA'dakinden ayrıntılı (ayın/hemze)" } as const;
 
 /** The words that differ from DİA's spelling, all in one list; the sure ones ticked. */
 function renderFixes(fixes: readonly TermFix[], selection: string | undefined): void {
   const box = $("terms-fixes");
   if (!fixes.length) return box.replaceChildren();
-  let rows = fixes.map((f) => ({ f, tick: h("input", { type: "checkbox", checked: !f.doubt && !f.quoted && f.reason !== "belge" }) as HTMLInputElement, item: null as HTMLElement | null }));
+  // A word or two selected: the user asks about that very word.
+  const asked = selection !== undefined && selection.trim().split(/\s+/).length <= 2;
+  let rows = fixes.map((f) => ({ f, tick: h("input", { type: "checkbox", checked: (!f.doubt || (asked && f.doubt === "ayrinti")) && !f.quoted && f.reason !== "belge" }) as HTMLInputElement, item: null as HTMLElement | null }));
   const status = h("p", { class: "small muted", role: "status" });
   const count = () => {
     const on = rows.filter((r) => r.tick.checked);

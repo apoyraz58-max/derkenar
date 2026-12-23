@@ -1158,6 +1158,21 @@ try {
     await page.evaluate(() => { window.__doc.selText = "kelam"; });
     await page.click("#terms-apply");
     await page.waitForFunction(() => window.__doc.flow.find((x) => x.istilah)?.text === "Burada kelâm geçer.", null, { timeout: 8000 }).catch(async () => fail(`seçimde değiştirme: ${await textOf()}`));
+    // Ayınlı yazılmış kelime: DİA'nın düz yazımı önerilir; terim maddesine sayfa aralığıyla atıf yapılır.
+    await setText("Burada ta‘rîf geçer.");
+    await page.evaluate(() => { window.__doc.selText = "ta‘rîf"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-fixes li:has-text('ta‘rîf → tarif')", { timeout: 8000 }).catch(async () => fail(`ta‘rîf: ${await page.textContent("#terms-fixes")}`));
+    if (!(await ticked("ta‘rîf → tarif"))) fail("seçilen tek kelimenin düzeltmesi işaretli değil");
+    {
+      const saved = await page.evaluate(() => { const d = window.__doc; const s = { cursor: d.cursor, n: d.flow.length, cites: Object.keys(JSON.parse(d.settings.derkenar ?? "{}").citations ?? {}).length }; d.cursor = d.flow.findIndex((x) => x.istilah) + 1; return s; });
+      if (process.env.SHOT_TERMS) await page.locator("#terms-box").screenshot({ path: process.env.SHOT_TERMS });
+      await page.locator("#terms-list .term", { hasText: "Tarif" }).first().locator(".t-cite").click();
+      await page.waitForSelector("#message:has-text('maddesine atıf yapıldı (40/28)')", { timeout: 20000 }).catch(async () => fail(`terime atıf: ${await page.textContent("#message")}`));
+      const note = await page.evaluate((s) => { const d = window.__doc; const x = d.flow[d.flow.findIndex((y) => y.istilah) + 1]; return { text: x?.fn?.controls.map((c) => c.text).join("") ?? "", grew: d.flow.length - s.n }; }, saved);
+      if (note.grew !== 1 || !/Ömer Türker, “Tarif”.*40\/28/.test(note.text)) fail(`terime atıf dipnotu: ${JSON.stringify(note)}`);
+      console.log("term citation:", note.text);
+    }
     // Kendi maddesi olmayan kelime: içinde geçtiği tamlama, öyle olduğu söylenerek gösterilir.
     await page.evaluate(() => { window.__doc.selText = "umûm"; });
     await page.click("#terms-run-selection");

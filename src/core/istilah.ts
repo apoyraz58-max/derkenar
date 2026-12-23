@@ -593,15 +593,29 @@ export interface TermFix {
   /**
    * Emin olunamayan yer: "ad", büyük harfle yazılmış ve kişi adı da olabilir ("Salih"); "ek", sondaki
    * -i nispet mi (resmî) hâl ya da iyelik eki mi (resmi) belli değil; "kelime", düzeltme işareti
-   * olmadan başka bir kelime ("am").
+   * olmadan başka bir kelime ("am"); "ayrinti", belgedeki yazılış DİA'dakinden ayrıntılı, ayın ya da
+   * hemzesi yazılmış ("ta‘rîf", DİA: tarif): çoğunlukla bilinçli bir tercihtir.
    */
-  doubt?: "ad" | "ek" | "kelime";
+  doubt?: "ad" | "ek" | "kelime" | "ayrinti";
 }
 
 /** Sondaki i → î dışında fark yok ve önceki ünlü ince: "cinsi" hem "cinsî" hem "cins + i" olabilir. */
 const EITHER = /[eiî][^aeıioöuüâîû]+i$/;
 const marks = (s: string): number => (s.match(/[‘’'ʿʾ`´]/g) ?? []).length;
 const capital = (s: string): boolean => s.charAt(0) !== s.charAt(0).toLocaleLowerCase("tr");
+
+/** Ayınlı ya da hemzeli yazılış, düz yazılanın ayrıntılısı değil, başka bir kelime. */
+function otherWord(h: TermHit, to: string, index: TermIndex, corpus: TermCorpus): boolean {
+  // Kesme işareti ek ayırıyor: "Hâfî’ye" hafiye değildir.
+  const cut = /^\p{L}{4,}[’'](\p{L}+)$/u.exec(h.token);
+  if (cut && isSuffix(cut[1]!)) return true;
+  // DİA'nın bu yazılışla ayrı bir maddesi var: Câmi‘ (cami değil), İstisnâ‘ (istisna değil).
+  if ((index.titles.get(h.key) ?? []).some((t) => sameMark(t.title) === sameMark(h.spelling))) return true;
+  // DİA iki yazılışı da kullanıyor ve düz olanın ünlüsü uzun: i‘câz ile îcâz ayrı terimlerdir.
+  const long = (s: string) => (s.match(/[âîû]/giu) ?? []).length;
+  const first = (s: string) => /^[âîû]/iu.test(s);
+  return (corpus.stems.get(h.key)?.get(sameMark(h.spelling)) ?? 0) > 0 && (long(to) > long(h.token) || (first(to) && !first(h.token)));
+}
 
 const QUOTED = /“[^“”]{1,1500}”|«[^«»]{1,1500}»|"[^"\n]{1,1500}"/gu;
 
@@ -667,13 +681,17 @@ export function termFixes(text: string, index: TermIndex, corpus: TermCorpus, do
         const theirs = uses?.get(sameMark(dia[0]!)) ?? 0;
         if (mine * 10 <= theirs) to = caseLike(h.stem, dia[0]!) + rest;
       }
+      // DİA eser adlarında "Ta‘rîf" de yazar; kelimenin kendi terim maddesi "Tarif"tir.
+      if (!to && !h.droppedVowel && own.size === 1 && marks(h.spelling) > marks([...own][0]!)) to = caseLike(h.stem, [...own][0]!) + rest;
     }
-    // Belgede ayın ya da hemze DİA'dakinden ayrıntılı yazılmışsa ("Câmiʿ") dokunulmaz.
-    if (!to || to === h.token || marks(h.token) > marks(to)) continue;
+    if (!to || to === h.token) continue;
+    // Belgede ayın ya da hemze DİA'dakinden ayrıntılı: söylenir ama işaretlenmez. Baştaki işaret tırnak olabilir.
+    const finer = marks(h.token) > marks(to);
+    if (finer && (/^[‘’'ʿʾ]/.test(h.token) || otherWord(h, to, index, corpus))) continue;
     let f = out.get(h.token);
     if (!f) {
       const low = h.token.toLocaleLowerCase("tr");
-      const doubt = capital(h.token) && corpus.names.has(h.key) ? "ad" as const
+      const doubt = finer ? "ayrinti" as const : capital(h.token) && corpus.names.has(h.key) ? "ad" as const
         : h.key === "am" && /^am/.test(low) ? "kelime" as const
         : EITHER.test(low) && to.toLocaleLowerCase("tr") === `${low.slice(0, -1)}î` ? "ek" as const : undefined;
       f = { from: h.token, to, count: 0, quoted: 0, key: h.key, reason: prefer ? "tercih" : "dia", ...(doubt ? { doubt } : {}) };
@@ -686,7 +704,8 @@ export function termFixes(text: string, index: TermIndex, corpus: TermCorpus, do
     const f = out.get(from);
     if (f) (f.count--, (f.quoted = Math.min(f.quoted, f.count)));
   }
-  return [...out.values()].filter((f) => f.count > 0).sort((a, b) => b.count - a.count || a.from.localeCompare(b.from, "tr"));
+  const finer = (f: TermFix) => Number(f.doubt === "ayrinti");
+  return [...out.values()].filter((f) => f.count > 0).sort((a, b) => finer(a) - finer(b) || b.count - a.count || a.from.localeCompare(b.from, "tr"));
 }
 
 /** Sözlükte arama: başlık anahtarı sorgu anahtarıyla başlayan terimler, tam tutan önce. */

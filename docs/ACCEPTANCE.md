@@ -307,6 +307,8 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-19 | Z | Kavram dizini: DİA terimleri ve kullanıcının kavramları; atıf, kaynakça, içindekiler ve eski dizin sayılmaz; seçim belgeyle saklanır; metne işaret konmaz; yeniden kurulunca eskisinin yerine geçer, kaldırılınca artık bırakmaz |
 | AC-W3.05-20 | Z | Sayfa okuyamayan Word'de dizin yazılmaz ve nedeni söylenir; sayfası okunamayan yer sayısıyla bildirilir |
 | AC-W3.05-21 | Z | Ortasında hemze olan terim (Te’vil, Re’y) te'vil, te’vîl, tevil yazılışlarının hepsiyle aranınca bulunur; "tevil" için "te’vil" önerilir, doğru yazılana dokunulmaz |
+| AC-W3.05-22 | Z | Belgedeki yazılış DİA'dakinden ayrıntılıysa (ta‘rîf → tarif) öneri gösterilir; bütün belgede işaretsiz, tek kelime seçiliyken işaretli; ayınlısı başka terim olana (câmi‘, i‘câz) öneri yapılmaz |
+| AC-W3.05-23 | Z | Terimin "Atıf yap" düğmesi DİA maddesine cilt/sayfa aralığıyla atıf ekler; hazırlanan başka atıf kaybolmaz; kayıtta sayfa yoksa söylenir |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
 
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim
