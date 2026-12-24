@@ -169,7 +169,8 @@ const UNSURE = /^(?:\S+\s+(?:ve|and|und|et)\s+\S+|haz\.\s*drl\.|red\.|tashih|red
 const namesOf = (s: string) => s.replace(/\[[^\]]*\]?|\.\.\.|…/g, " ").split(/\s*(?:,|\b(?:ve|and|und)\b|&)\s*/)
   .map(n => n.replace(/\bvd\.?$/g, "").trim())
   // A name has a capital letter: "metin", "geniş izah", "tahkik" are role words left over from "X, metin, notlar ve çev.: Y".
-  .filter(n => /^\p{L}[\p{L}.'’\- ]{2,}$/u.test(n) && n.split(/\s+/).length <= 5 && /\p{Lu}/u.test(n));
+  // Five words at most, or twelve for a classical name with its nasab ("Ali b. Hasen b. Ali b. Abdilhamid el-Halebi el-Eseri").
+  .filter(n => /^\p{L}[\p{L}.'’\- ]{2,}$/u.test(n) && n.split(/\s+/).length <= (/\s(?:b\.|bin|ibn|bt\.)\s/u.test(n) ? 12 : 5) && /\p{Lu}/u.test(n));
 
 /**
  * The clauses of the statement of responsibility: "A, B; trc.: C" and "A, tercüme eden: C" alike. A clause that starts

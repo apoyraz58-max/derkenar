@@ -49,6 +49,14 @@ describe("ISAM Kütüphanesi (Yordam liste sayfası)", () => {
     expect(r.fields.find(f => f.field === "numPages")?.value).toBe("185");
   });
 
+  it("nesebiyle yazılmış uzun klasik adı (b. ...) atmaz, beşten uzun başka ifadeyi ad saymaz", () => {
+    const creators = (statement: string) => isamRecord(isamCards(card("10", statement, "", "Riyad : Dâru'l-Hicre, 1990", "300 s.", "", "297.15 DİH.T 1990"), "q", 1)[0]!, "{}")
+      .creators.map(x => [x.creator.creatorType, x.creator.lastName, x.creator.firstName]);
+    expect(creators("Târîhu ehli'l-hadîs / Ahmed b. Muhammed ed-Dihlevi; thk.: Ali b. Hasen b. Ali b. Abdilhamid el-Halebi el-Eseri"))
+      .toContainEqual(["muhakkik", "el-Eseri", "Ali b. Hasen b. Ali b. Abdilhamid el-Halebi"]);
+    expect(creators("Bir kitap / Ali Kaya; thk.: Türkiye Diyanet Vakfı İslam Araştırmaları Merkezi Heyeti").map(c => c[0])).not.toContain("muhakkik");
+  });
+
   it("ana girişte soyadı olarak yazılan nisbe ad kısmının sonunda tekrarlanırsa düşer", () => {
     const creators = (heading: string) => isamRecord(isamCards(card("9", "Şemail-i şerif / Ebû Îsâ Muhammed b. Îsâ b. Sevre et-Tirmizî Tirmizî", heading,
       "İstanbul : İz, 2001", "200 s.", "", "297.12 TİR.Ş 2001"), "q", 1)[0]!, "{}").creators.map(x => [x.creator.lastName, x.creator.firstName]);
