@@ -1051,3 +1051,15 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   yeni ilahiyat kapsamı beklenmiyor; toplama yapılmadı.
 - Sıradaki adım: K10plus'ta RVK B* / SSG 0,1,6,22 sınıflı ve Türkiye yayın yerli olup mevcut beş K10plus sorgusuna
   girmeyen kayıtları sayım sorgusuyla ölçmek.
+
+## 24 Aralık 2026 (TR) — sabah 10:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı. ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.667. İncelemede 18.618 ham kayıt; geçersiz ISBN 999. Yerleşik veri 222.131
+  kitap, ihtilaflı 2.338 (main aa19e87 ile aynı).
+- K10plus kapsam yoklaması yapılamadı: sru.k10plus.de bağlantısı iki denemede düştü (curl "Connection reset by
+  peer", ardından node fetch UND_ERR_CONNECT_TIMEOUT). Ağ değişikliği istenmedi; yoklama ertelendi.
+- Ölçülecek sorgular hazır: mevcut beş sorguya girmeyen (lcd=XB-TR, spr=tur ve Türkiye ISBN blokları dışında)
+  ek 45 il/ilçe yer adı (Sakarya, Rize, Hatay, Kahramanmaraş, Erzincan, Bingöl, İznik vb.) ve pica.spr=ota (Osmanlıca)
+  kayıtları; yalnız sayım (maximumRecords=0), saniyede en çok 1 istek.
+- Sıradaki adım: K10plus erişilebilirse bu sayımları almak; erişilemezse not düşüp çevrimdışı kalite işine geçmek.
