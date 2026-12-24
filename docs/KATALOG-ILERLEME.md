@@ -1063,3 +1063,20 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   ek 45 il/ilçe yer adı (Sakarya, Rize, Hatay, Kahramanmaraş, Erzincan, Bingöl, İznik vb.) ve pica.spr=ota (Osmanlıca)
   kayıtları; yalnız sayım (maximumRecords=0), saniyede en çok 1 istek.
 - Sıradaki adım: K10plus erişilebilirse bu sayımları almak; erişilemezse not düşüp çevrimdışı kalite işine geçmek.
+
+## 24 Aralık 2026 (TR) — akşam 22:48
+
+- K10plus yine erişilemedi (sru.k10plus.de, curl "Connection reset by peer"); kapsam sayımları ertelendi, ağ
+  değişikliği istenmedi. ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Kalite işi: ISAM sorumluluk bildirimindeki adlar beş sözcükle sınırlıydı; nesebiyle yazılmış klasik adlar ("thk.: Ali
+  b. Hasen b. Ali b. Abdilhamid el-Halebi el-Eseri") düşüyordu. "b./bin/ibn/bt." içeren adlarda sınır on iki sözcük;
+  neseb işareti olmayan uzun ifade ("... Merkezi Heyeti") yine ad sayılmaz. Ham kartlarda bu sınıra takılan 1.755 neseb
+  adı var, ama çoğu yurt dışı (Beyrut, Riyad, Kahire) baskılarında ve --only-tr kapsamı dışında kalıyor; katalogda
+  Türkiye baskılarına eklenen yeni katkı gözlemi 38 (yazar 14, mütercim 8, editör 10, muhakkik 6).
+- Yeniden kurulum: benzersiz baskı 222.131 → 222.134, ilahiyat 39.667 → 39.670 (yazarı artık görünen 3 kayıt ayrı
+  baskı açtı; contributor-conflict 324 → 327). İncelemede 18.618; geçersiz ISBN 999. Yerleşik veri 222.134 kitap,
+  ihtilaflı 2.338. typecheck, 1.564 test ve derleme geçti.
+- Ölçüm notu: tanınmayan rol etiketleri arasında "tashih/tsh." (≈720), "red." (190), "takdim" (280), "şerh/şrh."
+  (266), "tahric" (118), "ihtimam" (116), "cem'" (103) öne çıkıyor; bunlar tek bir İSNAD rolüne karşılık gelmediği için
+  bilinçli olarak alınmıyor. Kullanıcı karar verirse "şerh" (şârih) ya da "tashih" (musahhih) katkı olarak eklenebilir.
+- Sıradaki adım: K10plus erişimini yeniden denemek; olmazsa ISAM'daki "şerh/tashih" rolleri için kullanıcıya sormak.
