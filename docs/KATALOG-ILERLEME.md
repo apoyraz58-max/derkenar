@@ -1092,3 +1092,16 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Yeniden kurulum: isnad:date 17.953 → 17.945. Benzersiz baskı 222.134; ilahiyat 39.670. İncelemede 18.618; geçersiz
   ISBN 999. Yerleşik veri 222.134 kitap, ihtilaflı 2.338. typecheck, 1.564 test ve derleme geçti.
 - Sıradaki adım: K10plus erişimini yeniden denemek; kullanıcıya ISAM "şerh/tashih" rolleri sorusu açık.
+
+## 25 Aralık 2026 (TR) — akşam 22:48
+
+- Oturum yeni bir kapsayıcıda açıldı: work/ dizini (katalog.sqlite ve K10plus, DNB, Crossref, Özgür anlık
+  görüntüleri) yok. Dal, depodaki son gönderimle aynı (835fe3a); yerleşik veri (data/builtin) depoda sağlam.
+- Yeniden kurulum yapılmadı: scripts/catalog-rebuild.sh eksik anlık görüntüleri indirir, ama sru.k10plus.de dördüncü
+  kez erişilemedi (HTTP 000, bağlantı sıfırlanıyor). K10plus olmadan kurulan katalog, en büyük kaynağı eksik
+  olacağından yerleşik veriyi bozardı. DNB ve Crossref erişilebilir. ISAM toplayıcısı boşta.
+- Son ölçülen durum (25 Aralık sabah): benzersiz baskı 222.134; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN
+  999; yerleşik veri 222.134 kitap, ihtilaflı 2.338.
+- Sıradaki adım: K10plus erişilebilir olunca katalogu baştan kurmak (anlık görüntüler yeniden indirilir; özetler
+  data/catalog/snapshots ile karşılaştırılır). Kullanıcıya açık sorular: neseb ve tarih düzeltmelerinin main'e
+  alınması; ISAM "şerh/tashih" rolleri.
