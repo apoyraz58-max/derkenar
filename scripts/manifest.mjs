@@ -167,9 +167,10 @@ const ribbonWidth = widthOf(ribbonGroups);
 if (ribbonWidth > RIBBON_BUDGET) throw new Error(`ribbon is ${ribbonWidth} px, more than ${RIBBON_BUDGET} px`);
 export const ribbon = { width: ribbonWidth, budget: RIBBON_BUDGET, groups: ribbonGroups };
 
-// One context menu: Künye's Atıf ekle and Vefeyât's items (Ölüm tarihi ekle, İsim yazımı, DİA, Tarihin kaynağı).
+// One context menu: Künye's Atıf ekle and Terimleri denetle, Vefeyât's items (Ölüm tarihi ekle, İsim yazımı, DİA, Tarihin kaynağı).
 const contextItems = [
   button("Ctx.Insert", "Atıf ekle", "Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler.", "brand-add", "insert", " ".repeat(18), "Item"),
+  button("Ctx.Terms", "Terimleri denetle", "Seçili metindeki (seçim yoksa bütün belgedeki) terimleri DİA yazımıyla karşılaştırır; uymayanlardan işaretlediklerinizi değiştirir.", "audit", "terms", " ".repeat(18), "Item"),
   ...[...vControl("Context").matchAll(/^( *)<Item [\s\S]*?^\1<\/Item>\n/gm)].map((m) => indent(m[0], 18 - m[1].length)),
 ];
 const vLines = (kind) => [...vRes].filter(([, r]) => r.kind === kind).map(([k, r]) => `        <bt:${kind === "Image" || kind === "Url" ? kind : "String"} id="${k}" DefaultValue="${r.value}"/>`);

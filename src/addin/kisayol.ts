@@ -12,7 +12,7 @@
 /** Şeritteki bölme adreslerinin sorguları; manifest.template.xml ile aynı olduğunu test denetler. */
 export const RIBBON_QUERIES = [
   "?action=abbr", "?action=bib", "?action=check-doc", "?action=check-lib", "?action=export", "?action=help", "?action=import",
-  "?action=info", "?action=insert", "?action=library", "?action=new", "?action=prefs", "?action=refresh", "?action=unlink",
+  "?action=info", "?action=insert", "?action=library", "?action=new", "?action=prefs", "?action=refresh", "?action=terms", "?action=unlink",
   "?vefeyat=1&action=clearSpelling", "?vefeyat=1&action=dia", "?vefeyat=1&action=insert", "?vefeyat=1&action=noproof",
   "?vefeyat=1&action=prefer", "?vefeyat=1&action=shading", "?vefeyat=1&action=spelling",
   "?vefeyat=1&tool=dizin", "?vefeyat=1&tool=dizinkaldir", "?vefeyat=1&tool=dizinsil", "?vefeyat=1&tool=rapor", "?vefeyat=1&tool=temizlik", "?vefeyat=1&tool=tutarlilik",

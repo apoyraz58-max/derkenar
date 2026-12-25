@@ -66,6 +66,8 @@ describe("one ribbon for Künye and Vefeyât", () => {
     expect(labels).not.toContain("CSV seç");
     expect([...xml.matchAll(/<OfficeMenu id="ContextMenuText">([\s\S]*?)<\/OfficeMenu>/g)][0]![1]!.match(/<Control xsi:type="Menu"/g)).toHaveLength(1);
     expect(xml).toContain('<Item id="Vefeyat.C.Insert">');
+    expect(xml).toMatch(/<Item id="[^"]*Ctx\.Terms">/);
+    expect(xml).toContain("taskpane.html?action=terms");
   });
 
   it("fits the ribbon of the user's screen without Word squeezing it", () => {

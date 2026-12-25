@@ -132,7 +132,7 @@ Katalog günlüğü `docs/KATALOG-ILERLEME.md`.
 
 ## Lisans
 
-AGPL-3.0-or-later. Açık kaynak bileşenler: citeproc-js (CPAL-1.0 / AGPL-1.0); kaynak türleri
+AGPL-3.0-or-later (tam metin: [LICENSE](LICENSE)). Açık kaynak bileşenler: citeproc-js (CPAL-1.0 / AGPL-1.0); kaynak türleri
 ve alanların veri şeması Zotero projesinden (AGPL). CSL stilleri ve dil dosyaları CC BY-SA 3.0'dır; İSNAD stillerinin
 Türkçe bölümünde varak kısaltması "vr." yapılmıştır (`data/styles/README.md`). Fotoğraftan ve PDF'ten ekleme için
 Tesseract.js ve tesseract.js-core (Apache-2.0), Tesseract dil verileri `tur` ve `eng` (Apache-2.0) ve pdf.js (Apache-2.0)

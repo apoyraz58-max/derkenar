@@ -192,6 +192,8 @@ button.chip { cursor: pointer; }
 .issue.warning .lvl { background: var(--warning-bg); color: var(--warning); }
 .issue.info .lvl { background: var(--page); color: var(--muted); }
 .check-list { list-style: none; padding: 0; margin: 0; }
+.t-fix-list { list-style: none; padding: 0; margin: 0 0 6px; }
+.t-fix-list li { padding: 2px 0; }
 .check-list > li { border-top: 1px solid var(--border); padding: 8px 0; }
 .check-list .r-title { text-align: left; }
 .b-loc.three { grid-template-columns: 7.5em 4em 1fr; }
@@ -367,3 +369,6 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .work-records .ed-add form { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; }
 .work-records .ed-pair { display: flex; gap: 4px; }
 .work-records .ed-pair > * { flex: 1 1 0; min-width: 0; }
+/* Dergi şablonu: iki yol */
+details.j-way { margin: 10px 0; }
+details.j-way .actions { margin-bottom: 6px; }

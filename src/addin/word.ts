@@ -191,6 +191,30 @@ export interface InsertionPoint {
 
 const NOTE_BODIES = new Set(["Footnote", "Endnote", "NoteItem"]);
 
+/** The one citation the selection is: its whole text (or note), or its note's mark in the text; nothing else selected. */
+async function selectedCitation(context: Word.RequestContext, sel: Word.Range, inNote: boolean): Promise<{ joinWith: string; citationText: string } | null> {
+  const bare = (s: string) => s.replace(/[\s\u0002\u200b]+/g, "");
+  const controls = sel.contentControls;
+  controls?.load("items/tag,items/text");
+  const sets = !inNote && footnotesSupported() ? [sel.footnotes, sel.endnotes].filter(Boolean) : [];
+  for (const n of sets) n.load("items");
+  sel.load("text");
+  await context.sync();
+  const one = (list: readonly Word.ContentControl[], around: string) => {
+    const id = list.length === 1 ? citationIdFromTag(list[0]!.tag) : null;
+    return id && bare(around) === bare(list[0]!.text) ? { joinWith: id, citationText: list[0]!.text } : null;
+  };
+  const whole = one(controls?.items ?? [], sel.text ?? "");
+  if (whole) return whole;
+  const notes = sets.flatMap((s) => s.items);
+  if (notes.length !== 1 || bare(sel.text ?? "")) return null;
+  const { body } = notes[0]!;
+  body.load("text");
+  body.contentControls.load("items/tag,items/text");
+  await context.sync();
+  return one(body.contentControls.items, body.text);
+}
+
 /** Inspect only the current paragraph at insertion time. A typed separator
  * can be removed after refresh, but only if the same target and gap remain. */
 export async function insertionPoint(cleanup?: InsertionPoint): Promise<InsertionPoint> {
@@ -205,9 +229,10 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
     const inNote = NOTE_BODIES.has(body.type);
     const place = String(body.type);
     const none = { inNote, place, joinWith: null };
-    if (!sel.isEmpty) return none;
+    // Inside a citation, also when some of its text is selected.
     const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
     if (insideId) return { inNote, place, joinWith: insideId, citationText: inside.text };
+    if (!sel.isEmpty) return { ...none, ...(await selectedCitation(context, sel, inNote)) };
     if (!inNote && body.type !== "MainDoc") return none;
 
     const cursor = sel.getRange("Start");
@@ -919,7 +944,7 @@ export async function selectionToBibliography(): Promise<boolean> {
   });
 }
 
-const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
+export const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
 
 /** Where the texts stand in the document's body, outside Künye's own citations (how many times each). */
 async function findInBody(context: Word.RequestContext, texts: readonly string[]): Promise<Map<string, Word.Range[]>> {
@@ -1016,38 +1041,90 @@ export async function goToWordStart(stem: string, nth: number): Promise<number> 
 /**
  * Istılah (W3.05): each whole word `from` (exact case) replaced by `to` in the body, footnotes and
  * endnotes; words inside Künye's citations, bibliography and abbreviation list are left as they are
- * (a work's title keeps its own spelling). Returns how many were replaced. Word's undo takes it back.
+ * (a work's title keeps its own spelling). With `selection` (the text that was checked) only the
+ * selected text is changed, and only while it is still that text (else null). Returns how many were replaced. Word's undo takes it back.
  */
-export async function replaceWords(pairs: readonly { from: string; to: string }[]): Promise<number> {
+export async function replaceWords(pairs: readonly { from: string; to: string }[], selection?: string): Promise<number | null> {
   return Word.run(async (context) => {
+    if (selection !== undefined) {
+      const sel = context.document.getSelection();
+      sel.load("text");
+      await context.sync();
+      if (sel.text !== selection) return null;
+      return replaceIn(context, [{ search: (t, o) => sel.search(t, o) }], pairs);
+    }
     const body = context.document.body;
-    const scopes: Word.Body[] = [body];
+    const scopes: Searchable[] = [{ search: (t, o) => body.search(t, o) }];
     if (footnotesSupported()) {
       const notes = [body.footnotes, body.endnotes];
-      for (const n of notes) n.load("items");
+      for (const n of notes) n.load("items/body/text");
       await context.sync();
-      for (const n of notes) for (const item of n.items) scopes.push(item.body);
+      for (const n of notes) for (const item of n.items) scopes.push({ text: item.body.text, search: (t, o) => item.body.search(t, o) });
     }
-    let done = 0;
-    for (const p of pairs) {
-      const text = wordSearchText(p.from);
-      if (!text || text.length > 255 || p.from === p.to) continue;
-      const found = scopes.map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
-      for (const f of found) f.load("items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
-      await context.sync();
-      for (const f of found) {
-        for (let i = f.items.length - 1; i >= 0; i--) {
-          const r = f.items[i]!;
-          const cc = r.parentContentControlOrNullObject;
-          if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
-          r.insertText(p.to, "Replace");
-          done++;
-        }
-      }
-      await context.sync();
-    }
-    return done;
+    return replaceIn(context, scopes, pairs);
   });
+}
+
+/** Where words are looked for; with `text` known, only the notes that have the word are searched. */
+interface Searchable {
+  readonly text?: string;
+  search(text: string, options: { matchCase: boolean; matchWholeWord: boolean }): Word.RangeCollection;
+}
+
+export const plainQuotes = (s: string): string => s.replace(/[’‘ʼ]/g, "'");
+
+async function replaceIn(context: Word.RequestContext, scopes: readonly Searchable[], pairs: readonly { from: string; to: string }[]): Promise<number> {
+  let done = 0;
+  for (const p of pairs) {
+    const text = wordSearchText(p.from);
+    if (!text || text.length > 255 || p.from === p.to) continue;
+    const found = scopes.filter((s) => s.text === undefined || s.text.includes(p.from)).map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
+    for (const f of found) f.load("items/text,items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
+    await context.sync();
+    for (const f of found) {
+      for (let i = f.items.length - 1; i >= 0; i--) {
+        const r = f.items[i]!;
+        const cc = r.parentContentControlOrNullObject;
+        if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
+        // Word's find may take "â" for "a": only the very spelling that was listed is replaced.
+        if (plainQuotes(r.text) !== plainQuotes(p.from)) continue;
+        r.insertText(p.to, "Replace");
+        done++;
+      }
+    }
+    await context.sync();
+  }
+  return done;
+}
+
+/** The selected text, "" when nothing is selected. */
+export async function selectedText(): Promise<string> {
+  return Word.run(async (context) => {
+    const sel = context.document.getSelection();
+    sel.load("text,isEmpty");
+    await context.sync();
+    return sel.isEmpty ? "" : sel.text;
+  });
+}
+
+/**
+ * The selection's end goes back before its trailing spaces (Word selects "tarif " on a double click),
+ * so a note's mark stands right after the word. Nothing moves when it cannot be done.
+ */
+export async function trimSelection(): Promise<void> {
+  await Word.run(async (context) => {
+    const sel = context.document.getSelection();
+    sel.load("text");
+    await context.sync();
+    const text = sel.text.trimEnd();
+    if (!text || text === sel.text || text.length > 80 || /[\r\n\t^]/.test(text)) return;
+    const found = sel.search(text, { matchCase: true });
+    found.load("items");
+    await context.sync();
+    if (found.items.length !== 1) return;
+    found.items[0]!.select();
+    await context.sync();
+  }).catch(() => undefined);
 }
 
 /** The main text only (no notes). */

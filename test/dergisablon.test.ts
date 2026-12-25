@@ -132,3 +132,48 @@ describe("şablonun kendisine yerleştirme", () => {
     expect(strFromU8(x.files["word/document.xml"]!)).not.toMatch(/OLEObject|rId7[78]|a:blip/);
   });
 });
+
+describe("şablonun yazara notları, kapak ve anahtar kelimeler", () => {
+  const red = (s: string) => p(t(s, '<w:color w:val="FF0000"/>'));
+  const center = '<w:jc w:val="center"/>';
+  // The shape of Cumhuriyet İlahiyat's template: a cover with the sample titles, no keywords.
+  const cover = [
+    red("Sn. Hocam,"), red("Makalenizi dergi şablonuna uyumlu hale getirebilirsiniz."),
+    p("Örnek Bir Âlimin Hayatı ve Eserleri", center), p("The Life and Works of a Sample", center),
+    red("Makale içerisinde yazarın kimliğini ifşa edecek hiçbir bilgi bulunmamalıdır."),
+    p("The Life and Works of a Sample", center), p("Abstract:"), p(""),
+    p("Örnek Bir Âlimin Hayatı ve Eserleri", center), p("Öz:"), p(""),
+  ];
+  const tail = [p(t("Extended Abstract", "<w:b/>")), p(""), red("Önemli Uyarılar"), p("Hacim 10.000 kelimeyi aşmamalıdır.")];
+  const signed = docx([ARTICLE[0]!, p(t("Deneme Yazarı") + '<w:r><w:footnoteReference w:id="5"/></w:r>'), ...ARTICLE.slice(2)], {
+    footnotes: `<w:footnote w:id="2">${p("Kaynak dipnotu.")}</w:footnote><w:footnote w:id="5">${p("Dr., Örnek Üniversitesi, ornek@example.org")}</w:footnote>`,
+    extra: { "docProps/core.xml": { text: '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Deneme Yazarı</dc:creator><cp:lastModifiedBy>Deneme Yazarı</cp:lastModifiedBy></cp:coreProperties>', type: "application/vnd.openxmlformats-package.core-properties+xml" } },
+  });
+  const r = fitToTemplate(signed, template([...cover, ...BODYTEXT, ...tail]), xml);
+  const o = read(r);
+  const full = o.all.filter((x) => x.trim());
+
+  it("kapaktaki ve özlerin üstündeki makale adları makalenin adlarıdır", () => {
+    expect(r.checks.filter((c) => !c.ok)).toEqual([]);
+    expect(full.slice(0, 10)).toEqual([TITLE, "Istihsan in Islamic Legal Theory", "Istihsan in Islamic Legal Theory", "Abstract:", "This article examines the concept of istihsan and discusses its results.", "Keywords: Fiqh, Usul, Istihsan", TITLE, "Öz:", "Bu makale istihsan kavramını inceler ve sonuçlarını tartışır.", "Anahtar Kelimeler: Fıkıh, Usul, İstihsan"]);
+  });
+
+  it("yazara yönelik kırmızı notlar ve sondaki uyarı listesi çıkar, söylenir; geniş özet başlığı kalır", () => {
+    expect(full.join("\n")).not.toMatch(/Hocam|getirebilirsiniz|ifşa|Uyarılar|Hacim/);
+    expect(full.at(-1)).toBe("Extended Abstract");
+    expect(r.checks.find((c) => c.label === "Çıkarılan uyarılar")?.detail).toContain("5 açıklama satırı");
+  });
+
+  it("yazar kimliği istemeyen dergide ad, dipnotu ve dosya özelliği çıkar; öteki dipnot kalır", () => {
+    const every = Object.entries(o.files).filter(([n]) => n.endsWith(".xml")).map(([, b]) => strFromU8(b)).join("\n");
+    expect(every).not.toMatch(/Deneme Yazarı|ornek@example/);
+    expect(every).toContain("Kaynak dipnotu.");
+    expect(r.checks.find((c) => c.label === "Yazar bilgisi çıkarıldı")?.detail).toContain("“Deneme Yazarı” ve 1 dipnotu");
+  });
+
+  it("yazar yeri olan şablonda ad kalır; doldurulacak bölümün açıklaması silinmez", () => {
+    const x = read(fitToTemplate(signed, template([...FRONT.slice(0, 5), p(t("Öne Çıkanlar", "<w:b/>")), red("En az dört cümle yazılmalıdır."), ...FRONT.slice(5), ...BODYTEXT]), xml));
+    expect(x.all.join("\n")).toContain("Deneme Yazarı");
+    expect(x.all).toContain("En az dört cümle yazılmalıdır.");
+  });
+});

@@ -1,5 +1,65 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.36 — Var olan atfa kaynak ekleme, nokta ve noktalı virgül
+
+- Bir Künye atfının metni (ya da dipnot numarası) seçiliyken veya imleç atıftan ayrılmışken
+  **Atfa ekle** artık "imleç konumu değişti" hatası vermez; kaynak o atfa eklenir.
+- Aynı dipnottaki ikinci kaynağa ön ek konunca aradaki işareti Künye seçer: ön ek yeni cümle açıyorsa
+  nokta ve büyük harf ("…, 45. Ayrıca bk. …"), önceki kaynağı sürdürüyorsa noktalı virgül
+  ("…, 45; nakleden …", "Bk. …; ayrıca bk. …"). Ön ekin altındaki **Otomatik / Nokta / Noktalı virgül**
+  ile değiştirilir. Daha önce yazılmış atıflar, ön ekini değiştirmedikçe olduğu gibi kalır.
+
+## 0.5.0-beta.3.35 — Kavramlara atıf, ayınlı yazımlar
+
+- Terimler: her DİA maddesinin altında **Atıf yap** düğmesi. İmlecin bulunduğu yere (seçili kelime
+  varsa hemen ardına) maddeye, DİA'daki cilt ve sayfa aralığıyla atıf ekler.
+- "ta‘rîf" gibi, DİA'nın düz yazdığı (tarif) ayınlı ya da hemzeli kelimeler de listelenir. Bütün
+  belge denetlenirken bunlar en altta ve işaretsizdir; tek kelime seçip denetleyince işaretli gelir.
+  Başka bir terim olabilecekler (câmi‘ / cami, i‘câz / îcâz) önerilmez.
+
+## 0.5.0-beta.3.34 — Şablona yerleştirmede kapak, anahtar kelimeler ve uyarılar
+
+- Şablonda anahtar kelimelere yer ayrılmamışsa **Anahtar Kelimeler** Öz'ün, **Keywords** Abstract'ın
+  altına yazılır; artık ikisi birlikte Giriş'in üstünde kalmaz.
+- Makalenizin Türkçe ve İngilizce adı, şablonun kapağındaki örnek adın yerine de yazılır.
+- Şablonun yazara yönelik kırmızı açıklamaları ("Sn. Hocam…") ve sondaki "Önemli Uyarılar" listesi
+  kopyadan çıkarılır; sonuçta kaç satırın çıkarıldığı yazar. Henüz doldurmadığınız bir bölümün
+  altındaki açıklama kalır.
+- Makalede yazar kimliği istemeyen dergilerde (ör. Cumhuriyet İlahiyat) adınız, ona bağlı dipnot ve
+  dosya özelliklerindeki ad kopyadan çıkarılır ve bu size söylenir. Özgün makaleniz değişmez.
+- Makalenin özü yazıldıktan sonra şablonun örnek özünden kalan paragraflar artık silinir.
+- Terimler: ortasında hemze olan terimler (Te’vil, Re’y, Cüz’î) artık aramada ve denetimde
+  bulunuyor; "tevil" yazınca "te’vil" önerilir. Aramada DİA'nın "terim" demediği maddeler de
+  (Bey‘, Ba‘s) çıkar.
+
+## 0.5.0-beta.3.33 — Terim denetimi ve kavram dizini
+
+- **Terimleri denetle** (Denetim → Terimler): DİA yazımına uymayan kelimeler, belgede baştan sona
+  aynı yazılmış olsa da bulunur (kelam → kelâm) ve tek listede gösterilir. **Seçilenleri değiştir**
+  yalnız işaretlediklerinizi düzeltir; ekler ve büyük harf korunur. Tırnak içindekiler ve emin
+  olunamayanlar işaretsiz gelir, "Böyle kalsın" sizin yazımınızı bu belge için geçerli kılar.
+- **Sağ tıkta Terimleri denetle**: seçili metni, seçim yoksa bütün belgeyi denetler. Yeni öğenin
+  görünmesi için kurulum adımını bir kez yinelemek gerekir.
+- Tamlamalar bütün olarak tanınır: "umumül belva" → umûmü’l-belvâ, "vahdeti vücut" → vahdet-i vücûd.
+  "umûm" artık umûmü’l-belvâ sayılmaz. Şeddeli kısa terimler de denetlenir: âmm → âm, nass → nas
+  (âmmı, nassın gibi ekli yazılışlar doğrudur, bildirilmez).
+- DİA'da maddesi olmayan bir kelime belgede iki türlü yazılmışsa (umumi / umûmî) o da gösterilir.
+- **Kavram dizini** (Denetim → Kavram dizini): metindeki DİA terimlerini ve kendi eklediğiniz
+  kavramları bulur, işaretlediklerinizi belgenin sonuna sayfa numaralı alfabetik dizin olarak yazar.
+  Sayfa numaraları için bilgisayarda güncel bir Microsoft 365 Word gerekir; numaralar sabittir,
+  metin değişince dizin yeniden oluşturulur.
+
+## 0.5.0-beta.3.32 — Dergi şablonları Künye'de hazır
+
+- 52 derginin Word şablonu (62 dosya) Künye ile gelir: dergiyi seçip "Makalemi şablona yerleştir"
+  demeniz yeter, dosya indirmeniz gerekmez. Türkçe, İngilizce, Arapça ya da yazar bilgisiz ayrı
+  şablonu olan dergilerde hangisini istediğinizi listeden seçersiniz.
+- Şablon bir kez açıldıktan sonra internetsiz de kullanılır.
+- Dergi şablonunu yenilediyse listeden "Kendi şablonumu ekleyeceğim" ile kendi dosyanızı
+  kullanabilirsiniz.
+- Şablonu olmayan 21 dergide **Açık belgede düzenle** öne gelir: farklar gösterilir, yalnız
+  işaretledikleriniz metnin kendisinde düzeltilir. Bu yol şablonu olan dergilerde de altta durur.
+
 ## 0.5.0-beta.3.31 — Makaleyi derginin kendi şablonuna yerleştirme
 
 - **Şablonun kendisine yerleştir** (Belge → Dergi şablonuna uydur): derginin Word şablonunu bir kez

@@ -1197,6 +1197,22 @@
                       <SourceLocation resid="U.Ctx.Insert"/>
                     </Action>
                   </Item>
+                  <Item id="Derkenar.Ctx.Terms">
+                    <Label resid="Ctx.Terms"/>
+                    <Supertip>
+                      <Title resid="Ctx.Terms"/>
+                      <Description resid="Ctx.Terms.Tip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Ic.audit.16"/>
+                      <bt:Image size="32" resid="Ic.audit.32"/>
+                      <bt:Image size="80" resid="Ic.audit.80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                      <SourceLocation resid="U.Ctx.Terms"/>
+                    </Action>
+                  </Item>
                   <Item id="Vefeyat.C.Insert">
                     <Label resid="V.Insert"/>
                     <Supertip>
@@ -1398,6 +1414,7 @@
         <bt:Url id="U.Info" DefaultValue="{{BASE_URL}}taskpane.html?action=info"/>
         <bt:Url id="U.Help" DefaultValue="{{BASE_URL}}taskpane.html?action=help"/>
         <bt:Url id="U.Ctx.Insert" DefaultValue="{{BASE_URL}}taskpane.html?action=insert"/>
+        <bt:Url id="U.Ctx.Terms" DefaultValue="{{BASE_URL}}taskpane.html?action=terms"/>
         <bt:Url id="Commands.Url" DefaultValue="{{BASE_URL}}commands.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/apoyraz58-max/derkenar"/>
         <bt:Url id="V.U.Refresh" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=toplu"/>
@@ -1464,6 +1481,7 @@
         <bt:String id="Help" DefaultValue="Kullanım kılavuzu"/>
         <bt:String id="G.Data" DefaultValue="Veri ve yardım"/>
         <bt:String id="Ctx.Insert" DefaultValue="Atıf ekle"/>
+        <bt:String id="Ctx.Terms" DefaultValue="Terimleri denetle"/>
         <bt:String id="V.More" DefaultValue="Diğer araçlar"/>
         <bt:String id="V.Refresh" DefaultValue="Tarihleri güncelle"/>
         <bt:String id="V.Compare" DefaultValue="Katalogla karşılaştır"/>
@@ -1542,6 +1560,7 @@
         <bt:String id="Info.Tip" DefaultValue="Kütüphanenin, ölüm tarihi kataloğunun ve bu belgenin verileri: kaynak ve şahıs sayıları, nerede saklandığı, belgedeki kopya, eşitleme, sürüm."/>
         <bt:String id="Help.Tip" DefaultValue="Atıf, kaynakça, İSNAD denetimi ve ölüm tarihleri için kısa kılavuz; Hakkında."/>
         <bt:String id="Ctx.Insert.Tip" DefaultValue="Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler."/>
+        <bt:String id="Ctx.Terms.Tip" DefaultValue="Seçili metindeki (seçim yoksa bütün belgedeki) terimleri DİA yazımıyla karşılaştırır; uymayanlardan işaretlediklerinizi değiştirir."/>
         <bt:String id="Ctx.Tip" DefaultValue="Atıf ekle, ölüm tarihi ekle, isim yazımı, DİA maddesi ve tarihin kaynağı."/>
         <bt:String id="V.More.Tip" DefaultValue="Tarih ve katalog araçları, kimlik eşleşmeleri ve belge istisnaları."/>
         <bt:String id="V.Refresh.Tip" DefaultValue="Tarih ve yazım önerilerini toplu önizlemede gösterir; mevcut tarihleri kendiliğinden yeniden yazmaz."/>

@@ -626,6 +626,80 @@ function titleOf(raw: string): Lang | null {
 /** An instruction that mentions the title, unless it stands where the title does. */
 const INSTRUCTION = /kelime|punto|\bwords?\b|olmalı|yazılmalı|[.!]\s+\S/i;
 
+// ---------------------------------------------------------------- what the template says to the author
+
+/** A line that tells the author what to do; it is not part of an article. */
+const TELLS = /(?:m[ae]l[ıi])(?:d[ıi]r|s[ıi]n[ıi]z)?(?![\p{L}])|[ıiuü]n[ıiuü]z(?![\p{L}])|bilirsiniz|edilecektir|^dikkat|uyarı|\bshould\b|\bmust\b|\bplease\b|guidelines|يجب|حدد|واجعل/iu;
+/** Heads a list of warnings, whatever the colour of the list. */
+const WARNS = /^(?:[\p{L}()]+\s+(?:için\s+)?){0,3}(?:önemli\s+)?uyarı(?:lar)?\s*:?$|^(?:general\s+)?guidelines\s*:?$|^تنبيهات(?:\s+هامة)?\s*:?$/iu;
+/** Red, but to be filled in by the author or left for the journal. */
+const KEEPS = /…|\.{3}|x{3,}|dokunmay|@|orcid/iu;
+const ANONYMOUS = /kimli[ğk]\S*\s+(?:ifşa|açı[kğ]|belli)|yazar(?:lar)?(?:ın)? bilgi\S*\s+(?:\S+\s+){0,2}(?:verilmeme|belirtmey|bulunmama|yazmay)|not include (?:any )?author|كشف هوية/iu;
+
+const isRed = (v: string | null): boolean => {
+  if (!v || !/^[\da-f]{6}$/i.test(v)) return false;
+  const [a, b, c] = [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16));
+  return a! > 180 && b! < 60 && c! < 60;
+};
+/** Mostly red; web addresses in it are often blue. */
+function redLine(t: Text, p: Element): boolean {
+  let red = 0;
+  let other = 0;
+  for (const r of runsOf(p)) {
+    const n = tidy(runText(r)).length;
+    if (within(r, "hyperlink", p) || /^https?:/.test(tidy(runText(r)))) continue;
+    if (isRed(at(t.looks.r(p, child(r, "rPr")).get("color"), "val"))) red += n;
+    else other += n;
+  }
+  return red > other;
+}
+
+/**
+ * The template's notes to the author: red lines that give instructions, with the red lines around
+ * them, and a list of warnings. `filled`: names of parts the article filled. Under the name of a
+ * part the author still has to write, the note stays: it says what belongs there.
+ */
+function notesToAuthor(t: Text, filled: ReadonlySet<Element>, taken: ReadonlySet<Element>): Para[] {
+  const out: Para[] = [];
+  const list = t.paras.filter((x) => tidy(x.text));
+  const free = (x: Para) => !taken.has(x.p) && !filled.has(x.p) && !x.hit;
+  for (let i = 0; i < list.length; ) {
+    const x = list[i]!;
+    if (!free(x) || !(redLine(t, x.p) || WARNS.test(tidy(x.text)))) {
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    const same = (y: Para) => free(y) && y.p.parentNode === x.p.parentNode;
+    while (j < list.length && same(list[j]!) && redLine(t, list[j]!.p)) j++;
+    const run = list.slice(i, j);
+    const warned = run.some((y) => WARNS.test(tidy(y.text)));
+    const above = list[i - 1];
+    const under = above && above.p.parentNode === x.p.parentNode && tidy(above.text).length < 60 && !filled.has(above.p) && !out.includes(above);
+    if (warned || (!under && run.some((y) => TELLS.test(tidy(y.text)) && !KEEPS.test(y.text)))) {
+      out.push(...run.filter((y) => !KEEPS.test(y.text)));
+      if (warned) while (j < list.length && same(list[j]!) && (t.looks.num(list[j]!.p) || TELLS.test(tidy(list[j]!.text)))) out.push(list[j++]!);
+    }
+    i = j;
+  }
+  return out;
+}
+
+/** Takes a paragraph away; where one must stay (a cell, a text box, a section's end) only its words go. */
+function erase(p: Element): void {
+  const only = !named(p.parentNode as Element, "body") && [...children(p.parentNode!)].filter((e) => named(e, "p")).length < 2;
+  if (!only && !child(child(p, "pPr"), "sectPr") && !all(p, "drawing").length && !all(p, "pict").length && !all(p, "br").length) return drop(p);
+  for (const r of runsOf(p)) for (const c of [...children(r)]) if (named(c, "t")) drop(c);
+}
+
+/** A line with the author's name, title, institution or address. */
+function authorLine(text: string): boolean {
+  const s = tidy(text).replace(/[*†‡\d¹²³]+/g, "").trim();
+  if (!s || s.length > 200) return false;
+  if (/@|orcid|üniversite|fakülte|enstitü|university|faculty|institute|(?:^|\s)(?:prof|doç|dr|öğr|arş)\.?\s/iu.test(s)) return true;
+  return s.length <= 60 && /^\p{Lu}[\p{L}.’'-]*(?:\s+\p{Lu}[\p{L}.’'-]*){1,4}(?:\s*[,&-]\s*\p{Lu}[\p{L}.’'-]*(?:\s+\p{Lu}[\p{L}.’'-]*){1,4})*$/u.test(s);
+}
+
 // ---------------------------------------------------------------- bringing the template's parts over
 
 const PICTURES = /\/(?:image|hyperlink|chart|diagramData|diagramLayout|diagramQuickStyle|diagramColors|diagramDrawing|chartUserShapes|chartColorStyle|chartStyle)$/;
@@ -1286,19 +1360,34 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
 
   // ---- the front pages, exactly as in the template
   const front = T.blocks.slice(0, T.start);
-  const copies = front.map((b) => move.block(b));
+  // Lines are added and taken away while the parts wait here for their place in the document.
+  const hold = (list: readonly Element[]) => {
+    const e = make(doc, "body");
+    for (const x of list) e.appendChild(x);
+    return e;
+  };
+  const copied = front.map((b) => move.block(b));
+  const cover = hold(copied);
+  // A page break in a numbered line would show a lone "1." on the cover.
+  for (const p of parasOf(cover)) if (!tidy(textOf(p)) && all(p, "br").length) for (const e of [child(child(p, "pPr"), "numPr")]) if (e) drop(e);
   const twin = new Map<Element, Element>();
   const pairs: { from: Element; to: Element }[] = [];
   front.forEach((b, i) => {
-    const [a, c] = [parasOf(b), parasOf(copies[i]!)];
+    const [a, c] = [parasOf(b), parasOf(copied[i]!)];
     a.forEach((p, k) => c[k] && (twin.set(p, c[k]!), pairs.push({ from: p, to: c[k]! })));
   });
+  const endTwin = new Map<Element, Element>();
   const ends = T.blocks.flatMap((b, i) => {
     const h = i >= T.start && named(b, "p") ? hitOf(textOf(b)) : null;
     if (!h || h.label || (h.name !== "extended" && h.name !== "beyanname") || D.paras.some((x) => x.hit?.name === h.name)) return [];
     let to = i + 1;
     while (to < T.blocks.length && !(named(T.blocks[to]!, "p") && (hitOf(textOf(T.blocks[to]!)) || child(child(T.blocks[to]!, "pPr"), "sectPr")))) to++;
-    return [{ name: h.name, blocks: T.blocks.slice(i, to).map((x) => move.block(x)) }];
+    return [{ name: h.name, blocks: hold(T.blocks.slice(i, to).map((x) => {
+      const copy = move.block(x);
+      const [a, c] = [parasOf(x), parasOf(copy)];
+      a.forEach((p, k) => c[k] && endTwin.set(p, c[k]!));
+      return copy;
+    })) }];
   });
   const section = sectionAt(T, T.start);
   const bodySection = section && move.section(section);
@@ -1308,6 +1397,8 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
   const filled: string[] = [];
   const empty: string[] = [];
   const inFront = D.paras.filter((x) => x.block < D.start);
+  const lastOf = new Map<Slot, { slot: Element; look: Sample }>();
+  const heads = new Set<Element>();
   const shown = new Set(T.found.filter((f) => f.content.length).map((f) => f.slot));
   const places_ = T.found.flatMap((f): Found[] => {
     if (f.content.length) return [f];
@@ -1356,8 +1447,31 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
     });
     for (const s of slots.slice(own.content.length)) drop(s);
     used.add(own.head);
+    lastOf.set(f.slot, { slot: last, look });
+    heads.add(f.head);
     filled.push(name);
   }
+  // No place for the keywords in the template: right under their own abstract, in its look.
+  for (const [words, text] of [["anahtar", "oz"], ["keywords", "abstract"], ["anahtarAr", "ozAr"]] as const) {
+    if (T.found.some((f) => f.slot === words) || !filled.includes(SLOT_NAMES[text])) continue;
+    const own = D.found.find((x) => x.slot === words && !used.has(x.head));
+    const at_ = lastOf.get(text);
+    if (!own || !at_) continue;
+    let after = at_.slot;
+    for (const p of new Set([own.head, ...own.content])) {
+      const slot = at_.slot.cloneNode(true) as Element;
+      for (const c of [...children(slot)]) if (!named(c, "pPr")) drop(c);
+      // Bold as the author wrote it ("Anahtar Kelimeler:"), the rest as in the abstract.
+      fill(slot, at_.look, p, words === "anahtarAr");
+      after.parentNode!.insertBefore(slot, after.nextSibling);
+      after = slot;
+      used.add(p);
+    }
+    filled.push(SLOT_NAMES[words]);
+  }
+  const titlePlaces = new Set<Element>();
+  const titleLines = new Set<Element>();
+  let authorPlace = false;
   {
     // Titles: the line before each abstract; the first line of the document is the first of them.
     const titles = new Map<Lang, Element>();
@@ -1397,6 +1511,13 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
       const x = T.paras[k];
       if (x && x.p.parentNode === f.head.parentNode && !x.hit && !taken.has(x.p) && ![...places.values()].flat().includes(x.p) && tidy(x.text).length >= 12 && T.titleLike(x.p, x.text) && !/dergi|journal|issn|@|orcid|\/|makale|\bcilt|volume/i.test(x.text)) places.set(l, [x.p]);
     }
+    // The same sample title on the cover as well.
+    for (const list of places.values()) {
+      const words = new Set(list.map((p) => small(tidy(textOf(p)))));
+      for (const x of T.paras) if (x.block < T.start && !taken.has(x.p) && !x.hit && !list.includes(x.p) && words.has(small(tidy(x.text)))) list.push(x.p);
+      for (const p of list) titlePlaces.add(p);
+    }
+    for (const p of titles.values()) titleLines.add(p);
     for (const [l, list] of places) {
       const own = titles.get(l);
       if (!own) {
@@ -1422,11 +1543,43 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
     // The author's name, where the template has a line for it and the article gives one.
     const name = opening[1];
     const place = T.paras.find((x) => x.block < T.start && !taken.has(x.p) && tidy(x.text).length <= 60 && /yazar[ıi]?n?\s*(?:ad[ıi])|(?:^|\s)ad[ıi]?\s+soyad|author(?:'s)?\s+(?:full\s+)?name/.test(small(x.text)) && !/[:：|@]|girme|provide/i.test(x.text));
+    authorPlace = Boolean(place);
     if (name && place && tidy(name.text).length <= 60 && !/[@\d:]/.test(name.text)) {
       fill(twin.get(place.p)!, sampleOf(T, place.p), name.p, false);
       used.add(name.p);
       filled.push("Yazar adı");
     }
+  }
+
+  // ---- the template's notes to the author, and the author's name where the journal wants none
+  const taken = new Set(places_.filter((f) => !heads.has(f.head)).flatMap((f) => [f.head, ...f.content]));
+  for (const f of places_) if (heads.has(f.head)) for (const p of f.content) if (twin.get(p)?.parentNode) heads.add(p);
+  const told = notesToAuthor(T, new Set([...heads, ...titlePlaces]), taken);
+  const anonymous = !authorPlace && T.paras.some((x) => x.block < T.start && ANONYMOUS.test(tidy(x.text)) && !/kapak|cover/i.test(x.text));
+  const toldHere = told.filter((x) => (twin.get(x.p) ?? endTwin.get(x.p))?.parentNode);
+  for (const x of toldHere) erase((twin.get(x.p) ?? endTwin.get(x.p))!);
+  if (toldHere.length) checks.push({ ok: true, label: "Çıkarılan uyarılar", detail: `şablonun yazara yönelik ${toldHere.length} açıklama satırı: ${toldHere.slice(0, 3).map((x) => `“${tidy(x.text).slice(0, 60)}”`).join(", ")}${toldHere.length > 3 ? " …" : ""}` });
+  const removed = new Set<string>();
+  if (anonymous) {
+    const lines = inFront.filter((x) => !used.has(x.p) && !titleLines.has(x.p) && !x.hit && !D.looks.level(x.p) && authorLine(x.text));
+    const path = D.pkg.related("footnotes");
+    const list = path && D.pkg.has(path) ? [...children(D.pkg.root(path))] : [];
+    let withNotes = 0;
+    for (const x of lines) {
+      removed.add(tidy(x.text));
+      for (const ref of all(x.p, "footnoteReference")) {
+        const e = list.find((n) => at(n, "id") === at(ref, "id") && !at(n, "type"));
+        if (!e) continue;
+        for (const p of parasOf(e)) removed.add(tidy(textOf(p)));
+        drop(e);
+        withNotes++;
+      }
+      used.add(x.p);
+    }
+    // Word shows the author's name in the file's properties too.
+    for (const file of ["docProps/core.xml", "docProps/app.xml"]) if (D.pkg.has(file)) for (const e of children(D.pkg.root(file))) if (/^(?:creator|lastModifiedBy|Company|Manager)$/.test(e.localName)) e.textContent = "";
+    if (lines.length) checks.push({ ok: true, label: "Yazar bilgisi çıkarıldı", detail: `dergi makalede yazar kimliği istemiyor: ${lines.map((x) => `“${tidy(x.text).slice(0, 60)}”`).join(", ")}${withNotes ? ` ve ${withNotes} dipnotu` : ""}; dosya özelliklerindeki ad da silindi. Özgün makalenizde duruyor` });
+    todo.push("Dergi yazar bilgisini ayrı formda istiyor. Metinde ve dipnotlarda kimliğinizi belli eden başka bir ifade kalmadığına bakın.");
   }
 
   // ---- put together
@@ -1445,6 +1598,7 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
     if (used.has(p) && p !== b && parasOf(p.parentNode as Element).length > 1) drop(p);
   }
   const where = rest[0] ?? anchor;
+  const copies = [...children(cover)];
   for (const c of copies) parent.insertBefore(c, where);
   if (rest.length) todo.push(`Şablonda yerini bulamadığım ${rest.length} satır ya da tablo Giriş'in hemen üstünde duruyor; yerine taşıyın ya da silin: ${rest.slice(0, 4).map((b) => `“${tidy(parasOf(b).map(textOf).join(" ")).slice(0, 60)}”`).join(", ")}${rest.length > 4 ? " …" : ""}`);
   const intro = T.blocks[T.start];
@@ -1454,7 +1608,7 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
   }
   for (const { name, blocks } of ends) {
     const bib = name === "beyanname" ? D.blocks.slice(D.start).find((b) => parasOf(b).some((p) => hitOf(textOf(p))?.name === "kaynakca")) : undefined;
-    for (const b of blocks) parent.insertBefore(b, bib ?? child(parent, "sectPr") ?? null);
+    for (const b of [...children(blocks)]) parent.insertBefore(b, bib ?? child(parent, "sectPr") ?? null);
     todo.push(`${name === "extended" ? "Geniş özet (Extended Abstract)" : "Beyanname"} bölümü şablondan eklendi; içini doldurun.`);
   }
   if (bodySection) {
@@ -1553,16 +1707,16 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
     // Nothing the author wrote may be missing.
     const squeeze = (s: string) => s.replace(/\s+/g, "");
     const text = squeeze(parasOf(X.body).map(textOf).join(""));
-    const lost = before.filter((x) => x.text && !text.includes(squeeze(x.text)) && !(isSlot(x.hit) && text.includes(squeeze(x.text.slice(x.hit.label)))) && !(isSlot(x.hit) && !x.hit.label));
+    const lost = before.filter((x) => x.text && !removed.has(x.text) && !text.includes(squeeze(x.text)) && !(isSlot(x.hit) && text.includes(squeeze(x.text.slice(x.hit.label)))) && !(isSlot(x.hit) && !x.hit.label));
     const path = X.pkg.related("footnotes");
     const noteText = path && X.pkg.has(path) ? squeeze(all(X.pkg.root(path), "p").map(textOf).join("")) : "";
-    const lostNotes = noteTexts.filter((t) => t && !noteText.includes(squeeze(t)));
+    const lostNotes = noteTexts.filter((t) => t && !removed.has(t) && !noteText.includes(squeeze(t)));
     if (lost.length || lostNotes.length) throw new Error(`Makalenizdeki bir metin yeni belgede bulunamadı, bu yüzden belge verilmedi: “${(lost[0]?.text ?? lostNotes[0]!).slice(0, 80)}”`);
     say(true, "Makalenizin metni eksiksiz", `${before.filter((x) => x.text).length} paragraf ve ${noteTexts.length} dipnot paragrafı yerinde`);
   }
   if (filled.length) checks.push({ ok: true, label: "Yerine yazılanlar", detail: filled.join(", ") });
   if (empty.length) todo.unshift(`Şu yerlerde şablonun örnek metni duruyor; doldurun: ${[...new Set(empty)].join(", ")}.`);
   if (T.paras.some((x) => x.block < T.start && /kenar boşlu|sayfa ebad|satır aralığı/i.test(x.text))) todo.unshift("Dergi şablonun içine yazım açıklamaları da koymuş; okuduktan sonra o açıklamaları silin.");
-  todo.push("Tarih, DOI, sayı ve kurum gibi örnek bilgileri giriş sayfasında kendinize göre düzeltin; anonim gönderimde yazar bilgisini boş bırakın.");
+  if (!anonymous) todo.push("Tarih, DOI, sayı ve kurum gibi örnek bilgileri giriş sayfasında kendinize göre düzeltin; anonim gönderimde yazar bilgisini boş bırakın.");
   return { bytes, checks, todo };
 }

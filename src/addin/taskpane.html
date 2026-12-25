@@ -326,18 +326,21 @@
       <p id="refresh-stat" class="muted small"></p>
       <details id="journal-box" class="section-like">
         <summary>Dergi şablonuna uydur</summary>
-        <p class="muted small">En doğru sonuç için derginin Word şablonunu seçin. Şablon yoksa Künye bu belgeyi derginin yazım kurallarına yaklaştırır: önce farklar gösterilir, yalnız işaretledikleriniz uygulanır; kapağa, tablolara, blok alıntılara, listelere ve ortalanmış satırlara dokunulmaz.</p>
+        <p class="muted small">Dergiyi seçin. Makalenizi derginin Word şablonuna yerleştirebilir ya da yalnız biçimini açık belgede düzenletebilirsiniz.</p>
         <label>Dergi <select id="journal"></select></label>
         <div id="journal-about"></div>
-        <section id="journal-template" hidden>
-          <h3>Şablonun kendisine yerleştir</h3>
+        <details id="journal-template" class="j-way" hidden>
+          <summary id="journal-template-title">Şablonun kendisine yerleştir</summary>
           <p class="small">Makaleniz derginin kendi Word şablonunun içine yerleştirilir: kâğıt, kenarlar, giriş sayfaları, bütün diller, tablolar, üst ve alt yazılar şablondan aynen gelir. Yeni bir belge hazırlanır; açık olan makaleniz değişmez.</p>
+          <label id="journal-template-choice" hidden>Şablon <select id="journal-template-which"></select></label>
           <p id="journal-template-file" class="small"></p>
-          <label>Derginin makale şablonu (.docx) <input id="journal-template-pick" type="file" accept=".docx,.dotx" /></label>
+          <label id="journal-template-own" hidden>Derginin makale şablonu (.docx) <input id="journal-template-pick" type="file" accept=".docx,.dotx" /></label>
           <div class="actions"><button id="journal-template-fit" type="button" class="primary" disabled>Makalemi şablona yerleştir</button></div>
           <div id="journal-template-result"></div>
-        </section>
-        <h3>Şablon dosyası olmadan</h3>
+        </details>
+        <section id="journal-inline" class="j-way" hidden>
+        <h3>Açık belgede düzenle</h3>
+        <p id="journal-inline-about" class="small"></p>
         <div class="actions">
           <button id="journal-check" type="button" disabled>Farkları göster</button>
           <button id="journal-front" type="button" disabled>Giriş sayfasını ekle…</button>
@@ -345,6 +348,7 @@
         <div id="journal-front-box"></div>
         <p id="journal-status" class="muted small" role="status"></p>
         <div id="journal-result"></div>
+        </section>
       </details>
       <details id="work-map" class="section-like">
         <summary>Atıf pusulası (eser kullanım haritası)</summary>
@@ -480,13 +484,36 @@
       <ol id="chk-list" class="check-list"></ol>
       <details id="terms-box">
         <summary>Terimler (DİA'ya göre)</summary>
-        <p class="small muted">Belgede bir terimin farklı yazılışlarını bulur (usul / usûl gibi). Hiçbir şeyi kendiliğinden değiştirmez. Sözlük, DİA'nın terim ya da ilim olarak tanımladığı maddelerdir.</p>
+        <p class="small muted">DİA yazımına uymayan terimleri (kelam → kelâm) ve bir terimin farklı yazılışlarını (usul / usûl) bulur. Yalnız işaretledikleriniz değişir. Sözlük, DİA'nın terim ya da ilim olarak tanımladığı maddelerdir.</p>
         <div class="actions">
-          <button id="terms-run" type="button">Terim yazımını denetle</button>
+          <button id="terms-run" type="button" class="primary">Terimleri denetle</button>
+          <button id="terms-run-selection" type="button" title="Yalnız belgede seçtiğiniz metne bakar. Sağ tıktaki Künye → Terimleri denetle de seçimi denetler.">Seçili metni denetle</button>
         </div>
         <label>Sözlükte ara <input id="terms-q" type="search" placeholder="ör. istihsan" autocomplete="off" /></label>
         <p id="terms-summary" class="muted small"></p>
+        <div id="terms-fixes"></div>
         <ol id="terms-list" class="check-list"></ol>
+      </details>
+      <details id="concepts-box">
+        <summary>Kavram dizini</summary>
+        <p class="small muted">Metinde geçen DİA terimlerini bulur; işaretlediklerinizi belgenin sonuna sayfa numaralarıyla, alfabetik dizin olarak yazar. Atıflar ve kaynakça sayılmaz.</p>
+        <p id="concepts-support" class="small warning" hidden>Bu Word sürümü sayfa numaralarını eklentilere vermiyor; dizin yazılamaz. Güncel bir Microsoft 365 Word (bilgisayarda) gerekir. Kavramları yine de tarayabilirsiniz.</p>
+        <div class="actions">
+          <button id="concepts-scan" type="button" class="primary">Kavramları bul</button>
+          <button id="concepts-remove" type="button" class="link">Dizini kaldır</button>
+        </div>
+        <label class="inline"><input id="concepts-notes" type="checkbox" checked /> Dipnot ve sonnotlar da</label>
+        <div id="concepts-out" hidden>
+          <p id="concepts-summary" class="muted small" role="status"></p>
+          <ul id="concepts-list" class="t-fix-list small"></ul>
+          <form id="concepts-add" class="actions">
+            <input id="concepts-new" type="text" placeholder="Kavram ekle (virgülle birden çok)" aria-label="Kavram ekle" autocomplete="off" />
+            <button type="submit">Ekle</button>
+          </form>
+          <label>1 numaralı sayfa, belgenin kaçıncı sayfası? <input id="concepts-first" type="number" min="1" value="1" /></label>
+          <button id="concepts-here" type="button" class="link">İmlecin bulunduğu sayfa</button>
+          <div class="actions"><button id="concepts-build" type="button" class="primary">Dizini belgenin sonuna ekle</button></div>
+        </div>
       </details>
     </div>
 
