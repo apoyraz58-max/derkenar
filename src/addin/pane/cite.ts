@@ -7,6 +7,7 @@ import { editionHint, openEditions, wireEditions } from "./baskilar.js";
 import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, type CatalogSort, ARTICLE_CATALOG, BOOK_CATALOG, CATALOG_SORT_LABEL, sortArticles, sortBooks, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
+import { joiners } from "../../core/ayirac.js";
 import { canExtend, citationAdditions, newCitationId, previewMap, putCitation, releaseChanged } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
@@ -623,6 +624,7 @@ export function renderBasket(): void {
   $("edit-bar").hidden = !S.editing;
   const ol = $("basket");
   ol.replaceChildren();
+  joints = [];
   S.basket.forEach((ref, i) => {
     const w = work(ref.id);
     // Journals and encyclopedias: the record's Cilt is the container's, printed by the style ("13/490").
@@ -645,7 +647,16 @@ export function renderBasket(): void {
     const label = picker(LOCATOR_LABELS.map(([value, label]) => ({ value, label })), ref.label ?? "page", (v) => set("label", v === "page" ? "" : v), { label: "Yer türü", filter: false });
     const vol = h("input", { placeholder: mode === "sozluk" ? "Cilt" : recordVolume ?? "Cilt", value: ref.volume ?? "", class: "vol", "aria-label": "Cilt", oninput: () => set("volume", vol.value.trim()), onkeydown: enter });
     const loc = h("input", { placeholder: "Sayfa, ör. 45 veya 45-47", value: ref.locator ?? "", "aria-label": "Sayfa", "data-f": "locator", oninput: () => set("locator", loc.value.trim()), onkeydown: enter });
-    const prefix = h("input", { placeholder: "Ön ek (ör. bk.)", value: ref.prefix ?? "", oninput: () => set("prefix", prefix.value) });
+    const joint = h("div", { class: "chips prefix-chips joint", role: "group", "aria-label": "Önceki kaynaktan ayıran işaret" });
+    const setPrefix = (v: string) => {
+      // Set from now on: citations written before keep the semicolon they have.
+      if (v.trim()) ref.before ??= "auto";
+      else delete ref.before;
+      set("prefix", v);
+      drawJoints();
+    };
+    const prefix = h("input", { placeholder: "Ön ek (ör. bk.)", value: ref.prefix ?? "", "data-f": "prefix", oninput: () => setPrefix(prefix.value) });
+    joints.push(joint);
     const suffix = h("input", { placeholder: "Arka ek", value: ref.suffix ?? "", oninput: () => set("suffix", suffix.value) });
     const hide = h("input", { type: "checkbox", checked: Boolean(ref["suppress-author"]), onchange: () => set("suppress-author", hide.checked) });
     ol.append(
@@ -697,18 +708,41 @@ export function renderBasket(): void {
               title: `Ön ek: ${p}`,
               onclick: () => {
                 const next = (ref.prefix ?? "").trim() === p ? "" : p;
-                set("prefix", next);
+                setPrefix(next);
                 prefix.value = next;
                 renderBasket();
               },
             }, p),
           ),
         ),
+        joint,
         h("details", { open: Boolean(ref.prefix && !prefixChoices().includes(ref.prefix.trim())) || Boolean(ref.suffix) || Boolean(ref["suppress-author"]) }, h("summary", { class: "muted" }, "Ön ek, arka ek, yazar"), h("div", { class: "b-extra" }, prefix, suffix), h("div", { class: "b-flags" }, h("label", {}, hide, " Yazarı gizle"))),
       ),
     );
   });
+  drawJoints();
   schedulePreview();
+}
+
+/** The sign before each prefixed work after the first: Künye's choice, or the user's. */
+let joints: HTMLElement[] = [];
+let noteStyle = true;
+function drawJoints(): void {
+  const signs = joiners(S.basket);
+  joints.forEach((box, i) => {
+    const ref = S.basket[i];
+    box.hidden = !noteStyle || i === 0 || !ref?.prefix?.trim();
+    if (box.hidden || !ref) return box.replaceChildren();
+    const auto = signs[i] === "." ? "nokta" : "noktalı virgül";
+    const now = ref.before ?? ";";
+    box.replaceChildren(h("span", { class: "muted small" }, "Önceki kaynaktan sonra: "), ...([["auto", now === "auto" ? `Otomatik: ${auto}` : "Otomatik"], [".", "Nokta"], [";", "Noktalı virgül"]] as const).map(([v, label]) =>
+      h("button", { type: "button", class: now === v ? "chip on" : "chip", "aria-pressed": String(now === v), title: v === "auto" ? "Ön ek yeni cümle açıyorsa nokta ve büyük harf, önceki kaynağı sürdürüyorsa noktalı virgül" : v === "." ? "Yeni cümle: nokta, ön ek büyük harfle" : "Aynı cümle: noktalı virgül", onclick: () => {
+        ref.before = v;
+        S.basketDirty = true;
+        drawJoints();
+        schedulePreview();
+      } }, label)));
+  });
 }
 
 /**
@@ -820,6 +854,10 @@ async function preview(version: number): Promise<void> {
   try {
     const r = await getRenderer();
     if (version !== previewVersion || !S.basket.length) return;
+    if (noteStyle !== r.meta.note) {
+      noteStyle = r.meta.note;
+      drawJoints();
+    }
     const t0 = performance.now();
     const refs = citationAdditions([], S.basket);
     const items: Record<string, Item> = {};
@@ -933,6 +971,7 @@ function focusSearch(): void {
   if ($("komut").hidden) $<HTMLInputElement>("q").focus();
 }
 
+const EDITED = "Bu atfın metni Word'de elle değiştirilmiş; kaynak eklenirse o değişiklik silinirdi, bu yüzden eklenmedi. Denetim'de \"Künye'nin metnine dön\"ü seçip yeniden ekleyin ya da kaynağı yeni bir atıf olarak yazın.";
 const KEPT = "Bu dipnotun metni olduğu gibi korunuyor. Kaynak eklemek için önce Denetim'de bu atıfta \"Künye'nin metnine dön\"ü seçin.";
 
 async function insertOnce(back: boolean): Promise<void> {
@@ -964,9 +1003,21 @@ async function insertOnce(back: boolean): Promise<void> {
     if (S.editing) {
       const id = S.editing;
       if (refs.length > (d.citations[id]?.items.length ?? 0)) {
-        const point = await serial(() => word.insertionPoint());
-        if (point.joinWith !== id || !canExtend(d, id, point.citationText ?? "")) {
-          setMessage(d.citations[id]?.override !== undefined ? KEPT : "Atıf veya imleç konumu değişti. Eklemeden önce ilgili atfı kontrol edin.", "warning");
+        let point = await serial(() => word.insertionPoint()).catch(() => null);
+        if (point?.joinWith && point.joinWith !== id && d.citations[point.joinWith]) {
+          setMessage("İmleç şimdi başka bir atıfta. Bu kaynağı eklemek istediğiniz atfa tıklayıp yeniden Atfa ekle'ye basın.", "warning");
+          return;
+        }
+        // The button says which citation grows: when the cursor has left it, Word goes back to it.
+        if (point?.joinWith !== id) {
+          if (!(await serial(() => word.selectCitation(id)))) {
+            setMessage("Düzenlenen atıf belgede bulunamadı: silinmiş ya da kopyalanmış olabilir. Atfa yeniden tıklayın; yeni bir atıf için Yeni atıf'a basın.", "warning");
+            return;
+          }
+          point = await serial(() => word.insertionPoint()).catch(() => null);
+        }
+        if (point?.joinWith === id && !canExtend(d, id, point.citationText ?? "")) {
+          setMessage(d.citations[id]?.override !== undefined ? KEPT : EDITED, "warning");
           return;
         }
       }
@@ -984,7 +1035,7 @@ async function insertOnce(back: boolean): Promise<void> {
       const inNote = point?.inNote === true;
       if (target && point) {
         if (!canExtend(d, target, point.citationText ?? "")) {
-          setMessage(d.citations[target]?.override !== undefined ? KEPT : "Önceki atıf elle değiştirilmiş. Birleştirmeden önce atfı kontrol edin.", "warning");
+          setMessage(d.citations[target]?.override !== undefined ? KEPT : EDITED, "warning");
           return;
         }
         const existing = d.citations[target]!.items;

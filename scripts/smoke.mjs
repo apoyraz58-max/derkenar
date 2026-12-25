@@ -742,6 +742,55 @@ try {
   await waitNotes(() => window.__notes()[2] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 2/99.", "edit");
   await page.evaluate(() => window.__select(null));
 
+  // 5-. Another work onto an existing citation: its text selected (not a bare cursor), then the cursor
+  // gone from it before "Atfa ekle". A prefixed work starts a new sentence; the user can choose ";".
+  {
+    const third = () => window.__notes()[2];
+    const was = await page.evaluate(third);
+    const pick = async () => {
+      await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+      await page.waitForSelector("#edit-bar:not([hidden])");
+      await page.fill("#q", "kemalpasazade");
+      await page.press("#q", "Enter");
+      await page.waitForSelector("#insert:has-text('Atfa ekle')");
+    };
+    await pick();
+    await page.locator("#basket > li").last().locator(".prefix-chips .chip", { hasText: /^ayrıca bk\.$/ }).click();
+    await page.waitForSelector("#basket .joint .chip.on:has-text('Otomatik: nokta')", { timeout: 8000 }).catch(async () => fail(`ayırıcı seçimi: ${await page.textContent("#basket")}`));
+    if (process.env.SHOT_JOINT) await page.locator("#basket-section").screenshot({ path: process.env.SHOT_JOINT });
+    await page.evaluate(() => { window.__doc.selText = "Gazzâlî"; });
+    await page.click("#insert");
+    await waitNotes(() => window.__notes()[2].includes("2/99. Ayrıca bk. "), "prefixed work after a full stop");
+    await page.evaluate(() => { window.__doc.selText = ""; window.__select(null); });
+    // The semicolon chosen by hand.
+    await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+    await page.waitForSelector("#edit-bar:not([hidden])");
+    await page.locator("#basket .joint .chip", { hasText: /^Noktalı virgül$/ }).click();
+    await page.click("#insert");
+    await waitNotes(() => window.__notes()[2].includes("2/99; ayrıca bk. "), "semicolon chosen");
+    await page.evaluate(() => window.__select(null));
+    // Back to one work, then the cursor leaves the citation while the new work waits in the basket.
+    await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+    await page.waitForSelector("#edit-bar:not([hidden])");
+    await page.locator('#basket button[title="Çıkar"]').last().click();
+    await page.click("#insert");
+    await page.waitForFunction((t) => window.__notes()[2] === t, was, { timeout: 8000 }).catch(async () => fail(`tek kaynağa dönmedi: ${await page.evaluate(third)}`));
+    await page.evaluate(() => window.__select(null));
+    await pick();
+    await page.evaluate(() => { window.__doc.selected = null; });
+    const many = (await notes()).length;
+    await page.click("#insert");
+    await waitNotes(() => window.__notes()[2].includes("2/99; Kemalpaşazâde") || window.__notes()[2].includes("2/99; "), "cursor left the citation");
+    if ((await notes()).length !== many) fail("a new note was opened instead of extending the citation");
+    await page.evaluate(() => window.__select(null));
+    await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+    await page.waitForSelector("#edit-bar:not([hidden])");
+    await page.locator('#basket button[title="Çıkar"]').last().click();
+    await page.click("#insert");
+    await page.waitForFunction((t) => window.__notes()[2] === t, was, { timeout: 8000 }).catch(async () => fail(`tek kaynağa dönmedi (2): ${await page.evaluate(third)}`));
+    await page.evaluate(() => window.__select(null));
+  }
+
   // 5a. Delete a citation: remove its works in the edit pane, then "Atıfı sil" — its footnote goes too.
   const count = (await notes()).length;
   await page.evaluate(() => window.__select(window.__doc.flow.filter((x) => x.fn)[3].fn.controls[0]));

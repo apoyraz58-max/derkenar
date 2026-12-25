@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.36 — Var olan atfa kaynak ekleme, nokta ve noktalı virgül
+
+- Bir Künye atfının metni (ya da dipnot numarası) seçiliyken veya imleç atıftan ayrılmışken
+  **Atfa ekle** artık "imleç konumu değişti" hatası vermez; kaynak o atfa eklenir.
+- Aynı dipnottaki ikinci kaynağa ön ek konunca aradaki işareti Künye seçer: ön ek yeni cümle açıyorsa
+  nokta ve büyük harf ("…, 45. Ayrıca bk. …"), önceki kaynağı sürdürüyorsa noktalı virgül
+  ("…, 45; nakleden …", "Bk. …; ayrıca bk. …"). Ön ekin altındaki **Otomatik / Nokta / Noktalı virgül**
+  ile değiştirilir. Daha önce yazılmış atıflar, ön ekini değiştirmedikçe olduğu gibi kalır.
+
 ## 0.5.0-beta.3.35 — Kavramlara atıf, ayınlı yazımlar
 
 - Terimler: her DİA maddesinin altında **Atıf yap** düğmesi. İmlecin bulunduğu yere (seçili kelime

@@ -195,6 +195,8 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.06-10 | Z | Atıf kutusunda kütüphanede bulunmayan eser için Enter, Künye Komut'u aynı sözcüklerle açar; sepette kaynak varken ya da atıf düzenlenirken açmaz |
 | AC-W2.06-11 | Z | WordApiDesktop 1.4 varsa klavyeyle verilen atıftan sonra imleç dipnot işaretinin ardına, klavye metne döner; yoksa ya da Word reddederse atıf yine yazılır, hata gösterilmez |
 | AC-W2.06-12 | Z | Cilt yazılmışsa makale ve ansiklopedi maddeleri kitapların altında sıralanır |
+| AC-W2.06-13 | Z | Atfın metni ya da dipnot numarası seçiliyken, imleç atıftan ayrılmışken "Atfa ekle" kaynağı düzenlenen atfa ekler; imleç başka bir atıftaysa ya da metin elle değiştirilmişse eklemez, nedenini söyler |
+| AC-W2.06-14 | Z | Ön ekli sonraki kaynağın önündeki işaret ön ekten belirlenir (nokta + büyük harf ya da noktalı virgül), kullanıcı değiştirebilir; eski atıflar ve metin içi stiller noktalı virgüllü kalır |
 
 ## Evre 3 (W3) — Akademik bilgi altyapısı
 

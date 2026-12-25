@@ -191,6 +191,30 @@ export interface InsertionPoint {
 
 const NOTE_BODIES = new Set(["Footnote", "Endnote", "NoteItem"]);
 
+/** The one citation the selection is: its whole text (or note), or its note's mark in the text; nothing else selected. */
+async function selectedCitation(context: Word.RequestContext, sel: Word.Range, inNote: boolean): Promise<{ joinWith: string; citationText: string } | null> {
+  const bare = (s: string) => s.replace(/[\s\u0002\u200b]+/g, "");
+  const controls = sel.contentControls;
+  controls?.load("items/tag,items/text");
+  const sets = !inNote && footnotesSupported() ? [sel.footnotes, sel.endnotes].filter(Boolean) : [];
+  for (const n of sets) n.load("items");
+  sel.load("text");
+  await context.sync();
+  const one = (list: readonly Word.ContentControl[], around: string) => {
+    const id = list.length === 1 ? citationIdFromTag(list[0]!.tag) : null;
+    return id && bare(around) === bare(list[0]!.text) ? { joinWith: id, citationText: list[0]!.text } : null;
+  };
+  const whole = one(controls?.items ?? [], sel.text ?? "");
+  if (whole) return whole;
+  const notes = sets.flatMap((s) => s.items);
+  if (notes.length !== 1 || bare(sel.text ?? "")) return null;
+  const { body } = notes[0]!;
+  body.load("text");
+  body.contentControls.load("items/tag,items/text");
+  await context.sync();
+  return one(body.contentControls.items, body.text);
+}
+
 /** Inspect only the current paragraph at insertion time. A typed separator
  * can be removed after refresh, but only if the same target and gap remain. */
 export async function insertionPoint(cleanup?: InsertionPoint): Promise<InsertionPoint> {
@@ -205,9 +229,10 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
     const inNote = NOTE_BODIES.has(body.type);
     const place = String(body.type);
     const none = { inNote, place, joinWith: null };
-    if (!sel.isEmpty) return none;
+    // Inside a citation, also when some of its text is selected.
     const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
     if (insideId) return { inNote, place, joinWith: insideId, citationText: inside.text };
+    if (!sel.isEmpty) return { ...none, ...(await selectedCitation(context, sel, inNote)) };
     if (!inNote && body.type !== "MainDoc") return none;
 
     const cursor = sel.getRange("Start");

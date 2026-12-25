@@ -85,7 +85,7 @@ export function citationIdFromTag(tag: string | null | undefined): string | null
 export function refKey(ref: CiteRef): string {
   return JSON.stringify(Object.entries(ref)
     .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v] as const)
-    .filter(([k, v]) => v && !(k === "label" && v === "page"))
+    .filter(([k, v]) => v && !(k === "label" && v === "page") && !(k === "before" && v === "auto"))
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
 }
 
