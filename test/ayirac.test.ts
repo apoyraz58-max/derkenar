@@ -37,16 +37,22 @@ describe("işaret seçimi", () => {
 
 describe("dipnotta", () => {
   const styles = new URL("../data/styles/", import.meta.url);
-  const make = (style: string, lang = "tr-TR") => new Renderer(readFileSync(new URL(`${style}.csl`, styles), "utf8"), (l: string) => readFileSync(new URL(`locales-${/^en/.test(l) ? "en-US" : "tr-TR"}.xml`, styles), "utf8"), ...(lang === "tr-TR" ? [] : [lang]) as []);
+  // One renderer per style: reading a style file is what takes the time.
+  const made = new Map<string, Renderer>();
+  const make = (style: string): Renderer => {
+    const r = made.get(style) ?? new Renderer(readFileSync(new URL(`${style}.csl`, styles), "utf8"), (l: string) => readFileSync(new URL(`locales-${/^en/.test(l) ? "en-US" : "tr-TR"}.xml`, styles), "utf8"));
+    made.set(style, r);
+    return r;
+  };
   const book = (key: string, last: string, title: string): Item => Object.assign(emptyItem(), { key, itemType: "book", fields: { title, place: "Ankara", publisher: "Örnek Yayınları", date: "2001" }, creators: [{ creatorType: "author", lastName: last, firstName: "Ali" }] }) as Item;
   const works = { AAAA0001: book("AAAA0001", "Birinci", "İlk Eser"), AAAA0002: book("AAAA0002", "İkinci", "Öbür Eser") };
-  const write = (style: string, more: Partial<CiteRef>) => {
+  const write = (style: string, more: Partial<CiteRef>, preview = true) => {
     const r = make(style);
     const st = emptyState();
     const items: CiteRef[] = [{ id: "AAAA0001", locator: "45" }, { id: "AAAA0002", locator: "9", ...more }];
     putCitation(st, "x", items, works);
     const out = htmlToText(planRefresh(st, [{ id: "x", noteIndex: 1, text: "" }], r).updates.get("x")!);
-    expect(htmlToText(r.preview(items))).toBe(out);
+    if (preview) expect(htmlToText(r.preview(items))).toBe(out);
     return out;
   };
 
@@ -57,8 +63,16 @@ describe("dipnotta", () => {
     expect(write("isnad-dipnotlu", { prefix: "ayrıca bk." })).toContain(", 45; ayrıca bk. Ali İkinci");
   });
 
-  it("Chicago dipnotunda da; metin içi parantezde hep noktalı virgül", () => {
-    expect(write("chicago-notes-bibliography", { prefix: "bk.", before: "auto" })).toMatch(/45\. Bk\. Ali İkinci/);
+  it("Chicago dipnotunda da", () => {
+    expect(write("chicago-notes-bibliography", { prefix: "bk.", before: "auto" }, false)).toMatch(/45\. Bk\. Ali İkinci/);
+  });
+
+  // Apart from the one above: the preview's own processor reads the long Chicago style again.
+  it("Chicago önizlemesi yazılanla aynıdır", () => {
+    write("chicago-notes-bibliography", { prefix: "bk.", before: "auto" });
+  });
+
+  it("metin içi parantezde hep noktalı virgül", () => {
     expect(write("isnad-metinici", { prefix: "bk.", before: "auto" })).toMatch(/45; bk\. İkinci/);
   });
 });
