@@ -1033,3 +1033,75 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   incelemede 18.747 → 18.618; geçersiz ISBN 999. Eşleşmeyle görünür olan 7 katkı ve 1 eser başlığı farkı
   incelemede (contributor-conflict 317 → 324).
 - Yerleşik veri: 222.131 kitap, ihtilaflı 2.332 → 2.338. typecheck, 1.542 test ve derleme geçti.
+
+## 23 Aralık 2026 (TR) — main'e alındı
+
+- Kullanıcı onayıyla ("maine al") sayfa farkı kuralı main'e alındı (aa19e87): 222.131 kitap, ihtilaflı 2.338,
+  ilahiyat 39.667. Birleştirme sonrası 1.563 test ve 209/209 smoke geçti; main'deki test ve pages iş akışları başarılı.
+
+## 23 Aralık 2026 (TR) — akşam 22:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı (öğlenki sayfa farkı kurulumu güncel, main aa19e87). ISAM
+  toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.667. İncelemede 18.618 ham kayıt; geçersiz ISBN 999. Yerleşik veri 222.131
+  kitap, ihtilaflı 2.338.
+- Kapsam yoklaması (DNB SRU, sayım sorguları, saniyede en çok 1 istek): katalogdaki DNB kümesi "spr=tur and mat=books"
+  (10.242 kayıt; bunların 1.255'i DDC 2xx). Türkiye'de basılıp Türkçe olmayan DNB kitapları için yer dizini (vfo)
+  yalnız 79 (İstanbul) ve 23 (Ankara) kayıt veriyor; "ort" ve "location" dizinleri işe yaramıyor. DNB'den kayda değer
+  yeni ilahiyat kapsamı beklenmiyor; toplama yapılmadı.
+- Sıradaki adım: K10plus'ta RVK B* / SSG 0,1,6,22 sınıflı ve Türkiye yayın yerli olup mevcut beş K10plus sorgusuna
+  girmeyen kayıtları sayım sorgusuyla ölçmek.
+
+## 24 Aralık 2026 (TR) — sabah 10:48
+
+- Bekleyen düzeltme yok; yeniden kurulum yapılmadı. ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Benzersiz baskı 222.131; ilahiyat 39.667. İncelemede 18.618 ham kayıt; geçersiz ISBN 999. Yerleşik veri 222.131
+  kitap, ihtilaflı 2.338 (main aa19e87 ile aynı).
+- K10plus kapsam yoklaması yapılamadı: sru.k10plus.de bağlantısı iki denemede düştü (curl "Connection reset by
+  peer", ardından node fetch UND_ERR_CONNECT_TIMEOUT). Ağ değişikliği istenmedi; yoklama ertelendi.
+- Ölçülecek sorgular hazır: mevcut beş sorguya girmeyen (lcd=XB-TR, spr=tur ve Türkiye ISBN blokları dışında)
+  ek 45 il/ilçe yer adı (Sakarya, Rize, Hatay, Kahramanmaraş, Erzincan, Bingöl, İznik vb.) ve pica.spr=ota (Osmanlıca)
+  kayıtları; yalnız sayım (maximumRecords=0), saniyede en çok 1 istek.
+- Sıradaki adım: K10plus erişilebilirse bu sayımları almak; erişilemezse not düşüp çevrimdışı kalite işine geçmek.
+
+## 24 Aralık 2026 (TR) — akşam 22:48
+
+- K10plus yine erişilemedi (sru.k10plus.de, curl "Connection reset by peer"); kapsam sayımları ertelendi, ağ
+  değişikliği istenmedi. ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Kalite işi: ISAM sorumluluk bildirimindeki adlar beş sözcükle sınırlıydı; nesebiyle yazılmış klasik adlar ("thk.: Ali
+  b. Hasen b. Ali b. Abdilhamid el-Halebi el-Eseri") düşüyordu. "b./bin/ibn/bt." içeren adlarda sınır on iki sözcük;
+  neseb işareti olmayan uzun ifade ("... Merkezi Heyeti") yine ad sayılmaz. Ham kartlarda bu sınıra takılan 1.755 neseb
+  adı var, ama çoğu yurt dışı (Beyrut, Riyad, Kahire) baskılarında ve --only-tr kapsamı dışında kalıyor; katalogda
+  Türkiye baskılarına eklenen yeni katkı gözlemi 38 (yazar 14, mütercim 8, editör 10, muhakkik 6).
+- Yeniden kurulum: benzersiz baskı 222.131 → 222.134, ilahiyat 39.667 → 39.670 (yazarı artık görünen 3 kayıt ayrı
+  baskı açtı; contributor-conflict 324 → 327). İncelemede 18.618; geçersiz ISBN 999. Yerleşik veri 222.134 kitap,
+  ihtilaflı 2.338. typecheck, 1.564 test ve derleme geçti.
+- Ölçüm notu: tanınmayan rol etiketleri arasında "tashih/tsh." (≈720), "red." (190), "takdim" (280), "şerh/şrh."
+  (266), "tahric" (118), "ihtimam" (116), "cem'" (103) öne çıkıyor; bunlar tek bir İSNAD rolüne karşılık gelmediği için
+  bilinçli olarak alınmıyor. Kullanıcı karar verirse "şerh" (şârih) ya da "tashih" (musahhih) katkı olarak eklenebilir.
+- Sıradaki adım: K10plus erişimini yeniden denemek; olmazsa ISAM'daki "şerh/tashih" rolleri için kullanıcıya sormak.
+
+## 25 Aralık 2026 (TR) — sabah 10:48
+
+- K10plus üçüncü kez erişilemedi (sru.k10plus.de "Connection reset by peer"); kapsam sayımları ertelendi.
+  ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Kalite incelemesi (ISAM başlıklı baskılardaki İSNAD uyarıları): isnad:volume-count 4.589 uyarının kaynağı ISAM'ın
+  "2. c." (takımın bir cildi) yazımı; cilt alanı doğru, toplam cilt sayısı kartta yok, düzeltme yapılmadı.
+  isnad:date 194 uyarıdan yalnız açık ayırıcı çevresindeki boşluk ("2021/ 1442", "1964 - 1965") düzeltildi;
+  "1339 1341" gibi Rumi/Hicri olabilecek çiftler, "[1982]" ve "2004?" tahmin işaretleri olduğu gibi kaldı.
+- Yeniden kurulum: isnad:date 17.953 → 17.945. Benzersiz baskı 222.134; ilahiyat 39.670. İncelemede 18.618; geçersiz
+  ISBN 999. Yerleşik veri 222.134 kitap, ihtilaflı 2.338. typecheck, 1.564 test ve derleme geçti.
+- Sıradaki adım: K10plus erişimini yeniden denemek; kullanıcıya ISAM "şerh/tashih" rolleri sorusu açık.
+
+## 25 Aralık 2026 (TR) — akşam 22:48
+
+- Oturum yeni bir kapsayıcıda açıldı: work/ dizini (katalog.sqlite ve K10plus, DNB, Crossref, Özgür anlık
+  görüntüleri) yok. Dal, depodaki son gönderimle aynı (835fe3a); yerleşik veri (data/builtin) depoda sağlam.
+- Yeniden kurulum yapılmadı: scripts/catalog-rebuild.sh eksik anlık görüntüleri indirir, ama sru.k10plus.de dördüncü
+  kez erişilemedi (HTTP 000, bağlantı sıfırlanıyor). K10plus olmadan kurulan katalog, en büyük kaynağı eksik
+  olacağından yerleşik veriyi bozardı. DNB ve Crossref erişilebilir. ISAM toplayıcısı boşta.
+- Son ölçülen durum (25 Aralık sabah): benzersiz baskı 222.134; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN
+  999; yerleşik veri 222.134 kitap, ihtilaflı 2.338.
+- Sıradaki adım: K10plus erişilebilir olunca katalogu baştan kurmak (anlık görüntüler yeniden indirilir; özetler
+  data/catalog/snapshots ile karşılaştırılır). Kullanıcıya açık sorular: neseb ve tarih düzeltmelerinin main'e
+  alınması; ISAM "şerh/tashih" rolleri.
