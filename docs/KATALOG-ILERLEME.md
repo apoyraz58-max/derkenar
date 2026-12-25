@@ -1080,3 +1080,15 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   (266), "tahric" (118), "ihtimam" (116), "cem'" (103) öne çıkıyor; bunlar tek bir İSNAD rolüne karşılık gelmediği için
   bilinçli olarak alınmıyor. Kullanıcı karar verirse "şerh" (şârih) ya da "tashih" (musahhih) katkı olarak eklenebilir.
 - Sıradaki adım: K10plus erişimini yeniden denemek; olmazsa ISAM'daki "şerh/tashih" rolleri için kullanıcıya sormak.
+
+## 25 Aralık 2026 (TR) — sabah 10:48
+
+- K10plus üçüncü kez erişilemedi (sru.k10plus.de "Connection reset by peer"); kapsam sayımları ertelendi.
+  ISAM toplayıcısı boşta (yeni kullanıcı sorgusu yok).
+- Kalite incelemesi (ISAM başlıklı baskılardaki İSNAD uyarıları): isnad:volume-count 4.589 uyarının kaynağı ISAM'ın
+  "2. c." (takımın bir cildi) yazımı; cilt alanı doğru, toplam cilt sayısı kartta yok, düzeltme yapılmadı.
+  isnad:date 194 uyarıdan yalnız açık ayırıcı çevresindeki boşluk ("2021/ 1442", "1964 - 1965") düzeltildi;
+  "1339 1341" gibi Rumi/Hicri olabilecek çiftler, "[1982]" ve "2004?" tahmin işaretleri olduğu gibi kaldı.
+- Yeniden kurulum: isnad:date 17.953 → 17.945. Benzersiz baskı 222.134; ilahiyat 39.670. İncelemede 18.618; geçersiz
+  ISBN 999. Yerleşik veri 222.134 kitap, ihtilaflı 2.338. typecheck, 1.564 test ve derleme geçti.
+- Sıradaki adım: K10plus erişimini yeniden denemek; kullanıcıya ISAM "şerh/tashih" rolleri sorusu açık.
