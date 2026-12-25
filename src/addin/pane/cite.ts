@@ -8,7 +8,7 @@ import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
 import { type ArticleLink, type ArticleRec, type CatalogSort, ARTICLE_CATALOG, BOOK_CATALOG, CATALOG_SORT_LABEL, sortArticles, sortBooks, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
 import { joiners } from "../../core/ayirac.js";
-import { canExtend, citationAdditions, newCitationId, previewMap, putCitation, releaseChanged } from "../../core/docstate.js";
+import { canExtend, citationAdditions, newCitationId, previewMap, putCitation, releaseChanged, withSameAuthor } from "../../core/docstate.js";
 import { LOCATOR_LABELS } from "../../core/engine.js";
 import { htmlToSegments } from "../../core/html.js";
 import type { CiteRef } from "../../core/types.js";
@@ -868,7 +868,7 @@ async function preview(version: number): Promise<void> {
     const cited = previewMap(doc(), items, refs, S.editing, r.meta.isnad, r.language);
     const p = $("preview");
     const t1 = performance.now();
-    const html = r.previewWithItems(cited, refs);
+    const html = r.previewWithItems(cited, r.meta.isnad ? withSameAuthor(refs, items, r.language) : refs);
     const t2 = performance.now();
     record({ name: "atıf önizleme", at: Math.round(t0), ms: t2 - t0, wordMs: 0, syncs: 0, detail: { kaynak: S.basket.length, eserler: t1 - t0, biçimleme: t2 - t1 } });
     p.replaceChildren(...htmlToSegments(html).map((seg) => h(seg.italic ? "i" : "span", { style: seg.bold ? "font-weight:bold" : undefined }, seg.text)));
@@ -925,7 +925,7 @@ export async function previewText(refs: CiteRef[]): Promise<string> {
     if (w) items[id] = w;
   }
   const cited = previewMap(doc(), items, refs, null, r.meta.isnad, r.language);
-  return htmlToSegments(r.previewWithItems(cited, refs)).map((s) => s.text).join("");
+  return htmlToSegments(r.previewWithItems(cited, r.meta.isnad ? withSameAuthor(refs, items, r.language) : refs)).map((s) => s.text).join("");
 }
 
 export function clearBasket(): void {
@@ -1062,7 +1062,7 @@ async function insertOnce(back: boolean): Promise<void> {
       }
       const id = newCitationId();
       const cited = previewMap(d, works, refs, null, r.meta.isnad, r.language);
-      const segments = htmlToSegments(r.previewWithItems(cited, refs));
+      const segments = htmlToSegments(r.previewWithItems(cited, r.meta.isnad ? withSameAuthor(refs, works, r.language) : refs));
       putCitation(d, id, refs, works);
       // Inside a note Word allows no new note: the citation is written in place.
       const want = r.meta.note && !inNote ? (d.notes ?? "footnote") : "text";

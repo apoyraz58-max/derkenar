@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { joiners, writeJoiners, SENTENCE } from "../src/core/ayirac.js";
-import { emptyState, planRefresh, putCitation } from "../src/core/docstate.js";
+import { emptyState, planRefresh, putCitation, withSameAuthor } from "../src/core/docstate.js";
 import { Renderer } from "../src/core/engine.js";
 import { htmlToText } from "../src/core/html.js";
 import type { CiteRef } from "../src/core/types.js";
@@ -45,7 +45,7 @@ describe("dipnotta", () => {
     return r;
   };
   const book = (key: string, last: string, title: string): Item => Object.assign(emptyItem(), { key, itemType: "book", fields: { title, place: "Ankara", publisher: "Örnek Yayınları", date: "2001" }, creators: [{ creatorType: "author", lastName: last, firstName: "Ali" }] }) as Item;
-  const works = { AAAA0001: book("AAAA0001", "Birinci", "İlk Eser"), AAAA0002: book("AAAA0002", "İkinci", "Öbür Eser") };
+  const works = { AAAA0001: book("AAAA0001", "Birinci", "İlk Eser"), AAAA0002: book("AAAA0002", "İkinci", "Öbür Eser"), AAAA0003: book("AAAA0003", "Birinci", "Üçüncü Eser") };
   const write = (style: string, more: Partial<CiteRef>, preview = true) => {
     const r = make(style);
     const st = emptyState();
@@ -61,6 +61,32 @@ describe("dipnotta", () => {
     expect(write("isnad-dipnotlu", { prefix: "ayrıca bk.", before: ";" })).toContain(", 45; ayrıca bk. Ali İkinci");
     expect(write("isnad-dipnotlu", { prefix: "nakleden", before: "auto" })).toContain(", 45; nakleden Ali İkinci");
     expect(write("isnad-dipnotlu", { prefix: "ayrıca bk." })).toContain(", 45; ayrıca bk. Ali İkinci");
+  });
+
+  // The same author's other work in one note (guide s. 65), with a prefix before "a.mlf.".
+  const amlf = (more: Partial<CiteRef>, id = "AAAA0003") => {
+    const r = make("isnad-dipnotlu");
+    const st = emptyState();
+    const items: CiteRef[] = [{ id: "AAAA0001", locator: "45" }, { id, locator: "9", ...more }];
+    putCitation(st, "x", items, works);
+    const out = htmlToText(planRefresh(st, [{ id: "x", noteIndex: 1, text: "" }], r).updates.get("x")!);
+    // The preview and the first writing of a citation say the same.
+    expect(htmlToText(r.preview(withSameAuthor(items, works)))).toBe(out);
+    return out.replace(/^.*?\), 45/, "").replace(/ \(Ankara.*?\)/, "");
+  };
+  it.each([
+    [{}, "; a.mlf., Üçüncü Eser, 9."],
+    [{ prefix: "ayrıca bk.", before: "auto" }, ". Ayrıca bk. a.mlf., Üçüncü Eser, 9."],
+    [{ prefix: "bk." }, "; bk. a.mlf., Üçüncü Eser, 9."],
+    [{ prefix: "nakleden", before: "auto" }, "; nakleden a.mlf., Üçüncü Eser, 9."],
+    [{ prefix: "a.mlf.,", before: "auto" }, "; a.mlf., Üçüncü Eser, 9."],
+    [{ prefix: "a. mlf." }, "; a.mlf., Üçüncü Eser, 9."],
+    [{ prefix: "bk. a.mlf.,", before: "auto" }, ". Bk. a.mlf., Üçüncü Eser, 9."],
+  ] as [Partial<CiteRef>, string][])("a.mlf. ön ekle birlikte: %j", (more, want) => expect(amlf(more)).toBe(want));
+  it("ön ekte başka bir ad geçiyorsa, müellif başkaysa ya da eser aynıysa a.mlf. yazılmaz", () => {
+    expect(amlf({ prefix: "Veli Örnek’in eleştirisi için bk.", before: "auto" })).toBe(". Veli Örnek’in eleştirisi için bk. Ali Birinci, Üçüncü Eser, 9.");
+    expect(amlf({ prefix: "bk.", before: "auto" }, "AAAA0002")).toBe(". Bk. Ali İkinci, Öbür Eser, 9.");
+    expect(amlf({ prefix: "krş.", before: "auto" }, "AAAA0001")).toBe(". Krş. Birinci, İlk Eser, 9.");
   });
 
   it("Chicago dipnotunda da", () => {

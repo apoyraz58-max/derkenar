@@ -197,6 +197,7 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.06-12 | Z | Cilt yazılmışsa makale ve ansiklopedi maddeleri kitapların altında sıralanır |
 | AC-W2.06-13 | Z | Atfın metni ya da dipnot numarası seçiliyken, imleç atıftan ayrılmışken "Atfa ekle" kaynağı düzenlenen atfa ekler; imleç başka bir atıftaysa ya da metin elle değiştirilmişse eklemez, nedenini söyler |
 | AC-W2.06-14 | Z | Ön ekli sonraki kaynağın önündeki işaret ön ekten belirlenir (nokta + büyük harf ya da noktalı virgül), kullanıcı değiştirebilir; eski atıflar ve metin içi stiller noktalı virgüllü kalır |
+| AC-W2.06-15 | Z | Aynı dipnotta aynı müellifin farklı eseri ön ekle de a.mlf. alır (ön ek bir ad taşımıyorsa); elle yazılmış a.mlf. adı ikiletmez; önizleme, ilk yazım ve güncelleme aynı metni verir |
 
 ## Evre 3 (W3) — Akademik bilgi altyapısı
 

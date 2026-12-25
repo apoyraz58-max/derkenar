@@ -13,7 +13,24 @@ export type Joiner = "." | ";";
 /** Okuru başka kaynağa gönderen söz, ön ekin sonunda: "bk.", "ayrıca bk.", "krş.", "see also". */
 const POINTS = /(?:^|\s)(?:bk|bkz|bakınız|bakılabilir|krş|karş|karşılaştır(?:ınız|ın)?|see|see also|cf|compare|vgl|siehe|انظر|ينظر|راجع|قارن)\.?\s*[:,]?$/iu;
 /** Önceki kaynağa bağlı söz: aktarma zinciri ya da bağlaç. */
-const CONTINUES = /^(?:nakleden|naklen|aktaran|akt\.|zikreden|alıntılayan|quoted in|cited in|qtd\. in|ve|veya|yahut|ya da|ile|and|or|a\.\s?mlf\.|id\.)(?![\p{L}])|(?:^|\s)(?:naklen|nakleden|aktaran)\s*[:,]?$/iu;
+const CONTINUES = /^(?:nakleden|naklen|aktaran|akt\.|zikreden|alıntılayan|quoted in|cited in|qtd\. in|ve|veya|yahut|ya da|ile|and|or)(?![\p{L}])|(?:^|\s)(?:naklen|nakleden|aktaran)\s*[:,]?$/iu;
+/** Ön ekin sonundaki "a.mlf." müellif adının yerini tutar; ön ekin sözü değildir: "bk. a.mlf.,". */
+const SAME_AUTHOR = /(?:^|\s+)(?:a\.\s?mlf\.?|aynı müellif|id\.)\s*,?\s*$/iu;
+
+/** Ön ek, sonundaki "a.mlf." olmadan. `same`: kullanıcı ya da Künye onu yazmış. */
+export function splitSameAuthor(prefix: string | undefined): { words: string; same: boolean } {
+  const p = prefix?.trim() ?? "";
+  return { words: p.replace(SAME_AUTHOR, ""), same: SAME_AUTHOR.test(p) };
+}
+
+/** Cümle başında büyük harfle yazılabilen olağan sözler; bunların dışındaki büyük harfli söz bir ad sayılır. */
+const ORDINARY = /^(?:Bu|Şu|Daha|Geniş|Ayrıca|Yine|Özellikle|Bk|Bkz|Bakınız|Krş|Karş|Karşılaştırınız|Mesela|Meselâ|Örnek|Örneğin|Nakleden|Naklen|Aktaran|Akt|Benzer|Konu|Konuyla|Bilgi|Detaylı|Ayrıntılı|Farklı|Aksi|İlgili|See|Cf|For|Compare|Vgl|Quoted|Cited|Also)$/u;
+
+/** Ön ekte başka bir kişinin adı geçiyor olabilir ("Kara’nın eleştirisi için bk."): "a.mlf." onu gösterir sanılırdı. */
+export function mayNameSomeone(words: string): boolean {
+  return words.split(/[\s.,:;()]+/u).some((w) => startsCapital(w) && !ORDINARY.test(w));
+}
+
 /** Gönderme sözünün önünde tek başına cümle kurmayan sözler: "ayrıca bk.". */
 const LIGHT = /^(?:ayrıca|yine|bir de|keza|özellikle|also|especially)$/iu;
 
@@ -38,9 +55,9 @@ function automatic(prefix: string, led: boolean): Joiner {
 export function joiners(refs: readonly CiteRef[]): Joiner[] {
   let led = false;
   return refs.map((r, i) => {
-    const prefix = r.prefix?.trim() ?? "";
+    const prefix = splitSameAuthor(r.prefix).words;
     const chosen = r.before;
-    const j: Joiner = i === 0 || !prefix || !chosen ? ";" : chosen === "auto" ? automatic(prefix, led) : chosen;
+    const j: Joiner = i === 0 || !r.prefix?.trim() || !chosen ? ";" : chosen !== "auto" ? chosen : prefix ? automatic(prefix, led) : ";";
     if (j === ".") led = false;
     if (POINTS.test(prefix)) led = true;
     return j;

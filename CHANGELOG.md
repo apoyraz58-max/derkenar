@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.37 — a.mlf. ön ekle birlikte
+
+- Aynı müellifin ikinci eserine ön ek konunca a.mlf. artık kaybolmaz: "…, 45. Ayrıca bk. a.mlf., …".
+  Ön ekte başka bir kişinin adı geçiyorsa karışmasın diye müellifin adı yazılır.
+- Ön eke elle "a.mlf." yazılınca müellifin adı ardından bir daha yazılmaz.
+- Önizleme ve atfın belgeye ilk yazılışı da a.mlf. gösterir; önceden güncellemeye kadar tam ad görünüyordu.
+
 ## 0.5.0-beta.3.36 — Var olan atfa kaynak ekleme, nokta ve noktalı virgül
 
 - Bir Künye atfının metni (ya da dipnot numarası) seçiliyken veya imleç atıftan ayrılmışken
