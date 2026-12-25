@@ -1105,3 +1105,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Sıradaki adım: K10plus erişilebilir olunca katalogu baştan kurmak (anlık görüntüler yeniden indirilir; özetler
   data/catalog/snapshots ile karşılaştırılır). Kullanıcıya açık sorular: neseb ve tarih düzeltmelerinin main'e
   alınması; ISAM "şerh/tashih" rolleri.
+
+## 25 Aralık 2026 (TR) — main'e alındı
+
+- Kullanıcı onayıyla ("maine al") neseb ve tarih düzeltmeleri main'e alındı (85a8ca8): 222.134 kitap, ihtilaflı 2.338,
+  ilahiyat 39.670. Birleştirme sonrası yerelde 1.679 test ve 209/209 smoke geçti.
+- 85a8ca8'in GitHub çalıştırması katalog dışı bir testin zaman aşımıyla düştü (test/ayirac.test.ts "Chicago
+  dipnotunda da…", 5,6 sn > 5 sn sınırı; W2.06 işi). Sonraki main commit'leri (f88803e, b0f6db6) bu değişiklikleri
+  içeriyor; b0f6db6'da test ve pages başarılı, yani düzeltmeler canlıda.
