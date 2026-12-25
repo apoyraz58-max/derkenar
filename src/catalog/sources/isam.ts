@@ -217,10 +217,13 @@ const MEETING = /\s*\[[^\[\]]*\([^()]*\b\d{4}\b[^()]*\)?\s*\]/gu;
  * The imprint date as İSNAD writes it. A Gregorian and a Hijri year that ISAM separates with a space only
  * ("2022 1443", "1343 1925") are joined with a slash when they are the same year in the two calendars (±1); other
  * pairs ("1993 1996", the Rumi/Hijri "1339 1341") stay as written. An ISBN typed into the date slot
- * ("978-625-6123-52-6") is no date and is dropped.
+ * ("978-625-6123-52-6") is no date and is dropped; spaces around an explicit "/" or "-" are removed.
  */
 export function isamDate(value: string): string {
   if (/^97[89][-\d]{10,14}$/.test(value.replace(/\s/g, ""))) return "";
+  // Spaces around an explicit separator are typing, not data: "2021/ 1442", "1964 - 1965".
+  const spaced = /^(\d{3,4})\s*([/-])\s*(\d{3,4})$/.exec(value.trim());
+  if (spaced) return `${spaced[1]}${spaced[2]}${spaced[3]}`;
   const pair = /^(\d{4})\s+(\d{4})$/.exec(value.trim());
   if (!pair) return value;
   const [a, b] = [Number(pair[1]), Number(pair[2])];

@@ -238,6 +238,8 @@ describe("ISAM künye tarihi", () => {
     expect(isamDate("2018/1439/1397")).toBe("2018/1439/1397");
     expect(isamDate("[1982]")).toBe("[1982]");
     expect(isamDate("2004")).toBe("2004");
+    expect(isamDate("2021/ 1442")).toBe("2021/1442");
+    expect(isamDate("1964 - 1965")).toBe("1964-1965");
     expect(isamDate("978-625-6123-52-6")).toBe("");
     expect(isamDate("")).toBe("");
   });
