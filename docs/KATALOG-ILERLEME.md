@@ -1113,3 +1113,13 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - 85a8ca8'in GitHub çalıştırması katalog dışı bir testin zaman aşımıyla düştü (test/ayirac.test.ts "Chicago
   dipnotunda da…", 5,6 sn > 5 sn sınırı; W2.06 işi). Sonraki main commit'leri (f88803e, b0f6db6) bu değişiklikleri
   içeriyor; b0f6db6'da test ve pages başarılı, yani düzeltmeler canlıda.
+
+## 26 Aralık 2026 (TR) — sabah 10:48
+
+- work/ dizini hâlâ yok (yeni kapsayıcı); sru.k10plus.de beşinci kez erişilemedi (HTTP 000). Katalog yeniden
+  kurulmadı; K10plus olmadan kurulum yerleşik veriyi eksiltirdi. ISAM toplayıcısı boşta.
+- Canlı ve dal aynı yerleşik veriyi taşıyor: 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670 (25 Aralık ölçümü);
+  incelemede 18.618; geçersiz ISBN 999.
+- Veritabanı olmadan yapılabilecek ISAM ayrıştırıcı işi kullanıcı kararına bağlı ("şerh/tashih" rolleri); bu turda
+  kod değişikliği yapılmadı.
+- Sıradaki adım: K10plus erişilebilir olunca katalogu baştan kurmak.
