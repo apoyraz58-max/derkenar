@@ -1123,3 +1123,8 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Veritabanı olmadan yapılabilecek ISAM ayrıştırıcı işi kullanıcı kararına bağlı ("şerh/tashih" rolleri); bu turda
   kod değişikliği yapılmadı.
 - Sıradaki adım: K10plus erişilebilir olunca katalogu baştan kurmak.
+- Karar (kullanıcı "sana bırakıyorum" dedi, 26 Aralık): ISAM'daki "şerh/şrh." ve "tashih/tsh." adları şimdilik
+  katkı olarak alınmıyor. Gerekçe: eklentinin rol tablosunda (src/core/zotero.ts) şârih ya da musahhih rolü yok; bunları
+  "contributor" diye almak İSNAD atıfında rolü kaybettirir, yeni rol eklemek ise katalog dışındaki çekirdek koda ve
+  Zotero/CSL eşlemesine dokunur. Şerh çoğu kayıtta ayrı bir eser (şârih yazar) olduğundan yanlış rolle eklemek atıfı
+  bozabilir. Çekirdeğe şârih/musahhih rolü eklenirse ISAM ayrıştırıcısı bunları ayrıca alabilir.
