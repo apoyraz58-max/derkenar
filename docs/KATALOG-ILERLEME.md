@@ -1128,3 +1128,11 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   "contributor" diye almak İSNAD atıfında rolü kaybettirir, yeni rol eklemek ise katalog dışındaki çekirdek koda ve
   Zotero/CSL eşlemesine dokunur. Şerh çoğu kayıtta ayrı bir eser (şârih yazar) olduğundan yanlış rolle eklemek atıfı
   bozabilir. Çekirdeğe şârih/musahhih rolü eklenirse ISAM ayrıştırıcısı bunları ayrıca alabilir.
+
+## 26 Aralık 2026 (TR) — akşam 22:48
+
+- sru.k10plus.de altıncı kez erişilemedi: vekil sunucu tüneli açıyor ("200 Connection Established"), bağlantı TLS
+  el sıkışmasında karşı taraftan sıfırlanıyor. Yani izin listesi engeli değil, K10plus ya da çıkış yolu kaynaklı.
+  work/ yok; katalog yeniden kurulmadı. ISAM toplayıcısı boşta. Kod değişikliği yok.
+- Durum değişmedi: yerleşik veri 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999.
+- Sıradaki adım: K10plus açılınca katalogu baştan kurmak.
