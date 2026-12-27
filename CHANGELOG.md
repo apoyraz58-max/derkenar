@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.38 — Katalogda alan süzgeci
+
+- Atıf sekmesinde katalog sonuçlarının üstünde **Alanlar**: istemediğiniz bilim alanlarını gizlersiniz.
+  **İlahiyat ve beşerî bilimler** düğmesi tıp, fen–mühendislik ve tarım kayıtlarını birden gizler.
+  Kapalı gelir; seçiminiz hatırlanır, Künye Komut'ta da geçerlidir.
+- Kaç sonucun gizlendiği yazılır; **Bu aramada göster** ile o arama için geri gelir.
+- Alan, dergi adından ve başlıktan tahmin edilir. Emin olunamayan kayıt gizlenmez.
+
 ## 0.5.0-beta.3.37 — a.mlf. ön ekle birlikte
 
 - Aynı müellifin ikinci eserine ön ek konunca a.mlf. artık kaybolmaz: "…, 45. Ayrıca bk. a.mlf., …".

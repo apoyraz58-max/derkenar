@@ -1399,3 +1399,19 @@ Metin: DİA'nın kısa tanımları (yaklaşık 182.000 kelime, 17.068 paragraf) 
 
 Doğruluk: DİA'nın kendi metninde 56 bildirim (çoğu DİA'nın eser adlarındaki yazılışı); düzeltme
 işaretleri silinmiş aynı metinde tek kelime önerilerinin 2.880'i DİA'nın aslıyla aynı, 30'u farklı.
+
+## 27 Aralık 2026 — Katalogda alan süzgeci (W3.02, AC-W3.02-11)
+
+Yerleşik katalogun tamamı (1.248.702 makale, 122.134 kitap; aynı kapsayıcı, Node). Doğruluk: dergilerin beşte biri
+(adı alanını söyleyenler, 162.081 makale) eğitimden çıkarılıp yalnız başlıklarıyla sınıflandı.
+
+| Ölçüm | Sonuç |
+|---|---|
+| Verilen kararlarda doğru | %90,7 |
+| Belirsiz bırakılan (gizlenmez) | %20,3 |
+| Beşerî/sosyal makalenin tıp, fen ya da tarım sayılması | %0,62 |
+| Derlemeye eklenen süre (öğrenme ve sınıflama) | ≈40 sn |
+| `alan.json` (makale + kitap), gzip | ≈0,4 MB; yalnız süzgeç açılınca bir kez iner |
+
+Başlıktan önce dergi adına bakıldığı için gerçek kayıtlarda hata daha azdır (makalelerin %66'sı dergi adından).
+Word'de ölçülmedi.

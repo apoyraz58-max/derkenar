@@ -9,7 +9,7 @@ import { copyFinder } from "../../core/library.js";
 import { SearchIndex } from "../../core/search.js";
 import type { CiteRef } from "../../core/types.js";
 import type { Item } from "../../core/zotero.js";
-import { builtinCandidates } from "./builtin.js";
+import { builtinCandidates, currentHidden } from "./builtin.js";
 import { catalogHits } from "./catalog.js";
 import { S, doc } from "./core.js";
 
@@ -59,15 +59,19 @@ export function documentWorks(words: string, limit: number): Item[] {
 }
 
 /** `failed`: a catalog could not be read, so the hits may be incomplete. */
-interface Found { q: string; hits: QuickHit[]; failed: boolean }
+interface Found { q: string; hits: QuickHit[]; failed: boolean; hidden?: number }
 let last: Found | null = null;
 let wanted = "";
+let lastFields = "";
 let timer = 0;
 
 /** The catalogs' answer for these words; null while it is on its way (then `ready` is called). */
 export function catalogWorks(words: string, ready: () => void): Found | null {
   const q = words.trim();
   if (q.length < 3) return { q, hits: [], failed: false };
+  // The field filter changed since: the same words give other hits.
+  const fields = [...currentHidden()].join("");
+  if (fields !== lastFields) (last = null), (wanted = ""), (lastFields = fields);
   if (last?.q === q) return last;
   if (wanted !== q) {
     wanted = q;
@@ -86,7 +90,7 @@ export function catalogWorks(words: string, ready: () => void): Found | null {
 }
 
 async function find(q: string): Promise<Found> {
-  const [built, io] = await Promise.all([builtinCandidates(q, EACH), import("./io.js")]);
+  const [built, io] = await Promise.all([builtinCandidates(q, EACH, true), import("./io.js")]);
   dropOldGuests();
   const inDoc = onlyInDocument();
   const out: QuickHit[] = [];
@@ -108,7 +112,7 @@ async function find(q: string): Promise<Found> {
   for (const e of built.dia.slice(0, EACH)) add(diaItem(e), "DİA", e.r?.length ? e.r.join("; ") : undefined);
   // Stable: within a rank the catalogs' own order stays.
   out.sort((a, b) => titleRank(a.item.fields.title ?? "", q) - titleRank(b.item.fields.title ?? "", q));
-  return { q, hits: out, failed: built.incomplete };
+  return { q, hits: out, failed: built.incomplete, hidden: built.hidden };
 }
 
 let typed: { q: string; hit: QuickHit | null } | null = null;

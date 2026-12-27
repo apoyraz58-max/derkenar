@@ -4,7 +4,8 @@
  */
 import { catalogHits } from "./catalog.js";
 import { editionHint, openEditions, wireEditions } from "./baskilar.js";
-import { builtinArticleFor, builtinHits, onBuiltinReady } from "./builtin.js";
+import { builtinArticleFor, builtinHits, currentHidden, fieldsUnavailable, onBuiltinReady, setHidden, showAllOnce } from "./builtin.js";
+import { FIELDS, FIELD_KEYS, type Field, NOT_HUMANITIES } from "../../core/alan.js";
 import { type ArticleLink, type ArticleRec, type CatalogSort, ARTICLE_CATALOG, BOOK_CATALOG, CATALOG_SORT_LABEL, sortArticles, sortBooks, DIA_CATALOG, articleAuthors, articleItem, articleLinks, bookCreators, bookDisputes, bookItem, disputeLabel, disputeText, builtinSource, diaItem, itemOpenLink, withArticleLinks } from "../../core/builtin.js";
 import { catalogSource, shamelaPage } from "../../core/shamela.js";
 import { joiners } from "../../core/ayirac.js";
@@ -315,6 +316,38 @@ function sortControl(): HTMLElement {
   return h("label", { class: "catalog-sort small muted" }, "Katalog sonuçları: ", sel);
 }
 
+let fieldsOpen = false;
+/** Katalog sonuçlarından gizlenecek bilim alanları (isteğe bağlı) ve gizlenenlerin sayısı. */
+function fieldControl(q: string): HTMLElement {
+  const hidden = currentHidden();
+  const change = (next: Iterable<Field>, focus: string) => {
+    setHidden(next);
+    renderResults();
+    document.querySelector<HTMLElement>(focus)?.focus();
+  };
+  const preset = (label: string, id: string, fields: readonly Field[]) => {
+    const on = fields.length === hidden.size && fields.every((f) => hidden.has(f));
+    return h("button", { type: "button", id, class: on ? "chip on" : "chip", "aria-pressed": String(on), onclick: () => change(fields, `#${id}`) }, label);
+  };
+  const box = (f: Field) => {
+    const c = h("input", { type: "checkbox", id: `alan-${f}`, checked: !hidden.has(f), onchange: () => change(c.checked ? [...hidden].filter((x) => x !== f) : [...hidden, f], `#alan-${f}`) });
+    return h("label", {}, c, ` ${FIELDS[f]}`);
+  };
+  const box0 = h("details", { class: "catalog-fields small", id: "catalog-fields", open: fieldsOpen },
+    h("summary", { class: "muted" }, hidden.size ? `Alanlar: ${hidden.size} alan gizli` : "Alanlar: hepsi"),
+    h("div", { class: "chips" }, preset("Hepsi", "alan-hepsi", []), preset("İlahiyat ve beşerî bilimler", "alan-beseri", NOT_HUMANITIES)),
+    h("div", { class: "field-boxes" }, ...FIELD_KEYS.map(box)),
+    h("p", { class: "muted" }, "Alan, dergi adından ve başlıktan tahmin edilir; emin olunamayan kayıt hep gösterilir."));
+  box0.ontoggle = () => (fieldsOpen = box0.open);
+  const n = builtinHits(q).hidden;
+  const note = fieldsUnavailable()
+    ? h("div", { class: "r-more muted small fields-note" }, "Alan bilgisi indirilemedi; bütün sonuçlar gösteriliyor.")
+    : n
+      ? h("div", { class: "r-more muted small fields-note" }, `Gizli alanlardan ${n.toLocaleString("tr-TR")} sonuç gösterilmiyor. `, h("button", { type: "button", class: "link", onclick: () => (showAllOnce(q), renderResults()) }, "Bu aramada göster"))
+      : null;
+  return h("div", {}, box0, note);
+}
+
 /** Yerleşik veritabanının (DİA, Künye makale ve kitap katalogları) kütüphanede olmayan kayıtları: tek tıkla eklenir ve atıfa konur. */
 function builtinRows(): { books: HTMLElement[]; articles: HTMLElement[]; dia: HTMLElement[] } {
   const q = parseQuick($<HTMLInputElement>("q").value).words;
@@ -527,7 +560,9 @@ function renderResults(): void {
   const section = (title: string, el: HTMLElement[]) => (rows(el) ? [groupHead(`${title} · kütüphanede yok`, rows(el), "div"), ...el] : []);
   const extQ = parseQuick($<HTMLInputElement>("q").value).words.trim();
   const sortable = built.books.length + built.articles.length > 0;
-  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...(sortable ? [sortControl()] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia), ...(offer ? [] : externalBlock(extQ)));
+  const words = parseQuick($<HTMLInputElement>("q").value).words;
+  const fielded = sortable || builtinHits(words).hidden > 0;
+  $("outside-offer").replaceChildren(...(offer ? [offer] : []), ...(sortable ? [sortControl()] : []), ...(fielded ? [fieldControl(words)] : []), ...section("Kitaplar", books), ...section("Makaleler", built.articles), ...section("Ansiklopedi maddeleri (DİA)", built.dia), ...(offer ? [] : externalBlock(extQ)));
   // Keep headings outside the selectable options for keyboard navigation.
   const grouped = Boolean($<HTMLInputElement>("q").value.trim());
   const count = new Map<string, number>();

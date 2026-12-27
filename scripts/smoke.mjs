@@ -1330,6 +1330,26 @@ try {
     if (books.rows.length <= 15 && !books.note.includes("sıralandı") && (await page.locator("#outside-offer .outside").count()) <= shownBefore) fail("sorted catalog shows no more candidates and says nothing");
     if (await page.evaluate(() => localStorage.getItem("derkenar.katalogSirasi")) !== "yil") fail("catalog sort not remembered");
     await page.selectOption("#catalog-sort", "ilgi");
+    // Alan süzgeci: isteğe bağlı; seçilince tıp/fen kayıtları gizlenir, sayısı söylenir, bir aramada geri açılır, seçim hatırlanır.
+    await page.fill("#q", "hipertansiyon");
+    await page.locator("#catalog-fields").waitFor({ timeout: 8000 }).catch(() => fail("no field filter"));
+    const articles = () => page.locator("#outside-offer .outside").count();
+    const med = await articles();
+    if (med < 10 || await page.locator(".fields-note").count()) fail(`field filter not off by default (${med})`);
+    await page.click("#catalog-fields summary");
+    await page.click("#alan-beseri");
+    await page.locator(".fields-note", { hasText: "sonuç gösterilmiyor" }).waitFor({ timeout: 8000 }).catch(async () => fail(`fields not hidden: ${await page.textContent("#outside-offer")}`));
+    if ((await articles()) >= med) fail("medical articles still listed");
+    if (process.env.SHOT_FIELDS) await page.screenshot({ path: process.env.SHOT_FIELDS });
+    if (await page.evaluate(() => localStorage.getItem("derkenar.gizliAlanlar")) !== "smz") fail("hidden fields not remembered");
+    await page.locator(".fields-note button").click();
+    await page.waitForFunction((k) => document.querySelectorAll("#outside-offer .outside").length >= k, med, { timeout: 8000 }).catch(() => fail("hidden results not shown again"));
+    await page.fill("#q", "tasavvuf");
+    await page.locator("#outside-offer .outside").first().waitFor({ timeout: 8000 });
+    await page.click("#alan-hepsi");
+    if (await page.evaluate(() => localStorage.getItem("derkenar.gizliAlanlar")) !== "") fail("field filter not cleared");
+    await page.locator("#outside-offer .outside").first().waitFor({ timeout: 8000 });
+    await page.click("#catalog-fields summary");
     await page.fill("#q", "");
     if (await page.locator("#catalog-sort").count()) fail("catalog sort control without catalog results");
   }

@@ -120,6 +120,12 @@ else {
   const { writeBuiltin } = await import(tmp.href);
   for (const note of writeBuiltin(root, new URL("data/", out))) console.log(`Yerleşik veritabanı: ${note}`);
   await rm(tmp, { force: true });
+  // Kayıtların bilim alanı (isteğe bağlı süzgeç): yukarıdaki parçaların üzerinden.
+  const fields = new URL("dist/alan-gen.mjs", root);
+  await build({ entryPoints: [new URL("scripts/alan.ts", root).pathname], outfile: fields.pathname, bundle: true, platform: "node", format: "esm", logLevel: "warning" });
+  const { writeFields } = await import(fields.href);
+  for (const note of writeFields(root, new URL("data/", out))) console.log(`Yerleşik veritabanı: ${note}`);
+  await rm(fields, { force: true });
 }
 
 // The book catalog (Şamile + OpenITI, reviewed entries), read by the pane on first need.
