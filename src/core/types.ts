@@ -123,6 +123,8 @@ export interface DocState {
   terms?: import("./istilah.js").DocTerms;
   /** Kavram dizini (W3.05): eklenen kavramlar ve önerinin tersine işaretlenenler. */
   concepts?: import("./kavramdizini.js").ConceptChoice;
+  /** Kitap adları: bu belgede olduğu gibi kalması istenen adların anahtarları. */
+  titlesKept?: string[];
   /** The journal chosen for this document (W6.02, src/core/dergiler.ts). */
   journal?: string;
   /** The front matter Künye wrote into this document, so that another journal's can replace it. */

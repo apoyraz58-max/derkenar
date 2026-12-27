@@ -141,7 +141,7 @@ function replacePreview(f: TermFinding, target: string, box: HTMLElement): void 
 }
 
 /** "Göster": selects the next place in the document where a word starts with this spelling. */
-function goButton(text: string): HTMLElement {
+export function goButton(text: string): HTMLElement {
   return h("button", {
     type: "button", class: "link t-go", title: "Belgede bu yazılışın geçtiği sonraki yeri seçer",
     onclick: () => void run("Aranıyor", async () => {

@@ -1242,6 +1242,34 @@ try {
     await page.locator("#terms-list .t-reset").click();
     await page.waitForFunction(() => !JSON.parse(window.__doc.settings.derkenar ?? "{}").terms, null, { timeout: 8000 }).catch(() => fail("belge sözlüğü sıfırlanmadı"));
     await page.evaluate(() => { const d = window.__doc; d.flow.splice(d.flow.findIndex((x) => x.istilah), 1); });
+    // Kitap adları (W3.07): yazılış ve italik; yalnız işaretliler değişir, ek italik olmaz, "Böyle kalsın" belgeyle saklanır.
+    {
+      const text = "Müellif Keşfüz-zunun’da ve el-Hidâye’de anlatır; el-Müstasfâ da böyledir.";
+      await page.evaluate((t) => { const at = t.indexOf("el-Müstasfâ"); window.__doc.flow.push({ kind: "text", text: t, kitap: true, italic: [[at, at + 11]] }); }, text);
+      const now = () => page.evaluate(() => { const x = window.__doc.flow.find((y) => y.kitap); return { text: x.text, italic: x.italic.map(([a, b]) => x.text.slice(a, b)) }; });
+      const saw = (sel, why) => page.waitForSelector(sel, { timeout: 30000 }).catch(async () => fail(`${why}: ${await page.textContent("#titles-box")}`));
+      await page.click("#titles-box summary");
+      await page.click("#titles-run");
+      await saw("#titles-out li:has-text('Keşfüz-zunun’da → Keşfü’z-zunûn’da')", "kitap adı bulunmadı");
+      await saw("#titles-out li:has-text('el-Hidâye’de (1)')", "italik olmayan kitap adı bulunmadı");
+      if (await page.locator("#titles-out li", { hasText: "Müstasfâ" }).count()) fail("italik yazılmış ad italik değil sayıldı");
+      if ((await now()).text !== text) fail("kitap adı denetimi metni değiştirdi");
+      if (process.env.SHOT_TITLES) await page.locator("#titles-box").screenshot({ path: process.env.SHOT_TITLES });
+      for (const li of await page.locator("#titles-out section:first-child li").all()) if (!(await li.textContent()).includes("Keşfüz-zunun")) await li.locator("input").uncheck();
+      await page.click("#titles-apply");
+      await saw("#titles-out:not(:has-text('Keşfüz-zunun'))", "kitap adı düzeltilmedi");
+      if ((await now()).text !== text.replace("Keşfüz-zunun", "Keşfü’z-zunûn")) fail(`kitap adı düzeltmesi: ${(await now()).text}`);
+      await page.locator("#titles-out li", { hasText: "Keşfü’z-zunûn’da" }).locator(".t-skip").click();
+      await saw("#titles-reset", "bırakılan kitap adı saklanmadı");
+      await page.click("#titles-italic");
+      await saw("#titles-out:not(:has-text('el-Hidâye’de'))", "italik yapılmadı");
+      const it = await now();
+      if (!it.italic.includes("el-Hidâye") || it.italic.some((x) => x.includes("’de") || x.includes("zunûn"))) fail(`italik yerler: ${JSON.stringify(it)}`);
+      await page.click("#titles-reset");
+      await saw("#titles-out li:has-text('Keşfü’z-zunûn’da')", "bırakılan ad geri gelmedi");
+      await page.click("#titles-box summary");
+      await page.evaluate(() => { const d = window.__doc; d.flow.splice(d.flow.findIndex((x) => x.kitap), 1); });
+    }
     // Kavram dizini: tarama, kendi kavramı, sayfa sınırını aşan paragraf, yeniden kurma ve kaldırma.
     const flowBefore = await page.evaluate(() => { const d = window.__doc; window.__desktopWas = d.desktop; return d.flow.length; });
     await page.click("#concepts-box summary");

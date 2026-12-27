@@ -1,5 +1,12 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-27 — W3.07 kitap adları denetimi (çekirdek, Node)
+
+`node scripts/bench-eseradi.mjs`; 4,13 milyon karakter (DİA'nın kısa tanımları art arda), 844 DİA eser
+maddesi ve 5.000 yapay kayıt, n=3 ortanca: dizin 67 ms, denetim 2,0 sn. Word'den okuma ve italik
+sorgusu bunun dışındadır; gerçek Word'de ölçülmedi. Aynı DİA metninde kayıtsız denetim 17.601 tanımda
+yalnız bir yazılış bildirdi (işaretsiz).
+
 ### 2026-12-22 — W2.06 hızlı atıf (taklit Word, yerel sunucu)
 
 Boş belge, 6 sorgu, birer kez; Chromium. Ağ gecikmesi yok: gerçek bağlantıda ilk satır daha geç gelir.

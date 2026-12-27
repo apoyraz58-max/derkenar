@@ -315,6 +315,21 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-23 | Z | Terimin "Atıf yap" düğmesi DİA maddesine cilt/sayfa aralığıyla atıf ekler; hazırlanan başka atıf kaybolmaz; kayıtta sayfa yoksa söylenir |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
 
+### W3.07 Kitap adları denetimi
+
+Kullanıcı isteği (2026-12-27). Yorum: metinde geçen eser adlarının yazılışı ve italikliği.
+
+| Kimlik | Tür | Kriter |
+| --- | --- | --- |
+| AC-W3.07-1 | Z | Ad yalnız belgede atıf yapılan kayıtta, kütüphanede ya da DİA'nın eser maddelerinde varsa tanınır; bilinmeyen ad için öneri üretilmez |
+| AC-W3.07-2 | Z | Farklı yazılış (düzeltme işareti, kesme, tire, ünlü ve sertleşme farkı) bulunur; ek ve büyük-küçük harf düzeni korunur; doğru yazılmış ad ve çeviri yazılı ad bildirilmez |
+| AC-W3.07-3 | Z | Atıf yapılan kayıt DİA'dan önce gelir; farklıysa ikisi de seçenektir |
+| AC-W3.07-4 | Z | Tek kelimelik ad, nisbe, sıradan söz öbeği, tırnak içi ve daha uzun bir adın parçası ya hiç alınmaz ya işaretsiz gelir |
+| AC-W3.07-5 | Z | İtalik olmayan yerler sayısıyla gösterilir; yalnız işaretliler italik olur, ek olmaz |
+| AC-W3.07-6 | Z | Künye'nin yazdığı atıf ve kaynakça ne sayılır ne değişir; kayıt adı değiştirilmez, yalnız bildirilir |
+| AC-W3.07-7 | Z | "Böyle kalsın" belgeyle saklanır, geri alınabilir |
+| AC-W3.07-8 |  | Gerçek Word'de denenmiş |
+
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim
 
 #### W6.02 — Dergi profilleri

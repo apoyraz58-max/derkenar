@@ -108,6 +108,7 @@ kriterleri `docs/ACCEPTANCE.md`'ye yazılır; adı tek başına kapsamı belli e
 | W3.04 | Künye ID Word yüzeyi: eser, baskı, nüsha kimlikleri; katalogla ortak kimlik | E4.05, E4.06 | W3.03 |
 | W3.05 | Istılah: akademik terim ve transkripsiyon denetimi (DİA/İSNAD çevriyazısı, ż kuralı, EI3) | yeni | W1.04 |
 | W3.06 | Kaynak doğrulama: künyenin katalog ve haricî kayıtla karşılaştırılması, eksik/çelişen alanların bildirimi | E4.03 (bibliyografik kısım) | W3.01 |
+| W3.07 | Kitap adları denetimi: metindeki eser adlarının yazılışı ve italikliği | yeni (kullanıcı isteği 2026-12-27) | W3.05 |
 
 ### Evre 4 — Künye Fiş, Pasaj, Şâmile, Meclis, Radar
 

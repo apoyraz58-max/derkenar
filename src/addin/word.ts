@@ -1097,6 +1097,58 @@ async function replaceIn(context: Word.RequestContext, scopes: readonly Searchab
   return done;
 }
 
+/** A work's title in the text: the whole word group with its suffix, and the title alone. */
+export interface TitleForm {
+  readonly full: string;
+  readonly surface: string;
+}
+
+/**
+ * Kitap adları (W3.07): for each form, how many of its places are not italic (a part of them counts
+ * too). With `write` those places are made italic, the suffix left as it is ("el-Hidâye’de"). Künye's
+ * citations, bibliography and abbreviation list are not looked at. Word's undo takes it back.
+ */
+export async function titleItalics(forms: readonly TitleForm[], write = false): Promise<Map<string, number>> {
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    const scopes: Searchable[] = [{ search: (t, o) => body.search(t, o) }];
+    if (footnotesSupported()) {
+      const notes = [body.footnotes, body.endnotes];
+      for (const n of notes) n.load("items/body/text");
+      await context.sync();
+      for (const n of notes) for (const item of n.items) scopes.push({ text: item.body.text, search: (t, o) => item.body.search(t, o) });
+    }
+    const out = new Map<string, number>();
+    const usable = forms.filter((f) => f.surface && wordSearchText(f.full).length <= 255);
+    // A few dozen forms per round trip: neither one request per title nor one enormous request.
+    for (let at = 0; at < usable.length; at += 40) {
+      const part = usable.slice(at, at + 40).map((f) => ({ f, found: scopes.filter((s) => s.text === undefined || s.text.includes(f.full)).map((s) => s.search(wordSearchText(f.full), { matchCase: true, matchWholeWord: true })) }));
+      for (const { found } of part) for (const r of found) r.load("items/text,items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
+      await context.sync();
+      const titles = part.map(({ f, found }) => ({
+        f,
+        ranges: found.flatMap((r) => r.items)
+          .filter((r) => (r.parentContentControlOrNullObject.isNullObject || !(r.parentContentControlOrNullObject.tag ?? "").startsWith("DERKENAR")) && plainQuotes(r.text) === plainQuotes(f.full))
+          .map((r) => (f.full === f.surface ? r : r.search(wordSearchText(f.surface), { matchCase: true }))),
+      }));
+      for (const { ranges } of titles) for (const r of ranges) r.load("items" in r ? "items/font/italic" : "font/italic");
+      await context.sync();
+      for (const { f, ranges } of titles) {
+        let n = 0;
+        for (const r of ranges) {
+          const title = "items" in r ? r.items[0] : r;
+          if (!title || title.font.italic === true) continue;
+          n++;
+          if (write) title.font.italic = true;
+        }
+        out.set(f.full, n);
+      }
+      if (write) await context.sync();
+    }
+    return out;
+  });
+}
+
 /** The selected text, "" when nothing is selected. */
 export async function selectedText(): Promise<string> {
   return Word.run(async (context) => {

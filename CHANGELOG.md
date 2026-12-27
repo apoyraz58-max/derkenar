@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.39 — Kitap adları denetimi
+
+- Denetim sekmesinde **Kitap adları**: metinde geçen kitap adlarını atıf yaptığınız kayıtlarla,
+  kütüphanenizle ve DİA'nın eser maddeleriyle karşılaştırır (Keşfüz-zunun → Keşfü’z-Zunûn). Ek korunur.
+- İtalik yazılmamış kitap adlarını listeler, istediklerinizi italik yapar; ek italik olmaz.
+- Yalnız işaretledikleriniz değişir. Kitap adı olduğu kesin olmayan yerler işaretsiz gelir;
+  **Böyle kalsın** dediğiniz ad o belgede bir daha bildirilmez.
+- Atıf yaptığınız kaydın adı DİA'dan farklıysa bildirilir, kayıt değiştirilmez.
+
 ## 0.5.0-beta.3.38 — Katalogda alan süzgeci
 
 - Atıf sekmesinde katalog sonuçlarının üstünde **Alanlar**: istemediğiniz bilim alanlarını gizlersiniz.

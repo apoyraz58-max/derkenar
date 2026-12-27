@@ -375,7 +375,7 @@ export interface PhraseHit {
 }
 
 /** Tamlamalar ve çok kelimeli terimler; en uzunu alınır. Yalnız harf-i tarifli olanlar bitişik de tanınır. */
-export function phraseHits(text: string, index: TermIndex): PhraseHit[] {
+export function phraseHits(text: string, index: TermIndex, maxWords = 7): PhraseHit[] {
   const out: PhraseHit[] = [];
   if (!index.phrases.size) return out;
   const { starts, longest } = lengths(index);
@@ -389,7 +389,7 @@ export function phraseHits(text: string, index: TermIndex): PhraseHit[] {
     let acc = "";
     let best: PhraseHit | null = null;
     let last = i;
-    for (let j = i; j < Math.min(tokens.length, i + 7); j++) {
+    for (let j = i; j < Math.min(tokens.length, i + maxWords); j++) {
       const w = tokens[j]!;
       if (j > i) {
         const before = tokens[j - 1]!;
@@ -617,7 +617,7 @@ function otherWord(h: TermHit, to: string, index: TermIndex, corpus: TermCorpus)
   return (corpus.stems.get(h.key)?.get(sameMark(h.spelling)) ?? 0) > 0 && (long(to) > long(h.token) || (first(to) && !first(h.token)));
 }
 
-const QUOTED = /“[^“”]{1,1500}”|«[^«»]{1,1500}»|"[^"\n]{1,1500}"/gu;
+export const QUOTED = /“[^“”]{1,1500}”|«[^«»]{1,1500}»|"[^"\n]{1,1500}"/gu;
 
 /**
  * Yazımı uymayan kelimeler: belge sözlüğündeki tercihe, yoksa DİA'nın tek yazılışına göre. Belgede
