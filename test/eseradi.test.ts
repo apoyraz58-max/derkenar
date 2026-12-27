@@ -73,6 +73,14 @@ describe("kitap adları", () => {
     expect(on("Miʿyârü’l-ʿilm").findings).toEqual([]);
     expect(on("Bidâyetü’l-müctehid").right[0]).toEqual({ from: "Bidâyetü’l-müctehid", source: "dia", others: [] });
   });
+  it("kayda cilt ve sayfasıyla yazılmış ad öneriye yer taşımaz", () => {
+    for (const title of ["et-Taḳrîr, 1/11", "et-Taḳrîr, 1/257-258", "et-Taḳrîr 1/11", "et-Taḳrîr, c. 1, s. 11", "et-Taḳrîr, 113"]) {
+      const r = checkTitles("Bir Müellif, et-Taḳrîr", buildTitles(DIA, [rec("K1", title, false)]), [], "dia", true);
+      expect(r.findings, title).toEqual([]);
+      expect(r.right.map((x) => [x.from, x.source]), title).toEqual([["et-Taḳrîr", "kutuphane"]]);
+    }
+    expect(check("Bir Müellif el-Ensâb’da", [rec("K1", "el-Ensâb 1908 Baskısı")]).findings).toEqual([]);
+  });
   it("yalnız kitap adı seçilip sorulunca tek kelime ve küçük harf de tanınır", () => {
     const ask = (t: string) => checkTitles(t, buildTitles(DIA, []), [], "dia", true);
     expect(ask("hidaye ").findings.map((f) => [f.from, f.options[0]!.text, f.doubt])).toEqual([["hidaye", "Hidâye", undefined]]);

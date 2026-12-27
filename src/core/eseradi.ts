@@ -68,8 +68,11 @@ const ARTICLE = /^(e[lrstdnzş]|al)[-‐‑]\s?/iu;
 const ARTICLE_BEFORE = /(?:^|[^\p{L}\p{M}’'‘-])((?:e[lrstdnzşṣżẓṭ]|al)[-‐‑]|e[lrstdzş] )$/iu;
 const core = (t: string): string => t.replace(ARTICLE, "");
 
+/** Kayda adla birlikte yazılmış yer: "et-Takrîr, 1/11", "el-Mebsût, c. 2, s. 45", "Usûl 1/20". Adın parçası değildir. */
+const PLACE = /(?:\s*,\s*|\s+(?=\d+\s*\/)|\s+(?=(?:c|s|ss|cilt|vr)\.?\s*\d))(?:(?:c|s|ss|cilt|vr)\.?\s*)?\d[\d\s,./:–—-]*(?:(?:c|s|ss|cilt|vr)\.?\s*\d[\d\s,./–—-]*)*[ab]?\.?$/iu;
+
 /** Kayıttaki adın aranan bölümü: iki noktadan önceki ana başlık. */
-const mainTitle = (t: string): string => t.split(/\s*[:;]\s+|\.\s+/)[0]!.trim();
+const mainTitle = (t: string): string => t.replace(PLACE, "").split(/\s*[:;]\s+|\.\s+/)[0]!.trim();
 
 /**
  * Çeviri yazılı ad, DİA'nın madde başlığı usulünce: noktalı harfler düz (ḥ → h); k ve g'den sonraki uzun ünlü
@@ -165,7 +168,8 @@ export function buildTitles(dia: readonly DiaEntry[], records: readonly TitleRec
     const title = raw.normalize("NFC").replace(/\s+/g, " ").trim();
     const key = phraseKey(plain(core(title)));
     // Çok kısa ya da on dört kelimeden uzun ad metinde güvenle aranamaz.
-    if (key.length < 3 || NOT_TITLE.has(key) || title.split(/[\s-]+/).length > MAX_WORDS) return;
+    // Arama rakamı atlar: içinde rakam kalan ad, rakamsız adın yerine önerilmesin diye alınmaz.
+    if (/\d/.test(title) || key.length < 3 || NOT_TITLE.has(key) || title.split(/[\s-]+/).length > MAX_WORDS) return;
     const l = works.get(key) ?? [];
     if (!l.some((w) => w.title === title && w.source === source && w.author === more.author && w.full === more.full)) l.push({ title, source, ...more, ...(TRANSLIT.test(translit) ? { raw: translit.normalize("NFC").replace(/\s+/g, " ").trim() } : {}) });
     works.set(key, l);
@@ -192,7 +196,7 @@ export function buildTitles(dia: readonly DiaEntry[], records: readonly TitleRec
   for (const cited of [true, false]) {
     for (const r of records) {
       if (r.cited !== cited) continue;
-      for (const title of [mainTitle(r.title), r.short]) if (title) add(title, cited ? "atif" : "kutuphane");
+      for (const title of [mainTitle(r.title), r.short?.replace(PLACE, "").trim()]) if (title) add(TRANSLIT.test(title) ? diaStyle(title) : title, cited ? "atif" : "kutuphane", {}, title);
     }
   }
   textCase(works.values());

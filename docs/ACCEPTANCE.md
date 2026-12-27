@@ -336,6 +336,7 @@ Kullanıcı isteği (2026-12-27). Yorum: metinde geçen eser adlarının yazıl�
 | AC-W3.07-12 | Z | Transkripsiyonlu ad transkripsiyonlu hâliyle karşılaştırılır; seçimde uygun bulunan ad ölçüsüyle ve öbür biçimiyle gösterilir |
 | AC-W3.07-13 | Z | Arapça adda yalnız ilk kelime ve özel adlar büyük önerilir; yalnız bu fark varsa öneri işaretsizdir |
 | AC-W3.07-14 | Z | Seçim denetlendikten sonra yeni seçim kendiliğinden denetlenir; bütün belgenin sonucu bu yolla silinmez |
+| AC-W3.07-15 | Z | Kaydın adına yazılmış cilt ve sayfa ("et-Takrîr, 1/11") öneriye girmez |
 | AC-W3.07-8 |  | Gerçek Word'de denenmiş |
 
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim

@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.43 — Kitap adı önerisinde cilt ve sayfa
+
+- Düzeltme: kütüphanede adı "et-Takrîr, 1/11" gibi yeriyle kayıtlı eser, metindeki "et-Takrîr" yerine
+  cilt ve sayfasıyla öneriliyordu. Yer artık adın parçası sayılmaz.
+- Yeniden kurulum gerekmez.
+
 ## 0.5.0-beta.3.42 — Terimler: yazımı uygun ya da maddesi olmayan kelimede de atıf
 
 - Seçilen kelime çekimliyse de DİA maddesi bulunur; terim sayılmayan maddeler de çıkar (Nahiv).
