@@ -1402,7 +1402,7 @@ işaretleri silinmiş aynı metinde tek kelime önerilerinin 2.880'i DİA'nın a
 
 ## 27 Aralık 2026 — Katalogda alan süzgeci (W3.02, AC-W3.02-11)
 
-Yerleşik katalogun tamamı (1.248.702 makale, 122.134 kitap; aynı kapsayıcı, Node). Doğruluk: dergilerin beşte biri
+Yerleşik katalogun tamamı (1.248.702 makale, 222.134 kitap; aynı kapsayıcı, Node). Doğruluk: dergilerin beşte biri
 (adı alanını söyleyenler, 162.081 makale) eğitimden çıkarılıp yalnız başlıklarıyla sınıflandı.
 
 | Ölçüm | Sonuç |
