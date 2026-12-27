@@ -115,19 +115,36 @@ export function termFromDia(e: DiaEntry, names?: WikidataNames): Term {
   };
 }
 
+/** DİA'nın tanımlarında cümle içinde küçük harfle geçen kelimeler: "Zihnin" küçülür, "İslâm" küçülmez. */
+export function commonWords(entries: readonly Pick<DiaEntry, "d">[]): Set<string> {
+  const out = new Set<string>();
+  for (const e of entries) for (const m of (e.d ?? "").matchAll(/(?<![\p{L}’'-])\p{Ll}[\p{L}‘ʿʾ]*/gu)) out.add(m[0]);
+  return out;
+}
+
 /**
- * Tanımlı dipnotun atıftan önceki sözü: İstiare: “…” Ayrıntılı bilgi için bk. Tanım DİA'nın kısa
- * tanımıdır, kelimesi kelimesine ve tırnak içinde; DİA'da tanım yoksa null (tanım üretilmez).
+ * Tanımlı dipnotun atıftan önceki sözü: İstiare, “…” olarak tanımlanır. Ayrıntılı bilgi için bk.
+ * Tanım DİA'nın kısa tanımıdır, kelimesi kelimesine ve tırnak içinde; yalnız ilk harfi cümleye uyar ve
+ * son noktası düşer. Birden çok cümleli tanım olduğu gibi verilir. DİA'da tanım yoksa null (tanım üretilmez).
  */
-export function definitionPrefix(t: Pick<Term, "title" | "definition">): string | null {
+export function definitionPrefix(t: Pick<Term, "title" | "definition">, common: ReadonlySet<string> = new Set()): string | null {
   const d = t.definition
     .replace(/<\/?[^>]*>/g, "")
     .replace(/\s*Bu madde(?:nin yazımı güncellenmektedir| matbu nüshada .*? yer almıştır)\.?/gu, "")
     .replace(/\s+/g, " ").trim();
   if (!/\p{L}{2}/u.test(d)) return null;
   // Alıntı içindeki tırnak tek tırnak olur.
-  const inner = d.replace(/“([^”]*)”/g, "‘$1’").replace(/"([^"]*)"/g, "‘$1’");
-  return `${t.title}: “${inner}${/[.!?…]$/.test(inner) ? "" : "."}” Ayrıntılı bilgi için bk.`;
+  const inner = d.replace(/“([^”]*)”/g, "‘$1’").replace(/"([^"]*)"/g, "‘$1’").replace(/\.$/, "");
+  const more = "Ayrıntılı bilgi için bk.";
+  if (/\p{Ll}{3,}[.!?] \p{Lu}/u.test(inner)) return `${t.title} şöyle tanımlanır: “${inner}.” ${more}`;
+  const text = inner.replace(/^(‘?)(\p{Lu}[\p{L}‘ʿʾ]*)(?![\p{L}‘ʿʾ’'])/u, (all, q: string, w: string) => {
+    const low = w.charAt(0).toLocaleLowerCase("tr") + w.slice(1);
+    // Çekimli kelimenin kökü de yeter ("Sayıların": sayı); nisbe (Mâlikî) ancak kendisi küçük geçiyorsa küçülür.
+    let known = common.has(low);
+    for (let n = low.length - 1; !known && n >= 4 && !low.endsWith("î"); n--) known = common.has(low.slice(0, n)) && SUFFIX.test(spellingKey(low.slice(n)));
+    return known ? q + low : all;
+  });
+  return `${t.title}, “${text}” olarak tanımlanır. ${more}`;
 }
 
 /**

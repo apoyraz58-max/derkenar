@@ -7,7 +7,7 @@
  * work's title keeps its own spelling. Nothing is changed by itself: the user goes to each place,
  * or chooses the words to change from a list and applies them (Word's undo takes it back).
  */
-import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, articlesOf, buildCorpus, buildIndex, definedWith, definitionPrefix, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
+import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
 import { htmlToText } from "../../core/html.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
@@ -49,12 +49,14 @@ function namesLine(n: WikidataNames): HTMLElement {
   );
 }
 
+let common: Set<string> | null = null;
+
 /**
  * Atıf yap: DİA's article on the term is cited where the cursor is (after the selected word), with the
  * article's own page range. With `define` the note opens with DİA's own short definition of the term. The work enters the library like any other the user cites.
  */
 async function citeTerm(t: Term, define = false): Promise<void> {
-  const prefix = define ? definitionPrefix(t) : null;
+  const prefix = define ? definitionPrefix(t, (common ??= commonWords(await diaEntries()))) : null;
   if (define && !prefix) return setMessage(`DİA'nın elimizdeki verisinde "${t.title}" maddesinin tanımı yok; tanım eklenmedi.`, "warning");
   if (define && !(await getRenderer()).meta.note) return setMessage("Tanım yalnız dipnotlu stilde eklenir. Bu belgenin stili metin içi atıf kullanıyor.", "warning");
   const e = (await diaEntries()).find((x) => x.n === t.id);

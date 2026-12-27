@@ -5,6 +5,7 @@
 - Seçilen kelime çekimliyse de DİA maddesi bulunur; terim sayılmayan maddeler de çıkar (Nahiv).
 - DİA'da maddesi olmayan kelimede (mef‘ûl) kısa tanımında o kelime geçen maddeler gösterilir; **Sözlükte ara**
   ile bulunan başka bir maddeye de atıf yapılır.
+- Tanımlı dipnotun kalıbı: Delâlet, “zihnin … mantık ve fıkıh terimi” olarak tanımlanır. Ayrıntılı bilgi için bk. …
 - Yeniden kurulum gerekmez.
 
 ## 0.5.0-beta.3.41 — Kitap adları: transkripsiyonlu adlar ve seçimi izleme; kavram tanımı

@@ -1,7 +1,7 @@
 // Künye Istılah (W3.05): yapay DİA maddeleriyle; kullanıcı verisi yok.
 import { describe, expect, it } from "vitest";
 import type { DiaEntry } from "../src/core/builtin.js";
-import { articlesOf, buildCorpus, buildIndex, definedWith, definitionPrefix, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
+import { articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
 
 const e = (n: number, t: string, d: string, extra: Partial<DiaEntry> = {}): DiaEntry => ({ n, t, a: [], d, v: "1", pg: "1-2", y: "2000", ...extra });
 const entries: DiaEntry[] = [
@@ -227,9 +227,16 @@ describe("DİA'dakinden ayrıntılı yazılış", () => {
 });
 
 describe("tanımlı dipnot", () => {
-  it("DİA'nın kısa tanımını tırnak içinde, değiştirmeden verir", () => {
-    expect(definitionPrefix({ title: "İstihsan", definition: "Açık kıyastan ayrılma metodunu ifade eden delil." })).toBe("İstihsan: “Açık kıyastan ayrılma metodunu ifade eden delil.” Ayrıntılı bilgi için bk.");
-    expect(definitionPrefix({ title: "Âm", definition: "“Bütün fertleri kapsayan lafız” mânasına <i>usul</i> terimi" })).toBe("Âm: “‘Bütün fertleri kapsayan lafız’ mânasına usul terimi.” Ayrıntılı bilgi için bk.");
+  const common = commonWords([{ d: "Bu açık bir sözdür; bütün işler." }]);
+  const note = (title: string, definition: string) => definitionPrefix({ title, definition }, common);
+  it("DİA'nın kısa tanımını tırnak içinde, cümleye yerleştirerek verir", () => {
+    expect(note("İstihsan", "Açık kıyastan ayrılma metodunu ifade eden delil.")).toBe("İstihsan, “açık kıyastan ayrılma metodunu ifade eden delil” olarak tanımlanır. Ayrıntılı bilgi için bk.");
+    expect(note("Âm", "“Bütün fertleri kapsayan lafız” mânasına <i>usul</i> terimi")).toBe("Âm, “‘bütün fertleri kapsayan lafız’ mânasına usul terimi” olarak tanımlanır. Ayrıntılı bilgi için bk.");
+  });
+  it("özel adla başlayan tanımın harfi küçülmez; çok cümleli tanım olduğu gibi kalır", () => {
+    expect(note("Kelâm", "İslâm dininin ilkelerini konu edinen ilim.")).toContain("“İslâm dininin");
+    expect(note("Sıfat", "Allah’a nisbet edilen vasıf.")).toContain("“Allah’a nisbet");
+    expect(note("Örnek", "Açık bir söz. Bütün işler için kullanılır.")).toBe("Örnek şöyle tanımlanır: “Açık bir söz. Bütün işler için kullanılır.” Ayrıntılı bilgi için bk.");
   });
   it("tanımı olmayan maddeye tanım üretmez; güncelleme notu tanım değildir", () => {
     expect(definitionPrefix({ title: "Boş", definition: "" })).toBeNull();
