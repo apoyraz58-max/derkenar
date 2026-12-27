@@ -1150,3 +1150,20 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   Kod değişikliği yok.
 - Durum değişmedi: yerleşik veri 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999.
 - Sıradaki adım: K10plus açılınca katalogu baştan kurmak.
+
+## 27 Aralık 2026 (TR) — kullanıcı isteğiyle ("geliştirmeye devam et")
+
+- K10plus hâlâ erişilemiyor (sru.k10plus.de HTTP üzerinden 503, HTTPS'te bağlantı kesiliyor; kxp/unapi/opac.k10plus.de
+  izin listesinde değil, erişim istenmedi). Veritabanı gerektirmeyen bir kalite işi yapıldı.
+- Denetlenen, sorun çıkmayan: ISAM eski (v1) kartlarındaki kesik başlıkların hepsi v2 kartlarıyla değiştirilmiş (98.221
+  demirbaşın hiçbiri v1 kalmamış); "[y.y.]" yer/yayınevi ibaresi model.ts'teki yer tutucu süzgecinde ayıklanıyor
+  (yerleşik veride 0).
+- Yapılan: MARC adaptörüne `marcDate` (aa26a3b). Yerleşik verideki 222.134 kitabın 28.966'sının tarihi çekirdeğin
+  İSNAD denetiminde "anlaşılamadı" sayılıyordu (çoğu K10plus: "Ekim 2026", "1415 [1995]", "[1925] = 1341 h", "c2014").
+  Ay adı ve telif yılı yıla, takvim dönüşümüyle doğrulanan hicrî/milâdî çift "1430/2009" biçimine getirilir; rumî/malî,
+  yaklaşık, açık ve uyuşmayan tarihler değişmez. Tahmini etki (mevcut yerleşik veriye uygulanarak): 14.115 kitap;
+  anlaşılamayan tarih 28.966 → 14.851. Yerleşik veri bu turda yeniden üretilmedi (veritabanı yok).
+- Testler 1.680/1.680; typecheck ve build geçti.
+- Durum: 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999 (25 Aralık ölçümü).
+- Bekleyen düzeltme: marcDate. Sıradaki adım: K10plus açılınca baştan kurulum, gerçek etkiyi (isnad:date, eşleşmeler)
+  ölçmek ve yerleşik veriyi üretmek.
