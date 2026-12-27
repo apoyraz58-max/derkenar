@@ -116,13 +116,23 @@ const prefs = relabel(withItems(vControl("Prefs"), [...menuItems("S.nameForm"), 
 const reportIcon = /^ {18}<Icon>\n[\s\S]*?^ {18}<\/Icon>\n/m.exec(vControl("Report"))[0];
 const reports = `${IND}<Control xsi:type="Menu" id="Derkenar.Reports">\n${head(S("Reports", "Raporlar"), L("Reports.Tip", "Teslimden önce: ölüm tarihlerinin tutarlılık raporu ve belgedeki şahısların raporu."), IND + "  ")}${reportIcon}${IND}  <Items>\n${["Consistency", "Report"].map(asItem).join("")}${IND}  </Items>\n${IND}</Control>\n`;
 
+// Diğer Denetimler: Word shows no add-in items on the right-click menu of a footnote, so the checks of the
+// selected text are on the ribbon too, where they work with the selection in a note.
+const TERMS = ["Terimleri denetle", "Seçili metindeki (seçim yoksa bütün belgedeki) terimleri DİA yazımıyla karşılaştırır; uymayanlardan işaretlediklerinizi değiştirir.", "audit", "terms"];
+const TITLES = ["Kitap adlarını denetle", "Seçili metindeki (seçim yoksa bütün belgedeki) kitap adlarını DİA yazımıyla karşılaştırır, italik olmayanları gösterir. Dipnotta seçili metinde de çalışır.", "library", "titles"];
+const checks = `${IND}<Control xsi:type="Menu" id="Derkenar.Checks">\n${head(S("Checks", "Diğer Denetimler"), L("Checks.Tip", "Terimler, kitap adları ve kütüphane denetimi. Metin seçiliyse, dipnotta da, yalnız seçim denetlenir."), IND + "  ")}${icon("health", IND + "  ")}${IND}  <Items>\n${[
+  button("Checks.Terms", ...TERMS, ITEM, "Item"),
+  button("Checks.Titles", ...TITLES, ITEM, "Item"),
+  button("CheckLib", "Kütüphaneyi Denetle", "Bütün kütüphaneyi İSNAD 2 yazım kurallarına göre denetler.", "health", "check-lib", ITEM, "Item"),
+].join("")}${IND}  </Items>\n${IND}</Control>\n`;
+
 const tab = [
   // Atıf ve İSNAD: citing and checking the citations. Short labels in the small column
   // (Kaynakça, Kısaltmalar: the tips say Ekle/Düzenle) keep the group narrow.
   group("Cite", "Atıf ve İSNAD", "insert", [
     K("Insert", "Atıf Ekle/Düzenle", "İmlecin olduğu yere atıf ekler; imleç bir atıfın içindeyse onu düzenler. Dipnotlu İSNAD'da atıf yeni dipnota girer, ilk atıf tam, sonrakiler kısa yazılır.", "brand-add", "insert"),
     K("CheckDoc", "Belgeyi Denetle", "Bu belgede atıf yapılan kaynakları İSNAD 2 yazım kurallarına göre denetler; düzeltilebilenleri tek tıkla düzeltir.", "audit", "check-doc"),
-    K("CheckLib", "Kütüphaneyi Denetle", "Bütün kütüphaneyi İSNAD 2 yazım kurallarına göre denetler.", "health", "check-lib"),
+    { xml: checks, label: "Diğer Denetimler", menu: true },
     K("Bib", "Kaynakça", "Kaynakça ekle / düzenle: imlecin olduğu yere kaynakça ekler; varsa günceller. Kaynakça atıflarla birlikte kendiliğinden güncellenir.", "index", "bib"),
     K("Abbr", "Kısaltmalar", "Kısaltmalar listesi: atıflarda ve metinde geçen İSNAD kısaltmalarının (a.mlf., b.y., thk., Hz., s.a.v. …) listesini imlecin olduğu yere koyar; atıflar değiştikçe güncellenir.", "abbr", "abbr"),
     K("Refresh", "Güncelle", "Bütün atıfları ve kaynakçayı yeniden yazar. Otomatik güncelleme açıkken genellikle gerekmez.", "consistency", "refresh"),
@@ -167,10 +177,11 @@ const ribbonWidth = widthOf(ribbonGroups);
 if (ribbonWidth > RIBBON_BUDGET) throw new Error(`ribbon is ${ribbonWidth} px, more than ${RIBBON_BUDGET} px`);
 export const ribbon = { width: ribbonWidth, budget: RIBBON_BUDGET, groups: ribbonGroups };
 
-// One context menu: Künye's Atıf ekle and Terimleri denetle, Vefeyât's items (Ölüm tarihi ekle, İsim yazımı, DİA, Tarihin kaynağı).
+// One context menu: Künye's Atıf ekle, Terimleri denetle and Kitap adlarını denetle, Vefeyât's items (Ölüm tarihi ekle, İsim yazımı, DİA, Tarihin kaynağı).
 const contextItems = [
   button("Ctx.Insert", "Atıf ekle", "Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler.", "brand-add", "insert", " ".repeat(18), "Item"),
-  button("Ctx.Terms", "Terimleri denetle", "Seçili metindeki (seçim yoksa bütün belgedeki) terimleri DİA yazımıyla karşılaştırır; uymayanlardan işaretlediklerinizi değiştirir.", "audit", "terms", " ".repeat(18), "Item"),
+  button("Ctx.Terms", ...TERMS, " ".repeat(18), "Item"),
+  button("Ctx.Titles", ...TITLES, " ".repeat(18), "Item"),
   ...[...vControl("Context").matchAll(/^( *)<Item [\s\S]*?^\1<\/Item>\n/gm)].map((m) => indent(m[0], 18 - m[1].length)),
 ];
 const vLines = (kind) => [...vRes].filter(([, r]) => r.kind === kind).map(([k, r]) => `        <bt:${kind === "Image" || kind === "Url" ? kind : "String"} id="${k}" DefaultValue="${r.value}"/>`);

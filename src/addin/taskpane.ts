@@ -7,7 +7,7 @@ import * as word from "./word.js";
 import { citeLast, citeReady, clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
 import { checkFromMenu, wireIstilah } from "./pane/istilah.js";
-import { wireEserAdi } from "./pane/eseradi.js";
+import { checkTitlesFromMenu, wireEserAdi } from "./pane/eseradi.js";
 import { wireKavram } from "./pane/kavram.js";
 import { wireJournal } from "./pane/dergi.js";
 import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
@@ -124,6 +124,9 @@ async function launch(action: string): Promise<void> {
     case "terms":
       showView("denetim");
       return checkFromMenu();
+    case "titles":
+      showView("denetim");
+      return checkTitlesFromMenu();
     case "check-lib":
       $<HTMLSelectElement>("chk-scope").value = "library";
       showView("denetim");

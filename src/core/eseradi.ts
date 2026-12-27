@@ -207,7 +207,8 @@ const STARTS = /(?:^|[.!?:;\r\n…]\s*["“«(]?)$/u;
 /** Arapça ya da Farsça kuruluşlu ad sıradan bir Türkçe söz öbeğiyle karışmaz. */
 const CONSTRUCT = /[’'](?:[lrstdnzş]|ṣ|ṭ|ẓ|ż)[-‐‑]|-[ıiuü]\s|[-‐‑]y[ıiuü]\s|nâme$/iu;
 
-export function titleHits(text: string, t: TitleIndex): TitleHit[] {
+/** `asked`: kullanıcı yalnız bu sözü seçip sordu; metnin tamamı bir eser adıysa kitap olduğu bellidir. */
+export function titleHits(text: string, t: TitleIndex, asked = false): TitleHit[] {
   const flat = plain(text);
   const out: TitleHit[] = [];
   for (const p of phraseHits(flat, t.index, MAX_WORDS)) {
@@ -230,12 +231,14 @@ export function titleHits(text: string, t: TitleIndex): TitleHit[] {
     const surface = text.slice(at, p.at + p.surface.length);
     const rest = text.slice(p.at + p.surface.length, p.end);
     const single = !/[\s‐‑-]/.test(text.slice(p.at, p.at + p.surface.length));
-    const cue = CUE_BEFORE.test(lead) || CUE_AFTER.test(after);
+    const whole = asked && !text.slice(0, at).trim() && !text.slice(p.end).replace(/[\s.,;:]+/g, "");
+    const cue = whole || CUE_BEFORE.test(lead) || CUE_AFTER.test(after);
     let doubt: TitleDoubt | undefined;
     if (single && !art) {
       // "Burhan", "Tarif": tek kelime ancak kitap olduğu belli yerde, yine de işaretsiz.
-      if (!up || key.length < 4 || !(cue || (works.some((w) => w.source === "atif") && !STARTS.test(lead)))) continue;
-      doubt = "soz";
+      if (whole) doubt = undefined;
+      else if (!up || key.length < 4 || !(cue || (works.some((w) => w.source === "atif") && !STARTS.test(lead)))) continue;
+      else doubt = "soz";
     } else if (single) {
       if (!up && !cue) continue;
       if (!cue && t.others.has(key)) doubt = "soz";
@@ -309,9 +312,9 @@ function fullNames(known: readonly Work[]): Work[] {
 }
 
 /** `text`: Künye'nin yazdığı atıf ve kaynakça örtülmüş hâliyle (`ownTextMask`). */
-export function checkTitles(text: string, t: TitleIndex, kept: readonly string[] = [], prefer: "dia" | "samile" = "dia"): TitleReport {
+export function checkTitles(text: string, t: TitleIndex, kept: readonly string[] = [], prefer: "dia" | "samile" = "dia", asked = false): TitleReport {
   const skip = new Set(kept);
-  const hits = titleHits(text, t).filter((h) => !skip.has(h.key));
+  const hits = titleHits(text, t, asked).filter((h) => !skip.has(h.key));
   const quotes = [...text.matchAll(QUOTED)].map((m) => [m.index, m.index + m[0].length] as const);
   let q = 0;
   const findings = new Map<string, TitleFinding>();
@@ -322,7 +325,7 @@ export function checkTitles(text: string, t: TitleIndex, kept: readonly string[]
     // Tırnak içinde yalnız eserin adı varsa alıntı değildir.
     const quoted = span !== null && span[1] - span[0] > h.surface.length + h.rest.length + 4;
     const full = h.surface + h.rest;
-    if (!h.longer && (!h.single || h.article)) {
+    if (!h.longer && (!h.single || h.article || asked)) {
       const f = forms.get(full) ?? { key: h.key, full, surface: h.surface, count: 0, ...(h.doubt ? { doubt: h.doubt } : {}) };
       f.count++;
       // Bir yerde kitap olduğu belliyse o yazılış için kuşku kalkar.

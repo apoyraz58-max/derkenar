@@ -1265,6 +1265,14 @@ try {
       await saw("#titles-out:not(:has-text('el-Hidâye’de'))", "italik yapılmadı");
       const it = await now();
       if (!it.italic.includes("el-Hidâye") || it.italic.some((x) => x.includes("’de") || x.includes("zunûn"))) fail(`italik yerler: ${JSON.stringify(it)}`);
+      // Seçili metin (dipnotta da seçim böyle okunur): yalnız o denetlenir; seçim yoksa söylenir.
+      await page.evaluate(() => { window.__doc.selText = "Hidaye"; });
+      await page.click("#titles-run-selection");
+      await saw("#titles-summary:has-text('Seçili metinde 1 kitabın adı')", "seçili kitap adı tanınmadı");
+      await saw("#titles-out li:has-text('Hidaye'):has-text('Hidâye') input:checked", "seçili kitap adı önerisi işaretli değil");
+      await page.evaluate(() => { window.__doc.selText = ""; });
+      await page.click("#titles-run-selection");
+      await saw("#titles-summary:has-text('seçili metin yok')", "boş seçim söylenmedi");
       await page.selectOption("#titles-prefer", "samile");
       await page.click("#titles-run");
       await saw("#titles-out li:has-text('el-Hidâye’de'):has(strong:text-is('el-Hidâye fî şerhi Bidâyeti’l-mübtedî’de')):has-text('Şamile, tam ad; Mergīnânî')", "Şamile'deki tam ad önerilmedi");
@@ -1315,6 +1323,16 @@ try {
       await t.addInitScript((v) => { const i = setInterval(() => { if (window.__doc) { window.__doc.selText = v; clearInterval(i); } }, 1); }, sel);
       await t.goto(base + "taskpane.html?action=terms");
       await t.waitForFunction((w) => document.querySelector("#terms-box").open && document.querySelector("#terms-summary").textContent.includes(w), want, { timeout: 30000 }).catch(async () => fail(`sağ tık (${sel || "seçimsiz"}): ${await t.textContent("#terms-summary")}`));
+      await c.close();
+    }
+    // Sağ tık ya da şerit → Kitap adlarını denetle.
+    {
+      const c = await browser.newContext();
+      const t = await c.newPage();
+      await t.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+      await t.addInitScript(() => { const i = setInterval(() => { if (window.__doc) { window.__doc.selText = "Keşfüz-zunun"; clearInterval(i); } }, 1); });
+      await t.goto(base + "taskpane.html?action=titles");
+      await t.waitForFunction(() => document.querySelector("#titles-box").open && document.querySelector("#titles-out").textContent.includes("Keşfü’z-zunûn (DİA)"), null, { timeout: 30000 }).catch(async () => fail(`kitap adları komutu: ${await t.textContent("#titles-box")}`));
       await c.close();
     }
     await page.click("#tab-atif");

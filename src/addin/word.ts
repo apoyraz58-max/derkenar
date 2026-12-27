@@ -1106,13 +1106,22 @@ export interface TitleForm {
 /**
  * Kitap adları (W3.07): for each form, how many of its places are not italic (a part of them counts
  * too). With `write` those places are made italic, the suffix left as it is ("el-Hidâye’de"). Künye's
- * citations, bibliography and abbreviation list are not looked at. Word's undo takes it back.
+ * citations, bibliography and abbreviation list are not looked at. With `selection` (the text that was
+ * checked) only the selected text. Word's undo takes it back.
  */
-export async function titleItalics(forms: readonly TitleForm[], write = false): Promise<Map<string, number>> {
+export async function titleItalics(forms: readonly TitleForm[], write = false, selection?: string): Promise<Map<string, number>> {
   return Word.run(async (context) => {
     const body = context.document.body;
-    const scopes: Searchable[] = [{ search: (t, o) => body.search(t, o) }];
-    if (footnotesSupported()) {
+    const scopes: Searchable[] = [];
+    if (selection !== undefined) {
+      const sel = context.document.getSelection();
+      sel.load("text");
+      await context.sync();
+      // The selection moved since it was checked: nothing is looked at, nothing changes.
+      if (sel.text !== selection) return new Map();
+      scopes.push({ search: (t, o) => sel.search(t, o) });
+    } else scopes.push({ search: (t, o) => body.search(t, o) });
+    if (selection === undefined && footnotesSupported()) {
       const notes = [body.footnotes, body.endnotes];
       for (const n of notes) n.load("items/body/text");
       await context.sync();

@@ -53,6 +53,12 @@ describe("kitap adları", () => {
     expect(fixes("Ebû Bekir el-Vâsıtî bunu Şam ile Kahire’nin en itibarlı âlimine söyledi.", r)).toEqual([]);
     expect(fixes("Bunu el Vasit’te söyledi.", r).map((x) => x[1])).toEqual(["el-Vasît’te"]);
   });
+  it("yalnız kitap adı seçilip sorulunca tek kelime ve küçük harf de tanınır", () => {
+    const ask = (t: string) => checkTitles(t, buildTitles(DIA, []), [], "dia", true);
+    expect(ask("hidaye ").findings.map((f) => [f.from, f.options[0]!.text, f.doubt])).toEqual([["hidaye", "Hidâye", undefined]]);
+    expect(ask("Hidâye").forms.map((f) => f.surface)).toEqual(["Hidâye"]);
+    expect(ask("bu hidaye bahsi").findings).toEqual([]);
+  });
   it("daha uzun bir adın parçası alınmaz", () => {
     expect(fixes("Şerhu’l-Hidaye okundu; el-Hidaye-i kebir de.")).toEqual([]);
   });

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.40 — Kitap adlarını sağ tıktan ve dipnotta denetleme
+
+- Sağ tık → Künye → **Kitap adlarını denetle**: seçili metni, seçim yoksa bütün belgeyi denetler.
+- Word, dipnotun sağ tık menüsünü eklentilere açmıyor. Bu yüzden Terimleri denetle ve Kitap adlarını
+  denetle üst şeritte **Diğer Denetimler** altında da var; dipnotta seçili metinde de çalışır.
+  Kütüphaneyi Denetle de bu menüye taşındı.
+- Yalnız kitabın adı seçilince tek kelimelik ve küçük harfli yazım da tanınır (hidaye → Hidâye).
+- Yeni komutların gelmesi için Künye'nin yeniden kurulması gerekir; kütüphane ve belgeler etkilenmez.
+
 ## 0.5.0-beta.3.39 — Kitap adları denetimi
 
 - Denetim sekmesinde **Kitap adları**: metinde geçen kitap adlarını DİA yazımıyla karşılaştırır

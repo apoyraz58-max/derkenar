@@ -330,6 +330,7 @@ Kullanıcı isteği (2026-12-27). Yorum: metinde geçen eser adlarının yazıl�
 | AC-W3.07-7 | Z | "Böyle kalsın" belgeyle saklanır, geri alınabilir |
 | AC-W3.07-9 | Z | Şamile'deki tam ad ayrı seçenektir; aynı adlı eserlerden DİA maddesinin müellifine ait olan gösterilir; kullanıcı önce hangisinin geleceğini seçer; doğru yazılmış ada tam ad yalnız işaretsiz önerilir |
 | AC-W3.07-10 | Z | DİA usulüne çeviri, DİA'da da maddesi olan eserlerle karşılaştırılarak ölçülmüş |
+| AC-W3.07-11 | Z | Sağ tıktan ve şeritten açılır; seçim varsa (dipnotta da) yalnız seçim denetlenir ve değişir; seçim değişmişse değişiklik yapılmaz ve söylenir |
 | AC-W3.07-8 |  | Gerçek Word'de denenmiş |
 
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim
