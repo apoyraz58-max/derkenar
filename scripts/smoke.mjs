@@ -1250,7 +1250,7 @@ try {
       const saw = (sel, why) => page.waitForSelector(sel, { timeout: 30000 }).catch(async () => fail(`${why}: ${await page.textContent("#titles-box")}`));
       await page.click("#titles-box summary");
       await page.click("#titles-run");
-      await saw("#titles-out li:has-text('Keşfüz-zunun’da → Keşfü’z-zunûn’da')", "kitap adı bulunmadı");
+      await saw("#titles-out li:has-text('Keşfüz-zunun’da'):has(option:first-child:has-text('Keşfü’z-zunûn’da (DİA)')):has(option:has-text('Keşfü’z-zunûn an esâmi’l-kütüb ve’l-fünûn’da (Şamile, tam ad'))", "kitap adı ya da Şamile seçeneği bulunmadı");
       await saw("#titles-out li:has-text('el-Hidâye’de (1)')", "italik olmayan kitap adı bulunmadı");
       if (await page.locator("#titles-out li", { hasText: "Müstasfâ" }).count()) fail("italik yazılmış ad italik değil sayıldı");
       if ((await now()).text !== text) fail("kitap adı denetimi metni değiştirdi");
@@ -1265,6 +1265,11 @@ try {
       await saw("#titles-out:not(:has-text('el-Hidâye’de'))", "italik yapılmadı");
       const it = await now();
       if (!it.italic.includes("el-Hidâye") || it.italic.some((x) => x.includes("’de") || x.includes("zunûn"))) fail(`italik yerler: ${JSON.stringify(it)}`);
+      await page.selectOption("#titles-prefer", "samile");
+      await page.click("#titles-run");
+      await saw("#titles-out li:has-text('el-Hidâye’de'):has(strong:text-is('el-Hidâye fî şerhi Bidâyeti’l-mübtedî’de')):has-text('Şamile, tam ad; Mergīnânî')", "Şamile'deki tam ad önerilmedi");
+      if (await page.locator("#titles-out section:first-child li", { hasText: "el-Hidâye’de" }).locator("input").isChecked()) fail("doğru yazılmış ada tam ad işaretli önerildi");
+      await page.selectOption("#titles-prefer", "dia");
       await page.click("#titles-reset");
       await saw("#titles-out li:has-text('Keşfü’z-zunûn’da')", "bırakılan ad geri gelmedi");
       await page.click("#titles-box summary");

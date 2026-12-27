@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type TitleRecord, buildTitles, checkTitles, isWorkEntry, recordTitles } from "../src/core/eseradi.js";
+import { type CatalogTitle, type TitleRecord, buildTitles, checkTitles, diaStyle, isWorkEntry, recordTitles, worksInText } from "../src/core/eseradi.js";
 import type { DiaEntry } from "../src/core/builtin.js";
 
 const e = (n: number, t: string, d: string): DiaEntry => ({ n, t, d }) as DiaEntry;
@@ -62,13 +62,50 @@ describe("kitap adları", () => {
     expect(fixes("Eski Fıkıh Dersleri Kilavuzu okundu.", r)).toEqual([["Fıkıh Dersleri Kilavuzu", "Fıkıh Dersleri Kılavuzu", "soz"]]);
     expect(fixes("Yazarın Fıkıh Dersleri Kilavuzu adlı kitabı.", r)[0]![2]).toBe("");
   });
-  it("atıf yapılan kaydın yazılışı DİA'dan önce gelir; ikisi de seçenektir", () => {
+  it("DİA'nın yazılışı kayıttan önce gelir; ikisi de seçenektir", () => {
     const r = [rec("K1", "Keşfü’z-zünûn: An esâmi’l-kütüb")];
     const f = check("Bu bilgi Keşfüz zunun’da var.", r).findings[0]!;
-    expect(f.options.map((o) => [o.text, o.source])).toEqual([["Keşfü’z-zünûn’da", "atif"], ["Keşfü’z-zunûn’da", "dia"]]);
-    // DİA'ya uyan ama kaynakçadakinden farklı ad: işaretsiz bildirilir.
-    expect(fixes("Bu bilgi Keşfü’z-Zunûn’da var.", r)).toEqual([["Keşfü’z-Zunûn’da", "Keşfü’z-Zünûn’da", "kaynakca"]]);
+    expect(f.options.map((o) => [o.text, o.source])).toEqual([["Keşfü’z-zunûn’da", "dia"], ["Keşfü’z-zünûn’da", "atif"]]);
+    // Kayda uyan ama DİA'dan farklı ad: işaretsiz bildirilir. DİA'ya uyan ad bildirilmez.
+    expect(fixes("Bu bilgi Keşfü’z-Zünûn’da var.", r)).toEqual([["Keşfü’z-Zünûn’da", "Keşfü’z-Zunûn’da", "kaynakca"]]);
+    expect(fixes("Bu bilgi Keşfü’z-Zunûn’da var.", r)).toEqual([]);
     expect(recordTitles(r, buildTitles(DIA, r))).toEqual([{ key: "K1", title: "Keşfü’z-zünûn", dia: "Keşfü’z-Zunûn" }]);
+  });
+  it("çeviri yazılı ad DİA usulüne çevrilir", () => {
+    expect(["Keşfü’ẓ-ẓunûn", "Câmiʿu’l-beyân", "eş-Şeḳāʾiḳu’n-nuʿmâniyye", "Ġâyetü’l-merâm", "Ṭabaḳâtü’l-ʿulemâʾ", "el-Muvaṭṭaʾ", "el-Lümaʿ", "Kitâbü’s̱-S̱iḳāt", "Muʿcemü’l-üdebâʾ", "el-Mesʾele"].map(diaStyle))
+      .toEqual(["Keşfü’z-zunûn", "Câmiu’l-beyân", "eş-Şekāiku’n-nu‘mâniyye", "Gāyetü’l-merâm", "Tabakātü’l-ulemâ", "el-Muvatta’", "el-Lüma‘", "Kitâbü’s-Sikāt", "Mu‘cemü’l-üdebâ", "el-Mes’ele"]);
+  });
+  it("şahıs maddesinin tanımındaki eserler", () => {
+    expect(worksInText("Ebû Amr Halîfe b. Hayyât (ö. 240/854-55) Ṭabaḳātü’r-ruvât ve et-Târîḫ adlı eserleriyle tanınan hadis hâfızı.")).toEqual(["Ṭabaḳātü’r-ruvât", "et-Târîḫ"]);
+    expect(worksInText("Ebû Muhammed Abdullāh b. Muhammed b. Umeyr el-Medînî el-Belevî Sîretü Aḥmed b. Ṭolûn adlı eseriyle tanınan tarihçi.")).toEqual(["Sîretü Aḥmed b. Ṭolûn"]);
+    expect(worksInText("Zemahşerî’nin Muḳaddimetü’l-edeb adlı eserinin tercümesi.")).toEqual(["Muḳaddimetü’l-edeb"]);
+    expect(worksInText("(ö. 310/923) Câmiʿu’l-beyân ve Târîḫu’l-ümem ve’l-mülûk adlı eserleriyle tanınan müfessir.")).toEqual(["Câmiʿu’l-beyân", "Târîḫu’l-ümem ve’l-mülûk"]);
+    expect(worksInText("Dört temel hadis kitabının birincisi olan el-Kâfî’nin müellifi.")).toEqual(["el-Kâfî"]);
+    expect(worksInText("Yemen’de Bi’riberehût adlı ünlü mağaranın bulunduğu vadi. Ahmed ve Hasan adlı üç oğlu.")).toEqual([]);
+  });
+  describe("Şamile kataloğu", () => {
+    const CAT: CatalogTitle[] = [
+      ["Keşfü’ẓ-ẓunûn ʿan esâmi’l-kütüb ve’l-fünûn", "Kâtib Çelebi", 0, 1],
+      ["Fetḥu’l-bârî bi-şerḥi’l-Buḫârî (yazma)", "İbn Hacer el-Askalânî", 0, 1],
+      ["Tefsîrü’ṭ-Ṭaberî: Câmiʿu’l-beyân", "Taberî, Muhammed b. Cerîr", 0, 1],
+      ["el-Hidâye fî şerḥi Bidâyeti’l-mübtedî", "Mergīnânî, Burhâneddin", 0, 1],
+      ["el-Hidâye ilâ evhâmi’l-Kifâye", "İsnevî", 0, 1],
+    ];
+    const cat = (text: string, prefer: "dia" | "samile" = "dia") => checkTitles(text, buildTitles(DIA, [], CAT), [], prefer).findings.map((f) => [f.from, ...f.options.map((o) => `${o.text}${o.full ? "*" : ""}`), f.doubt ?? ""]);
+    it("DİA'da olmayan ad DİA usulüyle önerilir, uzun adın başı da tanınır", () => {
+      expect(cat("İbn Hacer Fethul-bari’de anlatır; Camiul-Beyan’da da vardır.")).toEqual([
+        ["Fethul-bari’de", "Fethu’l-bârî’de", "Fethu’l-bârî bi-şerhi’l-Buhârî’de*", ""],
+        ["Camiul-Beyan’da", "Câmiu’l-Beyân’da", ""],
+      ]);
+    });
+    it("DİA'nın adı ilk, Şamile'nin tam adı ikinci seçenektir; başka müellifin aynı adlı eseri karışmaz", () => {
+      expect(cat("Bunu Keşfüz-zunun’da yazar.")).toEqual([["Keşfüz-zunun’da", "Keşfü’z-zunûn’da", "Keşfü’z-zunûn an esâmi’l-kütüb ve’l-fünûn’da*", ""]]);
+      expect(cat("Bunu el-Hidaye’de yazar.")).toEqual([["el-Hidaye’de", "el-Hidâye’de", "el-Hidâye fî şerhi Bidâyeti’l-mübtedî’de*", ""]]);
+    });
+    it("Şamile esas alınırsa tam ad önce gelir, doğru yazılmış kısa ad da işaretsiz sunulur", () => {
+      expect(cat("Bunu Keşfü’z-zunûn’da yazar.", "samile")).toEqual([["Keşfü’z-zunûn’da", "Keşfü’z-zunûn an esâmi’l-kütüb ve’l-fünûn’da*", "kisa"]]);
+      expect(cat("Bunu Keşfü’z-zunûn an esâmi’l-kütüb ve’l-fünûn’da yazar.", "samile")).toEqual([]);
+    });
   });
   it("kısa başlık da aranır", () => {
     expect(fixes("Orada el-Muhezzeb’e bakılır.", [rec("K1", "el-Mühezzeb fî fıkhi’l-İmâm", true, "el-Mühezzeb")])).toEqual([["el-Muhezzeb’e", "el-Mühezzeb’e", ""]]);

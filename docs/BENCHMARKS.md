@@ -2,10 +2,13 @@
 
 ### 2026-12-27 — W3.07 kitap adları denetimi (çekirdek, Node)
 
-`node scripts/bench-eseradi.mjs`; 4,13 milyon karakter (DİA'nın kısa tanımları art arda), 844 DİA eser
-maddesi ve 5.000 yapay kayıt, n=3 ortanca: dizin 67 ms, denetim 2,0 sn. Word'den okuma ve italik
-sorgusu bunun dışındadır; gerçek Word'de ölçülmedi. Aynı DİA metninde kayıtsız denetim 17.601 tanımda
-yalnız bir yazılış bildirdi (işaretsiz).
+`node scripts/bench-eseradi.mjs`; 4,13 milyon karakter (DİA'nın kısa tanımları art arda), 13.968 ayrı ad
+ve 5.000 yapay kayıt, n=3 ortanca: dizin 1,0 sn, denetim 2,9 sn. Word'den okuma ve italik sorgusu
+bunun dışındadır; gerçek Word'de ölçülmedi. `istilah/eserler.json` 0,95 MB (gzip ≈0,26 MB), yalnız
+denetim istenince yüklenir.
+
+DİA usulüne çevirinin doğruluğu: hem DİA'da maddesi hem katalogda kaydı olan 363 eserden 356'sında
+çevrilen ad DİA başlığıyla büyük-küçük harf dışında harfi harfine aynı; 7'sinde fark var.
 
 ### 2026-12-22 — W2.06 hızlı atıf (taklit Word, yerel sunucu)
 

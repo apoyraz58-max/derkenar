@@ -5,6 +5,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { cspMeta } from "./csp.mjs";
 import { shortcutManifest } from "./kisayol-manifest.mjs";
 
@@ -110,6 +111,12 @@ await cp(new URL("data/styles/", root), new URL("styles/", out), { recursive: tr
 await cp(new URL("data/dergi-sablon/", root), new URL("dergi-sablon/", out), { recursive: true });
 // Istılah: sözlük terimlerinin Wikidata adları (CC0), panel ilk sözlük işinde okur.
 await cp(new URL("data/istilah/", root), new URL("istilah/", out), { recursive: true });
+// Kitap adları (W3.07): the works of the Şamile and OpenITI catalogue, read only: [title, author, OpenITI, classical].
+{
+  const { entries } = JSON.parse(gunzipSync(await readFile(new URL("data/catalog/catalog.json.gz", root))).toString("utf8"));
+  const rows = entries.map((e) => [e.title, e.authors[0]?.dia ?? e.authors[0]?.name ?? "", e.catalog === "OpenITI" ? 1 : 0, e.authors.some((a) => a.death) ? 1 : 0]);
+  await writeFile(new URL("istilah/eserler.json", out), JSON.stringify({ entries: rows }));
+}
 
 // Yerleşik veritabanı (DİA maddeleri, Künye makale kataloğu): data/builtin/ kaynaklarından parçalar.
 // With SHARED_DATA the pane reads them from the stable build (see channel above).

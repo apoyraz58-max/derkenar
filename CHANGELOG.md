@@ -2,8 +2,13 @@
 
 ## 0.5.0-beta.3.39 — Kitap adları denetimi
 
-- Denetim sekmesinde **Kitap adları**: metinde geçen kitap adlarını atıf yaptığınız kayıtlarla,
-  kütüphanenizle ve DİA'nın eser maddeleriyle karşılaştırır (Keşfüz-zunun → Keşfü’z-Zunûn). Ek korunur.
+- Denetim sekmesinde **Kitap adları**: metinde geçen kitap adlarını DİA yazımıyla karşılaştırır
+  (Keşfüz-zunun → Keşfü’z-Zunûn). Ek korunur.
+- Yaklaşık 14 bin ayrı ad tanınır: DİA'nın eser maddeleri, şahıs maddelerinin kısa tanımlarında geçen
+  eserler, Şamile ve OpenITI kataloğundaki 11.361 eser ve sizin kayıtlarınız. DİA'da olmayan ad DİA
+  usulüyle yazılır (Fethu’l-bârî).
+- Kitap Şamile'de daha uzun adla geçiyorsa DİA'daki ad ile Şamile'deki tam ad arasında seçim yaparsınız;
+  **Önerilen ad** ile hangisinin önce geleceğini belirlersiniz.
 - İtalik yazılmamış kitap adlarını listeler, istediklerinizi italik yapar; ek italik olmaz.
 - Yalnız işaretledikleriniz değişir. Kitap adı olduğu kesin olmayan yerler işaretsiz gelir;
   **Böyle kalsın** dediğiniz ad o belgede bir daha bildirilmez.

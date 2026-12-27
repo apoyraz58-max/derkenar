@@ -321,13 +321,15 @@ Kullanıcı isteği (2026-12-27). Yorum: metinde geçen eser adlarının yazıl�
 
 | Kimlik | Tür | Kriter |
 | --- | --- | --- |
-| AC-W3.07-1 | Z | Ad yalnız belgede atıf yapılan kayıtta, kütüphanede ya da DİA'nın eser maddelerinde varsa tanınır; bilinmeyen ad için öneri üretilmez |
+| AC-W3.07-1 | Z | Ad yalnız DİA'nın eser maddelerinde, şahıs maddelerinin kısa tanımlarında, Şamile/OpenITI kataloğunda ya da kullanıcının kayıtlarında varsa tanınır; bilinmeyen ad için öneri üretilmez |
 | AC-W3.07-2 | Z | Farklı yazılış (düzeltme işareti, kesme, tire, ünlü ve sertleşme farkı) bulunur; ek ve büyük-küçük harf düzeni korunur; doğru yazılmış ad ve çeviri yazılı ad bildirilmez |
-| AC-W3.07-3 | Z | Atıf yapılan kayıt DİA'dan önce gelir; farklıysa ikisi de seçenektir |
+| AC-W3.07-3 | Z | Ölçü DİA'dır; DİA'da yoksa katalogdaki ad DİA usulüyle, orada da yoksa kullanıcının kaydı. Kayda uyup DİA'dan ayrılan ad işaretsiz bildirilir |
 | AC-W3.07-4 | Z | Tek kelimelik ad, nisbe, sıradan söz öbeği, tırnak içi ve daha uzun bir adın parçası ya hiç alınmaz ya işaretsiz gelir |
 | AC-W3.07-5 | Z | İtalik olmayan yerler sayısıyla gösterilir; yalnız işaretliler italik olur, ek olmaz |
 | AC-W3.07-6 | Z | Künye'nin yazdığı atıf ve kaynakça ne sayılır ne değişir; kayıt adı değiştirilmez, yalnız bildirilir |
 | AC-W3.07-7 | Z | "Böyle kalsın" belgeyle saklanır, geri alınabilir |
+| AC-W3.07-9 | Z | Şamile'deki tam ad ayrı seçenektir; aynı adlı eserlerden DİA maddesinin müellifine ait olan gösterilir; kullanıcı önce hangisinin geleceğini seçer; doğru yazılmış ada tam ad yalnız işaretsiz önerilir |
+| AC-W3.07-10 | Z | DİA usulüne çeviri, DİA'da da maddesi olan eserlerle karşılaştırılarak ölçülmüş |
 | AC-W3.07-8 |  | Gerçek Word'de denenmiş |
 
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim

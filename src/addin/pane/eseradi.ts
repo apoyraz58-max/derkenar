@@ -1,9 +1,9 @@
 /**
  * Kitap adları (W3.07) in the pane, on the Denetim tab: the titles of books in the author's own text,
- * compared with the records cited in the document, the library and DİA's articles on works, and the
- * places where a title is not italic. Nothing changes by itself: the ticked ones do, when asked.
+ * compared with DİA (its articles on works and the works named in its definitions), the Şamile and
+ * OpenITI catalogue in DİA's spelling, and the user's records; and the places where a title is not italic. Nothing changes by itself: the ticked ones do, when asked.
  */
-import { type TitleDoubt, type TitleFinding, type TitleForm, type TitleRecord, type TitleSource, buildTitles, checkTitles, recordTitles } from "../../core/eseradi.js";
+import { type CatalogTitle, type TitleDoubt, type TitleFinding, type TitleForm, type TitleOption, type TitleRecord, type TitleSource, buildTitles, checkTitles, recordTitles } from "../../core/eseradi.js";
 import { ownTextMask } from "../../core/kavramdizini.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
@@ -13,14 +13,26 @@ import { citedKeys } from "./document.js";
 import { openEditor } from "./editor.js";
 import { goButton, ownTexts } from "./istilah.js";
 
-const SOURCES: Record<TitleSource, string> = { atif: "atıf yaptığınız kayıt", kutuphane: "kütüphaneniz", dia: "DİA" };
+const SOURCES: Record<TitleSource, string> = { dia: "DİA", samile: "Şamile", openiti: "OpenITI", atif: "atıf yaptığınız kayıt", kutuphane: "kütüphaneniz" };
 const DOUBTS: Record<TitleDoubt, string> = {
   soz: "kitap adı olmayabilir",
   ad: "kişi adı olabilir",
   ayrinti: "ayın, hemze ya da çeviri yazı farkı",
-  kaynakca: "yazımınız DİA'ya ya da kütüphanenize uyuyor, atıf yaptığınız kayıttan farklı",
+  kaynakca: "yazımınız kendi kaydınızla aynı; değiştirirseniz kaydı da düzeltin",
+  kisa: "tam adı yazmak isterseniz",
   tirnak: "tırnak içinde",
 };
+const optionText = (o: TitleOption) => `${o.text} (${[SOURCES[o.source] + (o.full ? ", tam ad" : ""), o.author, o.suffix ? "eki denetleyin" : ""].filter(Boolean).join("; ")})`;
+
+let catalog: Promise<CatalogTitle[]> | null = null;
+/** The catalogue's titles; a failed load is tried again next time. */
+const loadCatalog = () => (catalog ??= fetch("istilah/eserler.json")
+  .then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return ((await r.json()) as { entries: CatalogTitle[] }).entries; })
+  .catch((e: unknown) => { catalog = null; throw e; }));
+
+const PREFER = "derkenar.kitapAdiEsas";
+const preferred = (): "dia" | "samile" => { try { return localStorage.getItem(PREFER) === "samile" ? "samile" : "dia"; } catch { return "dia"; } };
+
 const BOOKS = new Set(["book", "manuscript"]);
 
 /** The books of the library and those cited in this document (also the ones known only to the document). */
@@ -67,11 +79,11 @@ function spellingGroup(findings: readonly TitleFinding[]): HTMLElement {
   const chosen = new Map<Row, () => string>();
   const rows = findings.map((f): Row => {
     const tick = tickBox(!f.doubt, f.from);
-    const pick = f.options.length > 1 ? h("select", { "aria-label": `${f.from} yerine` }, ...f.options.map((o, i) => h("option", { value: String(i) }, `${o.text} (${SOURCES[o.source]})`))) as HTMLSelectElement : null;
+    const pick = f.options.length > 1 ? h("select", { "aria-label": `${f.from} yerine` }, ...f.options.map((o, i) => h("option", { value: String(i) }, optionText(o)))) as HTMLSelectElement : null;
     const row: Row = {
       key: f.key, tick,
       item: h("li", {}, h("label", { class: "inline" }, tick, ` ${f.from}`), " → ", pick ?? h("strong", {}, f.options[0]!.text), ` (${f.count})`,
-        h("span", { class: "muted" }, [pick ? "" : ` · ${SOURCES[f.options[0]!.source]}`, f.doubt ? ` · ${DOUBTS[f.doubt]}` : ""].join("")), " ", goButton(f.from), " · ", keepButton(f.key)),
+        h("span", { class: "muted" }, [pick ? "" : ` · ${optionText(f.options[0]!).slice(f.options[0]!.text.length + 2, -1)}`, f.doubt ? ` · ${DOUBTS[f.doubt]}` : ""].join("")), " ", goButton(f.from), " · ", keepButton(f.key)),
     };
     chosen.set(row, () => f.options[Number(pick?.value ?? 0)]!.text);
     return row;
@@ -104,11 +116,11 @@ async function check(): Promise<void> {
   out.replaceChildren();
   const recs = records();
   // Without DİA (offline, first use) the user's own records are still compared.
-  const [dia, text] = await Promise.all([diaEntries().catch(() => []), serial(() => word.documentText())]);
+  const [dia, works, text] = await Promise.all([diaEntries().catch(() => []), loadCatalog().catch(() => []), serial(() => word.documentText())]);
   const kept = doc().titlesKept ?? [];
   const { report, books } = await measure("kitap adları", async () => {
-    const t = buildTitles(dia, recs);
-    return { report: checkTitles(ownTextMask(ownTexts())(text), t, kept), books: recordTitles(recs, t) };
+    const t = buildTitles(dia, recs, works);
+    return { report: checkTitles(ownTextMask(ownTexts())(text), t, kept, preferred()), books: recordTitles(recs, t) };
   }, (r) => ({ bulgu: r.report.findings.length, binKarakter: Math.round(text.length / 1000) }));
   let forms: (TitleForm & { plain: number })[] = [];
   let asked = true;
@@ -121,8 +133,8 @@ async function check(): Promise<void> {
   }
   summary.textContent = (report.places
     ? `Metinde ${report.works} kitabın adı ${report.places} yerde geçiyor: ${report.findings.length ? `${report.findings.length} yazılış farklı` : "yazılışlar uygun"}${asked ? `, ${forms.length ? `${forms.reduce((n, f) => n + f.plain, 0)} yer italik değil` : "hepsi italik ya da denetim dışı"}` : "; italik denetimi bu Word'de yapılamadı"}.`
-    : "Metinde tanınan bir kitap adı bulunamadı. Yalnız kaynaklarınızdaki ve DİA'da maddesi olan kitaplar tanınır.") +
-    (dia.length ? "" : " DİA verisi yüklenemedi; yalnız kendi kayıtlarınızla karşılaştırıldı.");
+    : "Metinde tanınan bir kitap adı bulunamadı. DİA'da, Şamile kataloğunda ya da kütüphanenizde bulunan kitaplar tanınır.") +
+    (dia.length && works.length ? "" : ` ${[dia.length ? "" : "DİA", works.length ? "" : "Şamile"].filter(Boolean).join(" ve ")} verisi yüklenemedi; denetim eksiktir.`);
   out.append(
     ...(report.findings.length ? [spellingGroup(report.findings)] : []),
     ...(forms.length ? [italicGroup(forms)] : []),
@@ -134,5 +146,8 @@ async function check(): Promise<void> {
 }
 
 export function wireEserAdi(): void {
+  const prefer = $<HTMLSelectElement>("titles-prefer");
+  prefer.value = preferred();
+  prefer.onchange = () => { try { localStorage.setItem(PREFER, prefer.value); } catch { /* kept for this window only */ } };
   $("titles-run").onclick = () => void run("Kitap adları denetleniyor", check);
 }

@@ -50,6 +50,7 @@ Kayıtların bağlantı alanındaki önekler sayıldı: DergiPark (p:, d:) ≈ 7
 Sayım: 2026-12-23. Kitap adı (Arapça ve DİA transkripsiyonuyla), müellif, muhakkik, yayınevi, yer,
 tarih, cilt ve kaynaktaki numara. Kitap metni dağıtılmaz. Müellif adlarının bir kısmı DİA biçimindedir;
 bazı OpenITI kayıtlarının baskı bilgisi İSAM'dandır (kayıtta notlu) ve İSAM satırına da tabidir.
+Kitap adları denetimi (W3.07) aynı veriden yalnız eser adını ve müellifi `istilah/eserler.json` olarak yayımlar.
 
 | Kaynak | Kayıt | Dayanak | Durum |
 | --- | ---: | --- | --- |
