@@ -28,6 +28,35 @@ const imprint = (value: string) => strip(value).replace(/^\[([^\]]+)\](?:[.,])?$
 const elements = (node: Node, name: string) => Array.from(node.childNodes)
   .filter((child): child is Element => child.nodeType === 1 && (child as Element).localName === name);
 
+const MONTH = "ocak|şubat|subat|mart|nisan|mayıs|mayis|haziran|temmuz|ağustos|agustos|eylül|eylul|ekim|kasım|kasim|aralık|aralik"
+  + "|january|february|march|april|may|june|july|august|september|october|november|december"
+  + "|januar|februar|märz|mai|juni|juli|oktober|dezember";
+const sameYear = (hijri: number, gregorian: number) => Math.abs(gregorian - (hijri * 0.970229 + 621.5643)) <= 1;
+
+/**
+ * The 264$c/260$c date as İSNAD writes it; every other form stays as catalogued, for review.
+ * "Ekim 2026", "3. März 2019" → "2026", "2019" (a book is cited by year); "c2018", "© 2018" → "2018".
+ * A Hijri year that the cataloguer marks ("h", "h.") or brackets beside a Gregorian one ("1430 h. [2009]",
+ * "[1925] = 1341 h", "1445h = 2024", "1415 [1995]") becomes "1430/2009" (hicrî/milâdî) when the two are the same
+ * year in the two calendars (±1). Rumi/mali years ("1340 [māl]", "1338 h.s̆"), approximate ("ca. 2018", "2024?"),
+ * open ("2026-") and lone Hijri years are not changed.
+ */
+export function marcDate(value: string): string {
+  const v = value.trim();
+  const month = new RegExp(`^(?:\\d{1,2}\\.?\\s+)?(?:${MONTH})\\.?,?\\s+(\\d{4})$`, "iu").exec(v);
+  if (month) return month[1]!;
+  const copyright = /^(?:c|©|cop\.)\s*(\d{4})$/i.exec(v);
+  if (copyright) return copyright[1]!;
+  const pair = (h: string, g: string) => sameYear(Number(h), Number(g)) ? `${h}/${g}` : v;
+  let m = /^\[?(\d{4})\]?\s*=\s*(\d{4})\s*h\.?$/.exec(v);
+  if (m) return pair(m[2]!, m[1]!);
+  m = /^(\d{4})\s*h\.?\s*(?:=|\[\s*=?)\s*(\d{4})\]?$/.exec(v) ?? /^(\d{4})\s*\[h\.?\s*=\s*(\d{4})\]$/.exec(v);
+  if (m) return pair(m[1]!, m[2]!);
+  m = /^(\d{4})\s*\[(\d{4})\]$/.exec(v);
+  if (m) return sameYear(Number(m[1]), Number(m[2])) ? `${m[1]}/${m[2]}` : sameYear(Number(m[2]), Number(m[1])) ? `${m[2]}/${m[1]}` : v;
+  return v;
+}
+
 function roles(field: Element): string[] {
   const terms = elements(field, "subfield")
     .filter(s => ["e", "4"].includes(s.getAttribute("code") ?? ""))
@@ -100,7 +129,7 @@ export function marcRecord(raw: string, source: MarcSource): RecordInput | null 
   const pub = df("264").find(e => e.getAttribute("ind2") === "1") ?? df("260")[0];
   const pubTag = pub?.getAttribute("tag") ?? "264";
   const fixed = control("008");
-  const date = imprint(sub(pub, "c")[0] ?? "").replace(/\.$/, "");
+  const date = marcDate(imprint(sub(pub, "c")[0] ?? "").replace(/\.$/, ""));
   const fixedYear = /^[st]$/.test(fixed[6] ?? "") && /^\d{4}$/.test(fixed.slice(7, 11)) ? fixed.slice(7, 11) : "";
   const firstPlace = imprint(sub(pub, "a")[0] ?? "");
   // "Turkey" alone names a country, not a place: keep it as country evidence; İSNAD then writes "y.y.".

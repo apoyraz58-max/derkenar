@@ -11,7 +11,7 @@ import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart }
 import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
 import { ozgurKbart } from "../src/catalog/sources/kbart.js";
-import { marcFile, statementOrder } from "../src/catalog/sources/marc.js";
+import { marcDate, marcFile, statementOrder } from "../src/catalog/sources/marc.js";
 import { Catalog, fullerPublisher } from "../src/catalog/store.js";
 import { cslJson, formatAs } from "../src/core/exporters.js";
 import { parseFile } from "../src/core/importers.js";
@@ -549,6 +549,40 @@ describe("bibliyografik katalog", () => {
     expect(field(0, "parallelTitle")).toBe("Strukturwandel der Öffentlichkeit");
     expect(field(1, "title")).toBe("Kamusallığın Yapısal Dönüşümü: Burjuva Toplumu");
     expect(field(1, "parallelTitle")).toBe("Strukturwandel");
+  });
+
+  it("264$c tarihini İSNAD biçimine getirir; belirsiz ve uyuşmayan tarihleri olduğu gibi bırakır", async () => {
+    expect(marcDate("Ekim 2026")).toBe("2026");
+    expect(marcDate("ekim 2022")).toBe("2022");
+    expect(marcDate("Mayis 2025")).toBe("2025");
+    expect(marcDate("3. März 2019")).toBe("2019");
+    expect(marcDate("December 2025")).toBe("2025");
+    expect(marcDate("c2014")).toBe("2014");
+    expect(marcDate("c 2015")).toBe("2015");
+    expect(marcDate("1430 h. [2009]")).toBe("1430/2009");
+    expect(marcDate("[1913] = 1331 h")).toBe("1331/1913");
+    expect(marcDate("1445h = 2024")).toBe("1445/2024");
+    expect(marcDate("2013 = 1434 h")).toBe("1434/2013");
+    expect(marcDate("1317 [h.=1900]")).toBe("1317/1900");
+    expect(marcDate("1415 [1995]")).toBe("1415/1995");
+    // Two Gregorian years, Rumi/mali years and a Hijri label that does not fit the Gregorian year stay for review.
+    expect(marcDate("1989 [1990]")).toBe("1989 [1990]");
+    expect(marcDate("1340 [māl]")).toBe("1340 [māl]");
+    expect(marcDate("[1922] = 1338 h.s̆")).toBe("[1922] = 1338 h.s̆");
+    expect(marcDate("[1922] = 1338 h")).toBe("[1922] = 1338 h");
+    expect(marcDate("ca. 2018")).toBe("ca. 2018");
+    expect(marcDate("2024?")).toBe("2024?");
+    expect(marcDate("2026-")).toBe("2026-");
+    expect(marcDate("h1346")).toBe("h1346");
+    expect(marcDate("Ekim")).toBe("Ekim");
+    const file = join(temp, "tarih.xml");
+    writeFileSync(file, `<collection xmlns="http://www.loc.gov/MARC21/slim"><record><leader>00000nam a2200000 i 4500</leader><controlfield tag="001">t1</controlfield>
+      <controlfield tag="008">261124s2026    tu            000 0 tur d</controlfield>
+      <datafield tag="245" ind1="1" ind2="0"><subfield code="a">Tefsir Usulü</subfield></datafield>
+      <datafield tag="264" ind1=" " ind2="1"><subfield code="a">İstanbul</subfield><subfield code="b">Yayınevi</subfield><subfield code="c">Ekim 2026</subfield></datafield></record></collection>`);
+    const entries = [];
+    for await (const entry of marcFile(file, "k10plus")) entries.push(entry);
+    expect(entries[0]!.fields.find(f => f.field === "date")).toMatchObject({ value: "2026", path: "264$c" });
   });
 
   it("toplantı adını (111/711) yazar saymaz, kanıt olarak saklar", async () => {
