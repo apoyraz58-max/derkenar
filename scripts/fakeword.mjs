@@ -339,6 +339,7 @@ export const FAKE = String.raw`
   // handler with the same name (two anonymous arrows included) is refused with a failed status.
   const selHandlers = [];
   const selHandler = () => selHandlers.forEach((h) => h());
+  window.__fireSelection = selHandler;
   window.Office = {
     onReady: (cb) => Promise.resolve().then(() => cb({ host: "Word" })),
     AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },

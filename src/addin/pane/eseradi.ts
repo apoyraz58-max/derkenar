@@ -3,7 +3,7 @@
  * compared with DİA (its articles on works and the works named in its definitions), the Şamile and
  * OpenITI catalogue in DİA's spelling, and the user's records; and the places where a title is not italic. Nothing changes by itself: the ticked ones do, when asked.
  */
-import { type CatalogTitle, type TitleDoubt, type TitleFinding, type TitleForm, type TitleOption, type TitleRecord, type TitleSource, buildTitles, checkTitles, recordTitles } from "../../core/eseradi.js";
+import { type CatalogTitle, type TitleDoubt, type TitleIndex, type TitleRight, type TitleFinding, type TitleForm, type TitleOption, type TitleRecord, type TitleSource, buildTitles, checkTitles, recordTitles } from "../../core/eseradi.js";
 import { ownTextMask } from "../../core/kavramdizini.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
@@ -15,6 +15,7 @@ import { goButton, ownTexts } from "./istilah.js";
 
 const SOURCES: Record<TitleSource, string> = { dia: "DİA", samile: "Şamile", openiti: "OpenITI", atif: "atıf yaptığınız kayıt", kutuphane: "kütüphaneniz" };
 const DOUBTS: Record<TitleDoubt, string> = {
+  harf: "yalnız büyük-küçük harf farkı",
   soz: "kitap adı olmayabilir",
   ad: "kişi adı olabilir",
   ayrinti: "ayın, hemze ya da çeviri yazı farkı",
@@ -22,7 +23,7 @@ const DOUBTS: Record<TitleDoubt, string> = {
   kisa: "tam adı yazmak isterseniz",
   tirnak: "tırnak içinde",
 };
-const optionText = (o: TitleOption) => `${o.text} (${[SOURCES[o.source] + (o.full ? ", tam ad" : ""), o.author, o.suffix ? "eki denetleyin" : ""].filter(Boolean).join("; ")})`;
+const optionText = (o: TitleOption) => `${o.text} (${[SOURCES[o.source] + (o.full ? ", tam ad" : ""), o.author, o.suffix ? "eki denetleyin" : "", o.form === "yazili" ? "çeviri yazılı" : o.form ? "çeviri yazısız" : ""].filter(Boolean).join("; ")})`;
 
 let catalog: Promise<CatalogTitle[]> | null = null;
 /** The catalogue's titles; a failed load is tried again next time. */
@@ -124,8 +125,57 @@ function italicGroup(forms: readonly (TitleForm & { plain: number })[]): HTMLEle
   });
 }
 
+/** The names of the selected text that are written right: what they were compared with, and their other form, one click away. */
+function rightGroup(right: readonly TitleRight[]): HTMLElement {
+  return h("section", { id: "titles-right" }, h("h3", {}, "Yazılışı uygun olanlar"),
+    h("ul", { class: "small" }, ...right.map((r) => h("li", {}, h("strong", {}, r.from), h("span", { class: "muted" }, ` · ölçü: ${SOURCES[r.source]}`),
+      ...r.others.flatMap((o) => [h("br"), `${optionText(o)} `, h("button", { type: "button", class: "link", onclick: () => void run("Kitap adı değiştiriliyor", async () => {
+        const n = await serial(() => word.replaceWords([{ from: r.from, to: o.text }], selection));
+        if (!n) return setMessage(MOVED, "warning");
+        await changed();
+        setMessage(`${n} yerde kitap adı değiştirildi. Geri almak için Word'de Geri Al (Ctrl+Z).`, "success");
+      }) }, "Bunu yaz")])))));
+}
+
+let built: { key: string; dia: unknown; works: unknown; index: TitleIndex } | null = null;
+/** The index of names is built once (about a second) and again only when what it is made of changes. */
+function titleIndex(dia: Parameters<typeof buildTitles>[0], recs: TitleRecord[], works: CatalogTitle[]): TitleIndex {
+  const key = JSON.stringify(recs);
+  if (!built || built.key !== key || built.dia !== dia || built.works !== works) built = { key, dia, works, index: buildTitles(dia, recs, works) };
+  return built.index;
+}
+
+let followTimer = 0;
+let checking = false;
+/**
+ * Word opens no add-in menu on a footnote, so once a selection has been checked the next one is checked
+ * by itself while Kitap adları is open. The result of a whole-document check is never replaced this way.
+ */
+export function followTitleSelection(): void {
+  const box = $<HTMLDetailsElement>("titles-box");
+  if (selection === undefined || !box.open || !box.offsetParent) return;
+  window.clearTimeout(followTimer);
+  followTimer = window.setTimeout(() => {
+    if (checking) return followTitleSelection();
+    void (async () => {
+      const s = await serial(() => word.selectedText());
+      if (selection === undefined || s === selection || s.trim().length < 3 || s.length > 300) return;
+      await check("selection");
+    })().catch((e: unknown) => console.warn("seçim izlenemedi", e));
+  }, 400);
+}
+
 /** "auto" (the context menu, the ribbon): the selected text when there is one, a footnote's too; else the whole document. */
 async function check(scope: "document" | "selection" | "auto" = "document"): Promise<void> {
+  checking = true;
+  try {
+    await checkNow(scope);
+  } finally {
+    checking = false;
+  }
+}
+
+async function checkNow(scope: "document" | "selection" | "auto"): Promise<void> {
   const summary = $("titles-summary");
   const out = $("titles-out");
   summary.textContent = "Kitap adları denetleniyor…";
@@ -142,7 +192,7 @@ async function check(scope: "document" | "selection" | "auto" = "document"): Pro
   const [dia, works, text] = await Promise.all([diaEntries().catch(() => []), loadCatalog().catch(() => []), checked ?? serial(() => word.documentText())]);
   const kept = doc().titlesKept ?? [];
   const { report, books } = await measure("kitap adları", async () => {
-    const t = buildTitles(dia, recs, works);
+    const t = titleIndex(dia, recs, works);
     return { report: checkTitles(ownTextMask(ownTexts())(text), t, kept, preferred(), checked !== undefined && checked.trim().split(/\s+/).length <= 14), books: checked === undefined ? recordTitles(recs, t) : [] };
   }, (r) => ({ bulgu: r.report.findings.length, binKarakter: Math.round(text.length / 1000) }));
   let forms: (TitleForm & { plain: number })[] = [];
@@ -162,6 +212,7 @@ async function check(scope: "document" | "selection" | "auto" = "document"): Pro
   out.append(
     ...(report.findings.length ? [spellingGroup(report.findings)] : []),
     ...(forms.length ? [italicGroup(forms)] : []),
+    ...(checked !== undefined && report.right.length ? [rightGroup(report.right)] : []),
     ...(books.length ? [h("section", {},
       h("h3", {}, "Kaydın adı DİA'dan farklı"),
       h("p", { class: "small muted" }, "Atıfta kitabın kapağındaki ad esastır; bu yüzden kayıtlar değiştirilmez. Yazım hatasıysa kaydı düzeltin."),

@@ -7,7 +7,7 @@ import * as word from "./word.js";
 import { citeLast, citeReady, clearBasket, onSelection, search, wireCite } from "./pane/cite.js";
 import { runCheck, wireCheck } from "./pane/check.js";
 import { checkFromMenu, wireIstilah } from "./pane/istilah.js";
-import { checkTitlesFromMenu, wireEserAdi } from "./pane/eseradi.js";
+import { checkTitlesFromMenu, followTitleSelection, wireEserAdi } from "./pane/eseradi.js";
 import { wireKavram } from "./pane/kavram.js";
 import { wireJournal } from "./pane/dergi.js";
 import { $, S, doc, loadLibrary, setMessage, onLibraryChange, onShow, renderSummary, run, showView } from "./pane/core.js";
@@ -260,6 +260,7 @@ Office.onReady(async () => {
     if (choosing()) return;
     // The Vefeyât tab follows the selection itself; Künye reads it again when one of its tabs opens.
     if (vefeyatVisible()) return;
+    followTitleSelection();
     window.clearTimeout(selTimer);
     selTimer = window.setTimeout(() => void onSelection(), 150);
     nudge();

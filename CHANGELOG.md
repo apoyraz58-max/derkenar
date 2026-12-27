@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.41 — Kitap adları: transkripsiyonlu adlar ve seçimi izleme
+
+- Düzeltme: transkripsiyonlu kitap adı (Fetḥu’l-ḳadîr) karşılaştırılmadan "uygun" sayılıyordu. Artık
+  transkripsiyonlu hâliyle karşılaştırılır; farklıysa işaretsiz öneri çıkar.
+- Seçili metin denetlenince yazılışı uygun bulunan ad da, ölçüsüyle birlikte görünür. **Bunu yaz** ile
+  adın öbür biçimine geçilir (Fetḥu’l-ḳadîr ↔ Fethu’l-kadîr).
+- Seçili metin bir kez denetlendikten sonra, Kitap adları açıkken seçtiğiniz her yeni ad düğmeye basmadan
+  denetlenir; dipnotta da. Bütün belge denetlenmişse liste yerinde kalır.
+- Arapça kitap adlarında yalnız ilk kelime ve özel adlar büyük önerilir: Keşfü’z-zunûn, Ahkâmü’l-Kur’ân
+  (DİA'nın madde başlığındaki Keşfü’z-Zunûn değil). Metinde yalnız bu bakımdan farklı olan ad işaretsiz bildirilir.
+- Yeniden kurulum gerekmez.
+
 ## 0.5.0-beta.3.40 — Kitap adlarını sağ tıktan ve dipnotta denetleme
 
 - Sağ tık → Künye → **Kitap adlarını denetle**: seçili metni, seçim yoksa bütün belgeyi denetler.

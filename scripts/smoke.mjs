@@ -1270,6 +1270,9 @@ try {
       await page.click("#titles-run-selection");
       await saw("#titles-summary:has-text('Seçili metinde 1 kitabın adı')", "seçili kitap adı tanınmadı");
       await saw("#titles-out li:has-text('Hidaye'):has-text('Hidâye') input:checked", "seçili kitap adı önerisi işaretli değil");
+      // Çeviri yazılı doğru ad: neyin uygun bulunduğu ve öbür yazılışı görünür; yeni seçim düğmesiz denetlenir.
+      await page.evaluate(() => { window.__doc.selText = "Fetḥu’l-ḳadîr’de"; window.__fireSelection(); });
+      await saw("#titles-right li:has-text('Fetḥu’l-ḳadîr’de'):has-text('Fethu’l-kadîr’de'):has(button:text-is('Bunu yaz'))", "yeni seçim izlenmedi ya da uygun ad gösterilmedi");
       await page.evaluate(() => { window.__doc.selText = ""; });
       await page.click("#titles-run-selection");
       await saw("#titles-summary:has-text('seçili metin yok')", "boş seçim söylenmedi");

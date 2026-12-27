@@ -1,6 +1,6 @@
 /**
  * Kitap adları denetimi (W3.07): metinde geçen eser adları DİA'daki yazılışla karşılaştırılır
- * (Keşfüz-zunun → Keşfü’z-Zunûn). Adlar DİA'nın eser maddelerinden, şahıs maddelerinin kısa tanımlarından,
+ * (Keşfüz-zunun → Keşfü’z-zunûn). Adlar DİA'nın eser maddelerinden, şahıs maddelerinin kısa tanımlarından,
  * Şamile ve OpenITI kataloğundan (DİA usulüne çevrilerek) ve kullanıcının kayıtlarından gelir.
  * Bunların hiçbirinde bulunmayan ad için öneri üretilmez.
  */
@@ -22,11 +22,13 @@ export interface TitleRecord {
 export type CatalogTitle = readonly [title: string, author: string, openiti: 0 | 1, classical: 0 | 1];
 
 interface Work {
-  readonly title: string;
+  title: string;
   readonly source: TitleSource;
   readonly author?: string;
   /** Ad kısaltılmışsa katalogdaki tam ad ("Keşfü’z-zunûn an esâmi’l-kütüb ve’l-fünûn"). */
   readonly full?: string;
+  /** Adın çeviri yazılı hâli, kaynakta varsa ("Fetḥu’l-ḳadîr"). */
+  readonly raw?: string;
   /** DİA maddesinin tanımı: aynı adlı eserlerden hangisi olduğu müellifinden anlaşılır. */
   readonly about?: string;
 }
@@ -114,17 +116,58 @@ function shortName(title: string): string | null {
 /** Katalogdaki alt başlıklardan eser adı olmayanlar: cilt, bölüm, inceleme açıklaması. */
 const PART = /^(?:e[lrstdnzş]-)?(?:Kit[âa]b|Kısm|Dir[âa]se|S[ûu]re|Cüz|Arz|Bahs|Şüy[ûu]h|Dur[ûu]s|Tahk[îi]k)/u;
 
+/** Arapça kuruluşlu ad: harf-i tarifle başlar ya da içinde harf-i tarif vardır; Farsça tamlama (Mir’ât-ı Kâinat) değildir. */
+const ARABIC = (t: string): boolean => (ARTICLE.test(t) || /[’'‘](?:[lrstdnzşṣṭẓż]|s̱)[-‐‑]/iu.test(t)) && !/[-‐‑]y?[ıiuü](?:\s|$)/iu.test(t);
+
+const KITAB = /^Kitâb[uü][’'‘]/iu;
+
+/**
+ * Metin içinde (DİA ve İSNAD) Arapça eser adının yalnız ilk kelimesi ve özel adlar büyük yazılır: Keşfü’z-zunûn,
+ * Ahkâmü’l-Kur’ân. DİA'nın madde başlıklarında her kelime büyüktür; hangisinin özel ad olduğu katalogdaki
+ * aynı addan, o yoksa kelimenin katalogdaki yaygın yazılışından anlaşılır.
+ */
+function textCase(works: Iterable<Work[]>): void {
+  const exact = new Map<string, string>();
+  const uses = new Map<string, number>();
+  const all = [...works];
+  const split = (t: string) => core(t).split(/([\s‐‑-]+)/);
+  for (const l of all) for (const w of l) {
+    if (w.source !== "samile" && w.source !== "openiti") continue;
+    if (!exact.has(fold(core(w.title)))) exact.set(fold(core(w.title)), core(w.title));
+    split(w.title).forEach((p, i) => { if (i && !(i % 2)) uses.set(fold(p), (uses.get(fold(p)) ?? 0) + (capital(p.replace(/^[‘’']/, "")) ? 1 : -1)); });
+  }
+  for (const l of all) for (const w of l) {
+    if (w.source === "samile" || w.source === "openiti" || !ARABIC(w.title)) continue;
+    // DİA'nın tanım metninde geçen ad zaten metin içindeki yazılışıyladır.
+    if (w.source === "dia" && w.raw) continue;
+    const head = w.title.slice(0, w.title.length - core(w.title).length);
+    const known = exact.get(fold(core(w.title)));
+    const parts = split(w.title);
+    const cased = (p: string, i: number): string => {
+      if (!i || i % 2) return p;
+      // DİA "Kitâbü’l-Harâc" yazar: Kitâb'dan sonraki kelime de büyüktür.
+      if (i === 2 && KITAB.test(w.title)) return setCase(p, true);
+      const n = uses.get(fold(p)) ?? 0;
+      // Katalogda hiç geçmeyen nisbe (…î) özel ad sayılır.
+      return n < 0 || (n === 0 && !/î$/u.test(p) && /[’'‘]\p{L}̱?$/u.test(parts[i - 2] ?? "")) ? setCase(p, false) : p;
+    };
+    w.title = head + (known && !KITAB.test(w.title) && known.length === core(w.title).length
+      ? [...core(w.title)].map((c, i) => (capital(known.charAt(i)) ? c.toLocaleUpperCase("tr") : c.toLocaleLowerCase("tr"))).join("")
+      : parts.map(cased).join(""));
+  }
+}
+
 export function buildTitles(dia: readonly DiaEntry[], records: readonly TitleRecord[], catalog: readonly CatalogTitle[] = []): TitleIndex {
   const works = new Map<string, Work[]>();
   const phrases = new Map<string, Term>();
   const others = new Set<string>();
-  const add = (raw: string, source: TitleSource, more: Pick<Work, "author" | "full" | "about"> = {}) => {
+  const add = (raw: string, source: TitleSource, more: Pick<Work, "author" | "full" | "about"> = {}, translit = "") => {
     const title = raw.normalize("NFC").replace(/\s+/g, " ").trim();
     const key = phraseKey(plain(core(title)));
     // Çok kısa ya da on dört kelimeden uzun ad metinde güvenle aranamaz.
     if (key.length < 3 || NOT_TITLE.has(key) || title.split(/[\s-]+/).length > MAX_WORDS) return;
     const l = works.get(key) ?? [];
-    if (!l.some((w) => w.title === title && w.source === source && w.author === more.author && w.full === more.full)) l.push({ title, source, ...more });
+    if (!l.some((w) => w.title === title && w.source === source && w.author === more.author && w.full === more.full)) l.push({ title, source, ...more, ...(TRANSLIT.test(translit) ? { raw: translit.normalize("NFC").replace(/\s+/g, " ").trim() } : {}) });
     works.set(key, l);
     // Eksi kimlik: tek kelimelik ad da aranır.
     if (!phrases.has(key)) phrases.set(key, { id: -1 - phrases.size, title: core(title), definition: "", disciplines: [], seeAlso: [], source: {}, basis: "madde" });
@@ -133,15 +176,17 @@ export function buildTitles(dia: readonly DiaEntry[], records: readonly TitleRec
     const title = bareTitle(e.t);
     if (isWorkEntry(e)) add(TRANSLIT.test(title) ? diaStyle(title) : title, "dia", { about: e.d ?? "" });
     else others.add(phraseKey(plain(core(title.split(",")[0]!))));
-    for (const w of worksInText(e.d ?? "")) add(diaStyle(w), "dia", { about: e.t });
+    for (const w of worksInText(e.d ?? "")) add(diaStyle(w), "dia", { about: e.t }, w);
   }
   for (const [raw, author, openiti, classical] of catalog) {
     const source = openiti ? "openiti" : "samile";
-    diaStyle(raw).replace(/\s*\([^)]*\)/g, "").split(/:\s+/).forEach((name, i) => {
+    const parts = (s: string) => s.replace(/\s*\([^)]*\)/g, "").split(/:\s+/);
+    const raws = parts(raw.normalize("NFC"));
+    parts(diaStyle(raw)).forEach((name, i) => {
       if (i && (!classical || PART.test(name) || !CONSTRUCT.test(name))) return;
-      add(name, source, { author });
+      add(name, source, { author }, raws[i]);
       const short = shortName(name);
-      if (short && classical) add(short, source, { author, full: name });
+      if (short && classical) add(short, source, { author, full: name }, raws[i]?.trim().split(/\s+/).slice(0, short.trim().split(/\s+/).length).join(" "));
     });
   }
   for (const cited of [true, false]) {
@@ -150,6 +195,7 @@ export function buildTitles(dia: readonly DiaEntry[], records: readonly TitleRec
       for (const title of [mainTitle(r.title), r.short]) if (title) add(title, cited ? "atif" : "kutuphane");
     }
   }
+  textCase(works.values());
   return { index: { terms: new Map(), dropped: new Map(), spellings: new Map(), titles: new Map(), phrases }, works, others };
 }
 
@@ -164,11 +210,15 @@ const setCase = (s: string, up: boolean): string => {
   return at < 0 ? s : s.slice(0, at) + (up ? s.charAt(at).toLocaleUpperCase("tr") : s.charAt(at).toLocaleLowerCase("tr")) + s.slice(at + 1);
 };
 
-/** Bilinen ad, metindeki büyük-küçük harf düzeni ve kesme işaretinin biçimiyle. */
+/** `fold`, büyük-küçük harf farkı kalarak. */
+const cases = (s: string): string => s.normalize("NFC").replace(/[āĀīĪūŪ]/g, (c) => PLAIN[c] ?? c).replace(/[‘’'ʿʾ`´ʼ]/g, "'").replace(/[‐‑]/g, "-").replace(/\s+/g, " ").replace(/'$/, "");
+
+/** Bilinen ad, kesme işaretinin metindeki biçimiyle. Arapça adın harfleri kurala göre, ötekilerin metindeki gibidir. */
 function dressed(surface: string, title: string): string {
   let out: string;
   const letters = surface.replace(/[^\p{L}]/gu, "");
   if (letters.length > 3 && letters === letters.toLocaleUpperCase("tr")) out = title.toLocaleUpperCase("tr");
+  else if (ARABIC(surface) || ARABIC(title)) out = capital(surface) ? setCase(title, true) : title;
   else {
     const a = surface.split(/[\s‐‑-]+/);
     const parts = title.split(/([\s-]+)/);
@@ -180,7 +230,7 @@ function dressed(surface: string, title: string): string {
   return surface.includes("'") && !/[‘’]/.test(surface) ? out.replace(/[‘’]/g, "'") : out;
 }
 
-export type TitleDoubt = "soz" | "ad" | "ayrinti" | "kaynakca" | "tirnak" | "kisa";
+export type TitleDoubt = "harf" | "soz" | "ad" | "ayrinti" | "kaynakca" | "tirnak" | "kisa";
 
 /** Metinde bir eser adının geçişi. */
 export interface TitleHit {
@@ -263,6 +313,15 @@ export interface TitleOption {
   author?: string;
   /** Ad başka sesle bitiyor: metindeki ek ("’da") ünlü uyumuna uymayabilir. */
   suffix?: boolean;
+  /** Yazılışı doğru adın öbür biçimi: çeviri yazılı (Fetḥu’l-ḳadîr) ya da çeviri yazısız (Fethu’l-kadîr). */
+  form?: "yazili" | "yazisiz";
+}
+
+/** Yazılışı uygun bulunan ad: neye göre uygun olduğu ve öbür biçimleri. */
+export interface TitleRight {
+  from: string;
+  source: TitleSource;
+  others: TitleOption[];
 }
 
 export interface TitleFinding {
@@ -290,6 +349,7 @@ export interface TitleReport {
   places: number;
   findings: TitleFinding[];
   forms: TitleForm[];
+  right: TitleRight[];
 }
 
 /** Türkçe ekin biçimini belirleyen son sesler: son ünlü, ünlüyle ya da sert ünsüzle bitiş. */
@@ -319,6 +379,7 @@ export function checkTitles(text: string, t: TitleIndex, kept: readonly string[]
   let q = 0;
   const findings = new Map<string, TitleFinding>();
   const forms = new Map<string, TitleForm>();
+  const fine = new Map<string, TitleRight>();
   for (const h of hits) {
     while (q < quotes.length && quotes[q]![1] <= h.at) q++;
     const span = q < quotes.length && quotes[q]![0] <= h.at ? quotes[q]! : null;
@@ -338,6 +399,7 @@ export function checkTitles(text: string, t: TitleIndex, kept: readonly string[]
       if (!h.doubt && !quoted && (seen.doubt === "soz" || seen.doubt === "ad" || seen.doubt === "tirnak")) delete seen.doubt;
       continue;
     }
+    if (fine.has(full)) continue;
     const known = t.works.get(h.key)!;
     // Ölçü DİA'dır; DİA'da yoksa katalog, orada da yoksa kullanıcının kaydı.
     const dia = known.filter((w) => w.source === "dia");
@@ -345,11 +407,13 @@ export function checkTitles(text: string, t: TitleIndex, kept: readonly string[]
     const rule = dia.length ? dia : catalog.length ? catalog : known;
     const as = (title: string) => (h.article ? title : core(title));
     const same = (w: Work) => fold(as(w.title)) === fold(h.surface) || (h.article && !ARTICLE.test(w.title) && fold(w.title) === fold(core(h.surface)));
-    const right = rule.some(same);
+    // Çeviri yazılı ad, ölçü olan adın çeviri yazılı hâliyle karşılaştırılır; kaynakta o hâli yoksa düz hâliyle.
+    const translit = TRANSLIT.test(h.surface);
+    const raws = known.filter((w) => w.raw && rule.some((r) => fold(core(r.title)) === fold(core(w.title))));
+    const sameRaw = (w: Work) => fold(core(w.raw!)) === fold(core(h.surface));
+    const flat = fold(core(diaStyle(h.surface)));
+    const right = translit ? (raws.length ? raws.some(sameRaw) : rule.some((w) => fold(core(w.title)) === flat)) : rule.some(same);
     const longs = h.longer ? [] : fullNames(known);
-    if (right && (prefer === "dia" || !longs.length)) continue;
-    // Çeviri yazılı ad, çeviri yazısız kayda uydurulmaz.
-    if (TRANSLIT.test(h.surface) && !rule.some((w) => TRANSLIT.test(w.title))) continue;
     const article = h.article ? h.surface.slice(0, h.surface.length - core(h.surface).length) : "";
     const tail = h.rest && !/^[’'‘]/.test(h.rest) ? `’${h.rest}` : h.rest;
     const options: TitleOption[] = [];
@@ -357,17 +421,37 @@ export function checkTitles(text: string, t: TitleIndex, kept: readonly string[]
       const to = (long ? (capital(h.surface) && (h.article || !ARTICLE.test(title)) ? setCase(title, true) : title) : dressed(h.surface, h.article && !ARTICLE.test(title) ? article + title : as(title))) + tail;
       if (fold(to) !== fold(full) && !options.some((o) => fold(o.text) === fold(to))) options.push({ text: to, source: w.source, ...(long ? { full: true, ...(w.author ? { author: w.author } : {}), ...(h.rest && ending(title) !== ending(h.surface) ? { suffix: true } : {}) } : {}) });
     };
+    // Yalnız büyük-küçük harfi kurala uymayan Arapça ad: "Keşfü’z-Zunûn" → "Keşfü’z-zunûn".
+    if (right && !KITAB.test(h.surface)) {
+      const twins = translit ? raws.filter(sameRaw).map((w) => w.raw!) : rule.filter(same).map((w) => w.title);
+      const fixed = twins.filter(ARABIC).map((x) => dressed(h.surface, h.article && !ARTICLE.test(x) ? h.surface.slice(0, h.surface.length - core(h.surface).length) + x : as(x)));
+      if (fixed.length && fixed.length === twins.length && !fixed.some((x) => cases(x) === cases(h.surface))) {
+        const w = translit ? raws.find(sameRaw)! : rule.find(same)!;
+        findings.set(full, { key: h.key, from: full, options: [{ text: fixed[0]! + h.rest, source: rule.some((x) => x.source === "dia") ? "dia" : w.source }], count: 1, doubt: quoted ? "tirnak" : h.doubt ?? "harf" });
+        continue;
+      }
+    }
+    if (right && (prefer === "dia" || !longs.length || translit)) {
+      const by = translit ? raws.find(sameRaw) ?? rule[0]! : rule.find(same)!;
+      if (translit) offer(rule.find((w) => fold(core(w.title)) === flat)?.title ?? rule[0]!.title, rule[0]!, false);
+      else for (const w of raws) offer(w.raw!, w, false);
+      const others = options.map((o): TitleOption => ({ ...o, form: translit ? "yazisiz" : "yazili" }));
+      fine.set(full, { from: full, source: rule.some((w) => w.source === "dia") ? "dia" : by.source, others: others.slice(0, MAX_OPTIONS) });
+      continue;
+    }
+    // Çeviri yazılı metne çeviri yazılı ad önerilir; tam adların çeviri yazısız hâli önerilmez.
+    if (translit) for (const w of raws) offer(w.raw!, w, false);
     const spell = () => { if (!right) for (const w of [...rule, ...known]) offer(w.title, w, false); };
     if (prefer === "dia") spell();
-    for (const w of longs) offer(w.full!, w, true);
+    if (!translit) for (const w of longs) offer(w.full!, w, true);
     if (prefer === "samile") spell();
     if (!options.length) continue;
     options.length = Math.min(options.length, MAX_OPTIONS);
     const best = rule[0]!.title;
-    const doubt: TitleDoubt | undefined = quoted ? "tirnak" : h.doubt ?? (right ? "kisa" : known.some((w) => !rule.includes(w) && same(w)) ? "kaynakca" : marks(h.surface) > marks(as(best)) || TRANSLIT.test(best) ? "ayrinti" : options[0]!.full && longs.length > 1 ? "kisa" : undefined);
+    const doubt: TitleDoubt | undefined = quoted ? "tirnak" : h.doubt ?? (right ? "kisa" : known.some((w) => !rule.includes(w) && same(w)) ? "kaynakca" : translit || marks(h.surface) > marks(as(best)) || TRANSLIT.test(best) ? "ayrinti" : options[0]!.full && longs.length > 1 ? "kisa" : undefined);
     findings.set(full, { key: h.key, from: full, options, count: 1, ...(doubt ? { doubt } : {}) });
   }
-  return { works: new Set(hits.map((h) => h.key)).size, places: hits.length, findings: [...findings.values()], forms: [...forms.values()] };
+  return { works: new Set(hits.map((h) => h.key)).size, places: hits.length, findings: [...findings.values()], forms: [...forms.values()], right: [...fine.values()] };
 }
 
 /** Atıf yapılan kayıtlardan adı DİA'nın eser maddesinden farklı yazılmış olanlar. Kapaktaki ad esastır: yalnız bildirilir. */
