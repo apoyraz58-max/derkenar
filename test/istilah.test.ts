@@ -1,7 +1,7 @@
 // Künye Istılah (W3.05): yapay DİA maddeleriyle; kullanıcı verisi yok.
 import { describe, expect, it } from "vitest";
 import type { DiaEntry } from "../src/core/builtin.js";
-import { buildCorpus, buildIndex, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
+import { buildCorpus, buildIndex, definitionPrefix, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
 
 const e = (n: number, t: string, d: string, extra: Partial<DiaEntry> = {}): DiaEntry => ({ n, t, a: [], d, v: "1", pg: "1-2", y: "2000", ...extra });
 const entries: DiaEntry[] = [
@@ -223,5 +223,16 @@ describe("DİA'dakinden ayrıntılı yazılış", () => {
 
   it("kelimenin başındaki tırnak ayın sayılmaz", () => {
     expect(termFixes("Bu ‘tarif’ ve ‘kelâm’ sözü.", idx, corpus)).toEqual([]);
+  });
+});
+
+describe("tanımlı dipnot", () => {
+  it("DİA'nın kısa tanımını tırnak içinde, değiştirmeden verir", () => {
+    expect(definitionPrefix({ title: "İstihsan", definition: "Açık kıyastan ayrılma metodunu ifade eden delil." })).toBe("İstihsan: “Açık kıyastan ayrılma metodunu ifade eden delil.” Ayrıntılı bilgi için bk.");
+    expect(definitionPrefix({ title: "Âm", definition: "“Bütün fertleri kapsayan lafız” mânasına <i>usul</i> terimi" })).toBe("Âm: “‘Bütün fertleri kapsayan lafız’ mânasına usul terimi.” Ayrıntılı bilgi için bk.");
+  });
+  it("tanımı olmayan maddeye tanım üretmez; güncelleme notu tanım değildir", () => {
+    expect(definitionPrefix({ title: "Boş", definition: "" })).toBeNull();
+    expect(definitionPrefix({ title: "Boş", definition: "Bu maddenin yazımı güncellenmektedir." })).toBeNull();
   });
 });

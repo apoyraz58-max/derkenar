@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## 0.5.0-beta.3.41 — Kitap adları: transkripsiyonlu adlar ve seçimi izleme
+## 0.5.0-beta.3.41 — Kitap adları: transkripsiyonlu adlar ve seçimi izleme; kavram tanımı
 
 - Düzeltme: transkripsiyonlu kitap adı (Fetḥu’l-ḳadîr) karşılaştırılmadan "uygun" sayılıyordu. Artık
   transkripsiyonlu hâliyle karşılaştırılır; farklıysa işaretsiz öneri çıkar.
@@ -10,6 +10,9 @@
   denetlenir; dipnotta da. Bütün belge denetlenmişse liste yerinde kalır.
 - Arapça kitap adlarında yalnız ilk kelime ve özel adlar büyük önerilir: Keşfü’z-zunûn, Ahkâmü’l-Kur’ân
   (DİA'nın madde başlığındaki Keşfü’z-Zunûn değil). Metinde yalnız bu bakımdan farklı olan ad işaretsiz bildirilir.
+- Denetim → Terimler'de her maddenin yanında **Tanımıyla dipnot ekle**: dipnota DİA'nın kısa tanımını tırnak
+  içinde, ardından "Ayrıntılı bilgi için bk." ile maddenin atfını sayfa aralığıyla yazar. Tanım yalnız
+  DİA'dan gelir; DİA'da tanım yoksa düğme çıkmaz. Dipnotlu stillerde çalışır.
 - Yeniden kurulum gerekmez.
 
 ## 0.5.0-beta.3.40 — Kitap adlarını sağ tıktan ve dipnotta denetleme

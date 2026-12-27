@@ -1221,6 +1221,13 @@ try {
       const note = await page.evaluate((s) => { const d = window.__doc; const x = d.flow[d.flow.findIndex((y) => y.istilah) + 1]; return { text: x?.fn?.controls.map((c) => c.text).join("") ?? "", grew: d.flow.length - s.n }; }, saved);
       if (note.grew !== 1 || !/Ömer Türker, “Tarif”.*40\/28/.test(note.text)) fail(`terime atıf dipnotu: ${JSON.stringify(note)}`);
       console.log("term citation:", note.text);
+      // Tanımlı dipnot: DİA'nın kendi tanımı, sonra maddenin atfı.
+      await page.evaluate(() => { const d = window.__doc; document.querySelector("#message").textContent = ""; d.cursor = d.flow.findIndex((x) => x.istilah) + 1; });
+      await page.locator("#terms-list .term", { hasText: "Tarif" }).first().locator(".t-define").click();
+      await page.waitForSelector("#message:has-text('maddesine tanımıyla atıf yapıldı (40/28)')", { timeout: 20000 }).catch(async () => fail(`tanımlı dipnot: ${await page.textContent("#message")}`));
+      const defined = await page.evaluate(() => { const d = window.__doc; return d.flow[d.flow.findIndex((y) => y.istilah) + 1]?.fn?.controls.map((c) => c.text).join("") ?? ""; });
+      if (!/^Tarif: “[^”]+\.” Ayrıntılı bilgi için bk\. .*Türker, “Tarif”.*40\/28/.test(defined)) fail(`tanımlı dipnot metni: ${defined}`);
+      console.log("term definition:", defined);
     }
     // Kendi maddesi olmayan kelime: içinde geçtiği tamlama, öyle olduğu söylenerek gösterilir.
     await page.evaluate(() => { window.__doc.selText = "umûm"; });

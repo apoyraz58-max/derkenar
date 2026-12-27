@@ -116,6 +116,21 @@ export function termFromDia(e: DiaEntry, names?: WikidataNames): Term {
 }
 
 /**
+ * Tanımlı dipnotun atıftan önceki sözü: İstiare: “…” Ayrıntılı bilgi için bk. Tanım DİA'nın kısa
+ * tanımıdır, kelimesi kelimesine ve tırnak içinde; DİA'da tanım yoksa null (tanım üretilmez).
+ */
+export function definitionPrefix(t: Pick<Term, "title" | "definition">): string | null {
+  const d = t.definition
+    .replace(/<\/?[^>]*>/g, "")
+    .replace(/\s*Bu madde(?:nin yazımı güncellenmektedir| matbu nüshada .*? yer almıştır)\.?/gu, "")
+    .replace(/\s+/g, " ").trim();
+  if (!/\p{L}{2}/u.test(d)) return null;
+  // Alıntı içindeki tırnak tek tırnak olur.
+  const inner = d.replace(/“([^”]*)”/g, "‘$1’").replace(/"([^"]*)"/g, "‘$1’");
+  return `${t.title}: “${inner}${/[.!?…]$/.test(inner) ? "" : "."}” Ayrıntılı bilgi için bk.`;
+}
+
+/**
  * Yazım anahtarı: büyük-küçük harf, düzeltme işareti (â î û), ayın/hemze ve kesme işaretleri
  * yok sayılır. ı/i, ö/o, ü/u, ş/s ayrı kalır: Türkçede ayrı harflerdir.
  */

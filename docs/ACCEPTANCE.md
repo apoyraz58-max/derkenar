@@ -314,6 +314,7 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-22 | Z | Belgedeki yazılış DİA'dakinden ayrıntılıysa (ta‘rîf → tarif) öneri gösterilir; bütün belgede işaretsiz, tek kelime seçiliyken işaretli; ayınlısı başka terim olana (câmi‘, i‘câz) öneri yapılmaz |
 | AC-W3.05-23 | Z | Terimin "Atıf yap" düğmesi DİA maddesine cilt/sayfa aralığıyla atıf ekler; hazırlanan başka atıf kaybolmaz; kayıtta sayfa yoksa söylenir |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
+| AC-W3.05-24 | Z | Tanımlı dipnot: DİA'nın kısa tanımı kelimesi kelimesine ve tırnak içinde, ardından maddenin atfı; DİA'da tanım yoksa tanım üretilmez; metin içi stilde eklenmez ve söylenir |
 
 ### W3.07 Kitap adları denetimi
 
