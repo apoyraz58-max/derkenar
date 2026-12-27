@@ -1143,3 +1143,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
   yeniden kurulmadı. ISAM toplayıcısı boşta. Kod değişikliği yok.
 - Durum değişmedi: yerleşik veri 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999.
 - Sıradaki adım: K10plus açılınca katalogu baştan kurmak.
+
+## 27 Aralık 2026 (TR) — akşam 22:48
+
+- sru.k10plus.de sekizinci kez erişilemedi (HTTP 000). work/ yok; katalog yeniden kurulmadı. ISAM toplayıcısı boşta.
+  Kod değişikliği yok.
+- Durum değişmedi: yerleşik veri 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999.
+- Sıradaki adım: K10plus açılınca katalogu baştan kurmak.
