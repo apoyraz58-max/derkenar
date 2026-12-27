@@ -736,7 +736,32 @@ export function searchTerms(q: string, index: TermIndex, limit = 20): Term[] {
       if (!prev || rank < prev.rank) seen.set(t.id, { t, rank });
     }
   }
+  // Terim olmayan maddeler de (ilim, müessese, yer) atıf için bulunur, terimlerden sonra.
+  if (k.length > 2) for (const [key, ts] of index.titles) if (key.startsWith(k)) for (const t of ts) if (!seen.has(t.id)) seen.set(t.id, { t, rank: 3 });
   return [...seen.values()].sort((a, b) => a.rank - b.rank || a.t.title.localeCompare(b.t.title, "tr")).slice(0, limit).map((x) => x.t);
+}
+
+/** Seçilen sözün DİA maddeleri, terim olmasa da ve çekimliyse de ("nahivde" → Nahiv). En uzun başlık alınır. */
+export function articlesOf(selected: string, index: TermIndex): Term[] {
+  const k = spellingKey(selected.trim());
+  for (let n = k.length; n >= Math.min(MIN_STEM, k.length); n--) {
+    const found = index.titles.get(k.slice(0, n));
+    if (found?.length && (n === k.length || SUFFIX.test(k.slice(n)))) return found;
+  }
+  return [];
+}
+
+/** Kısa tanımında bu kelime geçen terim maddeleri: kendi maddesi olmayan kavram için ("nekre"). */
+export function definedWith(selected: string, index: TermIndex, limit = 6): Term[] {
+  const k = spellingKey(selected.trim());
+  if (/\s/.test(k) || k.length < MIN_STEM) return [];
+  const stem = k.length > MIN_STEM + 1 ? k.replace(/(?:y?[aeıiuü]|n[ıiuü]n)$/, "") : k;
+  const out = new Map<number, Term>();
+  for (const l of index.titles.values()) for (const t of l) {
+    if (t.basis === "madde" || out.has(t.id)) continue;
+    if ([...t.definition.matchAll(WORD)].some((m) => { const w = spellingKey(m[0]); return w.startsWith(stem) && (w === stem || SUFFIX.test(w.slice(stem.length))); })) out.set(t.id, t);
+  }
+  return [...out.values()].sort((a, b) => a.title.localeCompare(b.title, "tr")).slice(0, limit);
 }
 
 /** Düzeltme işareti ya da ayınla başka bir kelime olanlar: iki yazılışı da doğrudur. */

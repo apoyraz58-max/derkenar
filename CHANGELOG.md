@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.42 — Terimler: yazımı uygun ya da maddesi olmayan kelimede de atıf
+
+- Seçilen kelime çekimliyse de DİA maddesi bulunur; terim sayılmayan maddeler de çıkar (Nahiv).
+- DİA'da maddesi olmayan kelimede (mef‘ûl) kısa tanımında o kelime geçen maddeler gösterilir; **Sözlükte ara**
+  ile bulunan başka bir maddeye de atıf yapılır.
+- Yeniden kurulum gerekmez.
+
 ## 0.5.0-beta.3.41 — Kitap adları: transkripsiyonlu adlar ve seçimi izleme; kavram tanımı
 
 - Düzeltme: transkripsiyonlu kitap adı (Fetḥu’l-ḳadîr) karşılaştırılmadan "uygun" sayılıyordu. Artık

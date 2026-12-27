@@ -1233,6 +1233,13 @@ try {
     await page.evaluate(() => { window.__doc.selText = "umûm"; });
     await page.click("#terms-run-selection");
     await page.waitForSelector("#terms-list:has-text('kendi maddesi yok'):has-text('Umûmü’l-Belvâ')", { timeout: 8000 }).catch(async () => fail(`umûm: ${await page.textContent("#terms-list")}`));
+    // DİA'da maddesi olmayan kelime: söylenir, başka maddeyi arayıp atıf yapma yolu açık kalır.
+    await page.evaluate(() => { window.__doc.selText = "Mef‘ûle"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-none", { timeout: 8000 }).catch(async () => fail(`maddesiz kelime: ${await page.textContent("#terms-list")}`));
+    await page.fill("#terms-q", "nahiv");
+    await page.waitForSelector("#terms-list .term:has-text('Nahiv') .t-cite", { timeout: 8000 }).catch(async () => fail(`nahiv araması: ${await page.textContent("#terms-list")}`));
+    await page.fill("#terms-q", "");
     await page.evaluate(() => { window.__doc.selText = ""; });
     await setText(before);
     await page.click("#terms-run");

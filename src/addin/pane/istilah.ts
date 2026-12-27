@@ -7,7 +7,7 @@
  * work's title keeps its own spelling. Nothing is changed by itself: the user goes to each place,
  * or chooses the words to change from a list and applies them (Word's undo takes it back).
  */
-import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, buildCorpus, buildIndex, definitionPrefix, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
+import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, articlesOf, buildCorpus, buildIndex, definedWith, definitionPrefix, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
 import { htmlToText } from "../../core/html.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
@@ -280,11 +280,22 @@ export async function check(scope: "document" | "selection" | "auto" = "document
     // A word or two: what DİA says about the term is shown too.
     if (s.split(/\s+/).length <= 4) {
       const terms = new Map([...(idx.titles.get(spellingKey(s)) ?? []), ...phraseHits(s, idx).map((p) => p.term), ...termHits(s, idx).flatMap((x) => ownTerms(idx.terms.get(x.key) ?? [], x.key).exact)].map((t) => [t.id, t]));
+      if (!terms.size) for (const t of articlesOf(s, idx)) terms.set(t.id, t);
       // Only when the word has no article of its own: the compounds it is part of, said to be so.
       const parts = terms.size ? [] : termHits(s, idx).flatMap((x) => idx.terms.get(x.key) ?? []);
       list.replaceChildren(...[...terms.values()].slice(0, 6).map(termLine),
         ...(parts.length ? [h("li", { class: "small muted" }, "DİA'da bu kelimenin kendi maddesi yok; içinde geçtiği terimler:"), ...parts.slice(0, 6).map(termLine)] : []));
-      if (!terms.size && !parts.length) $("terms-summary").textContent += " Seçimde DİA'nın terim maddesi olan bir kelime bulunamadı.";
+      if (!terms.size && !parts.length) {
+        // The user can still cite: an article whose definition has the word, or any article found by name.
+        const near = definedWith(s, idx);
+        $("terms-summary").textContent += " Elimizdeki DİA listesinde bu kelimenin maddesi yok.";
+        list.replaceChildren(
+          ...(near.length ? [h("li", { class: "small muted" }, "Kısa tanımında bu kelime geçen maddeler:"), ...near.map(termLine)] : []),
+          h("li", { class: "small", id: "terms-none" }, "Konunun işlendiği başka bir maddeye atıf yapmak için maddenin adını yukarıdaki Sözlükte ara kutusuna yazın, çıkan maddede Atıf yap'a basın. Atıf, belgede seçili kelimenin ardına girer."));
+        const q = $<HTMLInputElement>("terms-q");
+        q.value = "";
+        q.focus({ preventScroll: true });
+      }
     }
     return;
   }
@@ -315,7 +326,7 @@ async function lookup(q: string): Promise<void> {
   }
   const idx = await loadIndex();
   const hits = searchTerms(q, idx);
-  $("terms-summary").textContent = hits.length ? `Sözlükte ${hits.length} madde (DİA).` : "Sözlükte yok. Sözlük DİA'nın terim, ilim ya da bir ilmin kavramı olarak tanımladığı maddelerdir.";
+  $("terms-summary").textContent = hits.length ? `Sözlükte ${hits.length} madde (DİA).` : "DİA'da bu adla başlayan madde bulunamadı (şahıs ve eser maddeleri burada aranmaz; onları Atıf sekmesinde arayın).";
   $("terms-list").replaceChildren(...hits.map(termLine));
 }
 
