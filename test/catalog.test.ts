@@ -565,6 +565,18 @@ describe("bibliyografik katalog", () => {
     expect(marcDate("2013 = 1434 h")).toBe("1434/2013");
     expect(marcDate("1317 [h.=1900]")).toBe("1317/1900");
     expect(marcDate("1415 [1995]")).toBe("1415/1995");
+    expect(marcDate("Haziran, Temmuz, Ağustos 2026")).toBe("2026");
+    expect(marcDate("Eylül/September 2025")).toBe("2025");
+    expect(marcDate("Eylül 2022 [September 2022]")).toBe("2022");
+    expect(marcDate("Mayıs-Ağustos 2018")).toBe("2018");
+    expect(marcDate("2024 Ocak")).toBe("2024");
+    expect(marcDate("Ekım 2025")).toBe("2025");
+    expect(marcDate("Aǧustos 2025")).toBe("2025");
+    expect(marcDate("Septembre 2025")).toBe("2025");
+    expect(marcDate("Mart2021")).toBe("2021");
+    expect(marcDate("1444 = 2022")).toBe("1444/2022");
+    expect(marcDate("[1339] 1920")).toBe("1339/1920");
+    expect(marcDate("1322 1904")).toBe("1322/1904");
     // Two Gregorian years, Rumi/mali years and a Hijri label that does not fit the Gregorian year stay for review.
     expect(marcDate("1989 [1990]")).toBe("1989 [1990]");
     expect(marcDate("1340 [māl]")).toBe("1340 [māl]");
@@ -575,6 +587,15 @@ describe("bibliyografik katalog", () => {
     expect(marcDate("2026-")).toBe("2026-");
     expect(marcDate("h1346")).toBe("h1346");
     expect(marcDate("Ekim")).toBe("Ekim");
+    expect(marcDate("Ekim 2020-")).toBe("Ekim 2020-");
+    expect(marcDate("Mayıs 2018 - Ağustos 2019")).toBe("Mayıs 2018 - Ağustos 2019");
+    expect(marcDate("2017 [erschienen] 2018")).toBe("2017 [erschienen] 2018");
+    expect(marcDate("[1923] = 1339 m")).toBe("[1923] = 1339 m");
+    // Rumi 1341 is 1925; Hijri 1341 is 1922/23: the pair is not Hijri/Gregorian.
+    expect(marcDate("[1341] 1925")).toBe("[1341] 1925");
+    expect(marcDate("1371 [1992]")).toBe("1371 [1992]");
+    expect(marcDate("1344 [1925/26]")).toBe("1344 [1925/26]");
+    expect(marcDate("2021-yili fewral")).toBe("2021-yili fewral");
     const file = join(temp, "tarih.xml");
     writeFileSync(file, `<collection xmlns="http://www.loc.gov/MARC21/slim"><record><leader>00000nam a2200000 i 4500</leader><controlfield tag="001">t1</controlfield>
       <controlfield tag="008">261124s2026    tu            000 0 tur d</controlfield>

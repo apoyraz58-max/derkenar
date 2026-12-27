@@ -28,32 +28,42 @@ const imprint = (value: string) => strip(value).replace(/^\[([^\]]+)\](?:[.,])?$
 const elements = (node: Node, name: string) => Array.from(node.childNodes)
   .filter((child): child is Element => child.nodeType === 1 && (child as Element).localName === name);
 
-const MONTH = "ocak|şubat|subat|mart|nisan|mayıs|mayis|haziran|temmuz|ağustos|agustos|eylül|eylul|ekim|kasım|kasim|aralık|aralik"
-  + "|january|february|march|april|may|june|july|august|september|october|november|december"
-  + "|januar|februar|märz|mai|juni|juli|oktober|dezember";
+// Month names folded (lower case, ı → i, marks dropped): Turkish, English, German and French.
+const MONTHS = new Set(("ocak subat mart nisan mayis haziran temmuz agustos eylul ekim kasim aralik "
+  + "january february march april may june july august september october november december "
+  + "januar februar marz maerz mai juni juli oktober dezember "
+  + "janvier fevrier mars avril juin juillet aout septembre octobre novembre decembre").split(" "));
+const fold = (s: string) => s.toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/\p{M}+/gu, "");
 const sameYear = (hijri: number, gregorian: number) => Math.abs(gregorian - (hijri * 0.970229 + 621.5643)) <= 1;
 
 /**
  * The 264$c/260$c date as İSNAD writes it; every other form stays as catalogued, for review.
- * "Ekim 2026", "3. März 2019" → "2026", "2019" (a book is cited by year); "c2018", "© 2018" → "2018".
- * A Hijri year that the cataloguer marks ("h", "h.") or brackets beside a Gregorian one ("1430 h. [2009]",
- * "[1925] = 1341 h", "1445h = 2024", "1415 [1995]") becomes "1430/2009" (hicrî/milâdî) when the two are the same
- * year in the two calendars (±1). Rumi/mali years ("1340 [māl]", "1338 h.s̆"), approximate ("ca. 2018", "2024?"),
- * open ("2026-") and lone Hijri years are not changed.
+ * A date of month names and one year ("Ekim 2026", "3. März 2019", "Haziran, Temmuz, Ağustos 2026",
+ * "Eylül/September 2025", "Eylül 2022 [September 2022]", "2024 Ocak", "Ekım 2025") is the year: a book is cited by
+ * year. "c2018", "© 2018" → "2018". Two years written side by side with nothing but brackets, "=" or a Hijri mark
+ * ("h", "h.") between them ("1430 h. [2009]", "[1925] = 1341 h", "1444 = 2022", "1415 [1995]", "[1341] 1925")
+ * become "1430/2009" (hicrî/milâdî) when they are the same year in the two calendars (±1). Rumi/mali years
+ * ("1340 [māl]", "1338 h.s̆", "1339 m"), approximate ("ca. 2018", "2024?"), open ("2026-", "Ekim 2020-"), two
+ * Gregorian years ("1989 [1990]", "2017 [erschienen] 2018") and lone Hijri years are not changed.
  */
 export function marcDate(value: string): string {
   const v = value.trim();
-  const month = new RegExp(`^(?:\\d{1,2}\\.?\\s+)?(?:${MONTH})\\.?,?\\s+(\\d{4})$`, "iu").exec(v);
-  if (month) return month[1]!;
+  if (/-$/.test(v)) return v;
+  const tokens = fold(v).replace(/(?<=\p{L})(?=\d)|(?<=\d)(?=\p{L})/gu, " ").split(/[\s,./\-\[\]()]+/u).filter(Boolean);
+  const years = tokens.filter(t => /^\d{4}$/.test(t));
+  if (years.length && new Set(years).size === 1 && tokens.some(t => MONTHS.has(t))
+    && tokens.every(t => MONTHS.has(t) || /^\d{4}$/.test(t) || /^\d{1,2}$/.test(t))) return years[0]!;
   const copyright = /^(?:c|©|cop\.)\s*(\d{4})$/i.exec(v);
   if (copyright) return copyright[1]!;
-  const pair = (h: string, g: string) => sameYear(Number(h), Number(g)) ? `${h}/${g}` : v;
-  let m = /^\[?(\d{4})\]?\s*=\s*(\d{4})\s*h\.?$/.exec(v);
-  if (m) return pair(m[2]!, m[1]!);
-  m = /^(\d{4})\s*h\.?\s*(?:=|\[\s*=?)\s*(\d{4})\]?$/.exec(v) ?? /^(\d{4})\s*\[h\.?\s*=\s*(\d{4})\]$/.exec(v);
-  if (m) return pair(m[1]!, m[2]!);
-  m = /^(\d{4})\s*\[(\d{4})\]$/.exec(v);
-  if (m) return sameYear(Number(m[1]), Number(m[2])) ? `${m[1]}/${m[2]}` : sameYear(Number(m[2]), Number(m[1])) ? `${m[2]}/${m[1]}` : v;
+  // "h" counts only as the Hijri mark after a year or an opening bracket ("1430 h.", "[h.=1900]").
+  if (/^[\d\s[\]()=.]+$/.test(v.replace(/(\d|\[)\s*h\.?/g, "$1"))) {
+    const n = v.match(/\d+/g) ?? [];
+    if (n.length === 2 && n.every(x => x.length === 4)) {
+      const [a, b] = n as [string, string];
+      if (sameYear(Number(a), Number(b))) return `${a}/${b}`;
+      if (sameYear(Number(b), Number(a))) return `${b}/${a}`;
+    }
+  }
   return v;
 }
 

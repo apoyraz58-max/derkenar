@@ -1167,3 +1167,16 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Durum: 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999 (25 Aralık ölçümü).
 - Bekleyen düzeltme: marcDate. Sıradaki adım: K10plus açılınca baştan kurulum, gerçek etkiyi (isnad:date, eşleşmeler)
   ölçmek ve yerleşik veriyi üretmek.
+
+## 27 Aralık 2026 (TR) — marcDate genişletildi, ölçüm düzeltildi
+
+- Önceki notun "28.966 → 14.851" sayısı ham sütun sayımıydı; eklenti yerleşik kitabı kütüphaneye alırken güvenli İSNAD
+  düzeltmelerini (date-clean "2026-" → "2026" vb.) zaten uyguluyor. Kullanıcının gördüğü ölçü: autoFix sonrası
+  isnad "date" uyarısı. İlk sürümle 8.915 → 5.650; genişletilmiş sürümle 8.915 → 5.042.
+- Genişletme: birden çok ay adı ("Haziran, Temmuz, Ağustos 2026", "Mayıs-Ağustos 2018"), iki dilli ay ("Eylül/September
+  2025"), yıl önde ("2024 Ocak"), bitişik ("Mart2021"), Fransızca ve harf varyantları ("Ekım", "Aǧustos"); işaretsiz
+  hicrî/milâdî çift ("1444 = 2022", "1322 1904") takvim denetimiyle. "[1341] 1925" ve "[1925] = 1341 h" rumî olduğu için
+  değişmiyor (hicrî 1341 = 1922/23).
+- autoFix sonrası kalan başlıca uyarılar (yerleşik veri, marcDate benzetimiyle): publisher-short 38.399 (kanıtsız
+  tamamlanamaz), date 5.042, volume-count 4.664 (ISAM "2. c." doğru), date-hijri 208, name-case 112.
+- Testler 1.680/1.680; typecheck ve build geçti. Bekleyen düzeltme: marcDate (yeniden kurulumda yerleşik veriye girecek).
