@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.44 — Terimler: bütün belgede say ve tümünü değiştir
+
+- Seçili kelime denetlenince altında **Bütün belgede** bölümü çıkar: kelimenin kaç yerde geçtiği, kaçının
+  yazılışının farklı olduğu ve çekimli biçimleri. **Tümünü değiştir** hepsini DİA yazımına çevirir.
+- Seçimdeki kelime değiştirildikten sonra sayı yenilenir. Tırnak içinde de geçen yazılış işaretsiz gelir;
+  Künye'nin yazdığı atıflar ve kaynakça değişmez.
+- Yeniden kurulum gerekmez.
+
 ## 0.5.0-beta.3.43 — Kitap adı önerisinde cilt ve sayfa
 
 - Düzeltme: kütüphanede adı "et-Takrîr, 1/11" gibi yeriyle kayıtlı eser, metindeki "et-Takrîr" yerine

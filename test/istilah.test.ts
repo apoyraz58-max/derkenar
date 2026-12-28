@@ -1,7 +1,7 @@
 // Künye Istılah (W3.05): yapay DİA maddeleriyle; kullanıcı verisi yok.
 import { describe, expect, it } from "vitest";
 import type { DiaEntry } from "../src/core/builtin.js";
-import { articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
+import { articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, disciplinesOf, everywhere, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
 
 const e = (n: number, t: string, d: string, extra: Partial<DiaEntry> = {}): DiaEntry => ({ n, t, a: [], d, v: "1", pg: "1-2", y: "2000", ...extra });
 const entries: DiaEntry[] = [
@@ -260,5 +260,19 @@ describe("maddesi olmayan ya da çekimli kelimeye atıf", () => {
   });
   it("sözlük araması terim olmayan maddeyi de bulur, terimlerden sonra", () => {
     expect(searchTerms("kervan", idx).map((t) => t.title)).toEqual(["Kervansaray"]);
+  });
+});
+
+describe("bütün belgede", () => {
+  const idx = buildIndex(entries);
+  const corpus = buildCorpus(entries, idx);
+  it("seçilen terimin bütün geçişlerini sayar, yalnız onun yazılışlarını verir", () => {
+    const text = "Kelam ilmi, kelamın konusu, kelâm ve “kelam sözü”. Bidat da geçer. Atıf: Kelam Kitabı.";
+    const r = everywhere(text, idx, corpus, {}, "Kelam Kitabı", ["kelam"]);
+    expect(r.total).toBe(4);
+    expect(r.fixes.map((f) => [f.from, f.to, f.count, f.quoted]).sort()).toEqual([["Kelam", "Kelâm", 1, 0], ["kelam", "kelâm", 1, 1], ["kelamın", "kelâmın", 1, 0]]);
+  });
+  it("başka terim istenmişse bu terim karışmaz", () => {
+    expect(everywhere("Bidat ve kelam.", idx, corpus, {}, "", ["istihsan"])).toEqual({ total: 0, fixes: [] });
   });
 });

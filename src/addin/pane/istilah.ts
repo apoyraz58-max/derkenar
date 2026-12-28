@@ -7,7 +7,7 @@
  * work's title keeps its own spelling. Nothing is changed by itself: the user goes to each place,
  * or chooses the words to change from a list and applies them (Word's undo takes it back).
  */
-import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
+import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, everywhere, keysIn, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
 import { htmlToText } from "../../core/html.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
@@ -184,8 +184,72 @@ function findingRow(f: TermFinding): HTMLElement {
 const plural = (f: TermFix) => `${f.count}${f.quoted ? `, ${f.quoted === f.count ? "tırnak içinde" : `${f.quoted}'i tırnak içinde`}` : ""}`;
 const DOUBTS = { ad: "kişi adı olabilir", ek: "sondaki -i ek olabilir", kelime: "başka bir kelime olabilir", ayrinti: "sizin yazımınız DİA'dakinden ayrıntılı (ayın/hemze)" } as const;
 
+let allRun = 0;
+/** Clears the whole-document part; one still being counted is dropped. */
+function clearAll(): void {
+  allRun++;
+  $("terms-all").replaceChildren();
+}
+
+/**
+ * The checked word in the whole document: how many times it is there, how many of them differ from DİA's
+ * spelling, and Tümünü değiştir. `accepted`: the doubts of the words the user asked about (they chose
+ * such a word themselves, so its other forms are ticked as well). Counted apart from the check itself.
+ */
+async function showEverywhere(keys: readonly string[], accepted: ReadonlySet<TermFix["doubt"]>): Promise<void> {
+  clearAll();
+  const mine = allRun;
+  if (!keys.length) return;
+  const box = $("terms-all");
+  box.replaceChildren(h("p", { class: "small muted", role: "status" }, "Bütün belgede sayılıyor…"));
+  try {
+    const [{ idx, corpus }, text] = await Promise.all([termData(), serial(() => word.documentText())]);
+    if (mine !== allRun) return;
+    const r = await measure("terim: bütün belge", async () => everywhere(text, idx, corpus, doc().terms ?? {}, ownText(), keys), (x) => ({ yer: x.total, binKarakter: Math.round(text.length / 1000) }));
+    const names = [...new Set(keys.map((k) => (k.startsWith("~") ? idx.phrases.get(k.slice(1))?.title : doc().terms?.prefer?.[k] ?? [...(idx.spellings.get(k) ?? [])][0]) ?? ""))].filter(Boolean);
+    const what = names.length === 1 ? `"${names[0]}"` : `Seçimdeki ${keys.length} terim`;
+    const off = r.fixes.reduce((n, f) => n + f.count, 0);
+    if (!off) {
+      box.replaceChildren(h("p", { class: "small" }, r.total ? `${what} bütün belgede ${r.total} yerde geçiyor; değiştirilecek yazılış yok.` : ""));
+      return;
+    }
+    const rows = r.fixes.map((f) => ({ f, tick: h("input", { type: "checkbox", checked: !f.quoted && (!f.doubt || accepted.has(f.doubt)) }) as HTMLInputElement }));
+    const on = () => rows.filter((x) => x.tick.checked);
+    const count = () => {
+      const n = on().reduce((a, x) => a + x.f.count, 0);
+      apply.textContent = n === off ? `Tümünü değiştir (${n})` : `İşaretlileri değiştir (${n})`;
+      apply.toggleAttribute("disabled", !n);
+    };
+    const apply = h("button", {
+      type: "button", id: "terms-all-apply", class: "primary",
+      onclick: () => void run("Bütün belgede değiştiriliyor", async () => {
+        const pairs = on().map(({ f }) => ({ from: f.from, to: f.to }));
+        const n = await measure("terim değiştirme", () => serial(() => word.replaceWords(pairs)), (x) => ({ yer: x ?? 0 }));
+        // The list of the selection may show words that are changed now.
+        $("terms-fixes").replaceChildren();
+        await showEverywhere(keys, accepted);
+        setMessage(n ? `Bütün belgede ${n} yer değiştirildi. Geri almak için Word'de Geri Al (Ctrl+Z).` : "Değiştirilecek yer bulunamadı; metni yeniden denetleyin.", n ? "success" : "warning");
+      }),
+    });
+    for (const x of rows) x.tick.onchange = count;
+    box.replaceChildren(
+      h("h3", {}, "Bütün belgede"),
+      h("p", { class: "small" }, `${what} ${r.total} yerde geçiyor, ${off} yerde yazılışı farklı. Dipnotlar dahildir; Künye'nin yazdığı atıflar ve kaynakça sayılmaz, değişmez.`),
+      h("ul", { class: "t-fix-list small" }, ...rows.map(({ f, tick }) => h("li", {},
+        h("label", { class: "inline" }, tick, ` ${f.from} → `, h("strong", {}, f.to), ` (${plural(f)})`),
+        f.doubt && !accepted.has(f.doubt) ? h("span", { class: "muted" }, ` · ${DOUBTS[f.doubt]}`) : "", " ", goButton(f.from)))),
+      rows.some((x) => x.f.quoted) ? h("p", { class: "small muted" }, "Tırnak içinde de geçen yazılış işaretsizdir; işaretlerseniz tırnak içindekiler de değişir.") : "",
+      h("div", { class: "actions" }, apply, h("button", { type: "button", class: "link", onclick: () => (rows.forEach((x) => (x.tick.checked = true)), count()) }, "Hepsini işaretle")));
+    count();
+  } catch (e) {
+    if (mine !== allRun) return;
+    console.warn("bütün belge sayılamadı", e);
+    box.replaceChildren(h("p", { class: "small muted" }, "Bütün belgede sayılamadı; Terimleri denetle ile yeniden deneyin."));
+  }
+}
+
 /** The words that differ from DİA's spelling, all in one list; the sure ones ticked. */
-function renderFixes(fixes: readonly TermFix[], selection: string | undefined): void {
+function renderFixes(fixes: readonly TermFix[], selection: string | undefined, recount: () => void = () => undefined): void {
   const box = $("terms-fixes");
   if (!fixes.length) return box.replaceChildren();
   // A word or two selected: the user asks about that very word.
@@ -214,7 +278,10 @@ function renderFixes(fixes: readonly TermFix[], selection: string | undefined): 
       setMessage(n ? `${n} yer değiştirildi. Geri almak için Word'de Geri Al (Ctrl+Z).` : "Değiştirilecek yer bulunamadı; metni yeniden denetleyin.", n ? "success" : "warning");
       // The selection may be gone after the change: only the whole document is read again.
       if (selection === undefined) await check();
-      else if (n) drop((r) => chosen.includes(r));
+      else if (n) {
+        drop((r) => chosen.includes(r));
+        recount();
+      }
     }),
   }, "Seçilenleri değiştir");
   for (const r of rows) {
@@ -228,6 +295,7 @@ function renderFixes(fixes: readonly TermFix[], selection: string | undefined): 
       h("button", { type: "button", class: "link t-skip", title: "Bu belgede sizin yazımınız kalır, bir daha bildirilmez", onclick: () => void run("Kaydediliyor", async () => {
         await saveTerms((t) => { if (!t.ignore!.includes(f.key)) t.ignore!.push(f.key); delete t.prefer![f.key]; });
         drop((x) => x.f.key === f.key);
+        recount();
       }) }, "Böyle kalsın"));
   }
   box.replaceChildren(
@@ -247,6 +315,7 @@ export async function check(scope: "document" | "selection" | "auto" = "document
   $("terms-summary").textContent = "Terimler denetleniyor…";
   $("terms-fixes").replaceChildren();
   $("terms-list").replaceChildren();
+  clearAll();
   let selection: string | undefined;
   if (scope !== "document") {
     const s = await serial(() => word.selectedText());
@@ -268,7 +337,11 @@ export async function check(scope: "document" | "selection" | "auto" = "document
   const size = () => ({ binKarakter: Math.round(text.length / 1000) });
   const fixes = await measure("terim yazımı: DİA", async () => [...termFixes(text, idx, corpus, d.terms ?? {}, own), ...(selection === undefined ? mixedSpellings(text, idx, d.terms ?? {}, own) : [])], (f) => ({ bulgu: f.length, ...size() }));
   const found = selection === undefined ? await measure("terim yazımı denetimi", async () => termFindings(text, idx, d.terms ?? {}, own), (f) => ({ bulgu: f.length, ...size() })) : [];
-  renderFixes(fixes, selection);
+  const short = selection !== undefined && selection.trim().split(/\s+/).length <= 4;
+  const keys = selection === undefined ? [] : [...new Set([...fixes.map((f) => f.key), ...(short ? keysIn(selection, idx) : [])])];
+  const recount = () => void showEverywhere(keys, new Set(short ? fixes.map((f) => f.doubt) : []));
+  renderFixes(fixes, selection, recount);
+  recount();
   const list = $("terms-list");
   list.replaceChildren(...found.map(findingRow));
   const chosen = Object.keys(d.terms?.prefer ?? {}).length;
@@ -320,6 +393,7 @@ export async function checkFromMenu(): Promise<void> {
 }
 
 async function lookup(q: string): Promise<void> {
+  clearAll();
   $("terms-fixes").replaceChildren();
   if (q.trim().length < 2) {
     $("terms-list").replaceChildren();

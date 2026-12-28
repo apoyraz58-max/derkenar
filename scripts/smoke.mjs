@@ -1207,6 +1207,17 @@ try {
     await page.evaluate(() => { window.__doc.selText = "kelam"; });
     await page.click("#terms-apply");
     await page.waitForFunction(() => window.__doc.flow.find((x) => x.istilah)?.text === "Burada kelâm geçer.", null, { timeout: 8000 }).catch(async () => fail(`seçimde değiştirme: ${await textOf()}`));
+    // Bütün belgede: seçilen kelime sayılır, her çekimi listelenir, hepsi birden değişir; tırnak içindeki işaretsizdir.
+    await setText("Burada kelam geçer; kelamın konusu, kelamın usulü ve kelâm. “Eski kelamı oku.”");
+    await page.evaluate(() => { window.__doc.selText = "kelam"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-all li:has-text('kelamın → kelâmın (2)')", { timeout: 15000 }).catch(async () => fail(`bütün belgede: ${await page.textContent("#terms-all")}`));
+    if (!/"kelâm" \d+ yerde geçiyor, \d+ yerde yazılışı farklı/.test(await page.textContent("#terms-all"))) fail(`bütün belgede sayı: ${await page.textContent("#terms-all")}`);
+    if (await page.locator("#terms-all li", { hasText: "kelamı →" }).locator("input").isChecked()) fail("tırnak içinde geçen yazılış işaretli geldi");
+    if (process.env.SHOT_TERMS_ALL) await page.locator("#terms-box").screenshot({ path: process.env.SHOT_TERMS_ALL });
+    await page.click("#terms-all-apply");
+    await page.waitForSelector("#message:has-text('Bütün belgede 3 yer değiştirildi')", { timeout: 15000 }).catch(async () => fail(`tümünü değiştir: ${await page.textContent("#message")}`));
+    if ((await textOf()) !== "Burada kelâm geçer; kelâmın konusu, kelâmın usulü ve kelâm. “Eski kelamı oku.”") fail(`tümünü değiştir metni: ${await textOf()}`);
     // Ayınlı yazılmış kelime: DİA'nın düz yazımı önerilir; terim maddesine sayfa aralığıyla atıf yapılır.
     await setText("Burada ta‘rîf geçer.");
     await page.evaluate(() => { window.__doc.selText = "ta‘rîf"; });

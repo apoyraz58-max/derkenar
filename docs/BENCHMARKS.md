@@ -1425,3 +1425,9 @@ Yerleşik katalogun tamamı (1.248.702 makale, 222.134 kitap; aynı kapsayıcı,
 
 Başlıktan önce dergi adına bakıldığı için gerçek kayıtlarda hata daha azdır (makalelerin %66'sı dergi adından).
 Word'de ölçülmedi.
+
+### Terimler: bütün belgede sayma (0.5.0-beta.3.44)
+
+Node'da, DİA verisiyle, 4,1 milyon karakterlik yapay metinde: bir terimin sayılması ve farklı yazılışlarının
+bulunması 2,4–2,6 sn (iki koşu). Yalnız seçili metin denetlenince çalışır. Word'den metni okuma süresi dahil
+değildir; gerçek Word'de ölçülmedi.

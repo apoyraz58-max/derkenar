@@ -781,6 +781,33 @@ export function definedWith(selected: string, index: TermIndex, limit = 6): Term
   return [...out.values()].sort((a, b) => a.title.localeCompare(b.title, "tr")).slice(0, limit);
 }
 
+/** Seçilen sözdeki terimlerin anahtarları (`TermFix.key` ile aynı). */
+export function keysIn(text: string, index: TermIndex): string[] {
+  const phrases = phraseHits(text, index);
+  const inside = within(phrases.map((p) => [p.at, p.end] as const));
+  return [...new Set([...phrases.map((p) => p.key), ...termHits(text, index).filter((h) => !inside(h.at) && SUFFIX.test(spellingKey(h.token.slice(h.stem.length)))).map((h) => h.key)])];
+}
+
+export interface TermEverywhere {
+  /** Belgede bu terimlerin bütün geçişleri, doğru yazılanlar dahil (atıflar ve kaynakça hariç). */
+  total: number;
+  /** Yazımı uymayanlar; kelimenin her çekimi ayrı satırdır. */
+  fixes: TermFix[];
+}
+
+/** Bir ya da birkaç terimin bütün belgedeki geçişleri ve düzeltilecek yazılışları. */
+export function everywhere(text: string, index: TermIndex, corpus: TermCorpus, doc: DocTerms, exclude: string, keys: readonly string[]): TermEverywhere {
+  const want = new Set(keys);
+  const count = (t: string): number => {
+    const phrases = phraseHits(t, index);
+    const inside = within(phrases.map((p) => [p.at, p.end] as const));
+    let n = phrases.filter((p) => want.has(p.key)).length;
+    for (const h of termHits(t, index)) if (!inside(h.at) && want.has(h.key) && SUFFIX.test(spellingKey(h.token.slice(h.stem.length)))) n++;
+    return n;
+  };
+  return { total: Math.max(0, count(text) - (exclude ? count(exclude) : 0)), fixes: termFixes(text, index, corpus, doc, exclude).filter((f) => want.has(f.key) && f.count > 0) };
+}
+
 /** Düzeltme işareti ya da ayınla başka bir kelime olanlar: iki yazılışı da doğrudur. */
 const PAIRS = new Set(("adem adet aciz ala alem ali ama ari asli asik askar atif batin dahi dar dava hak hakim hal hala haya hayal ilmi kar katil mani nar nasir rahim resmi sahi sair sadik sura tabi tabii uzman vakif varis yad yar zati").split(" "));
 
