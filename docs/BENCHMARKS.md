@@ -1,5 +1,15 @@
 # Performans hedefleri ve ölçümler
 
+### 2026-12-27 — W3.07 kitap adları denetimi (çekirdek, Node)
+
+`node scripts/bench-eseradi.mjs`; 4,13 milyon karakter (DİA'nın kısa tanımları art arda), 13.968 ayrı ad
+ve 5.000 yapay kayıt, n=3 ortanca: dizin 1,0 sn, denetim 2,9 sn. Word'den okuma ve italik sorgusu
+bunun dışındadır; gerçek Word'de ölçülmedi. `istilah/eserler.json` 0,95 MB (gzip ≈0,26 MB), yalnız
+denetim istenince yüklenir.
+
+DİA usulüne çevirinin doğruluğu: hem DİA'da maddesi hem katalogda kaydı olan 363 eserden 356'sında
+çevrilen ad DİA başlığıyla büyük-küçük harf dışında harfi harfine aynı; 7'sinde fark var.
+
 ### 2026-12-22 — W2.06 hızlı atıf (taklit Word, yerel sunucu)
 
 Boş belge, 6 sorgu, birer kez; Chromium. Ağ gecikmesi yok: gerçek bağlantıda ilk satır daha geç gelir.
@@ -1399,3 +1409,19 @@ Metin: DİA'nın kısa tanımları (yaklaşık 182.000 kelime, 17.068 paragraf) 
 
 Doğruluk: DİA'nın kendi metninde 56 bildirim (çoğu DİA'nın eser adlarındaki yazılışı); düzeltme
 işaretleri silinmiş aynı metinde tek kelime önerilerinin 2.880'i DİA'nın aslıyla aynı, 30'u farklı.
+
+## 27 Aralık 2026 — Katalogda alan süzgeci (W3.02, AC-W3.02-11)
+
+Yerleşik katalogun tamamı (1.248.702 makale, 222.134 kitap; aynı kapsayıcı, Node). Doğruluk: dergilerin beşte biri
+(adı alanını söyleyenler, 162.081 makale) eğitimden çıkarılıp yalnız başlıklarıyla sınıflandı.
+
+| Ölçüm | Sonuç |
+|---|---|
+| Verilen kararlarda doğru | %90,7 |
+| Belirsiz bırakılan (gizlenmez) | %20,3 |
+| Beşerî/sosyal makalenin tıp, fen ya da tarım sayılması | %0,62 |
+| Derlemeye eklenen süre (öğrenme ve sınıflama) | ≈40 sn |
+| `alan.json` (makale + kitap), gzip | ≈0,4 MB; yalnız süzgeç açılınca bir kez iner |
+
+Başlıktan önce dergi adına bakıldığı için gerçek kayıtlarda hata daha azdır (makalelerin %66'sı dergi adından).
+Word'de ölçülmedi.

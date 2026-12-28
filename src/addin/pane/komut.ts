@@ -266,6 +266,7 @@ function catalogSection(q: ReturnType<typeof parseQuick>, shown: readonly Item[]
   // A cilt was typed: an article or a madde (its cilt is the record's own) cannot be what is meant.
   if (q.volume) hits.sort((a, b) => Number(OWN_VOLUME.has(a.item.itemType)) - Number(OWN_VOLUME.has(b.item.itemType)));
   const rows = hits.map((x) => quickRow(x, q));
+  if (found.hidden) rows.push({ title: `Gizli alanlardan ${found.hidden.toLocaleString("tr-TR")} sonuç gösterilmiyor`, disabled: "Atıf sekmesinde katalog sonuçlarının üstündeki Alanlar'dan değiştirin." });
   if (found.failed) rows.push({ title: "Kataloglara ulaşılamadı, sonuçlar eksik olabilir", disabled: "Bağlantıyı denetleyin; künyenin tamamını yapıştırarak da atıf yapabilirsiniz" });
   return rows.length ? [head, ...rows] : [];
 }

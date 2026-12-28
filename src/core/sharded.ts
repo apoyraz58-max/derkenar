@@ -77,13 +77,15 @@ export async function shardedSearch<R>(
   limit: number,
   /** Az sonuçta: bir sözcük çıkarılarak bulunan kayıtlardan hangisi o sözcükle de tutar (ör. baş harfle yazılmış ad). */
   loose?: (r: R, word: string, rest: string[]) => boolean,
-): Promise<{ recs: R[]; total: number }> {
+  /** Gizlenen kayıtlar (alan süzgeci): aday olmadan önce elenir, yerlerini sıradakiler alır; sayısı `hidden`. */
+  hide?: (id: number) => boolean,
+): Promise<{ recs: R[]; total: number; hidden: number }> {
   const words = queryWords(q).filter((w) => w.length >= 3);
-  if (!words.length) return { recs: [], total: 0 };
+  if (!words.length) return { recs: [], total: 0, hidden: 0 };
   const m = await cat.loadMeta();
-  if (!m) return { recs: [], total: 0 };
+  if (!m) return { recs: [], total: 0, hidden: 0 };
   const parts = words.map((w) => shardsFor(w, m));
-  if (parts.some((p) => !p.length)) return { recs: [], total: 0 };
+  if (parts.some((p) => !p.length)) return { recs: [], total: 0, hidden: 0 };
   const shards = await Promise.all(parts.map(async (p) => (p.length === 1 ? cat.term(p[0]!) : Object.assign({}, ...(await Promise.all(p.map((s) => cat.term(s))))))));
   const inter = (lists: number[][]) => {
     const l = [...lists].sort((a, b) => a.length - b.length);
@@ -93,7 +95,8 @@ export async function shardedSearch<R>(
   const ids = inter(words.map((w, i) => postingsFor(w, shards[i]!)));
   const exact = inter(words.map((w, i) => (shards[i]![w] ? decodePostings(shards[i]![w]!) : postingsFor(w, shards[i]!))));
   const ex = new Set(exact);
-  const ordered = [...exact, ...ids.filter((id) => !ex.has(id))];
+  const all = [...exact, ...ids.filter((id) => !ex.has(id))];
+  const ordered = hide ? all.filter((id) => !hide(id)) : all;
   // Sıralama için ilk 40 aday indirilir (aynı parçadakiler tek istekte), tam tutan yazar/başlık öne alınır.
   const top = ordered.slice(0, 40);
   const get = async (id: number) => (await cat.chunk(Math.floor(id / m.per), m.records))[id % m.per]!;
@@ -107,7 +110,7 @@ export async function shardedSearch<R>(
     for (let i = 0; i < words.length; i++) {
       const rest = words.filter((_, j) => j !== i);
       const cand = inter(words.map((w, j) => (j === i ? null : postingsFor(w, shards[j]!))).filter((x): x is number[] => !!x))
-        .filter((id) => !seen.has(id))
+        .filter((id) => !seen.has(id) && !hide?.(id))
         .slice(0, 40);
       cand.forEach((id) => seen.add(id));
       for (const r of (await Promise.all(cand.map(get))).filter(Boolean)) {
@@ -118,5 +121,5 @@ export async function shardedSearch<R>(
       }
     }
   }
-  return { recs: ranked.slice(0, limit), total: ordered.length + extra };
+  return { recs: ranked.slice(0, limit), total: ordered.length + extra, hidden: all.length - ordered.length };
 }

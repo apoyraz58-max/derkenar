@@ -274,7 +274,12 @@ export const FAKE = String.raw`
       const startsWord = (s, i) => !(o && (o.matchPrefix || o.matchWholeWord)) || !isLetter(s[i - 1]);
       const endsWord = (s, i) => !(o && o.matchWholeWord) || !isLetter(s[i + t.length]);
       const occurrences = () => doc.flow.flatMap((x) => { if (x.cc || x.fn || typeof x.text !== "string") return []; const out = []; const hay = fold(x.text), needle = fold(t); let i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { if (startsWord(hay, i) && endsWord(hay, i)) out.push({ x, off: i }); i += t.length; } return out; });
+      // Italic places of a text are kept in x.italic ([start, end] pairs); null: only a part is italic, as in Word.
+      const slant = (x, a, b) => Object.defineProperties({}, { italic: { get: () => { const on = Array.from({ length: b - a }, (_, i) => (x.italic ?? []).some(([p, q]) => a + i >= p && a + i < q)); return on.every(Boolean) ? true : on.some(Boolean) ? null : false; }, set: (v) => { if (!v) throw new Error("fakeword: italic off"); (x.italic ??= []).push([a, b]); } } });
       return collection(occurrences().map((_, n) => ({
+        load() { return this; },
+        get font() { const o = occurrences()[n]; return slant(o.x, o.off, o.off + t.length); },
+        search(t2) { const o = occurrences()[n]; const i = o.x.text.slice(o.off, o.off + t.length).indexOf(t2); return collection(i < 0 ? [] : [{ text: t2, font: slant(o.x, o.off + i, o.off + i + t2.length) }]); },
         get text() { const o = occurrences()[n]; return o ? o.x.text.slice(o.off, o.off + t.length) : t; },
         select() { const { x, off } = occurrences()[n]; doc.searchSelected = { text: x.text.slice(off, off + t.length), n }; },
         parentContentControlOrNullObject: { isNullObject: true, tag: "", load() { return this; } },
@@ -334,6 +339,7 @@ export const FAKE = String.raw`
   // handler with the same name (two anonymous arrows included) is refused with a failed status.
   const selHandlers = [];
   const selHandler = () => selHandlers.forEach((h) => h());
+  window.__fireSelection = selHandler;
   window.Office = {
     onReady: (cb) => Promise.resolve().then(() => cb({ host: "Word" })),
     AsyncResultStatus: { Succeeded: "succeeded", Failed: "failed" },

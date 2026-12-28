@@ -1,5 +1,72 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.43 — Kitap adı önerisinde cilt ve sayfa
+
+- Düzeltme: kütüphanede adı "et-Takrîr, 1/11" gibi yeriyle kayıtlı eser, metindeki "et-Takrîr" yerine
+  cilt ve sayfasıyla öneriliyordu. Yer artık adın parçası sayılmaz.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.42 — Terimler: yazımı uygun ya da maddesi olmayan kelimede de atıf
+
+- Seçilen kelime çekimliyse de DİA maddesi bulunur; terim sayılmayan maddeler de çıkar (Nahiv).
+- DİA'da maddesi olmayan kelimede (mef‘ûl) kısa tanımında o kelime geçen maddeler gösterilir; **Sözlükte ara**
+  ile bulunan başka bir maddeye de atıf yapılır.
+- Tanımlı dipnotun kalıbı: Delâlet, “zihnin … mantık ve fıkıh terimi” olarak tanımlanır. Ayrıntılı bilgi için bk. …
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.41 — Kitap adları: transkripsiyonlu adlar ve seçimi izleme; kavram tanımı
+
+- Düzeltme: transkripsiyonlu kitap adı (Fetḥu’l-ḳadîr) karşılaştırılmadan "uygun" sayılıyordu. Artık
+  transkripsiyonlu hâliyle karşılaştırılır; farklıysa işaretsiz öneri çıkar.
+- Seçili metin denetlenince yazılışı uygun bulunan ad da, ölçüsüyle birlikte görünür. **Bunu yaz** ile
+  adın öbür biçimine geçilir (Fetḥu’l-ḳadîr ↔ Fethu’l-kadîr).
+- Seçili metin bir kez denetlendikten sonra, Kitap adları açıkken seçtiğiniz her yeni ad düğmeye basmadan
+  denetlenir; dipnotta da. Bütün belge denetlenmişse liste yerinde kalır.
+- Arapça kitap adlarında yalnız ilk kelime ve özel adlar büyük önerilir: Keşfü’z-zunûn, Ahkâmü’l-Kur’ân
+  (DİA'nın madde başlığındaki Keşfü’z-Zunûn değil). Metinde yalnız bu bakımdan farklı olan ad işaretsiz bildirilir.
+- Denetim → Terimler'de her maddenin yanında **Tanımıyla dipnot ekle**: dipnota DİA'nın kısa tanımını tırnak
+  içinde, ardından "Ayrıntılı bilgi için bk." ile maddenin atfını sayfa aralığıyla yazar. Tanım yalnız
+  DİA'dan gelir; DİA'da tanım yoksa düğme çıkmaz. Dipnotlu stillerde çalışır.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.40 — Kitap adlarını sağ tıktan ve dipnotta denetleme
+
+- Sağ tık → Künye → **Kitap adlarını denetle**: seçili metni, seçim yoksa bütün belgeyi denetler.
+- Word, dipnotun sağ tık menüsünü eklentilere açmıyor. Bu yüzden Terimleri denetle ve Kitap adlarını
+  denetle üst şeritte **Diğer Denetimler** altında da var; dipnotta seçili metinde de çalışır.
+  Kütüphaneyi Denetle de bu menüye taşındı.
+- Yalnız kitabın adı seçilince tek kelimelik ve küçük harfli yazım da tanınır (hidaye → Hidâye).
+- Yeni komutların gelmesi için Künye'nin yeniden kurulması gerekir; kütüphane ve belgeler etkilenmez.
+
+## 0.5.0-beta.3.39 — Kitap adları denetimi
+
+- Denetim sekmesinde **Kitap adları**: metinde geçen kitap adlarını DİA yazımıyla karşılaştırır
+  (Keşfüz-zunun → Keşfü’z-Zunûn). Ek korunur.
+- Yaklaşık 14 bin ayrı ad tanınır: DİA'nın eser maddeleri, şahıs maddelerinin kısa tanımlarında geçen
+  eserler, Şamile ve OpenITI kataloğundaki 11.361 eser ve sizin kayıtlarınız. DİA'da olmayan ad DİA
+  usulüyle yazılır (Fethu’l-bârî).
+- Kitap Şamile'de daha uzun adla geçiyorsa DİA'daki ad ile Şamile'deki tam ad arasında seçim yaparsınız;
+  **Önerilen ad** ile hangisinin önce geleceğini belirlersiniz.
+- İtalik yazılmamış kitap adlarını listeler, istediklerinizi italik yapar; ek italik olmaz.
+- Yalnız işaretledikleriniz değişir. Kitap adı olduğu kesin olmayan yerler işaretsiz gelir;
+  **Böyle kalsın** dediğiniz ad o belgede bir daha bildirilmez.
+- Atıf yaptığınız kaydın adı DİA'dan farklıysa bildirilir, kayıt değiştirilmez.
+
+## 0.5.0-beta.3.38 — Katalogda alan süzgeci
+
+- Atıf sekmesinde katalog sonuçlarının üstünde **Alanlar**: istemediğiniz bilim alanlarını gizlersiniz.
+  **İlahiyat ve beşerî bilimler** düğmesi tıp, fen–mühendislik ve tarım kayıtlarını birden gizler.
+  Kapalı gelir; seçiminiz hatırlanır, Künye Komut'ta da geçerlidir.
+- Kaç sonucun gizlendiği yazılır; **Bu aramada göster** ile o arama için geri gelir.
+- Alan, dergi adından ve başlıktan tahmin edilir. Emin olunamayan kayıt gizlenmez.
+
+## 0.5.0-beta.3.37 — a.mlf. ön ekle birlikte
+
+- Aynı müellifin ikinci eserine ön ek konunca a.mlf. artık kaybolmaz: "…, 45. Ayrıca bk. a.mlf., …".
+  Ön ekte başka bir kişinin adı geçiyorsa karışmasın diye müellifin adı yazılır.
+- Ön eke elle "a.mlf." yazılınca müellifin adı ardından bir daha yazılmaz.
+- Önizleme ve atfın belgeye ilk yazılışı da a.mlf. gösterir; önceden güncellemeye kadar tam ad görünüyordu.
+
 ## 0.5.0-beta.3.36 — Var olan atfa kaynak ekleme, nokta ve noktalı virgül
 
 - Bir Künye atfının metni (ya da dipnot numarası) seçiliyken veya imleç atıftan ayrılmışken

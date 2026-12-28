@@ -115,6 +115,38 @@ export function termFromDia(e: DiaEntry, names?: WikidataNames): Term {
   };
 }
 
+/** DİA'nın tanımlarında cümle içinde küçük harfle geçen kelimeler: "Zihnin" küçülür, "İslâm" küçülmez. */
+export function commonWords(entries: readonly Pick<DiaEntry, "d">[]): Set<string> {
+  const out = new Set<string>();
+  for (const e of entries) for (const m of (e.d ?? "").matchAll(/(?<![\p{L}’'-])\p{Ll}[\p{L}‘ʿʾ]*/gu)) out.add(m[0]);
+  return out;
+}
+
+/**
+ * Tanımlı dipnotun atıftan önceki sözü: İstiare, “…” olarak tanımlanır. Ayrıntılı bilgi için bk.
+ * Tanım DİA'nın kısa tanımıdır, kelimesi kelimesine ve tırnak içinde; yalnız ilk harfi cümleye uyar ve
+ * son noktası düşer. Birden çok cümleli tanım olduğu gibi verilir. DİA'da tanım yoksa null (tanım üretilmez).
+ */
+export function definitionPrefix(t: Pick<Term, "title" | "definition">, common: ReadonlySet<string> = new Set()): string | null {
+  const d = t.definition
+    .replace(/<\/?[^>]*>/g, "")
+    .replace(/\s*Bu madde(?:nin yazımı güncellenmektedir| matbu nüshada .*? yer almıştır)\.?/gu, "")
+    .replace(/\s+/g, " ").trim();
+  if (!/\p{L}{2}/u.test(d)) return null;
+  // Alıntı içindeki tırnak tek tırnak olur.
+  const inner = d.replace(/“([^”]*)”/g, "‘$1’").replace(/"([^"]*)"/g, "‘$1’").replace(/\.$/, "");
+  const more = "Ayrıntılı bilgi için bk.";
+  if (/\p{Ll}{3,}[.!?] \p{Lu}/u.test(inner)) return `${t.title} şöyle tanımlanır: “${inner}.” ${more}`;
+  const text = inner.replace(/^(‘?)(\p{Lu}[\p{L}‘ʿʾ]*)(?![\p{L}‘ʿʾ’'])/u, (all, q: string, w: string) => {
+    const low = w.charAt(0).toLocaleLowerCase("tr") + w.slice(1);
+    // Çekimli kelimenin kökü de yeter ("Sayıların": sayı); nisbe (Mâlikî) ancak kendisi küçük geçiyorsa küçülür.
+    let known = common.has(low);
+    for (let n = low.length - 1; !known && n >= 4 && !low.endsWith("î"); n--) known = common.has(low.slice(0, n)) && SUFFIX.test(spellingKey(low.slice(n)));
+    return known ? q + low : all;
+  });
+  return `${t.title}, “${text}” olarak tanımlanır. ${more}`;
+}
+
 /**
  * Yazım anahtarı: büyük-küçük harf, düzeltme işareti (â î û), ayın/hemze ve kesme işaretleri
  * yok sayılır. ı/i, ö/o, ü/u, ş/s ayrı kalır: Türkçede ayrı harflerdir.
@@ -375,7 +407,7 @@ export interface PhraseHit {
 }
 
 /** Tamlamalar ve çok kelimeli terimler; en uzunu alınır. Yalnız harf-i tarifli olanlar bitişik de tanınır. */
-export function phraseHits(text: string, index: TermIndex): PhraseHit[] {
+export function phraseHits(text: string, index: TermIndex, maxWords = 7): PhraseHit[] {
   const out: PhraseHit[] = [];
   if (!index.phrases.size) return out;
   const { starts, longest } = lengths(index);
@@ -389,7 +421,7 @@ export function phraseHits(text: string, index: TermIndex): PhraseHit[] {
     let acc = "";
     let best: PhraseHit | null = null;
     let last = i;
-    for (let j = i; j < Math.min(tokens.length, i + 7); j++) {
+    for (let j = i; j < Math.min(tokens.length, i + maxWords); j++) {
       const w = tokens[j]!;
       if (j > i) {
         const before = tokens[j - 1]!;
@@ -617,7 +649,7 @@ function otherWord(h: TermHit, to: string, index: TermIndex, corpus: TermCorpus)
   return (corpus.stems.get(h.key)?.get(sameMark(h.spelling)) ?? 0) > 0 && (long(to) > long(h.token) || (first(to) && !first(h.token)));
 }
 
-const QUOTED = /“[^“”]{1,1500}”|«[^«»]{1,1500}»|"[^"\n]{1,1500}"/gu;
+export const QUOTED = /“[^“”]{1,1500}”|«[^«»]{1,1500}»|"[^"\n]{1,1500}"/gu;
 
 /**
  * Yazımı uymayan kelimeler: belge sözlüğündeki tercihe, yoksa DİA'nın tek yazılışına göre. Belgede
@@ -721,7 +753,32 @@ export function searchTerms(q: string, index: TermIndex, limit = 20): Term[] {
       if (!prev || rank < prev.rank) seen.set(t.id, { t, rank });
     }
   }
+  // Terim olmayan maddeler de (ilim, müessese, yer) atıf için bulunur, terimlerden sonra.
+  if (k.length > 2) for (const [key, ts] of index.titles) if (key.startsWith(k)) for (const t of ts) if (!seen.has(t.id)) seen.set(t.id, { t, rank: 3 });
   return [...seen.values()].sort((a, b) => a.rank - b.rank || a.t.title.localeCompare(b.t.title, "tr")).slice(0, limit).map((x) => x.t);
+}
+
+/** Seçilen sözün DİA maddeleri, terim olmasa da ve çekimliyse de ("nahivde" → Nahiv). En uzun başlık alınır. */
+export function articlesOf(selected: string, index: TermIndex): Term[] {
+  const k = spellingKey(selected.trim());
+  for (let n = k.length; n >= Math.min(MIN_STEM, k.length); n--) {
+    const found = index.titles.get(k.slice(0, n));
+    if (found?.length && (n === k.length || SUFFIX.test(k.slice(n)))) return found;
+  }
+  return [];
+}
+
+/** Kısa tanımında bu kelime geçen terim maddeleri: kendi maddesi olmayan kavram için ("nekre"). */
+export function definedWith(selected: string, index: TermIndex, limit = 6): Term[] {
+  const k = spellingKey(selected.trim());
+  if (/\s/.test(k) || k.length < MIN_STEM) return [];
+  const stem = k.length > MIN_STEM + 1 ? k.replace(/(?:y?[aeıiuü]|n[ıiuü]n)$/, "") : k;
+  const out = new Map<number, Term>();
+  for (const l of index.titles.values()) for (const t of l) {
+    if (t.basis === "madde" || out.has(t.id)) continue;
+    if ([...t.definition.matchAll(WORD)].some((m) => { const w = spellingKey(m[0]); return w.startsWith(stem) && (w === stem || SUFFIX.test(w.slice(stem.length))); })) out.set(t.id, t);
+  }
+  return [...out.values()].sort((a, b) => a.title.localeCompare(b.title, "tr")).slice(0, limit);
 }
 
 /** Düzeltme işareti ya da ayınla başka bir kelime olanlar: iki yazılışı da doğrudur. */

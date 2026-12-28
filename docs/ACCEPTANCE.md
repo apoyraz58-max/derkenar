@@ -197,6 +197,7 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.06-12 | Z | Cilt yazılmışsa makale ve ansiklopedi maddeleri kitapların altında sıralanır |
 | AC-W2.06-13 | Z | Atfın metni ya da dipnot numarası seçiliyken, imleç atıftan ayrılmışken "Atfa ekle" kaynağı düzenlenen atfa ekler; imleç başka bir atıftaysa ya da metin elle değiştirilmişse eklemez, nedenini söyler |
 | AC-W2.06-14 | Z | Ön ekli sonraki kaynağın önündeki işaret ön ekten belirlenir (nokta + büyük harf ya da noktalı virgül), kullanıcı değiştirebilir; eski atıflar ve metin içi stiller noktalı virgüllü kalır |
+| AC-W2.06-15 | Z | Aynı dipnotta aynı müellifin farklı eseri ön ekle de a.mlf. alır (ön ek bir ad taşımıyorsa); elle yazılmış a.mlf. adı ikiletmez; önizleme, ilk yazım ve güncelleme aynı metni verir |
 
 ## Evre 3 (W3) — Akademik bilgi altyapısı
 
@@ -248,6 +249,7 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.02-8 |  | TR Dizin, DergiPark, İSAM, YÖK Tez gibi Türkçe kaynaklar: erişim ve yeniden kullanım şartları incelenmeden eklenmez |
 | AC-W3.02-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; ağ istekleri Word'ün tarayıcı bileşeninde ölçülmüş |
 | AC-W3.02-10 | Z | Katalog sonuçları (kitap, makale) ilgi, yazar, başlık (A–Z, Türkçe alfabe, harf-i tarif ve ayn sayılmaz) ya da yıla (yeni önce) göre sıralanır. Seçici yalnız katalog sonucu varken görünür, seçim hatırlanır. Ek indirme yok: sıralama arama sırasında zaten indirilen en uygun 40 aday içindedir; daha çok kayıt eşleşmişse bu açıkça yazılır. Eksik yazar/yıl sona (kullanıcı bildirimi 2026-12-21) |
+| AC-W3.02-11 | Z | Katalog sonuçları isteğe bağlı olarak bilim alanına göre süzülür: kapalı gelir, seçim hatırlanır, gizlenen sonuç sayısı söylenir ve bir aramalık açılabilir. Alanı belirsiz kayıt ve ilahiyat sözcüğü taşıyan kayıt gizlenmez. Kaynak doğrulama ve baskı arama süzgeçten etkilenmez |
 
 #### W3.03 — Vefeyât şahıs otoritesi Word'de: ilmî ilişkiler ve kronoloji (2026-12-19)
 
@@ -312,6 +314,30 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-22 | Z | Belgedeki yazılış DİA'dakinden ayrıntılıysa (ta‘rîf → tarif) öneri gösterilir; bütün belgede işaretsiz, tek kelime seçiliyken işaretli; ayınlısı başka terim olana (câmi‘, i‘câz) öneri yapılmaz |
 | AC-W3.05-23 | Z | Terimin "Atıf yap" düğmesi DİA maddesine cilt/sayfa aralığıyla atıf ekler; hazırlanan başka atıf kaybolmaz; kayıtta sayfa yoksa söylenir |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
+| AC-W3.05-24 | Z | Tanımlı dipnot: DİA'nın kısa tanımı kelimesi kelimesine ve tırnak içinde (İstiare, “…” olarak tanımlanır. Ayrıntılı bilgi için bk.), ardından maddenin atfı; özel adla başlayan tanımın harfi küçülmez; DİA'da tanım yoksa tanım üretilmez; metin içi stilde eklenmez ve söylenir |
+| AC-W3.05-25 | Z | Yazımı uygun ya da çekimli kelimede de maddeye atıf yapılır; maddesi olmayan kelimede bu söylenir, tanımında geçtiği terimler gösterilir ve başka madde aranıp atıf yapılabilir |
+
+### W3.07 Kitap adları denetimi
+
+Kullanıcı isteği (2026-12-27). Yorum: metinde geçen eser adlarının yazılışı ve italikliği.
+
+| Kimlik | Tür | Kriter |
+| --- | --- | --- |
+| AC-W3.07-1 | Z | Ad yalnız DİA'nın eser maddelerinde, şahıs maddelerinin kısa tanımlarında, Şamile/OpenITI kataloğunda ya da kullanıcının kayıtlarında varsa tanınır; bilinmeyen ad için öneri üretilmez |
+| AC-W3.07-2 | Z | Farklı yazılış (düzeltme işareti, kesme, tire, ünlü ve sertleşme farkı) bulunur; ek ve büyük-küçük harf düzeni korunur; doğru yazılmış ad ve çeviri yazılı ad bildirilmez |
+| AC-W3.07-3 | Z | Ölçü DİA'dır; DİA'da yoksa katalogdaki ad DİA usulüyle, orada da yoksa kullanıcının kaydı. Kayda uyup DİA'dan ayrılan ad işaretsiz bildirilir |
+| AC-W3.07-4 | Z | Tek kelimelik ad, nisbe, sıradan söz öbeği, tırnak içi ve daha uzun bir adın parçası ya hiç alınmaz ya işaretsiz gelir |
+| AC-W3.07-5 | Z | İtalik olmayan yerler sayısıyla gösterilir; yalnız işaretliler italik olur, ek olmaz |
+| AC-W3.07-6 | Z | Künye'nin yazdığı atıf ve kaynakça ne sayılır ne değişir; kayıt adı değiştirilmez, yalnız bildirilir |
+| AC-W3.07-7 | Z | "Böyle kalsın" belgeyle saklanır, geri alınabilir |
+| AC-W3.07-9 | Z | Şamile'deki tam ad ayrı seçenektir; aynı adlı eserlerden DİA maddesinin müellifine ait olan gösterilir; kullanıcı önce hangisinin geleceğini seçer; doğru yazılmış ada tam ad yalnız işaretsiz önerilir |
+| AC-W3.07-10 | Z | DİA usulüne çeviri, DİA'da da maddesi olan eserlerle karşılaştırılarak ölçülmüş |
+| AC-W3.07-11 | Z | Sağ tıktan ve şeritten açılır; seçim varsa (dipnotta da) yalnız seçim denetlenir ve değişir; seçim değişmişse değişiklik yapılmaz ve söylenir |
+| AC-W3.07-12 | Z | Transkripsiyonlu ad transkripsiyonlu hâliyle karşılaştırılır; seçimde uygun bulunan ad ölçüsüyle ve öbür biçimiyle gösterilir |
+| AC-W3.07-13 | Z | Arapça adda yalnız ilk kelime ve özel adlar büyük önerilir; yalnız bu fark varsa öneri işaretsizdir |
+| AC-W3.07-14 | Z | Seçim denetlendikten sonra yeni seçim kendiliğinden denetlenir; bütün belgenin sonucu bu yolla silinmez |
+| AC-W3.07-15 | Z | Kaydın adına yazılmış cilt ve sayfa ("et-Takrîr, 1/11") öneriye girmez |
+| AC-W3.07-8 |  | Gerçek Word'de denenmiş |
 
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim
 

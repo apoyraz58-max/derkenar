@@ -1221,11 +1221,25 @@ try {
       const note = await page.evaluate((s) => { const d = window.__doc; const x = d.flow[d.flow.findIndex((y) => y.istilah) + 1]; return { text: x?.fn?.controls.map((c) => c.text).join("") ?? "", grew: d.flow.length - s.n }; }, saved);
       if (note.grew !== 1 || !/Ömer Türker, “Tarif”.*40\/28/.test(note.text)) fail(`terime atıf dipnotu: ${JSON.stringify(note)}`);
       console.log("term citation:", note.text);
+      // Tanımlı dipnot: DİA'nın kendi tanımı, sonra maddenin atfı.
+      await page.evaluate(() => { const d = window.__doc; document.querySelector("#message").textContent = ""; d.cursor = d.flow.findIndex((x) => x.istilah) + 1; });
+      await page.locator("#terms-list .term", { hasText: "Tarif" }).first().locator(".t-define").click();
+      await page.waitForSelector("#message:has-text('maddesine tanımıyla atıf yapıldı (40/28)')", { timeout: 20000 }).catch(async () => fail(`tanımlı dipnot: ${await page.textContent("#message")}`));
+      const defined = await page.evaluate(() => { const d = window.__doc; return d.flow[d.flow.findIndex((y) => y.istilah) + 1]?.fn?.controls.map((c) => c.text).join("") ?? ""; });
+      if (!/^Tarif, “bir [^”]+[^.”]” olarak tanımlanır\. Ayrıntılı bilgi için bk\. .*Türker, “Tarif”.*40\/28/.test(defined)) fail(`tanımlı dipnot metni: ${defined}`);
+      console.log("term definition:", defined);
     }
     // Kendi maddesi olmayan kelime: içinde geçtiği tamlama, öyle olduğu söylenerek gösterilir.
     await page.evaluate(() => { window.__doc.selText = "umûm"; });
     await page.click("#terms-run-selection");
     await page.waitForSelector("#terms-list:has-text('kendi maddesi yok'):has-text('Umûmü’l-Belvâ')", { timeout: 8000 }).catch(async () => fail(`umûm: ${await page.textContent("#terms-list")}`));
+    // DİA'da maddesi olmayan kelime: söylenir, başka maddeyi arayıp atıf yapma yolu açık kalır.
+    await page.evaluate(() => { window.__doc.selText = "Mef‘ûle"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-none", { timeout: 8000 }).catch(async () => fail(`maddesiz kelime: ${await page.textContent("#terms-list")}`));
+    await page.fill("#terms-q", "nahiv");
+    await page.waitForSelector("#terms-list .term:has-text('Nahiv') .t-cite", { timeout: 8000 }).catch(async () => fail(`nahiv araması: ${await page.textContent("#terms-list")}`));
+    await page.fill("#terms-q", "");
     await page.evaluate(() => { window.__doc.selText = ""; });
     await setText(before);
     await page.click("#terms-run");
@@ -1242,6 +1256,50 @@ try {
     await page.locator("#terms-list .t-reset").click();
     await page.waitForFunction(() => !JSON.parse(window.__doc.settings.derkenar ?? "{}").terms, null, { timeout: 8000 }).catch(() => fail("belge sözlüğü sıfırlanmadı"));
     await page.evaluate(() => { const d = window.__doc; d.flow.splice(d.flow.findIndex((x) => x.istilah), 1); });
+    // Kitap adları (W3.07): yazılış ve italik; yalnız işaretliler değişir, ek italik olmaz, "Böyle kalsın" belgeyle saklanır.
+    {
+      const text = "Müellif Keşfüz-zunun’da ve el-Hidâye’de anlatır; el-Müstasfâ da böyledir.";
+      await page.evaluate((t) => { const at = t.indexOf("el-Müstasfâ"); window.__doc.flow.push({ kind: "text", text: t, kitap: true, italic: [[at, at + 11]] }); }, text);
+      const now = () => page.evaluate(() => { const x = window.__doc.flow.find((y) => y.kitap); return { text: x.text, italic: x.italic.map(([a, b]) => x.text.slice(a, b)) }; });
+      const saw = (sel, why) => page.waitForSelector(sel, { timeout: 30000 }).catch(async () => fail(`${why}: ${await page.textContent("#titles-box")}`));
+      await page.click("#titles-box summary");
+      await page.click("#titles-run");
+      await saw("#titles-out li:has-text('Keşfüz-zunun’da'):has(option:first-child:has-text('Keşfü’z-zunûn’da (DİA)')):has(option:has-text('Keşfü’z-zunûn an esâmi’l-kütüb ve’l-fünûn’da (Şamile, tam ad'))", "kitap adı ya da Şamile seçeneği bulunmadı");
+      await saw("#titles-out li:has-text('el-Hidâye’de (1)')", "italik olmayan kitap adı bulunmadı");
+      if (await page.locator("#titles-out li", { hasText: "Müstasfâ" }).count()) fail("italik yazılmış ad italik değil sayıldı");
+      if ((await now()).text !== text) fail("kitap adı denetimi metni değiştirdi");
+      if (process.env.SHOT_TITLES) await page.locator("#titles-box").screenshot({ path: process.env.SHOT_TITLES });
+      for (const li of await page.locator("#titles-out section:first-child li").all()) if (!(await li.textContent()).includes("Keşfüz-zunun")) await li.locator("input").uncheck();
+      await page.click("#titles-apply");
+      await saw("#titles-out:not(:has-text('Keşfüz-zunun'))", "kitap adı düzeltilmedi");
+      if ((await now()).text !== text.replace("Keşfüz-zunun", "Keşfü’z-zunûn")) fail(`kitap adı düzeltmesi: ${(await now()).text}`);
+      await page.locator("#titles-out li", { hasText: "Keşfü’z-zunûn’da" }).locator(".t-skip").click();
+      await saw("#titles-reset", "bırakılan kitap adı saklanmadı");
+      await page.click("#titles-italic");
+      await saw("#titles-out:not(:has-text('el-Hidâye’de'))", "italik yapılmadı");
+      const it = await now();
+      if (!it.italic.includes("el-Hidâye") || it.italic.some((x) => x.includes("’de") || x.includes("zunûn"))) fail(`italik yerler: ${JSON.stringify(it)}`);
+      // Seçili metin (dipnotta da seçim böyle okunur): yalnız o denetlenir; seçim yoksa söylenir.
+      await page.evaluate(() => { window.__doc.selText = "Hidaye"; });
+      await page.click("#titles-run-selection");
+      await saw("#titles-summary:has-text('Seçili metinde 1 kitabın adı')", "seçili kitap adı tanınmadı");
+      await saw("#titles-out li:has-text('Hidaye'):has-text('Hidâye') input:checked", "seçili kitap adı önerisi işaretli değil");
+      // Çeviri yazılı doğru ad: neyin uygun bulunduğu ve öbür yazılışı görünür; yeni seçim düğmesiz denetlenir.
+      await page.evaluate(() => { window.__doc.selText = "Fetḥu’l-ḳadîr’de"; window.__fireSelection(); });
+      await saw("#titles-right li:has-text('Fetḥu’l-ḳadîr’de'):has-text('Fethu’l-kadîr’de'):has(button:text-is('Bunu yaz'))", "yeni seçim izlenmedi ya da uygun ad gösterilmedi");
+      await page.evaluate(() => { window.__doc.selText = ""; });
+      await page.click("#titles-run-selection");
+      await saw("#titles-summary:has-text('seçili metin yok')", "boş seçim söylenmedi");
+      await page.selectOption("#titles-prefer", "samile");
+      await page.click("#titles-run");
+      await saw("#titles-out li:has-text('el-Hidâye’de'):has(strong:text-is('el-Hidâye fî şerhi Bidâyeti’l-mübtedî’de')):has-text('Şamile, tam ad; Mergīnânî')", "Şamile'deki tam ad önerilmedi");
+      if (await page.locator("#titles-out section:first-child li", { hasText: "el-Hidâye’de" }).locator("input").isChecked()) fail("doğru yazılmış ada tam ad işaretli önerildi");
+      await page.selectOption("#titles-prefer", "dia");
+      await page.click("#titles-reset");
+      await saw("#titles-out li:has-text('Keşfü’z-zunûn’da')", "bırakılan ad geri gelmedi");
+      await page.click("#titles-box summary");
+      await page.evaluate(() => { const d = window.__doc; d.flow.splice(d.flow.findIndex((x) => x.kitap), 1); });
+    }
     // Kavram dizini: tarama, kendi kavramı, sayfa sınırını aşan paragraf, yeniden kurma ve kaldırma.
     const flowBefore = await page.evaluate(() => { const d = window.__doc; window.__desktopWas = d.desktop; return d.flow.length; });
     await page.click("#concepts-box summary");
@@ -1282,6 +1340,16 @@ try {
       await t.addInitScript((v) => { const i = setInterval(() => { if (window.__doc) { window.__doc.selText = v; clearInterval(i); } }, 1); }, sel);
       await t.goto(base + "taskpane.html?action=terms");
       await t.waitForFunction((w) => document.querySelector("#terms-box").open && document.querySelector("#terms-summary").textContent.includes(w), want, { timeout: 30000 }).catch(async () => fail(`sağ tık (${sel || "seçimsiz"}): ${await t.textContent("#terms-summary")}`));
+      await c.close();
+    }
+    // Sağ tık ya da şerit → Kitap adlarını denetle.
+    {
+      const c = await browser.newContext();
+      const t = await c.newPage();
+      await t.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+      await t.addInitScript(() => { const i = setInterval(() => { if (window.__doc) { window.__doc.selText = "Keşfüz-zunun"; clearInterval(i); } }, 1); });
+      await t.goto(base + "taskpane.html?action=titles");
+      await t.waitForFunction(() => document.querySelector("#titles-box").open && document.querySelector("#titles-out").textContent.includes("Keşfü’z-zunûn (DİA)"), null, { timeout: 30000 }).catch(async () => fail(`kitap adları komutu: ${await t.textContent("#titles-box")}`));
       await c.close();
     }
     await page.click("#tab-atif");
@@ -1330,6 +1398,26 @@ try {
     if (books.rows.length <= 15 && !books.note.includes("sıralandı") && (await page.locator("#outside-offer .outside").count()) <= shownBefore) fail("sorted catalog shows no more candidates and says nothing");
     if (await page.evaluate(() => localStorage.getItem("derkenar.katalogSirasi")) !== "yil") fail("catalog sort not remembered");
     await page.selectOption("#catalog-sort", "ilgi");
+    // Alan süzgeci: isteğe bağlı; seçilince tıp/fen kayıtları gizlenir, sayısı söylenir, bir aramada geri açılır, seçim hatırlanır.
+    await page.fill("#q", "hipertansiyon");
+    await page.locator("#catalog-fields").waitFor({ timeout: 8000 }).catch(() => fail("no field filter"));
+    const articles = () => page.locator("#outside-offer .outside").count();
+    const med = await articles();
+    if (med < 10 || await page.locator(".fields-note").count()) fail(`field filter not off by default (${med})`);
+    await page.click("#catalog-fields summary");
+    await page.click("#alan-beseri");
+    await page.locator(".fields-note", { hasText: "sonuç gösterilmiyor" }).waitFor({ timeout: 8000 }).catch(async () => fail(`fields not hidden: ${await page.textContent("#outside-offer")}`));
+    if ((await articles()) >= med) fail("medical articles still listed");
+    if (process.env.SHOT_FIELDS) await page.screenshot({ path: process.env.SHOT_FIELDS });
+    if (await page.evaluate(() => localStorage.getItem("derkenar.gizliAlanlar")) !== "smz") fail("hidden fields not remembered");
+    await page.locator(".fields-note button").click();
+    await page.waitForFunction((k) => document.querySelectorAll("#outside-offer .outside").length >= k, med, { timeout: 8000 }).catch(() => fail("hidden results not shown again"));
+    await page.fill("#q", "tasavvuf");
+    await page.locator("#outside-offer .outside").first().waitFor({ timeout: 8000 });
+    await page.click("#alan-hepsi");
+    if (await page.evaluate(() => localStorage.getItem("derkenar.gizliAlanlar")) !== "") fail("field filter not cleared");
+    await page.locator("#outside-offer .outside").first().waitFor({ timeout: 8000 });
+    await page.click("#catalog-fields summary");
     await page.fill("#q", "");
     if (await page.locator("#catalog-sort").count()) fail("catalog sort control without catalog results");
   }

@@ -7,14 +7,14 @@
  * work's title keeps its own spelling. Nothing is changed by itself: the user goes to each place,
  * or chooses the words to change from a list and applies them (Word's undo takes it back).
  */
-import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, buildCorpus, buildIndex, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
+import { type DocTerms, type Term, type TermCorpus, type TermFinding, type TermFix, type TermIndex, type WikidataNames, articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, mixedSpellings, replacements, searchTerms, spellingKey, phraseHits, termFindings, termFixes, termHits } from "../../core/istilah.js";
 import { htmlToText } from "../../core/html.js";
 import * as word from "../word.js";
 import { measure } from "../perf.js";
 import { diaItem } from "../../core/builtin.js";
 import { diaEntries } from "./builtin.js";
 import { citeNow, renderBasket } from "./cite.js";
-import { $, S, doc, h, run, serial, setMessage } from "./core.js";
+import { $, S, doc, getRenderer, h, run, serial, setMessage } from "./core.js";
 
 async function wikidataNames(): Promise<Record<string, WikidataNames>> {
   try {
@@ -49,11 +49,16 @@ function namesLine(n: WikidataNames): HTMLElement {
   );
 }
 
+let common: Set<string> | null = null;
+
 /**
  * Atıf yap: DİA's article on the term is cited where the cursor is (after the selected word), with the
- * article's own page range. The work enters the library like any other the user cites.
+ * article's own page range. With `define` the note opens with DİA's own short definition of the term. The work enters the library like any other the user cites.
  */
-async function citeTerm(t: Term): Promise<void> {
+async function citeTerm(t: Term, define = false): Promise<void> {
+  const prefix = define ? definitionPrefix(t, (common ??= commonWords(await diaEntries()))) : null;
+  if (define && !prefix) return setMessage(`DİA'nın elimizdeki verisinde "${t.title}" maddesinin tanımı yok; tanım eklenmedi.`, "warning");
+  if (define && !(await getRenderer()).meta.note) return setMessage("Tanım yalnız dipnotlu stilde eklenir. Bu belgenin stili metin içi atıf kullanıyor.", "warning");
   const e = (await diaEntries()).find((x) => x.n === t.id);
   if (!e) return setMessage("DİA maddesinin künyesi yüklenemedi (bağlantıyı denetleyin).", "warning");
   const io = await import("./io.js");
@@ -63,7 +68,7 @@ async function citeTerm(t: Term): Promise<void> {
   const kept = !S.editing && S.basketDirty ? S.basket.map((r) => ({ ...r })) : [];
   await serial(() => word.trimSelection());
   // insert() reports its own trouble (a text box, a citation edited by hand); it is not covered by "eklendi".
-  const done = await citeNow([{ id: item.key, ...(e.pg ? { locator: e.pg } : {}) }]);
+  const done = await citeNow([{ id: item.key, ...(e.pg ? { locator: e.pg } : {}), ...(prefix ? { prefix } : {}) }]);
   if (!done) return;
   if (kept.length) {
     S.basket = kept;
@@ -71,7 +76,7 @@ async function citeTerm(t: Term): Promise<void> {
     renderBasket();
   }
   const where = [e.v && e.pg ? `${e.v}/${e.pg}` : e.v ?? e.pg].filter(Boolean).join("");
-  if (!$("message").textContent?.trim()) setMessage(`DİA'nın "${t.title}" maddesine atıf yapıldı${where ? ` (${where})` : ""}.${e.pg ? "" : " Maddenin sayfası kayıtta yok; dipnota kendiniz ekleyin."}${e.r?.length ? ` Kontrol edilecek: ${e.r.join("; ")}.` : ""}`, e.pg && !e.r?.length ? "success" : "warning");
+  if (!$("message").textContent?.trim()) setMessage(`DİA'nın "${t.title}" maddesine ${define ? "tanımıyla " : ""}atıf yapıldı${where ? ` (${where})` : ""}.${e.pg ? "" : " Maddenin sayfası kayıtta yok; dipnota kendiniz ekleyin."}${e.r?.length ? ` Kontrol edilecek: ${e.r.join("; ")}.` : ""}`, e.pg && !e.r?.length ? "success" : "warning");
 }
 
 function termLine(t: Term): HTMLElement {
@@ -81,7 +86,7 @@ function termLine(t: Term): HTMLElement {
     t.disciplines.length ? h("span", { class: "muted" }, ` · ${t.disciplines.join(", ")}`) : null,
     h("div", { class: "small" }, t.definition),
     t.names ? namesLine(t.names) : h("div", { class: "small muted" }, "Arapça ve İngilizce ad: kaynakta yok."),
-    h("div", {}, h("button", { type: "button", class: "link t-cite", title: "İmlecin bulunduğu yere, seçili kelime varsa hemen ardına, DİA'nın bu maddesine sayfa aralığıyla atıf ekler", onclick: () => void citeTerm(t).catch((e: unknown) => setMessage(`Atıf yapılamadı: ${e instanceof Error ? e.message : String(e)}`, "error")) }, `Atıf yap${t.source.pages ? ` (${[t.source.volume, t.source.pages].filter(Boolean).join("/")})` : ""}`)),
+    h("div", {}, h("button", { type: "button", class: "link t-cite", title: "İmlecin bulunduğu yere, seçili kelime varsa hemen ardına, DİA'nın bu maddesine sayfa aralığıyla atıf ekler", onclick: () => void citeTerm(t).catch((e: unknown) => setMessage(`Atıf yapılamadı: ${e instanceof Error ? e.message : String(e)}`, "error")) }, `Atıf yap${t.source.pages ? ` (${[t.source.volume, t.source.pages].filter(Boolean).join("/")})` : ""}`), ...(definitionPrefix(t) ? [" · ", h("button", { type: "button", class: "link t-define", title: "Dipnota önce DİA'nın bu maddedeki kısa tanımını tırnak içinde, sonra \"Ayrıntılı bilgi için bk.\" ile maddenin atfını yazar", onclick: () => void citeTerm(t, true).catch((e: unknown) => setMessage(`Tanım eklenemedi: ${e instanceof Error ? e.message : String(e)}`, "error")) }, "Tanımıyla dipnot ekle")] : [])),
     h("div", { class: "small muted" },
       `DİA${where ? `, ${where}` : ""}`,
       ...(t.source.web ? [" · ", h("a", { href: DIA_WEB + t.source.web, target: "_blank", rel: "noopener noreferrer" }, "Madde")] : []),
@@ -141,7 +146,7 @@ function replacePreview(f: TermFinding, target: string, box: HTMLElement): void 
 }
 
 /** "Göster": selects the next place in the document where a word starts with this spelling. */
-function goButton(text: string): HTMLElement {
+export function goButton(text: string): HTMLElement {
   return h("button", {
     type: "button", class: "link t-go", title: "Belgede bu yazılışın geçtiği sonraki yeri seçer",
     onclick: () => void run("Aranıyor", async () => {
@@ -277,11 +282,22 @@ export async function check(scope: "document" | "selection" | "auto" = "document
     // A word or two: what DİA says about the term is shown too.
     if (s.split(/\s+/).length <= 4) {
       const terms = new Map([...(idx.titles.get(spellingKey(s)) ?? []), ...phraseHits(s, idx).map((p) => p.term), ...termHits(s, idx).flatMap((x) => ownTerms(idx.terms.get(x.key) ?? [], x.key).exact)].map((t) => [t.id, t]));
+      if (!terms.size) for (const t of articlesOf(s, idx)) terms.set(t.id, t);
       // Only when the word has no article of its own: the compounds it is part of, said to be so.
       const parts = terms.size ? [] : termHits(s, idx).flatMap((x) => idx.terms.get(x.key) ?? []);
       list.replaceChildren(...[...terms.values()].slice(0, 6).map(termLine),
         ...(parts.length ? [h("li", { class: "small muted" }, "DİA'da bu kelimenin kendi maddesi yok; içinde geçtiği terimler:"), ...parts.slice(0, 6).map(termLine)] : []));
-      if (!terms.size && !parts.length) $("terms-summary").textContent += " Seçimde DİA'nın terim maddesi olan bir kelime bulunamadı.";
+      if (!terms.size && !parts.length) {
+        // The user can still cite: an article whose definition has the word, or any article found by name.
+        const near = definedWith(s, idx);
+        $("terms-summary").textContent += " Elimizdeki DİA listesinde bu kelimenin maddesi yok.";
+        list.replaceChildren(
+          ...(near.length ? [h("li", { class: "small muted" }, "Kısa tanımında bu kelime geçen maddeler:"), ...near.map(termLine)] : []),
+          h("li", { class: "small", id: "terms-none" }, "Konunun işlendiği başka bir maddeye atıf yapmak için maddenin adını yukarıdaki Sözlükte ara kutusuna yazın, çıkan maddede Atıf yap'a basın. Atıf, belgede seçili kelimenin ardına girer."));
+        const q = $<HTMLInputElement>("terms-q");
+        q.value = "";
+        q.focus({ preventScroll: true });
+      }
     }
     return;
   }
@@ -312,7 +328,7 @@ async function lookup(q: string): Promise<void> {
   }
   const idx = await loadIndex();
   const hits = searchTerms(q, idx);
-  $("terms-summary").textContent = hits.length ? `Sözlükte ${hits.length} madde (DİA).` : "Sözlükte yok. Sözlük DİA'nın terim, ilim ya da bir ilmin kavramı olarak tanımladığı maddelerdir.";
+  $("terms-summary").textContent = hits.length ? `Sözlükte ${hits.length} madde (DİA).` : "DİA'da bu adla başlayan madde bulunamadı (şahıs ve eser maddeleri burada aranmaz; onları Atıf sekmesinde arayın).";
   $("terms-list").replaceChildren(...hits.map(termLine));
 }
 

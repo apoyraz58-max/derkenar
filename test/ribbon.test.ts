@@ -68,6 +68,9 @@ describe("one ribbon for Künye and Vefeyât", () => {
     expect(xml).toContain('<Item id="Vefeyat.C.Insert">');
     expect(xml).toMatch(/<Item id="[^"]*Ctx\.Terms">/);
     expect(xml).toContain("taskpane.html?action=terms");
+    // Word shows no add-in items on a footnote's own context menu: the two checks are on the ribbon as well.
+    for (const id of ["Ctx.Terms", "Ctx.Titles", "Checks.Terms", "Checks.Titles", "CheckLib"]) expect(xml).toContain(`<Item id="Derkenar.${id}">`);
+    expect(xml).toContain("taskpane.html?action=titles");
   });
 
   it("fits the ribbon of the user's screen without Word squeezing it", () => {

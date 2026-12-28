@@ -3,6 +3,7 @@
  * the Word layer reads the citation controls in document order, this module
  * decides which ones change, and the Word layer writes only those.
  */
+import { mayNameSomeone, splitSameAuthor } from "./ayirac.js";
 import { plainTranscription } from "./transcription.js";
 import { applyEditionMarks, editionMarks } from "./nesir.js";
 import { type Bibliography, type OrderedCitation, Renderer } from "./engine.js";
@@ -352,18 +353,23 @@ const authorsOf = (item: Item | undefined) => (item ? item.creators.filter((c) =
  * İSNAD: in one footnote, a consecutive *different* work by the same author
  * gets "a.mlf." (aynı müellif) instead of the name: "…, 56; a.mlf., “İlk
  * Mürciî…”". A second place in the same work is not a.mlf. (guide, s. 65;
- * changes list: "aynı yazara ait farklı eserlere").
+ * changes list: "aynı yazara ait farklı eserlere"). A prefix stays before it
+ * ("bk. a.mlf., …"), unless it may name another person, whom "a.mlf." would then mean.
+ * "a.mlf." typed into the prefix by the user is not followed by the name again.
  */
 export function withSameAuthor(refs: readonly CiteRef[], items: Record<string, Item>, lang = "tr-TR"): CiteRef[] {
   // Two records of one work (entered twice) are still one work.
   const title = (id: string) => fold(items[id]?.fields.title ?? "").replace(/[^\p{L}\p{N}]+/gu, "");
   return refs.map((r, i) => {
     const prev = refs[i - 1];
-    if (i === 0 || !prev || r["suppress-author"] || r.prefix || r.id === prev.id || (title(r.id) && title(r.id) === title(prev.id))) return r;
+    if (i === 0 || !prev || r["suppress-author"]) return r;
+    const { words, same } = splitSameAuthor(r.prefix);
+    if (!same && (mayNameSomeone(words) || r.id === prev.id || (title(r.id) && title(r.id) === title(prev.id)))) return r;
     // The same author even when spelled differently in the two records ("Gazzâlî" / "Gazzali", fuller given name).
     if (!sameAuthors(authorsOf(items[r.id]), authorsOf(items[prev.id]))) return r;
     // İSNAD in English: "Id." (ISNAD Citation Style 2nd ed.: "…, 56; Id., “İlk Mürciî…”").
-    return { ...r, "suppress-author": true, prefix: /^en/.test(lang) ? "Id., " : "a.mlf., " };
+    const { before, ...rest } = r;
+    return { ...rest, ...(before && r.prefix?.trim() ? { before } : {}), "suppress-author": true, prefix: `${words ? `${words} ` : ""}${/^en/.test(lang) ? "Id., " : "a.mlf., "}` };
   });
 }
 

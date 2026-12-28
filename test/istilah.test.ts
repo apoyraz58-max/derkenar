@@ -1,7 +1,7 @@
 // Künye Istılah (W3.05): yapay DİA maddeleriyle; kullanıcı verisi yok.
 import { describe, expect, it } from "vitest";
 import type { DiaEntry } from "../src/core/builtin.js";
-import { buildCorpus, buildIndex, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
+import { articlesOf, buildCorpus, buildIndex, commonWords, definedWith, definitionPrefix, disciplinesOf, isTermEntry, replacements, searchTerms, spellingKey, termFindings, termFixes, termFromDia, termUsage, type DocTerms } from "../src/core/istilah.js";
 
 const e = (n: number, t: string, d: string, extra: Partial<DiaEntry> = {}): DiaEntry => ({ n, t, a: [], d, v: "1", pg: "1-2", y: "2000", ...extra });
 const entries: DiaEntry[] = [
@@ -223,5 +223,42 @@ describe("DİA'dakinden ayrıntılı yazılış", () => {
 
   it("kelimenin başındaki tırnak ayın sayılmaz", () => {
     expect(termFixes("Bu ‘tarif’ ve ‘kelâm’ sözü.", idx, corpus)).toEqual([]);
+  });
+});
+
+describe("tanımlı dipnot", () => {
+  const common = commonWords([{ d: "Bu açık bir sözdür; bütün işler." }]);
+  const note = (title: string, definition: string) => definitionPrefix({ title, definition }, common);
+  it("DİA'nın kısa tanımını tırnak içinde, cümleye yerleştirerek verir", () => {
+    expect(note("İstihsan", "Açık kıyastan ayrılma metodunu ifade eden delil.")).toBe("İstihsan, “açık kıyastan ayrılma metodunu ifade eden delil” olarak tanımlanır. Ayrıntılı bilgi için bk.");
+    expect(note("Âm", "“Bütün fertleri kapsayan lafız” mânasına <i>usul</i> terimi")).toBe("Âm, “‘bütün fertleri kapsayan lafız’ mânasına usul terimi” olarak tanımlanır. Ayrıntılı bilgi için bk.");
+  });
+  it("özel adla başlayan tanımın harfi küçülmez; çok cümleli tanım olduğu gibi kalır", () => {
+    expect(note("Kelâm", "İslâm dininin ilkelerini konu edinen ilim.")).toContain("“İslâm dininin");
+    expect(note("Sıfat", "Allah’a nisbet edilen vasıf.")).toContain("“Allah’a nisbet");
+    expect(note("Örnek", "Açık bir söz. Bütün işler için kullanılır.")).toBe("Örnek şöyle tanımlanır: “Açık bir söz. Bütün işler için kullanılır.” Ayrıntılı bilgi için bk.");
+  });
+  it("tanımı olmayan maddeye tanım üretmez; güncelleme notu tanım değildir", () => {
+    expect(definitionPrefix({ title: "Boş", definition: "" })).toBeNull();
+    expect(definitionPrefix({ title: "Boş", definition: "Bu maddenin yazımı güncellenmektedir." })).toBeNull();
+  });
+});
+
+describe("maddesi olmayan ya da çekimli kelimeye atıf", () => {
+  const idx = buildIndex([...entries, e(60, "Nahiv", "Arap dilinin söz dizimini inceleyen ilim."), e(61, "Harf-i Ta‘rif", "Nekre ismi belirli yapan ek anlamında nahiv terimi."), e(62, "Kervansaray", "Yol üzerindeki konak yeri.")]);
+  it("çekimli kelime maddesini bulur", () => {
+    expect(articlesOf("nahivde", idx).map((t) => t.title)).toEqual(["Nahiv"]);
+    expect(articlesOf("kervansaraylar", idx).map((t) => t.title)).toEqual(["Kervansaray"]);
+    expect(articlesOf("Mef‘ûle", idx)).toEqual([]);
+  });
+  it("maddesi yoksa tanımında geçtiği maddeler verilir; uydurulmaz", () => {
+    expect(definedWith("nekreye", idx).map((t) => t.title)).toEqual(["Harf-i Ta‘rif"]);
+    expect(definedWith("nekre", idx).map((t) => t.title)).toEqual(["Harf-i Ta‘rif"]);
+    expect(definedWith("Mef‘ûle", idx)).toEqual([]);
+    // Terim olmayan maddelerin (yer, şahıs) tanımındaki sıradan kelime sayılmaz.
+    expect(definedWith("konak", idx)).toEqual([]);
+  });
+  it("sözlük araması terim olmayan maddeyi de bulur, terimlerden sonra", () => {
+    expect(searchTerms("kervan", idx).map((t) => t.title)).toEqual(["Kervansaray"]);
   });
 });
