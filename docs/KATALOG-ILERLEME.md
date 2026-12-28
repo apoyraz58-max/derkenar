@@ -1191,3 +1191,9 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Testler 1.681/1.681; typecheck ve build geçti. Bekleyen düzeltmeler: marcDate, titleWithoutStatement (yeniden kurulumda
   yerleşik veriye girecek; eşleşmelere etkisi orada ölçülecek).
 - Durum (25 Aralık ölçümü): 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999.
+
+## 28 Aralık 2026 (TR) — main'e alındı
+
+- Kullanıcı onayıyla ("maine gönder") marcDate ve titleWithoutStatement main'e alındı (b425ad1). Birleştirme sonrası
+  1.741 test, 209/209 smoke, typecheck ve build geçti; GitHub test ve pages başarılı.
+- Yerleşik veri değişmedi; iki düzeltme K10plus açılınca yapılacak yeniden kurulumda yerleşik veriye girecek.
