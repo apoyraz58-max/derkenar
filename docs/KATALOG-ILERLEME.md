@@ -1180,3 +1180,14 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - autoFix sonrası kalan başlıca uyarılar (yerleşik veri, marcDate benzetimiyle): publisher-short 38.399 (kanıtsız
   tamamlanamaz), date 5.042, volume-count 4.664 (ISAM "2. c." doğru), date-hijri 208, name-case 112.
 - Testler 1.680/1.680; typecheck ve build geçti. Bekleyen düzeltme: marcDate (yeniden kurulumda yerleşik veriye girecek).
+
+## 28 Aralık 2026 (TR) — cilt başlığındaki sorumluluk bildirimi
+
+- K10plus hâlâ erişilemiyor (HTTP 000). Veritabanı gerektirmeyen kalite işi: MARC adaptörüne `titleWithoutStatement`.
+  K10plus cilt kayıtlarında 245$n$p'ye yazılmış "… / Süleyman Yılmaz" bölümü, yalnız kaydın kendi kişi katkıcılarının
+  adları, rol sözcükleri ve unvanlardan oluşuyorsa başlıktan ayıklanır. Benzetim (yerleşik veri): " / " geçen 2.462
+  başlıktan 563'ü düzelir (K10plus 541, DNB 23). Gerçek başlık eğik çizgileri, katkıcıyla uyuşmayan adlar ("Çiğdem Boz"
+  / "Bozdağ") ve katkıcısız kayıtlar korunur.
+- Testler 1.681/1.681; typecheck ve build geçti. Bekleyen düzeltmeler: marcDate, titleWithoutStatement (yeniden kurulumda
+  yerleşik veriye girecek; eşleşmelere etkisi orada ölçülecek).
+- Durum (25 Aralık ölçümü): 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999.

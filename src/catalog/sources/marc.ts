@@ -67,6 +67,29 @@ export function marcDate(value: string): string {
   return v;
 }
 
+// Words of a statement of responsibility other than the names: roles, academic titles, conjunctions (folded).
+const STATEMENT_WORDS = new Set(("editor editorler editors editoren ed eds edited by hazirlayan hazirlayanlar haz "
+  + "hazirliyan hazirliyanlar yayina ceviren cevirenler cev ceviri yazan yazar yazarlar derleyen derleyenler der sunan "
+  + "prof dr doc yrd ogr uyesi gor ars uzm av herausgegeben hrsg von mit translated translator ve and und").split(" "));
+
+/**
+ * The title without a trailing statement of responsibility that only repeats the record's own creators
+ * ("Medeni Hukuk. Cilt 5 Eşya Hukuku / Süleyman Yılmaz", "… / Editörler Prof. Dr. Hüseyin Sabri Alanyalı, Doç. Dr.
+ * Serap Akca"): K10plus writes it into 245$n$p of a volume. Every word after the last " / " must be a word of a creator's
+ * name, a role or an academic title, and a creator's surname must be among them. Slashes in the title itself
+ * ("Siyah / Beyaz Anılar", "Dêsim / Dersim", "H. 1279-1280 / M. 1862-1863") and statements naming anyone else stay.
+ */
+export function titleWithoutStatement(title: string, names: readonly Omit<Creator, "creatorType">[]): string {
+  const cut = title.lastIndexOf(" / ");
+  if (cut <= 0 || !names.length) return title;
+  const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const own = new Set(names.flatMap(n => words([n.firstName, n.lastName, n.name].filter(Boolean).join(" "))));
+  const surnames = new Set(names.flatMap(n => words(n.lastName ?? n.name ?? "")));
+  const tail = words(title.slice(cut + 3));
+  if (!tail.length || !tail.some(w => surnames.has(w)) || !tail.every(w => own.has(w) || STATEMENT_WORDS.has(w))) return title;
+  return title.slice(0, cut).replace(/[\s,.;:/]+$/u, "");
+}
+
 function roles(field: Element): string[] {
   const terms = elements(field, "subfield")
     .filter(s => ["e", "4"].includes(s.getAttribute("code") ?? ""))
@@ -222,6 +245,13 @@ export function marcRecord(raw: string, source: MarcSource): RecordInput | null 
     ? `https://kxp.k10plus.de/DB=2.1/PPNSET?PPN=${encodeURIComponent(id)}`
     : links.find(u => /^https:\/\/directory\.doabooks\.org\//.test(u))
       ?? `https://memo.doabooks.org/file/oapen/DOAB_MARCXML.xml#${encodeURIComponent(id)}`;
+  // A volume's statement of responsibility (245$n$p "… / Süleyman Yılmaz") is not part of the title when it only names
+  // the record's creators; the full 245 stays in the raw record.
+  const titleClaim = fields.find(f => f.field === "title");
+  if (titleClaim) {
+    const clean = titleWithoutStatement(titleClaim.value, creators.filter(c => c.kind === "person").map(c => c.creator));
+    if (clean !== titleClaim.value) Object.assign(titleClaim, { value: clean, path: "245$a$b$n$p (sorumluluk bildirimi ayıklandı)" });
+  }
   return { id, url, raw, fields, creators };
 }
 

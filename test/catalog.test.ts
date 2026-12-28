@@ -11,7 +11,7 @@ import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart }
 import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
 import { ozgurKbart } from "../src/catalog/sources/kbart.js";
-import { marcDate, marcFile, statementOrder } from "../src/catalog/sources/marc.js";
+import { marcDate, marcFile, statementOrder, titleWithoutStatement } from "../src/catalog/sources/marc.js";
 import { Catalog, fullerPublisher } from "../src/catalog/store.js";
 import { cslJson, formatAs } from "../src/core/exporters.js";
 import { parseFile } from "../src/core/importers.js";
@@ -604,6 +604,36 @@ describe("bibliyografik katalog", () => {
     const entries = [];
     for await (const entry of marcFile(file, "k10plus")) entries.push(entry);
     expect(entries[0]!.fields.find(f => f.field === "date")).toMatchObject({ value: "2026", path: "264$c" });
+  });
+
+  it("cilt başlığındaki sorumluluk bildirimini yalnız kaydın kendi katkıcılarını sayıyorsa ayıklar", async () => {
+    const yilmaz = [{ lastName: "Yılmaz", firstName: "Süleyman" }];
+    expect(titleWithoutStatement("Medeni Hukuk. Cilt 5 Eşya Hukuku / Süleyman Yılmaz", yilmaz)).toBe("Medeni Hukuk. Cilt 5 Eşya Hukuku");
+    expect(titleWithoutStatement("Side Antik Kenti. 2 / Editörler Prof. Dr. Hüseyin Sabri Alanyalı, Doç. Dr. Serap Akca",
+      [{ lastName: "Alanyalı", firstName: "Hüseyin Sabri" }, { lastName: "Akca", firstName: "Serap" }])).toBe("Side Antik Kenti. 2");
+    expect(titleWithoutStatement("Osmanlı Devletinde Kim Kimdi?. 1 Osmanoğulları / Hazırlıyan Gültekin Oransay",
+      [{ lastName: "Oransay", firstName: "Gültekin" }])).toBe("Osmanlı Devletinde Kim Kimdi?. 1 Osmanoğulları");
+    // Slashes of the title itself, statements naming someone who is not a creator, and records without creators stay.
+    expect(titleWithoutStatement("Güneydoğu Günlükleri: Siyah / Beyaz Anılar (1970-2006)", [{ lastName: "Değertekin", firstName: "Halil" }]))
+      .toBe("Güneydoğu Günlükleri: Siyah / Beyaz Anılar (1970-2006)");
+    expect(titleWithoutStatement("Sicil (H. 1279-1280 / M. 1862-1863)", [{ lastName: "Tuğ", firstName: "Ramazan" }])).toBe("Sicil (H. 1279-1280 / M. 1862-1863)");
+    expect(titleWithoutStatement("Aleviler ve Alevilik. 1 / Editörler Şükrü Aslan, Çiğdem Boz, Cemal Salman",
+      [{ lastName: "Aslan", firstName: "Şükrü" }, { lastName: "Bozdağ", firstName: "Çiğdem" }, { lastName: "Salman", firstName: "Cemal" }]))
+      .toBe("Aleviler ve Alevilik. 1 / Editörler Şükrü Aslan, Çiğdem Boz, Cemal Salman");
+    expect(titleWithoutStatement("Sevimli Canavarlar. Kitap 9 / Çeviren: Ayşe Selen ; Resimleyen: Bernhard Förth", [{ lastName: "Selen", firstName: "Ayşe" }]))
+      .toBe("Sevimli Canavarlar. Kitap 9 / Çeviren: Ayşe Selen ; Resimleyen: Bernhard Förth");
+    expect(titleWithoutStatement("İskender Pala Bütün Eserleri. 44 Şahane Gazeller / Hazırlayan İskender Pala", []))
+      .toBe("İskender Pala Bütün Eserleri. 44 Şahane Gazeller / Hazırlayan İskender Pala");
+    const file = join(temp, "cilt.xml");
+    writeFileSync(file, `<collection xmlns="http://www.loc.gov/MARC21/slim"><record><leader>00000nam a2200000 i 4500</leader><controlfield tag="001">c1</controlfield>
+      <controlfield tag="008">261124s2020    tu            000 0 tur d</controlfield>
+      <datafield tag="100" ind1="1" ind2=" "><subfield code="a">Yılmaz, Süleyman</subfield><subfield code="4">aut</subfield></datafield>
+      <datafield tag="245" ind1="1" ind2="0"><subfield code="a">Medeni Hukuk</subfield><subfield code="n">Cilt 5</subfield><subfield code="p">Eşya Hukuku / Süleyman Yılmaz</subfield></datafield>
+      <datafield tag="264" ind1=" " ind2="1"><subfield code="a">İstanbul</subfield><subfield code="b">Yayınevi</subfield><subfield code="c">2020</subfield></datafield></record></collection>`);
+    const entries = [];
+    for await (const entry of marcFile(file, "k10plus")) entries.push(entry);
+    expect(entries[0]!.fields.find(f => f.field === "title")).toMatchObject({ value: "Medeni Hukuk. Cilt 5 Eşya Hukuku" });
+    expect(entries[0]!.creators).toContainEqual(expect.objectContaining({ creator: expect.objectContaining({ lastName: "Yılmaz" }) }));
   });
 
   it("toplantı adını (111/711) yazar saymaz, kanıt olarak saklar", async () => {
