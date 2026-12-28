@@ -1295,6 +1295,26 @@ try {
       await page.click("#titles-run-selection");
       await saw("#titles-summary:has-text('Seçili metinde 1 kitabın adı')", "seçili kitap adı tanınmadı");
       await saw("#titles-out li:has-text('Hidaye'):has-text('Hidâye') input:checked", "seçili kitap adı önerisi işaretli değil");
+      // Bütün belgede: seçilen adın bütün geçişleri sayılır, hepsi birden düzelir ve italik olur.
+      {
+        const was = await now();
+        await page.evaluate(() => { const x = window.__doc.flow.find((y) => y.kitap); window.__was = { text: x.text, italic: x.italic }; x.text = "Müellif el-Hidaye’de der; el-Hidaye’nin şerhi de vardır, el-Hidâye budur."; x.italic = []; window.__doc.selText = "el-Hidaye"; });
+        await page.click("#titles-run-selection");
+        await saw("#titles-all:has-text('3 yerde geçiyor: 2 yerde yazılışı farklı, 3 yer italik değil')", "kitap adı bütün belgede sayılmadı");
+        if (process.env.SHOT_TITLES_ALL) await page.locator("#titles-box").screenshot({ path: process.env.SHOT_TITLES_ALL });
+        await page.click("#titles-all-apply");
+        await saw("#titles-all:has-text('3 yerde geçiyor: yazılışlar uygun')", "bütün belgede kitap adı değişmedi");
+        await page.click("#titles-all-italic");
+        await saw("#titles-all:has-text('italik olmayan yer bulunmadı')", "bütün belgede italik yapılmadı");
+        // Listedeki adın kendisi seçilince (Göster) liste silinmez.
+        await page.evaluate(() => { window.__doc.selText = "el-Hidâye’nin"; window.__fireSelection(); });
+        await page.waitForTimeout(900);
+        if (!(await page.locator("#titles-all h3").count())) fail("aynı ad seçilince bütün belge listesi silindi");
+        const all = await now();
+        if (all.text !== "Müellif el-Hidâye’de der; el-Hidâye’nin şerhi de vardır, el-Hidâye budur." || all.italic.join("|") !== "el-Hidâye|el-Hidâye|el-Hidâye") fail(`bütün belgede kitap adı: ${JSON.stringify(all)}`);
+        await page.evaluate(() => { Object.assign(window.__doc.flow.find((y) => y.kitap), window.__was); });
+        if ((await now()).text !== was.text) fail("deneme metni geri konmadı");
+      }
       // Çeviri yazılı doğru ad: neyin uygun bulunduğu ve öbür yazılışı görünür; yeni seçim düğmesiz denetlenir.
       await page.evaluate(() => { window.__doc.selText = "Fetḥu’l-ḳadîr’de"; window.__fireSelection(); });
       await saw("#titles-right li:has-text('Fetḥu’l-ḳadîr’de'):has-text('Fethu’l-kadîr’de'):has(button:text-is('Bunu yaz'))", "yeni seçim izlenmedi ya da uygun ad gösterilmedi");

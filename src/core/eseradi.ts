@@ -261,8 +261,11 @@ const STARTS = /(?:^|[.!?:;\r\n…]\s*["“«(]?)$/u;
 /** Arapça ya da Farsça kuruluşlu ad sıradan bir Türkçe söz öbeğiyle karışmaz. */
 const CONSTRUCT = /[’'](?:[lrstdnzş]|ṣ|ṭ|ẓ|ż)[-‐‑]|-[ıiuü]\s|[-‐‑]y[ıiuü]\s|nâme$/iu;
 
-/** `asked`: kullanıcı yalnız bu sözü seçip sordu; metnin tamamı bir eser adıysa kitap olduğu bellidir. */
-export function titleHits(text: string, t: TitleIndex, asked = false): TitleHit[] {
+/**
+ * `wanted`: kullanıcının sorduğu adlar; tek kelimelik ve büyük harfle başlıyorsa kuşkulu sayılarak alınır.
+ * `asked`: kullanıcı yalnız bu sözü seçip sordu; metnin tamamı bir eser adıysa kitap olduğu bellidir.
+ */
+export function titleHits(text: string, t: TitleIndex, asked = false, wanted: ReadonlySet<string> = new Set()): TitleHit[] {
   const flat = plain(text);
   const out: TitleHit[] = [];
   for (const p of phraseHits(flat, t.index, MAX_WORDS)) {
@@ -291,7 +294,7 @@ export function titleHits(text: string, t: TitleIndex, asked = false): TitleHit[
     if (single && !art) {
       // "Burhan", "Tarif": tek kelime ancak kitap olduğu belli yerde, yine de işaretsiz.
       if (whole) doubt = undefined;
-      else if (!up || key.length < 4 || !(cue || (works.some((w) => w.source === "atif") && !STARTS.test(lead)))) continue;
+      else if (!up || key.length < 4 || !(cue || wanted.has(key) || (works.some((w) => w.source === "atif") && !STARTS.test(lead)))) continue;
       else doubt = "soz";
     } else if (single) {
       if (!up && !cue) continue;
@@ -323,7 +326,9 @@ export interface TitleOption {
 
 /** Yazılışı uygun bulunan ad: neye göre uygun olduğu ve öbür biçimleri. */
 export interface TitleRight {
+  key: string;
   from: string;
+  count: number;
   source: TitleSource;
   others: TitleOption[];
 }
@@ -375,10 +380,10 @@ function fullNames(known: readonly Work[]): Work[] {
   return his.length ? his : full;
 }
 
-/** `text`: Künye'nin yazdığı atıf ve kaynakça örtülmüş hâliyle (`ownTextMask`). */
-export function checkTitles(text: string, t: TitleIndex, kept: readonly string[] = [], prefer: "dia" | "samile" = "dia", asked = false): TitleReport {
+/** `text`: Künye'nin yazdığı atıf ve kaynakça örtülmüş hâliyle (`ownTextMask`). `only`: yalnız bu adlar (`TitleHit.key`). */
+export function checkTitles(text: string, t: TitleIndex, kept: readonly string[] = [], prefer: "dia" | "samile" = "dia", asked = false, only?: ReadonlySet<string>): TitleReport {
   const skip = new Set(kept);
-  const hits = titleHits(text, t, asked).filter((h) => !skip.has(h.key));
+  const hits = titleHits(text, t, asked, only).filter((h) => !skip.has(h.key) && (!only || only.has(h.key)));
   const quotes = [...text.matchAll(QUOTED)].map((m) => [m.index, m.index + m[0].length] as const);
   let q = 0;
   const findings = new Map<string, TitleFinding>();
@@ -403,7 +408,8 @@ export function checkTitles(text: string, t: TitleIndex, kept: readonly string[]
       if (!h.doubt && !quoted && (seen.doubt === "soz" || seen.doubt === "ad" || seen.doubt === "tirnak")) delete seen.doubt;
       continue;
     }
-    if (fine.has(full)) continue;
+    const ok = fine.get(full);
+    if (ok) { ok.count++; continue; }
     const known = t.works.get(h.key)!;
     // Ölçü DİA'dır; DİA'da yoksa katalog, orada da yoksa kullanıcının kaydı.
     const dia = known.filter((w) => w.source === "dia");
@@ -440,7 +446,7 @@ export function checkTitles(text: string, t: TitleIndex, kept: readonly string[]
       if (translit) offer(rule.find((w) => fold(core(w.title)) === flat)?.title ?? rule[0]!.title, rule[0]!, false);
       else for (const w of raws) offer(w.raw!, w, false);
       const others = options.map((o): TitleOption => ({ ...o, form: translit ? "yazisiz" : "yazili" }));
-      fine.set(full, { from: full, source: rule.some((w) => w.source === "dia") ? "dia" : by.source, others: others.slice(0, MAX_OPTIONS) });
+      fine.set(full, { key: h.key, from: full, count: 1, source: rule.some((w) => w.source === "dia") ? "dia" : by.source, others: others.slice(0, MAX_OPTIONS) });
       continue;
     }
     // Çeviri yazılı metne çeviri yazılı ad önerilir; tam adların çeviri yazısız hâli önerilmez.

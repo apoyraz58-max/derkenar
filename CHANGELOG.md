@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.45 — Kitap adları: bütün belgede say ve tümünü değiştir
+
+- Seçili kitap adı denetlenince altında **Bütün belgede** bölümü çıkar: kaç yerde geçtiği, kaçının yazılışının
+  farklı olduğu, kaçının italik olmadığı. **Tümünü değiştir** ve **Tümünü italik yap** dipnotlarda da çalışır.
+- Yazılışı uygun olup öbür biçimde yazılanlar (Fetḥu’l-ḳadîr / Fethu’l-kadîr) işaretsiz listelenir; belgede tek
+  biçim kullanmak isteyen işaretler.
+- Düğmeye basmadan, seçim izlenerek denetlenen adda sayım kendiliğinden yapılmaz; **Bütün belgede say ve değiştir** ile yapılır.
+- Yeniden kurulum gerekmez.
+
 ## 0.5.0-beta.3.44 — Terimler: bütün belgede say ve tümünü değiştir
 
 - Seçili kelime denetlenince altında **Bütün belgede** bölümü çıkar: kelimenin kaç yerde geçtiği, kaçının

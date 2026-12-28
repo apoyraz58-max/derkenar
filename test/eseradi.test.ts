@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CatalogTitle, type TitleRecord, buildTitles, checkTitles, diaStyle, isWorkEntry, recordTitles, worksInText } from "../src/core/eseradi.js";
+import { type CatalogTitle, type TitleRecord, buildTitles, checkTitles, diaStyle, isWorkEntry, recordTitles, titleHits, worksInText } from "../src/core/eseradi.js";
 import type { DiaEntry } from "../src/core/builtin.js";
 
 const e = (n: number, t: string, d: string): DiaEntry => ({ n, t, d }) as DiaEntry;
@@ -64,14 +64,21 @@ describe("kitap adları", () => {
     const t = buildTitles(DIA, [], [["Fetḥu’l-ḳadîr", "İbnü’l-Hümâm", 0, 1], ["el-Mebsûṭ fî fürûʿi’l-fıḳh", "Bir Müellif", 0, 1]]);
     const on = (s: string) => checkTitles(s, t, [], "dia", true);
     expect(on("Fetḥu’l-ḳadîr’de ").findings).toEqual([]);
-    expect(on("Fetḥu’l-ḳadîr’de ").right).toEqual([{ from: "Fetḥu’l-ḳadîr’de", source: "samile", others: [{ text: "Fethu’l-kadîr’de", source: "samile", form: "yazisiz" }] }]);
+    expect(on("Fetḥu’l-ḳadîr’de ").right).toEqual([{ key: "fedhulkadir", from: "Fetḥu’l-ḳadîr’de", count: 1, source: "samile", others: [{ text: "Fethu’l-kadîr’de", source: "samile", form: "yazisiz" }] }]);
     expect(on("Fethu’l-kadîr’de").right[0]!.others.map((o) => [o.text, o.form])).toEqual([["Fetḥu’l-ḳadîr’de", "yazili"]]);
     // Yanlış çeviri yazı artık "uygun" sayılmaz; emin olunamadığı için işaretsizdir.
     expect(on("Fetḥu’l-ḳadir’de").findings.map((f) => [f.options.map((o) => o.text)[0], f.doubt])).toEqual([["Fetḥu’l-ḳadîr’de", "ayrinti"]]);
     expect(on("el-Mebsûṭ’ta").right).toHaveLength(1);
     // Kaynakta çeviri yazılı hâli yoksa düz hâliyle.
     expect(on("Miʿyârü’l-ʿilm").findings).toEqual([]);
-    expect(on("Bidâyetü’l-müctehid").right[0]).toEqual({ from: "Bidâyetü’l-müctehid", source: "dia", others: [] });
+    expect(on("Bidâyetü’l-müctehid").right[0]).toMatchObject({ from: "Bidâyetü’l-müctehid", count: 1, source: "dia", others: [] });
+  });
+  it("istenen adı bütün metinde bulur, ötekileri karıştırmaz; tek kelimelik hâli kuşkulu sayılır", () => {
+    const t = buildTitles(DIA, []);
+    const key = titleHits("Hidaye", t, true)[0]!.key;
+    const r = checkTitles("Müellif el-Hidaye’de der; el-Hidaye’de yine der. O bahis Hidaye içinde, Keşfüz-zunun da vardır. El-Hidâye doğrudur.", t, [], "dia", false, new Set([key]));
+    expect(r.places).toBe(4);
+    expect(r.findings.map((f) => [f.from, f.options[0]!.text, f.count, f.doubt])).toEqual([["el-Hidaye’de", "el-Hidâye’de", 2, undefined], ["Hidaye", "Hidâye", 1, "soz"]]);
   });
   it("kayda cilt ve sayfasıyla yazılmış ad öneriye yer taşımaz", () => {
     for (const title of ["et-Taḳrîr, 1/11", "et-Taḳrîr, 1/257-258", "et-Taḳrîr 1/11", "et-Taḳrîr, c. 1, s. 11", "et-Taḳrîr, 113"]) {
