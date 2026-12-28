@@ -1197,3 +1197,10 @@ Saatlik zamanlanmış çalışma bu dosyayı okuyarak kaldığı yerden devam ed
 - Kullanıcı onayıyla ("maine gönder") marcDate ve titleWithoutStatement main'e alındı (b425ad1). Birleştirme sonrası
   1.741 test, 209/209 smoke, typecheck ve build geçti; GitHub test ve pages başarılı.
 - Yerleşik veri değişmedi; iki düzeltme K10plus açılınca yapılacak yeniden kurulumda yerleşik veriye girecek.
+
+## 28 Aralık 2026 (TR) — sabah 10:48
+
+- sru.k10plus.de yine erişilemedi (HTTP 000; 24 Aralık'tan beri). work/ yok; katalog yeniden kurulmadı. ISAM toplayıcısı
+  boşta. Bu turda kod değişikliği yok (bir önceki turdaki marcDate ve titleWithoutStatement main'de).
+- Durum değişmedi: yerleşik veri 222.134 kitap, ihtilaflı 2.338; ilahiyat 39.670; incelemede 18.618; geçersiz ISBN 999.
+- Bekleyen düzeltmeler: marcDate, titleWithoutStatement. Sıradaki adım: K10plus açılınca baştan kurulum.
