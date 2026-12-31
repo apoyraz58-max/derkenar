@@ -578,6 +578,8 @@ const EVERYDAY = new Set(["şura", "hala", "meta", "gazali", "adet", "alem", "a�
 export interface TermCorpus {
   /** Kök anahtarı → kökün yazılışı → sayı. */
   readonly stems: Map<string, Map<string, number>>;
+  /** DİA'nın tanım cümlelerinde küçük harfle geçen yazılışlar: "anahtar yazılış". Başlıktaki yazılış (Ma‘rifetü’s-Sahâbe) buraya girmez. */
+  readonly running: Set<string>;
   /** Kelimenin tamamının anahtarı → yazılışı → sayı ("islami" → "islâmî"). */
   readonly words: Map<string, Map<string, number>>;
   /** DİA'da kişi maddesi başlığında geçen kökler ("Sâlih", "Mansûr"). */
@@ -598,11 +600,14 @@ export function buildCorpus(entries: readonly DiaEntry[], index: TermIndex): Ter
     if (SUFFIX.test(spellingKey(rest))) bump(stemsUsed, h.key, sameMark(h.spelling));
     bump(wordsUsed, spellingKey(h.token), h.token.toLocaleLowerCase("tr"));
   }
+  const running = new Set<string>();
+  // "maʿrifeti’z-ziyârât": ʿ ve ʾ çeviri yazılı eser adındandır, DİA'nın Türkçe yazımı değildir.
+  for (const h of termHits(entries.map((e) => (e.d ?? "").replace(/<i>.*?<\/i>/gs, " ")).join("\n"), index)) if (!capital(h.token) && !/[ʿʾ]/.test(h.token)) running.add(`${h.key} ${sameMark(h.spelling)}`);
   const names = new Set<string>();
   // "Bâkıllânî’nin (ö. 403/1013) … eseri" bir kişi değil, eser maddesidir.
   for (const e of entries) if (/\(ö\.|^\(/.test(e.d ?? "") && !/[’'][nyıiuü]+n?\s*\(/.test(e.d ?? "") && !/[’']/.test(e.t)) for (const w of stems(e.t.replace(/\s*\([^)]*\)\s*$/, ""))) names.add(spellingKey(w));
   names.delete("islam");
-  return { stems: stemsUsed, words: wordsUsed, names };
+  return { stems: stemsUsed, words: wordsUsed, running, names };
 }
 
 /** Bir yazılış ötekilerin toplamının on katından çoksa odur; değilse DİA'nın yazımı tek değildir. */
@@ -643,10 +648,11 @@ function otherWord(h: TermHit, to: string, index: TermIndex, corpus: TermCorpus)
   if (cut && isSuffix(cut[1]!)) return true;
   // DİA'nın bu yazılışla ayrı bir maddesi var: Câmi‘ (cami değil), İstisnâ‘ (istisna değil).
   if ((index.titles.get(h.key) ?? []).some((t) => sameMark(t.title) === sameMark(h.spelling))) return true;
-  // DİA iki yazılışı da kullanıyor ve düz olanın ünlüsü uzun: i‘câz ile îcâz ayrı terimlerdir.
+  // DİA iki yazılışı da cümle içinde kullanıyor ve düz olanın ünlüsü uzun: i‘câz ile îcâz ayrı terimlerdir.
+  // Yalnız başlıkta kalan ayınlı yazılış (Ma‘rifetü’s-Sahâbe) ayrı kelime değildir: ma‘rifet, mârifet.
   const long = (s: string) => (s.match(/[âîû]/giu) ?? []).length;
   const first = (s: string) => /^[âîû]/iu.test(s);
-  return (corpus.stems.get(h.key)?.get(sameMark(h.spelling)) ?? 0) > 0 && (long(to) > long(h.token) || (first(to) && !first(h.token)));
+  return corpus.running.has(`${h.key} ${sameMark(h.spelling)}`) && (long(to) > long(h.token) || (first(to) && !first(h.token)));
 }
 
 export const QUOTED = /“[^“”]{1,1500}”|«[^«»]{1,1500}»|"[^"\n]{1,1500}"/gu;
@@ -658,7 +664,8 @@ export const QUOTED = /“[^“”]{1,1500}”|«[^«»]{1,1500}»|"[^"\n]{1,150
  */
 export function termFixes(text: string, index: TermIndex, corpus: TermCorpus, doc: DocTerms = {}, exclude = ""): TermFix[] {
   const ignore = new Set(doc.ignore ?? []);
-  const quotes = [...text.matchAll(QUOTED)].map((m) => [m.index, m.index + m[0].length] as const);
+  // Tırnaktaki tek kelime (“ma‘rifet”) alıntı değil, anılan terimdir.
+  const quotes = [...text.matchAll(QUOTED)].filter((m) => /\s/.test(m[0].slice(1, -1).trim())).map((m) => [m.index, m.index + m[0].length] as const);
   const quoted = within(quotes);
   const out = new Map<string, TermFix>();
   const add = (at: number, from: string, make: () => TermFix) => {

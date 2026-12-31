@@ -276,3 +276,17 @@ describe("bütün belgede", () => {
     expect(everywhere("Bidat ve kelam.", idx, corpus, {}, "", ["istihsan"])).toEqual({ total: 0, fixes: [] });
   });
 });
+
+describe("ayınlı yazılış yalnız DİA başlığında geçiyorsa", () => {
+  const dia = [e(70, "Mârifet", "Doğrudan elde edilen bilgi anlamında bir tasavvuf terimi."), e(71, "Ma‘rifetü’s-Sahâbe", "Sahâbe hakkındaki bilgilerin ortak adı."), e(72, "Ma‘rifet-i Nefs", "Kişinin kendini bilmesi anlamında bir tasavvuf terimi."),
+    e(73, "Îcâz", "Az sözle çok mâna anlatma anlamında belâgat terimi."), e(74, "İ‘câzü’l-Kur’ân", "Kur’an’ın i‘câzını ifade eden tefsir terimi."),
+    e(75, "Herevî", "Kitâbü’l-İşârât ilâ maʿrifeti’z-ziyârât adlı eseriyle tanınan seyyah.")];
+  const idx = buildIndex(dia);
+  const corpus = buildCorpus(dia, idx);
+  it("ma‘rifet için mârifet önerilir; i‘câz yine îcâz olmaz", () => {
+    expect(termFixes("Bu ma‘rifet, ma‘rifetin; i‘câz ve i‘câzı.", idx, corpus).map((f) => [f.from, f.to, f.doubt])).toEqual([["ma‘rifet", "mârifet", "ayrinti"], ["ma‘rifetin", "mârifetin", "ayrinti"]]);
+  });
+  it("tırnaktaki tek kelime alıntı sayılmaz, birkaç kelimelik tırnak sayılır", () => {
+    expect(termFixes("“ma‘rifet” ve “ma‘rifetin konusu”", idx, corpus).map((f) => [f.from, f.quoted])).toEqual([["ma‘rifet", 0], ["ma‘rifetin", 1]]);
+  });
+});

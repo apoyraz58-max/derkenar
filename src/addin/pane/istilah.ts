@@ -191,6 +191,9 @@ function clearAll(): void {
   $("terms-all").replaceChildren();
 }
 
+/** "maʿrifeti": çeviri yazılı eser adından olabilir; toplu değiştirmede kendiliğinden işaretlenmez. */
+const transliterated = (w: string) => /[ʿʾāīūḥṣḍṭẓḳġḫṯḏż]/iu.test(w.normalize("NFC"));
+
 /**
  * The checked word in the whole document: how many times it is there, how many of them differ from DİA's
  * spelling, and Tümünü değiştir. `accepted`: the doubts of the words the user asked about (they chose
@@ -206,14 +209,14 @@ async function showEverywhere(keys: readonly string[], accepted: ReadonlySet<Ter
     const [{ idx, corpus }, text] = await Promise.all([termData(), serial(() => word.documentText())]);
     if (mine !== allRun) return;
     const r = await measure("terim: bütün belge", async () => everywhere(text, idx, corpus, doc().terms ?? {}, ownText(), keys), (x) => ({ yer: x.total, binKarakter: Math.round(text.length / 1000) }));
-    const names = [...new Set(keys.map((k) => (k.startsWith("~") ? idx.phrases.get(k.slice(1))?.title : doc().terms?.prefer?.[k] ?? [...(idx.spellings.get(k) ?? [])][0]) ?? ""))].filter(Boolean);
+    const names = [...new Set(keys.map((k) => (k.startsWith("~") ? idx.phrases.get(k.slice(1))?.title : doc().terms?.prefer?.[k] ?? idx.titles.get(k)?.find((t) => t.basis !== "madde")?.title.toLocaleLowerCase("tr") ?? [...(idx.spellings.get(k) ?? [])][0]) ?? ""))].filter(Boolean);
     const what = names.length === 1 ? `"${names[0]}"` : `Seçimdeki ${keys.length} terim`;
     const off = r.fixes.reduce((n, f) => n + f.count, 0);
     if (!off) {
       box.replaceChildren(h("p", { class: "small" }, r.total ? `${what} bütün belgede ${r.total} yerde geçiyor; değiştirilecek yazılış yok.` : ""));
       return;
     }
-    const rows = r.fixes.map((f) => ({ f, tick: h("input", { type: "checkbox", checked: !f.quoted && (!f.doubt || accepted.has(f.doubt)) }) as HTMLInputElement }));
+    const rows = r.fixes.map((f) => ({ f, tick: h("input", { type: "checkbox", checked: !f.quoted && (!f.doubt || (accepted.has(f.doubt) && !transliterated(f.from))) }) as HTMLInputElement }));
     const on = () => rows.filter((x) => x.tick.checked);
     const count = () => {
       const n = on().reduce((a, x) => a + x.f.count, 0);
@@ -237,7 +240,7 @@ async function showEverywhere(keys: readonly string[], accepted: ReadonlySet<Ter
       h("p", { class: "small" }, `${what} ${r.total} yerde geçiyor, ${off} yerde yazılışı farklı. Dipnotlar dahildir; Künye'nin yazdığı atıflar ve kaynakça sayılmaz, değişmez.`),
       h("ul", { class: "t-fix-list small" }, ...rows.map(({ f, tick }) => h("li", {},
         h("label", { class: "inline" }, tick, ` ${f.from} → `, h("strong", {}, f.to), ` (${plural(f)})`),
-        f.doubt && !accepted.has(f.doubt) ? h("span", { class: "muted" }, ` · ${DOUBTS[f.doubt]}`) : "", " ", goButton(f.from)))),
+        f.doubt && transliterated(f.from) ? h("span", { class: "muted" }, " · çeviri yazı; eser adında olabilir") : f.doubt && !accepted.has(f.doubt) ? h("span", { class: "muted" }, ` · ${DOUBTS[f.doubt]}`) : "", " ", goButton(f.from)))),
       rows.some((x) => x.f.quoted) ? h("p", { class: "small muted" }, "Tırnak içinde de geçen yazılış işaretsizdir; işaretlerseniz tırnak içindekiler de değişir.") : "",
       h("div", { class: "actions" }, apply, h("button", { type: "button", class: "link", onclick: () => (rows.forEach((x) => (x.tick.checked = true)), count()) }, "Hepsini işaretle")));
     count();

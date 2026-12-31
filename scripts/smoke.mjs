@@ -1218,6 +1218,17 @@ try {
     await page.click("#terms-all-apply");
     await page.waitForSelector("#message:has-text('Bütün belgede 3 yer değiştirildi')", { timeout: 15000 }).catch(async () => fail(`tümünü değiştir: ${await page.textContent("#message")}`));
     if ((await textOf()) !== "Burada kelâm geçer; kelâmın konusu, kelâmın usulü ve kelâm. “Eski kelamı oku.”") fail(`tümünü değiştir metni: ${await textOf()}`);
+    // Yalnız eser başlığında ayınlı: ma‘rifet → mârifet; tırnakta tek kelime işaretli, çeviri yazılı eser adı işaretsizdir.
+    await setText("Usul “ma‘rifet” üzerinden tarif edilir; ma‘rifetin konusu. Kitâbü’l-İşârât ilâ maʿrifeti anılır.");
+    await page.evaluate(() => { window.__doc.selText = "ma‘rifet"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-all li:has-text('ma‘rifetin → mârifetin')", { timeout: 15000 }).catch(async () => fail(`ma‘rifet: ${await page.textContent("#terms-box")}`));
+    if (!/"mârifet" \d+ yerde/.test(await page.textContent("#terms-all"))) fail(`terimin adı: ${await page.textContent("#terms-all")}`);
+    if (await page.locator("#terms-all li", { hasText: "maʿrifeti →" }).locator("input").isChecked()) fail("çeviri yazılı eser adı işaretli geldi");
+    if (process.env.SHOT_TERMS_ALL) await page.locator("#terms-box").screenshot({ path: process.env.SHOT_TERMS_ALL });
+    await page.click("#terms-all-apply");
+    await page.waitForSelector("#message:has-text('Bütün belgede 2 yer değiştirildi')", { timeout: 15000 }).catch(async () => fail(`ma‘rifet değişmedi: ${await page.textContent("#message")}`));
+    if ((await textOf()) !== "Usul “mârifet” üzerinden tarif edilir; mârifetin konusu. Kitâbü’l-İşârât ilâ maʿrifeti anılır.") fail(`ma‘rifet metni: ${await textOf()}`);
     // Ayınlı yazılmış kelime: DİA'nın düz yazımı önerilir; terim maddesine sayfa aralığıyla atıf yapılır.
     await setText("Burada ta‘rîf geçer.");
     await page.evaluate(() => { window.__doc.selText = "ta‘rîf"; });

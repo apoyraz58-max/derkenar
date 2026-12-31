@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.46 — Terimler: ma‘rifet → mârifet
+
+- Düzeltme: "ma‘rifet" gibi ayınlı yazılan ve DİA'da yalnız eser ya da tamlama başlığında öyle geçen kelimede
+  "uymayan kelime yok" deniyordu. Artık DİA maddesinin yazımı (mârifet) önerilir. İ‘câz ile îcâz ayrı kalır.
+- Tırnaktaki tek kelime (“ma‘rifet”) alıntı sayılmaz. Çeviri yazılı "maʿrifeti" (eser adında olabilir) toplu
+  değiştirmede işaretsiz gelir.
+- Yeniden kurulum gerekmez.
+
 ## 0.5.0-beta.3.45 — Kitap adları: bütün belgede say ve tümünü değiştir
 
 - Seçili kitap adı denetlenince altında **Bütün belgede** bölümü çıkar: kaç yerde geçtiği, kaçının yazılışının
