@@ -11,7 +11,7 @@ import { fillLocalForm, chooseCatalog, resetCatalog, restoreCatalog, runSearch, 
 import { $, PAGE_SIZE, ensureIndex, clearHistory, history, requestCancel, run, setMessage, showView, state } from "./pane/core.js";
 import { tidyEmptyDates, offerPrefix, convertPrefix, declinePrefix, checkHealth, convertLegacy, fixSpacing, repairHealth, repairSource, showSource } from "./pane/health.js";
 import { advanceAudit, dropFromAudit, stepAudit, setInventoryFilter, visibleRows, actOnRow, gotoAudit, prepareInventory, renderAudit, renderInventory, resumeAudit, startAudit, copyInventory, exportInventory } from "./pane/inventory.js";
-import { previewRespellAll, respellAll, applyToAll, addDate, updateDate, gotoDated, moveDateHere, earlierRow, hideEarlier, preferSelection, followSelection, refresh, dropExtraDate, renderCandidates, renderDetails, renderSpellingChoice, respell, toggleExclusion } from "./pane/selected.js";
+import { dropRespell, previewRespellAll, respellAll, applyToAll, addDate, updateDate, gotoDated, moveDateHere, earlierRow, hideEarlier, preferSelection, followSelection, refresh, dropExtraDate, renderCandidates, renderDetails, renderSpellingChoice, respell, toggleExclusion } from "./pane/selected.js";
 import { renderShortcuts, resetShortcuts, saveShortcuts } from "./pane/shortcuts.js";
 import { addFound, searchUnknown } from "./pane/wikidata-bulk.js";
 import { copyReport, mailReport, renderReport, watchErrors } from "./pane/report.js";
@@ -259,14 +259,12 @@ export function initialise(search = window.location.search): void {
       }
     }),
   );
-  $("respell").addEventListener("click", () => void run(respell));
+  $("respell").addEventListener("click", () => void run(respell, "Yazım değiştiriliyor"));
   $("respell-all").addEventListener("click", () => void run(previewRespellAll, "Geçişler aranıyor"));
   $("respell-all-go").addEventListener("click", () => void run(respellAll, "Yazımlar değiştiriliyor"));
-  $("respell-all-cancel").addEventListener("click", () => {
-    $("respell-confirm").hidden = true;
-  });
+  $("respell-all-cancel").addEventListener("click", dropRespell);
   $("spelling").addEventListener("change", () => {
-    $("respell-confirm").hidden = true;
+    dropRespell();
     renderSpellingChoice();
   });
   let timer: number | undefined;

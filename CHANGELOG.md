@@ -1,7 +1,10 @@
 # Değişiklikler
 
-## 0.5.0-beta.3.46 — Terimler: ma‘rifet → mârifet
+## 0.5.0-beta.3.46 — Müellif adında "Tümünü değiştir"; ma‘rifet → mârifet
 
+- Vefeyât → İsim yazımı: seçili adda **Değiştir**'e basınca aynı adın belgede kaç yerde daha farklı yazıldığı
+  (dipnotlar dahil) ve yazımları söylenir ve **Tümünü değiştir** tek dokunuşla sunulur; **Kalsın** denirse yalnız seçili yer değişmiş olur.
+  Künye'nin kendi atıfları sayılmaz: onlar kütüphanedeki kayıttan yazılır.
 - Düzeltme: "ma‘rifet" gibi ayınlı yazılan ve DİA'da yalnız eser ya da tamlama başlığında öyle geçen kelimede
   "uymayan kelime yok" deniyordu. Artık DİA maddesinin yazımı (mârifet) önerilir. İ‘câz ile îcâz ayrı kalır.
 - Tırnaktaki tek kelime (“ma‘rifet”) alıntı sayılmaz. Çeviri yazılı "maʿrifeti" (eser adında olabilir) toplu

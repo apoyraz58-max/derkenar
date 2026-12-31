@@ -474,6 +474,7 @@ try {
   check("picking a spelling shows what will be written", (await page.textContent("#spelling-preview")).includes("Gazali'nin → Gazzâlî'nin") && !(await page.isDisabled("#respell")));
   await page.click("#respell");
   await page.waitForTimeout(300);
+  check("no offer when the spelling is nowhere else", await page.isHidden("#respell-confirm"));
   check("spelling replaced with ending kept", (await docText(page)).includes("Gazzâlî'nin eseri"), await docText(page));
 
   // Ribbon Tercihler menus write document settings through the function file.
@@ -703,6 +704,29 @@ try {
   const notesText = await tab.evaluate(() => window.__doc.notes.map((n) => n.text).join(" | "));
   check("Tümünü değiştir changes every mention, endings kept, citations in notes too", (await docText(tab)) === "Gazzâlî der.\rSonra Gazzâlî'nin eseri.\rGazzâlî yine der; Gazzâlî'ye göre.\rKAYNAKÇA\rGazzâlî, Ebû Hâmid. el-Mustasfâ. Beyrut 1993." && notesText.includes("Gazzâlî, el-Mustasfâ"), `${await docText(tab)} || ${notesText} || ${await tab.textContent("#message")}`);
   await tab.close();
+  // Değiştir, then the rest: the same spelling elsewhere is counted and changed at one click; Künye's own citation is neither counted nor changed.
+  {
+    const cited = "Gazali, el-Mustasfâ, 45.";
+    const text = `Gazzâlî der.\rSonra Gazali'nin eseri.\rGazali yine der; Gazali'ye göre. ${cited}\rGazâlî başka yazımdır.`;
+    const at = text.indexOf(cited);
+    tab = await open("", text, "Gazali'nin", { api: ["WordApi 1.5"], controls: [[at, at + cited.length, "DERKENAR:C:abc"]], notes: [{ kind: "foot", para: 1, text: "Gazali da böyle der." }] });
+    await tab.waitForTimeout(300);
+    if (await tab.isHidden("#details")) await tab.check("#candidate-0");
+    await tab.selectOption("#spelling", "Gazzâlî");
+    await tab.click("#respell");
+    await tab.waitForSelector("#respell-confirm:not([hidden])", { timeout: 5000 }).catch(() => {});
+    await tab.waitForTimeout(500);
+    const offer = await tab.textContent("#respell-confirm");
+    check("Değiştir offers the other mentions with their count", (await tab.isVisible("#respell-confirm")) && offer.includes('belgede 4 yerde daha farklı yazılmış: "Gazali", "Gazâlî"') && offer.includes("1 tanesi dipnot/sonnotta") && offer.includes("Künye atıflarındaki 1 yer") && offer.includes("Tümünü değiştir (4)"), offer);
+    check("nothing else is changed before the click", (await docText(tab)).includes("Gazali yine der"), await docText(tab));
+    if (process.env.SHOT_RESPELL) await tab.screenshot({ path: process.env.SHOT_RESPELL });
+    await tab.click("#respell-all-go");
+    await tab.waitForTimeout(500);
+    const notes = await tab.evaluate(() => window.__doc.notes.map((n) => n.text).join(" | "));
+    check("the rest is changed at one click, Künye's citation left as it is", (await docText(tab)) === `Gazzâlî der.\rSonra Gazzâlî'nin eseri.\rGazzâlî yine der; Gazzâlî'ye göre. ${cited}\rGazzâlî başka yazımdır.` && notes.includes("Gazzâlî da böyle"), `${await docText(tab)} | ${notes} | ${await tab.textContent("#message")}`);
+    check("the offer is gone afterwards", await tab.isHidden("#respell-confirm"));
+    await (tab.raw ?? tab).close();
+  }
   // Sorun bildir: versions, settings and recent messages; never the document text.
   tab = await open("?view=yardim", "Gizli tez metni: Gazzâlî der.", "Gazzâlî");
   await tab.fill("#report-note", "Tarih eklenmedi.");

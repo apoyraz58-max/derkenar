@@ -92,7 +92,8 @@ export function kunyeLines(texts: Iterable<string>): Set<string> {
   return out;
 }
 
-const inCitation = (segment: Segment, start: number, end: number): boolean =>
+/** Whether [start, end) of a segment stands in a Künye citation. */
+export const inCitation = (segment: Segment, start: number, end: number): boolean =>
   Boolean(segment.citations?.some(([s, e]) => start < e && s < end));
 
 export type Status = "match" | "spelling" | "near" | "choose" | "unknown";

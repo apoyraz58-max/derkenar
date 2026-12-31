@@ -6,7 +6,7 @@ import { type WikidataHit, searchWikidata } from "../wikidata-live.js";
 import { addLocals, localFromHit, standardLabel } from "./wikidata.js";
 import { type NameIndex, type Person, alreadyHasDate, findMatches, formatDate, isValidDate, nameKey, nameOptions, nameQuery, normalize, personKey, selectionAlias, textName, withEnding } from "../../core/index.js";
 import { sourceLabel, addConfirmation, confirmedPerson, exclusionKey, mentionKey, candidateLabel, dateTag, earlierSpellings, leadingDate, lookup, matchHint, orderByNameForm, planDate, quickInsertBlocker, sameDate, scopeRule } from "../logic.js";
-import { type InventoryRow, isFirstUse, placeOf } from "../inventory.js";
+import { type InventoryRow, isFirstUse, placeOf, type Segment, inCitation } from "../inventory.js";
 import { rowKey } from "../bulk.js";
 import { preferenceOf, preferredSpelling, withPreferred } from "../prefs.js";
 import { readMentionContext, readLocalPersons, readSpellings, writeSpellings, readExclusions, writeExclusions, firstMentionBefore, findEarlier, insertDate, readConfirmations, plainSelectedText, readSelection, replaceSelection, replaceNameInSelection, writeConfirmations, selectionInNote, updateDateAfterSelection, removeDateAfter, selectMention, replaceMentions } from "../word.js";
@@ -424,6 +424,8 @@ interface RespellTarget {
 }
 
 let respellPlan: RespellTarget[] = [];
+/** Mentions of the plan's spelling in Künye's own citations (left as they are). */
+let respellInKunye = 0;
 
 /**
  * The mentions "Tümünü değiştir" changes: this spelling (with any ending) of
@@ -432,16 +434,14 @@ let respellPlan: RespellTarget[] = [];
  * the inventory; they change too when no other person is written this way in
  * the document, as their bearer cannot be told there.
  */
-async function respellTargets(spelling: string): Promise<RespellTarget[]> {
-  const person = state.chosen;
-  const alias = state.alias ? bareAlias() : null;
+async function respellTargets(spelling: string, person = state.chosen, alias = state.alias ? bareAlias() : null, mention = state.mention): Promise<RespellTarget[]> {
   if (!person || !alias) return [];
   const rows = await documentRows();
   const key = nameKey(nameQuery(alias));
   const target = personKey(person);
   const same = rows.filter((r) => nameKey(nameQuery(r.text)) === key);
   const out: RespellTarget[] = same
-    .filter((r) => (r.person !== null && personKey(r.person) === target) || (state.mention !== null && rowKey(r, state.segments) === state.mention))
+    .filter((r) => (r.person !== null && personKey(r.person) === target) || (mention !== null && rowKey(r, state.segments) === mention))
     .map((r) => ({ segment: r.segment, start: r.start, literal: r.text, text: withEnding(r.text, spelling), part: r.part, cited: false }));
   const others = same.some((r) => r.person !== null && personKey(r.person) !== target);
   if (!others && state.index) {
@@ -453,7 +453,11 @@ async function respellTargets(spelling: string): Promise<RespellTarget[]> {
       }
     });
   }
-  return out.filter((t) => t.text !== t.literal);
+  // Künye writes its citations from the library: they are not changed here, so they are not counted.
+  const changing = out.filter((t) => t.text !== t.literal);
+  const free = changing.filter((t) => !inCitation(state.segments[t.segment] as Segment, t.start, t.start + t.literal.length));
+  respellInKunye = changing.length - free.length;
+  return free;
 }
 
 /** "Tümünü değiştir": first says how many mentions would change, then waits for Onayla. */
@@ -465,15 +469,26 @@ export async function previewRespellAll(): Promise<void> {
     setMessage("Bu yazımla bu kişiye bağlı başka geçiş bulunamadı; seçili geçiş için Değiştir'i kullanın.", "info");
     return;
   }
+  askRespell(`${bareAlias()} → ${withEnding(bareAlias(), spelling)}: belgede ${respellPlan.length} geçiş değişecek`, "Onayla", "Vazgeç");
+  setMessage("", "info");
+}
+
+/** Shows the plan with its count and waits for the button. */
+function askRespell(lead: string, go: string, cancel: string): void {
   const notes = respellPlan.filter((t) => t.part === "note").length;
   const cited = respellPlan.filter((t) => t.cited).length;
   const parts = [notes ? `${notes} tanesi dipnot/sonnotta` : "", cited ? `${cited} tanesi atıf ya da kaynakçada` : ""].filter(Boolean);
-  $("respell-confirm-text").textContent =
-    `${bareAlias()} → ${withEnding(bareAlias(), spelling)}: belgede ${respellPlan.length} geçiş değişecek` +
-    (parts.length ? ` (${parts.join(", ")})` : "") +
-    ". Bu yazımın başka bir kişiye bağlı ya da kimliği kesin olmayan geçişlerine dokunulmaz.";
+  $("respell-confirm-text").textContent = lead + (parts.length ? ` (${parts.join(", ")})` : "") + ". Bu yazımın başka bir kişiye bağlı ya da kimliği kesin olmayan geçişlerine dokunulmaz." +
+    (respellInKunye ? ` Künye atıflarındaki ${respellInKunye} yer kütüphanedeki kayıttan yazılır; orada kaydı düzeltin.` : "");
+  $("respell-all-go").textContent = go;
+  $("respell-all-cancel").textContent = cancel;
   $("respell-confirm").hidden = false;
-  setMessage("", "info");
+}
+
+/** Vazgeç, another spelling picked, another name selected: the offer is gone. */
+export function dropRespell(): void {
+  respellPlan = [];
+  $("respell-confirm").hidden = true;
 }
 
 export async function respellAll(): Promise<void> {
@@ -695,9 +710,12 @@ export async function refresh(force = false): Promise<void> {
     if (fallback) noteEvent("hata", `seçim düz metinden okundu: ${errorTrace(fallback)}`);
     const alias = selectionAlias(selection.text);
     if (alias === state.alias && state.found) {
+      // Word reports the selection "Değiştir" made: the offer to change the rest stays.
+      $("respell-confirm").hidden = respellPlan.length === 0;
       renderDetails(); // settings such as Ad biçimi may have changed
       return;
     }
+    dropRespell();
     if (alias !== state.alias) setMessage("");
     state.alias = alias;
     state.found = null;
@@ -843,6 +861,7 @@ export async function respell(): Promise<void> {
   const selection = await readSelection();
   const name = state.alias ? bareAlias() : null;
   const title = state.found?.title ?? "";
+  const person = state.chosen;
   // The selection may also hold the space a double click takes, a comma or a quote: only the name changes
   // (a title before it, "Hz. ", stays).
   if (!name || selectionAlias(selection.text) !== state.alias) {
@@ -862,9 +881,20 @@ export async function respell(): Promise<void> {
     return;
   }
   logHistory("spelling", `${name} → ${replacement}`);
-  setMessage(`Yazım değiştirildi: ${title}${replacement}`, "success");
   state.alias = null;
-  await refresh();
+  await refresh(true);
+  setMessage(`Yazım değiştirildi: ${title}${replacement}`, "success");
+  // The same spelling elsewhere in the document: counted, and changed only if the user says so.
+  try {
+    respellPlan = await respellTargets(spelling, person, name, null);
+  } catch (error) {
+    // The change itself is done; only the count failed.
+    respellPlan = [];
+    console.warn("kalan geçişler sayılamadı", error);
+  }
+  // "Gazâlî" is the same name with other marks: every spelling that would change is named.
+  const forms = [...new Set(respellPlan.map((t) => nameQuery(t.literal)))];
+  if (respellPlan.length) askRespell(`Bu ad belgede ${respellPlan.length} yerde daha farklı yazılmış: ${forms.slice(0, 5).map((f) => `"${f}"`).join(", ")}${forms.length > 5 ? "…" : ""}. Hepsi "${spelling}" olarak değiştirilebilir`, `Tümünü değiştir (${respellPlan.length})`, "Kalsın");
 }
 
 // ---- Belge istisnaları, kimlik eşleşmeleri, kapsam ----
