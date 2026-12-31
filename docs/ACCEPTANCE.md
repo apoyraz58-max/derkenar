@@ -380,6 +380,7 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | AC-W6.02-28 | Z | Şablonun örnek makale adı kaç yerde geçiyorsa (kapak, öz üstü) hepsine makalenin o dildeki adı yazılır |
 | AC-W6.02-29 | Z | Yazara yönelik kırmızı açıklamalar ve uyarı listesi çıkarılır ve sayısıyla bildirilir; doldurulacak bölümün açıklaması, "…" gibi doldurulacak satırlar ve derginin ayırdığı yerler kalır |
 | AC-W6.02-30 | Z | Şablon yazar kimliği istemiyorsa ve yazar yeri yoksa ad, dipnotu ve dosya özelliğindeki ad kopyadan çıkar, kullanıcıya söylenir |
+| AC-W6.02-31 | Z | Bir derginin biçiminden ötekine geçince öncekinin stili kalmaz: yerleştirilen dosyada eski özel paragraf stili ve kullanılmayan stil bulunmaz; açık belgede yeni derginin söylemediği ölçü ilk hâline döner; yazarın italiği ve Arapçanın görünümü korunur |
 
 ## E0.01 — Proje hafızası
 

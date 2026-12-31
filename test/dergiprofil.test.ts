@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JOURNALS, journalById } from "../src/core/dergiler.js";
-import { type DocInfo, type ParaInfo, countWords, planFor, readParts, sectionOf } from "../src/core/dergiprofil.js";
+import { type DocInfo, type ParaInfo, countWords, layoutBase, planFor, readParts, sectionOf, withoutEarlier } from "../src/core/dergiprofil.js";
 import { BUILTIN_STYLES } from "../src/core/styles.js";
 
 const p = (text: string, more: Partial<ParaInfo> = {}): ParaInfo => ({ text, level: 0, align: "Left", font: "Calibri", size: 11, bold: false, line: 12, before: 0, after: 8, first: 0, left: 0, right: 0, ...more });
@@ -182,5 +182,36 @@ describe("uzunluk ve bölümler", () => {
     const ms = performance.now() - t;
     console.log(`planFor 10.000 paragraf: ${ms.toFixed(0)} ms`);
     expect(ms).toBeLessThan(1000);
+  });
+});
+
+describe("dergi değişince önceki derginin ölçüsü kalmaz", () => {
+  const a = { ...vanid, id: "a", body: { font: "Cambria", size: 12, line: 1.5, before: 6, after: 6, first: 1.25, justify: true }, bibliography: { font: "Cambria", size: 11, after: 12 } } as typeof vanid;
+  const b = { ...vanid, id: "b", body: { font: "Times New Roman", size: 11 }, bibliography: undefined } as typeof vanid;
+  const before = doc([h("Giriş"), p("bir"), p("iki"), p("üç", { after: 0 }), h("Kaynakça"), p("Eser.", { after: 4 })]);
+  const base = layoutBase(before);
+  it("ilk hâli bölüm bölüm, en yaygın değerle okunur", () => {
+    expect(base.body).toMatchObject({ font: "Calibri", size: 11, line: 1, before: 0, after: 8, first: 0 });
+    expect(base.bibliography).toMatchObject({ after: 4 });
+    // Kaydı olmayan, Künye stilleri takılı belge: okunan ölçü önceki derginindir, ilk hâl sayılmaz.
+    expect(layoutBase(doc([h("Giriş"), p("bir", { style: "Künye Ana Metin" })]))).toEqual({});
+  });
+  it("yeni derginin söylemediği, eskisinin yazdığı ölçü ilk hâline döner; hiçbirinin yazmadığına dokunulmaz", () => {
+    const r = withoutEarlier(b, () => a, base);
+    expect(r.body).toEqual({ line: 1, before: 0, after: 8, first: 0, justify: false, font: "Times New Roman", size: 11 });
+    expect(r.bibliography).toEqual({ font: "Calibri", size: 11, after: 4 });
+    const now = doc([h("Giriş"), p("bir", { font: "Cambria", size: 12, line: 18, before: 6, after: 6, first: 35.45, left: 3, align: "Justified" })]);
+    expect(planFor(r, now).paras.find((x) => x.index === 1)!.patch).toEqual({ font: "Times New Roman", size: 11, line: 12, before: 0, after: 8, first: 0, align: "Left" });
+  });
+  it("aynı dergi, bilinmeyen dergi ya da kaydı olmayan belgede kural değişmez", () => {
+    expect(withoutEarlier(b, () => undefined, base)).toBe(b);
+    expect(withoutEarlier(b, () => b, base)).toBe(b);
+    expect(withoutEarlier(b, () => a, undefined)).toBe(b);
+  });
+  it("yalnız Normal isteyen dergide Künye stilli paragraf Normal'e döner", () => {
+    const only = JOURNALS.find((j) => j.noHeadingStyles)!;
+    const d = doc([h("Giriş"), p("metin", { style: "Künye Ana Metin" }), p("öbür", { style: "Normal" })], { textStyles: [] });
+    expect(planFor(only, d).unstyled).toEqual([{ index: 1, group: "metin" }]);
+    expect(planFor(vanid, d).unstyled).toEqual([]);
   });
 });

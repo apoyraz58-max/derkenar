@@ -161,17 +161,23 @@ function ensureStyles(context: Word.RequestContext, have: ReadonlyMap<TextStyle,
   }
 }
 
+/** null: Word's Normal, whatever its name in this Word's language. */
+const wear = (p: Word.Paragraph, name: string | null): void => {
+  if (name === null) p.styleBuiltIn = "Normal" as Word.BuiltInStyleName;
+  else p.style = name;
+};
+
 /**
  * Gives paragraphs their style. Word drops the direct formatting that covers more than half of a
  * paragraph when a style is applied, so italics, bold and Arabic words are read first and written
  * back. A paragraph where that cannot be done exactly keeps its style; returns how many did.
  */
-async function assignStyles(context: Word.RequestContext, list: readonly { p: Word.Paragraph; info: ParaInfo; name: string }[]): Promise<number> {
+async function assignStyles(context: Word.RequestContext, list: readonly { p: Word.Paragraph; info: ParaInfo; name: string | null }[]): Promise<number> {
   const isMixed = (x: ParaInfo) => x.font === null || x.size === null || typeof x.bold !== "boolean" || typeof x.italic !== "boolean";
   const plain = list.filter((x) => !isMixed(x.info));
   for (let i = 0; i < plain.length; i += BATCH) {
     for (const { p, info, name } of plain.slice(i, i + BATCH)) {
-      p.style = name;
+      wear(p, name);
       if (info.bold) p.font.bold = true;
       if (info.italic) p.font.italic = true;
     }
@@ -192,7 +198,7 @@ async function assignStyles(context: Word.RequestContext, list: readonly { p: Wo
         kept++;
         continue;
       }
-      p.style = name;
+      wear(p, name);
       for (const w of words)
         if (w.bold || w.italic || w.arabic) back.push(() => {
           if (w.bold) w.r.font.bold = true;
@@ -217,10 +223,12 @@ export async function applyLayout(style: string, groups: ReadonlySet<Group>, pla
     const styled = p.styled.filter((x) => groups.has(x.group));
     const making = p.textStyles.filter((x) => groups.has(x.group));
     let kept = 0;
-    if (styled.length || making.length) {
+    const bare = p.unstyled.filter((x) => groups.has(x.group));
+    if (styled.length || making.length || bare.length) {
       ensureStyles(context, r.textStyles, making.map((x) => [x.key, x.patch] as const));
       await context.sync();
       kept = await assignStyles(context, styled.map((x) => ({ p: r.paras[x.index]!, info: r.info.paras[x.index]!, name: TEXT_STYLES[x.key] })));
+      if (bare.length) kept += await assignStyles(context, bare.map((x) => ({ p: r.paras[x.index]!, info: r.info.paras[x.index]!, name: null })));
       // What the styles did not settle is written on the paragraphs.
       r = await read(context, style);
       p = plan(r.info);
@@ -255,7 +263,7 @@ export async function applyLayout(style: string, groups: ReadonlySet<Group>, pla
     }
     await context.sync();
     await writeWords(context, todo.flatMap((x) => (x.words ? [{ p: x.p, words: x.words }] : [])));
-    return { paragraphs: new Set([...styled, ...inText].map((x) => x.index)).size, sections, textStyles: new Set([...styled, ...making].map((x) => x.key)).size, kept, notes: inNotes.length, noteStyle, headingStyles: heads.length };
+    return { paragraphs: new Set([...styled, ...bare, ...inText].map((x) => x.index)).size, sections, textStyles: new Set([...styled, ...making].map((x) => x.key)).size, kept, notes: inNotes.length, noteStyle, headingStyles: heads.length };
   });
 }
 
@@ -266,7 +274,8 @@ function writeLine(p: Word.Paragraph, l: Line, asHeading: boolean, styled: boole
   p.rightIndent = 0;
   p.font.italic = l.italic === true;
   p.font.color = "#000000";
-  write(p.font, p, { before: 0, after: 0, ...target({ ...l, justify: false, bold: l.bold === true }) });
+  const { justify: _written, ...rule } = l; // the alignment is set above
+  write(p.font, p, { before: 0, after: 0, ...target({ ...rule, bold: l.bold === true }) });
 }
 
 /** Word's error with the call it refused, so a report from a real Word says where it stopped. */

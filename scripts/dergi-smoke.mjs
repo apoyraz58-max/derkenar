@@ -111,6 +111,32 @@ export async function smokeDergi(browser, base, fail) {
     await context.close();
     if (errs.length) fail("dergi sayfa hatası: " + errs.join("; "));
   }
+  // Dergi değişince: yenisinin söylemediği ölçü ilk hâline döner, yalnız Normal isteyende Künye stili kalkar.
+  {
+    const { d, errs, context } = await open(() => { window.__doc.desktop = true; });
+    const before = await flow(d);
+    const put = async (id, name) => {
+      await d.selectOption("#journal", id);
+      await d.click("#journal-check");
+      await result(d, "Seçilenleri uydur", `${id}: fark listesi`);
+      await d.click("#journal-apply");
+      await d.waitForSelector(`#message:has-text('${name}: ')`, { timeout: 8000 }).catch(async () => fail(`${id}: ${await d.textContent("#message")}`));
+      return flow(d);
+    };
+    const one = at(await put("vanid", "Van İlahiyat Dergisi"), "Ana metnin");
+    if (one.spaceAfter !== 0 || Math.abs(one.firstLineIndent - 28.35) > 0.01) fail(`birinci dergi: ${JSON.stringify(one)}`);
+    const two = at(await put("did", "Diyanet İlmî Dergi"), "Ana metnin");
+    if (two.font?.name !== "Times New Roman" || two.font?.size !== 12) fail(`ikinci dergi: ${JSON.stringify(two)}`);
+    if (two.spaceAfter !== 8 || two.spaceBefore || two.firstLineIndent || (two.alignment ?? "Left") !== "Left") fail(`önceki derginin aralığı kaldı: ${JSON.stringify(two)}`);
+    const last = await put("auifd", "Ankara Üniversitesi İlahiyat Fakültesi Dergisi");
+    const worn = last.filter((x) => /^Künye /.test(x.named ?? "")).map((x) => x.text);
+    if (worn.length) fail(`Künye stili kaldı: ${worn.join(" | ")}`);
+    if (at(last, "Ana metnin").font?.name !== "Cambria" || (at(last, "Ana metnin").font?.size ?? 11) !== 11 || (at(last, "Ana metnin").alignment ?? "Left") !== "Left") fail(`üçüncü dergi: ${JSON.stringify(at(last, "Ana metnin"))}`);
+    if (last.map((x) => x.text).filter(Boolean).slice(0, 6).join() !== before.map((x) => x.text).filter(Boolean).slice(0, 6).join()) fail("dergi değişince metin değişti");
+    if (await d.$("#journal-apply")) fail(`üçüncü dergiden sonra fark kaldı: ${await d.textContent("#journal-result")}`);
+    await context.close();
+    if (errs.length) fail("dergi sayfa hatası: " + errs.join("; "));
+  }
   // Eski Word: sayfa düzeni ve dipnot stili okunamaz; elle yapılacak yazılır, yapılmış gösterilmez.
   {
     const { d, errs, context } = await open(() => { window.__doc.footnotes = false; });

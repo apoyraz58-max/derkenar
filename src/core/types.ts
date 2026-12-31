@@ -129,6 +129,8 @@ export interface DocState {
   journal?: string;
   /** The front matter Künye wrote into this document, so that another journal's can replace it. */
   front?: import("./dergigiris.js").FrontRecord;
+  /** The text's own measures before a journal's layout, to go back to where the next journal says nothing. */
+  layout?: import("./dergiprofil.js").LayoutRecord;
   /** Künye ID (W3.04): eser anahtarı → bu belgede tercih edilen baskı. Var olan atıfları değiştirmez. */
   editions?: import("./baskilar.js").DocEditions;
 }

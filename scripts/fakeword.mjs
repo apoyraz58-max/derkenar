@@ -132,8 +132,9 @@ export const FAKE = String.raw`
   const refuse = (what) => { if (doc.refuse?.includes(what)) throw Object.assign(new Error("Word: GeneralException"), { code: "GeneralException", debugInfo: { errorLocation: what } }); };
   function applyStyle(x, name) {
     refuse("style");
-    if (!doc.styles[name]) throw new Error("Word: ItemNotFound " + name);
-    x.named = name;
+    if (name !== null && !doc.styles[name]) throw new Error("Word: ItemNotFound " + name);
+    if (name === null) delete x.named; // null: Normal
+    else x.named = name;
     doc.layoutWrites = (doc.layoutWrites ?? 0) + 1;
     if (!x.words) { x.fmt = {}; return; }
     const total = x.words.reduce((a, w) => a + w.text.length, 0);
@@ -141,14 +142,14 @@ export const FAKE = String.raw`
       const by = new Map();
       for (const w of x.words) by.set(w.font[k] ?? FONT[k], (by.get(w.font[k] ?? FONT[k]) ?? 0) + w.text.length);
       const [value, n] = [...by].sort((a, b) => b[1] - a[1])[0];
-      if (n * 2 > total) for (const w of x.words) if ((w.font[k] ?? FONT[k]) === value) w.font[k] = doc.styles[name].font[k] ?? FONT[k];
+      if (n * 2 > total) for (const w of x.words) if ((w.font[k] ?? FONT[k]) === value) w.font[k] = doc.styles[name]?.font[k] ?? FONT[k];
     }
   }
   const styleObject = (name) => ({ isNullObject: false, nameLocal: name, load() { return this; }, font: stored(() => doc.styles[name].font, FONT), paragraphFormat: stored(() => doc.styles[name].format, LAYOUT) });
   const layout = (x) => ({ font: x.words
     ? { load() { return this; }, get name() { return common(x, "name", ""); }, set name(v) { for (const w of x.words) w.font.name = v; }, get size() { return common(x, "size", null); }, set size(v) { for (const w of x.words) w.font.size = v; }, get bold() { return common(x, "bold", null) ?? false; }, get italic() { return x.words.some((w) => w.font.italic) ? (x.words.every((w) => w.font.italic) ? true : null) : false; } }
     : stored(() => ((x.fmt ??= {}).font ??= {}), ofStyle(x, "font", FONT)) });
-  const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.named ?? x.styleName ?? x.style ?? "Normal"; }, set style(v) { applyStyle(x, v); }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, getTextRanges: () => wordRanges(x), set styleBuiltIn(v) { x.style = v; },
+  const paraAt = (i) => { const x = doc.flow[i]; return Object.defineProperties({ get text() { return x.text ?? ""; }, get styleBuiltIn() { return x.style && /^(Heading[1-9]|Caption)$/.test(x.style) ? x.style : "Normal"; }, get style() { return x.named ?? x.styleName ?? x.style ?? "Normal"; }, set style(v) { applyStyle(x, v); }, getRange(loc) { return range(i, i + 1).getRange(loc); }, load() { return this; }, tableNestingLevel: x.inTable ? 1 : 0, isListItem: false, getTextRanges: () => wordRanges(x), set styleBuiltIn(v) { if (v === "Normal" && x.named) applyStyle(x, null); else x.style = v; },
     getPrevious() { return paraAt(doc.flow.indexOf(x) - 1); },
     // A table after a deleted paragraph stays in the document, as in Word.
     delete() { const i = doc.flow.indexOf(x); if (x.tableAfter) (doc.orphans ??= []).push(x); for (const b of Object.values(doc.bookmarks)) { if (b.entry === x && b.last !== x) b.entry = doc.flow[i + 1]; else if (b.last === x) b.last = doc.flow[i - 1]; } doc.flow.splice(i, 1); },

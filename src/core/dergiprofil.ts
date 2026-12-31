@@ -95,7 +95,7 @@ export interface ParaPatch {
   after?: number;
   first?: number;
   left?: number;
-  align?: "Justified";
+  align?: "Justified" | "Left";
 }
 
 export interface ParaChange {
@@ -133,6 +133,8 @@ export interface Plan {
   readonly note: ParaPatch | null;
   /** Paragraphs that get one of Künye's styles, and those styles as they must be (made if missing). */
   readonly styled: readonly { readonly index: number; readonly group: Group; readonly key: TextStyle }[];
+  /** Paragraphs still in Künye's styles of an earlier journal, where this one wants only Normal. */
+  readonly unstyled: readonly { readonly index: number; readonly group: Group }[];
   readonly textStyles: readonly { readonly key: TextStyle; readonly group: Group; readonly patch: ParaPatch }[];
   /** The heading styles, for headings added later; `black`: Word's own headings are coloured. */
   readonly headingStyles: readonly { readonly level: number; readonly patch: ParaPatch; readonly black: boolean }[];
@@ -266,6 +268,7 @@ export function target(rule: ParaRule): ParaPatch {
   if (rule.first !== undefined) t.first = cm(rule.first);
   if (rule.left !== undefined) t.left = cm(rule.left);
   if (rule.justify) t.align = "Justified";
+  else if (rule.justify === false) t.align = "Left"; // only withoutEarlier says so
   return t;
 }
 
@@ -298,6 +301,74 @@ const SECTION_TITLES: Readonly<Record<SectionName, string>> = {
   oz: "Öz", anahtar: "Anahtar Kelimeler", abstract: "Abstract", keywords: "Keywords", giris: "Giriş", sonuc: "Sonuç",
   beyanname: "Beyanname", kaynakca: "Kaynakça", extended: "Extended Abstract (geniş özet)",
 };
+
+/** What the text looked like before the first journal's layout was put on it, part by part. */
+export type BaseRole = "body" | "abstract" | "heading" | "bibliography" | "footnote";
+type BaseRule = Pick<ParaRule, "font" | "size" | "bold" | "line" | "before" | "after" | "first" | "left" | "justify">;
+export type LayoutBase = Partial<Record<BaseRole, BaseRule>>;
+export const BASE_ROLES: readonly BaseRole[] = ["body", "abstract", "heading", "bibliography", "footnote"];
+const BASE_GROUP: Readonly<Record<BaseRole, Group>> = { body: "metin", abstract: "oz", heading: "baslik", bibliography: "kaynakca", footnote: "dipnot" };
+/** Kept in the document: that first look, and whose layout each part has now. */
+export interface LayoutRecord {
+  readonly base: LayoutBase;
+  readonly on: Partial<Record<Group, string>>;
+}
+const BASE_FIELDS = ["font", "size", "bold", "line", "before", "after", "first", "left"] as const;
+const RESET_FIELDS = [...BASE_FIELDS, "justify"] as const;
+
+/** The most common value of each measure in each part (read before anything is written). */
+export function layoutBase(d: DocInfo): LayoutBase {
+  // Künye's styles are there already: what is read would be an earlier journal's, not the text's own.
+  const own = new Set<string>(Object.values(TEXT_STYLES));
+  if (d.paras.some((p) => p.style && own.has(p.style))) return {};
+  const parts = readParts(d.paras);
+  const roleOf: Partial<Record<Role, BaseRole>> = { body: "body", abstract: "abstract", keywords: "abstract", heading: "heading", bibliography: "bibliography" };
+  const lists: Record<BaseRole, ParaInfo[]> = { body: [], abstract: [], heading: [], bibliography: [], footnote: (d.notes ?? []).filter((p) => p.text.trim()) };
+  d.paras.forEach((p, i) => {
+    const r = roleOf[parts.roles[i]!];
+    if (r && !mostlyArabic(p.text)) lists[r].push(p);
+  });
+  const out: LayoutBase = {};
+  for (const r of BASE_ROLES) {
+    if (!lists[r].length) continue;
+    const rule: Record<string, unknown> = {};
+    for (const f of BASE_FIELDS) {
+      const n = new Map<unknown, number>();
+      for (const p of lists[r]) {
+        const v = p[f];
+        if (v === null || v === "" || v === undefined) continue;
+        n.set(v, (n.get(v) ?? 0) + 1);
+      }
+      const best = [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (best === undefined) continue;
+      rule[f] = f === "line" ? Math.round(((best as number) / 12) * 1000) / 1000 : f === "first" || f === "left" ? Math.round(((best as number) / 28.3465) * 1000) / 1000 : best;
+    }
+    // Centred or right-aligned: not a choice between ragged and justified, left alone.
+    const of = (a: string) => lists[r].filter((p) => p.align === a).length;
+    if (Math.max(of("Left"), of("Justified")) * 2 > lists[r].length) rule.justify = of("Justified") > of("Left");
+    out[r] = rule as BaseRule;
+  }
+  return out;
+}
+
+/**
+ * A journal's rules, completed with what they leave open: where the journal whose layout is on the
+ * text said something and this one does not, the text goes back to what it was before the first of
+ * them. Measures no journal touched stay as they are.
+ */
+export function withoutEarlier(j: Journal, earlier: (g: Group) => Journal | undefined, base: LayoutBase | undefined): Journal {
+  if (!base) return j;
+  const out: Record<string, unknown> = {};
+  for (const r of BASE_ROLES) {
+    const add: Record<string, unknown> = {};
+    const old = earlier(BASE_GROUP[r]);
+    if (!old || old.id === j.id) continue;
+    for (const f of RESET_FIELDS)
+      if (j[r]?.[f] === undefined && base[r]?.[f] !== undefined && old[r]?.[f] !== undefined) add[f] = base[r]![f];
+    if (Object.keys(add).length) out[r] = { ...add, ...j[r] };
+  }
+  return Object.keys(out).length ? { ...j, ...out } : j;
+}
 
 /** Künye's styles in this journal's layout; none where the journal wants only the Normal style. */
 export function textStyleTargets(j: Journal): Map<TextStyle, ParaPatch> {
@@ -380,6 +451,8 @@ export function planFor(j: Journal, d: DocInfo): Plan {
   const styleOf = d.textStyles ? textStyleTargets(j) : new Map<TextStyle, ParaPatch>();
   const styled: { index: number; group: Group; key: TextStyle }[] = [];
   const used = new Set<TextStyle>();
+  const unstyled: { index: number; group: Group }[] = [];
+  const ownKey = new Map((Object.keys(TEXT_STYLES) as TextStyle[]).map((k) => [TEXT_STYLES[k], k]));
   d.paras.forEach((p, index) => {
     const role = parts.roles[index]!;
     const at = parts.inSection[index];
@@ -390,6 +463,11 @@ export function planFor(j: Journal, d: DocInfo): Plan {
         styled.push({ index, group: STYLE_GROUP[key], key });
         note1(STYLE_GROUP[key], "style", "Stil", p.style || "—", TEXT_STYLES[key]);
       }
+    }
+    const worn = j.noHeadingStyles && d.textStyles && p.style ? ownKey.get(p.style) : undefined;
+    if (worn) {
+      unstyled.push({ index, group: STYLE_GROUP[worn] });
+      note1(STYLE_GROUP[worn], "style", "Stil", p.style!, "Normal");
     }
     const s = parts.inSection[index];
     const [group, rule] = role === "abstract" && s === "extended" && j.extended ? (["oz", j.extended] as const) : groupOf[role] ?? [];
@@ -480,5 +558,5 @@ export function planFor(j: Journal, d: DocInfo): Plan {
     if (n) findings.push({ level: "warning", text: `Dergi başlık stili istemiyor, yalnız "Normal"; belgede başlık stilli ${n} paragraf var. Künye stili değiştirmez (içindekiler ve iç göndermeler ona bağlıdır); göndereceğiniz kopyada değiştirin.` });
   }
   if (mixed) findings.push({ level: "info", text: `${mixed} paragrafta Arapça ibare var ve yazı tipi ya da punto karışık: Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.` });
-  return { differences, findings, paras, notes, sections, note, styled, textStyles, headingStyles, style, mixed };
+  return { differences, findings, paras, notes, sections, note, styled, unstyled, textStyles, headingStyles, style, mixed };
 }

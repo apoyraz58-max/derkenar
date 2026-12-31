@@ -11,7 +11,7 @@
  */
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Journal, ParaRule } from "../core/dergiler.js";
-import { sectionOf } from "../core/dergiprofil.js";
+import { TEXT_STYLES, sectionOf } from "../core/dergiprofil.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -150,6 +150,34 @@ class Package {
   rel(path: string, id: string): Element | undefined {
     if (this.has(relsOf(path))) for (const r of children(this.root(relsOf(path)))) if (r.getAttribute("Id") === id) return r;
     return undefined;
+  }
+  /** The parts with text in them: the document, its notes, headers, footers and comments. */
+  stories(): string[] {
+    return [...new Set([...Object.keys(this.files), ...this.docs.keys()])].filter((n) => /^word\/(?:[^/]*_)?(?:document|footnotes|endnotes|header\d*|footer\d*|comments)\.xml$/.test(n));
+  }
+  /** Headers and footers no section shows any more. */
+  dropUnused(): void {
+    const used = new Set<string>();
+    walk(this.root("word/document.xml"), (e) => void ((named(e, "headerReference") || named(e, "footerReference")) && used.add(e.getAttributeNS(R, "id") ?? "")));
+    const pictures = new Set<string>();
+    const targets = (path: string) => (this.has(relsOf(path)) ? [...children(this.root(relsOf(path)))].filter((r) => r.getAttribute("TargetMode") !== "External").map((r) => resolve(path, r.getAttribute("Target")!)) : []);
+    for (const r of [...children(this.rels("word/document.xml"))]) {
+      if (!/\/(?:header|footer)$/.test(r.getAttribute("Type") ?? "") || used.has(r.getAttribute("Id") ?? "")) continue;
+      const path = resolve("word/document.xml", r.getAttribute("Target")!);
+      for (const x of targets(path)) if (x.startsWith("word/media/")) pictures.add(x);
+      drop(r);
+      for (const p of [path, relsOf(path)]) {
+        delete this.files[p];
+        this.docs.delete(p);
+      }
+      for (const e of [...children(this.root("[Content_Types].xml"))]) if (e.getAttribute("PartName") === `/${path}`) drop(e);
+    }
+    // Their logos go too, unless another part shows the same picture.
+    for (const n of new Set([...Object.keys(this.files), ...this.docs.keys()])) {
+      const of = /^(.*?)_rels\/([^/]+)\.rels$/.exec(n);
+      if (of) for (const x of targets(of[1]! + of[2]!)) pictures.delete(x);
+    }
+    for (const x of pictures) delete this.files[x];
   }
   /** The part a story refers to by type ("styles", "footnotes"). */
   related(type: string): string | null {
@@ -1022,6 +1050,7 @@ interface Samples {
   readonly bibliography: Sample | null;
   readonly note: Sample | null;
   readonly oz: Sample | null;
+  readonly quote: Sample | null;
 }
 
 const depth = (text: string) => /^\s*(\d+(?:\.\d+)*)\.?\s/.exec(text)?.[1]!.split(".").length ?? 0;
@@ -1032,6 +1061,13 @@ interface Placed {
   readonly role: Role;
   readonly level: number;
   readonly part: Hit | null;
+}
+
+/** A block quotation: indented on both sides, neither centred nor written from the right. */
+function isQuote(t: Text, p: Element): boolean {
+  const x = t.looks.p(p);
+  const i = x.get("ind");
+  return num(at(i, "left") ?? at(i, "start")) > 0 && num(at(i, "right") ?? at(i, "end")) > 0 && !/^(?:center|right|end)$/.test(at(x.get("jc"), "val") ?? "") && !on(x.get("bidi"));
 }
 
 /** What each paragraph after the front pages is. */
@@ -1117,6 +1153,7 @@ function readSamples(t: Text): Samples {
     bibliography: usualSample(t, roles.filter((x) => x.role === "bibliography" && x.x.text.length > 20).map((x) => x.x)),
     note: usualSample(t, notes),
     oz: oz ? sampleOf(t, oz.content[0]!) : null,
+    quote: usualSample(t, text.filter((x) => x.role === "skip" && x.x.text.length >= 60 && isQuote(t, x.x.p)).map((x) => x.x)),
   };
 }
 
@@ -1187,7 +1224,174 @@ function layStyle(style: Element, s: Sample, heading: boolean): void {
   };
   for (const e of layoutOf(d, s)) put(get("pPr"), e, P_ORDER);
   layFont(get("rPr"), s, { size: true, ...(heading ? { bold: on(s.r.get("b")) } : {}) });
-  if (heading) put(get("rPr"), colorOf(d, s), R_ORDER);
+  if (heading) {
+    put(get("rPr"), colorOf(d, s), R_ORDER);
+    // Capitals, slant and lines the earlier journal gave its headings.
+    for (const x of ["i", "iCs", "caps", "smallCaps"]) put(get("rPr"), make(d, x, { val: on(s.r.get(x)) ? "1" : "0" }), R_ORDER);
+    put(get("rPr"), make(d, "u", { val: at(s.r.get("u"), "val") ?? "none" }), R_ORDER);
+    for (const x of ["pBdr", "shd"]) for (const e of [child(get("pPr"), x)]) if (e) drop(e);
+  }
+}
+
+// ---------------------------------------------------------------- styles of an earlier template
+
+const isTrue = (v: string | null) => /^(?:1|true|on)$/.test(v ?? "");
+/** Künye's own styles of the text, by the names the pane uses in an open document. */
+const OWN_STYLES = { body: ["KunyeAnaMetin", TEXT_STYLES.metin], bibliography: ["KunyeKaynakca", TEXT_STYLES.kaynakca], extended: ["KunyeAbstract", TEXT_STYLES.abstract] } as const;
+
+/**
+ * An article written in one journal's template carries that journal's styles: their names on the
+ * paragraphs, and whatever they say that the new journal does not (capitals, borders, colours).
+ * Here the text moves to Künye's own styles in the new journal's look and Word's own headings;
+ * what has no sample in the new template keeps its look, written on the paragraph itself.
+ */
+class Shed {
+  moved = 0;
+  private readonly mine = new Set<string>();
+  private readonly root: Element;
+  constructor(private readonly t: Text, path: string) {
+    this.root = t.pkg.root(path);
+  }
+  custom(id: string | null): boolean {
+    const s = id === null ? undefined : this.t.looks.styles.get(id);
+    return s !== undefined && isTrue(at(s.e, "customStyle"));
+  }
+  private idOf(p: Element): string | null {
+    return at(child(child(p, "pPr"), "pStyle"), "val");
+  }
+  nameOf(p: Element): string {
+    return this.t.looks.styles.get(this.idOf(p) ?? "")?.name ?? "";
+  }
+  /** Word's own style of that name in the article. */
+  builtin(re: RegExp): string | null {
+    return [...this.t.looks.styles.values()].find((s) => s.type === "paragraph" && !isTrue(at(s.e, "customStyle")) && re.test(s.name))?.id ?? null;
+  }
+  /** Künye's style in the new look; one left by an earlier journal is written anew. */
+  own([id, name]: readonly [string, string], s: Sample): string {
+    const old = [...this.t.looks.styles.values()].find((x) => x.name === name);
+    if (old) drop(old.e);
+    const d = this.root.ownerDocument;
+    const e = make(d, "style", { type: "paragraph", customStyle: "1", styleId: old?.id ?? id });
+    e.appendChild(make(d, "name", { val: name }));
+    e.appendChild(make(d, "qFormat"));
+    layStyle(e, s, false);
+    layFont(child(e, "rPr")!, s, { size: true, arabic: true });
+    this.root.appendChild(e);
+    this.mine.add(old?.id ?? id);
+    return old?.id ?? id;
+  }
+  /** What a run takes from a character style that belongs to a paragraph style ("Gövde Char"), written on the run. */
+  runs(p: Element): void {
+    for (const r of runsOf(p)) {
+      const rPr = child(r, "rPr");
+      const ref = child(rPr, "rStyle");
+      const id = at(ref, "val");
+      if (!rPr || !ref || !this.custom(id) || !child(this.t.looks.styles.get(id!)!.e, "link")) continue;
+      const from: Props = new Map();
+      for (const s of this.t.looks.chain(id, "character")) merge(from, child(s, "rPr"), SKIP_R);
+      drop(ref);
+      this.fillIn(rPr, from, ["b", "bCs", "i", "iCs", "vertAlign", "rtl"], R_ORDER);
+    }
+  }
+  private fillIn(into: Element, from: Props, names: readonly string[] | null, order: readonly string[]): void {
+    for (const [k, e] of from) if ((!names || names.includes(k)) && !child(into, k)) put(into, this.t.looks.plain(into.ownerDocument.importNode(e, true) as Element), order);
+  }
+  /** Text the new journal has a look for: the style changes, only the author's own emphasis stays. */
+  to(p: Element, id: string): void {
+    if (this.idOf(p) === id) return;
+    const { looks } = this.t;
+    const d = p.ownerDocument;
+    // Arabic words keep the font and size they had, also when a style gave it.
+    const arabic = [...runsOf(p)].filter((r) => ARABIC.test(runText(r))).map((r) => [r, looks.r(p, child(r, "rPr"))] as const);
+    const list = looks.num(p);
+    const pPr = pPrOf(p);
+    if (this.custom(this.idOf(p))) this.moved++;
+    put(pPr, make(d, "pStyle", { val: id }), P_ORDER);
+    for (const [r, x] of arabic) {
+      const fonts = child(rPrOf(r), "rFonts");
+      if (fonts) drop(fonts);
+      this.fillIn(rPrOf(r), x, ["rFonts", "sz", "szCs", "b", "bCs", "rtl"], R_ORDER);
+    }
+    // "1." before a heading is part of the text: it neither goes nor comes with the style.
+    const now = looks.num(p);
+    if (list !== now && !child(pPr, "numPr")) {
+      const e = list ? (d.importNode(list, true) as Element) : make(d, "numPr");
+      if (!list) e.appendChild(make(d, "numId", { val: "0" }));
+      put(pPr, e, P_ORDER);
+    }
+    for (const x of ["pBdr", "shd", "framePr"]) for (const e of [child(pPr, x)]) if (e) drop(e);
+  }
+  /** No sample for it: its look is written out, the style's name goes. */
+  keepLook(p: Element): void {
+    if (!this.custom(this.idOf(p)) || this.mine.has(this.idOf(p)!)) return;
+    const { looks } = this.t;
+    const props = looks.p(p);
+    const list = looks.num(p);
+    const runs = [...all(p, "r")].filter((r) => within(r, "p") === p).map((r) => [r, looks.r(p, child(r, "rPr"))] as const);
+    const mark = looks.r(p, child(child(p, "pPr"), "rPr"));
+    const pPr = pPrOf(p);
+    const level = looks.level(p);
+    this.fillIn(pPr, props, null, P_ORDER);
+    // Spacing, indents and fonts add up along the chain: the sum replaces the paragraph's own share.
+    for (const k of ["spacing", "ind"]) for (const e of [props.get(k)]) if (e) put(pPr, p.ownerDocument.importNode(e, true) as Element, P_ORDER);
+    if (list && !child(pPr, "numPr")) put(pPr, p.ownerDocument.importNode(list, true) as Element, P_ORDER);
+    if (level && !child(pPr, "outlineLvl")) put(pPr, make(p.ownerDocument, "outlineLvl", { val: String(level - 1) }), P_ORDER);
+    put(pPr, make(p.ownerDocument, "pStyle", { val: BASE }), P_ORDER);
+    const write = (rPr: Element, x: Props) => {
+      for (const e of [child(rPr, "rFonts")]) if (e) drop(e);
+      this.fillIn(rPr, x, null, R_ORDER);
+    };
+    for (const [r, x] of runs) write(rPrOf(r), x);
+    const m = child(pPr, "rPr") ?? make(p.ownerDocument, "rPr");
+    write(m, mark);
+    if (!m.parentNode) put(pPr, m, P_ORDER);
+    this.moved++;
+  }
+  /** Styles nothing in the finished file uses go; returns how many. */
+  prune(): number {
+    const { pkg, looks } = this.t;
+    // Second copies of text boxes and the like, which are not read as text above.
+    for (const p of all(pkg.root("word/document.xml"), "p")) this.keepLook(p);
+    const list = [...children(this.root)].filter((e) => named(e, "style"));
+    const byId = new Map(list.map((e) => [at(e, "styleId")!, e]));
+    const isCustom = (e: Element | undefined) => e !== undefined && isTrue(at(e, "customStyle"));
+    // Word's own styles that stood on one of the earlier template's: the sum is written on them.
+    for (const e of list) {
+      const base = child(e, "basedOn");
+      if (!base || isCustom(e) || !isCustom(byId.get(at(base, "val")!))) continue;
+      const type = at(e, "type") ?? "paragraph";
+      for (const [tag, skip, order] of [["pPr", SKIP_P, P_ORDER], ["rPr", SKIP_R, R_ORDER]] as const) {
+        const sum: Props = new Map();
+        for (const s of looks.chain(at(e, "styleId"), type)) merge(sum, child(s, tag), skip);
+        if (!sum.size) continue;
+        const into = child(e, tag) ?? make(e.ownerDocument, tag);
+        // Borders and shading are the earlier journal's design, not a measure.
+        for (const x of ["pBdr", "shd"]) sum.delete(x);
+        for (const x of sum.values()) put(into, looks.plain(e.ownerDocument.importNode(x, true) as Element), order);
+        if (!into.parentNode) e.insertBefore(into, tag === "pPr" ? child(e, "rPr") ?? child(e, "tblPr") ?? null : child(e, "tblPr") ?? null);
+      }
+      drop(base);
+    }
+    const used = new Set<string>([BASE]);
+    const take = (id: string | null) => {
+      if (id === null || used.has(id)) return;
+      used.add(id);
+      take(at(child(byId.get(id), "basedOn"), "val"));
+    };
+    for (const path of pkg.stories()) for (const tag of ["pStyle", "rStyle", "tblStyle"]) for (const e of all(pkg.root(path), tag)) take(at(e, "val"));
+    const numbering = pkg.related("numbering");
+    if (numbering && pkg.has(numbering)) for (const tag of ["styleLink", "numStyleLink"]) for (const e of all(pkg.root(numbering), tag)) take(at(e, "val"));
+    for (const [id, e] of byId) if (!isCustom(e)) take(id);
+    for (const [, id] of Object.entries(OWN_STYLES)) for (const s of list) if (at(child(s, "name"), "val") === id[1]) take(at(s, "styleId"));
+    let gone = 0;
+    for (const [id, e] of byId) if (!used.has(id)) {
+      drop(e);
+      gone++;
+    }
+    for (const [id, e] of byId) if (used.has(id)) for (const x of ["next", "link"]) for (const c of [child(e, x)]) if (c && !used.has(at(c, "val")!)) drop(c);
+    if (numbering && pkg.has(numbering)) for (const e of all(pkg.root(numbering), "pStyle")) if (!used.has(at(e, "val")!)) drop(e);
+    return gone;
+  }
 }
 
 /** Takes the first `n` characters off a paragraph. */
@@ -1335,14 +1539,39 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
   const ownStories = storiesOf(D.pkg, ownSection).filter((s) => !s.endsWith(": "));
   const count = { body: 0, heading: 0, bibliography: 0, list: 0, skip: 0, none: 0 };
   const laid: { p: Element; s: Sample }[] = [];
+  const shed = new Shed(D, stylesPath);
+  const styleIds = new Map<keyof typeof OWN_STYLES, string>();
+  const styleFor = (k: keyof typeof OWN_STYLES, s: Sample) => styleIds.get(k) ?? styleIds.set(k, shed.own(OWN_STYLES[k], s)).get(k)!;
   const headingFor = (level: number): Sample | null => {
     for (let l = level; l > 0; l--) if (samples.headings.has(l)) return samples.headings.get(l)!;
     return [...samples.headings.values()][0] ?? null;
   };
   for (const { x, role, level, part } of roles) {
-    if (role === "none") continue;
-    const s = role === "heading" ? headingFor(level) : role === "bibliography" ? samples.bibliography ?? samples.body : part === "extended" ? samples.oz ?? samples.body : samples.body;
-    if (!s) continue;
+    shed.runs(x.p);
+    if (role === "none") {
+      shed.keepLook(x.p);
+      continue;
+    }
+    const quote = role === "skip" && samples.quote !== null && isQuote(D, x.p);
+    const s = quote ? samples.quote : role === "heading" ? headingFor(level) : role === "bibliography" ? samples.bibliography ?? samples.body : part === "extended" ? samples.oz ?? samples.body : samples.body;
+    if (!s) {
+      shed.keepLook(x.p);
+      continue;
+    }
+    // Word's own lists of contents and figures keep their styles.
+    if (role === "body" || role === "bibliography") {
+      if (!/^(?:toc |table of |içindekiler |şekiller )/i.test(shed.nameOf(x.p))) shed.to(x.p, role === "bibliography" ? styleFor("bibliography", s) : part === "extended" ? styleFor("extended", s) : styleFor("body", s));
+    } else {
+      const own = role === "heading" && level ? shed.builtin(new RegExp(`^(?:heading|başlık) ${level}$`, "i")) : null;
+      if (own && D.looks.level(x.p) && shed.custom(at(child(child(x.p, "pPr"), "pStyle"), "val"))) shed.to(x.p, own);
+      else shed.keepLook(x.p);
+    }
+    if (quote) {
+      lay(x.p, s, "body");
+      count.skip++;
+      laid.push({ p: x.p, s });
+      continue;
+    }
     lay(x.p, s, role);
     count[role]++;
     if (role === "heading" || role === "body" || role === "bibliography") laid.push({ p: x.p, s });
@@ -1356,7 +1585,15 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
   const ownNotes = D.pkg.related("footnotes");
   const notes = ownNotes && D.pkg.has(ownNotes) ? [...children(D.pkg.root(ownNotes))].filter((e) => named(e, "footnote") && !at(e, "type")).flatMap(parasOf) : [];
   const noteTexts = notes.map((p) => tidy(textOf(p)));
-  if (samples.note) for (const p of notes) if (tidy(textOf(p))) lay(p, samples.note, "body");
+  const noteStyle = shed.builtin(/^(?:footnote text|dipnot metni)$/i);
+  for (const p of notes) {
+    shed.runs(p);
+    if (samples.note && noteStyle && shed.custom(at(child(child(p, "pPr"), "pStyle"), "val"))) shed.to(p, noteStyle);
+    else shed.keepLook(p);
+    if (samples.note && tidy(textOf(p))) lay(p, samples.note, "body");
+  }
+  const endNotes = D.pkg.related("endnotes");
+  if (endNotes && D.pkg.has(endNotes)) for (const p of parasOf(D.pkg.root(endNotes))) (shed.runs(p), shed.keepLook(p));
 
   // ---- the front pages, exactly as in the template
   const front = T.blocks.slice(0, T.start);
@@ -1595,6 +1832,7 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
   for (const b of rest) for (const p of parasOf(b)) {
     const s = child(child(p, "pPr"), "sectPr");
     if (s) drop(s);
+    shed.keepLook(p);
     if (used.has(p) && p !== b && parasOf(p.parentNode as Element).length > 1) drop(p);
   }
   const where = rest[0] ?? anchor;
@@ -1664,6 +1902,9 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
     for (const e of byId.values()) (root.appendChild(e), setAt(e, "id", String(++n)));
   }
 
+  D.pkg.dropUnused();
+  const shedStyles = shed.prune();
+
   // ---- the finished file read again and compared with the template
   const bytes = D.pkg.zip();
   const X = new Text(new Package(openDocx(bytes, "Hazırlanan belge"), xml));
@@ -1713,6 +1954,16 @@ export function fitToTemplate(article: Uint8Array, template: Uint8Array, xml: Xm
     const lostNotes = noteTexts.filter((t) => t && !removed.has(t) && !noteText.includes(squeeze(t)));
     if (lost.length || lostNotes.length) throw new Error(`Makalenizdeki bir metin yeni belgede bulunamadı, bu yüzden belge verilmedi: “${(lost[0]?.text ?? lostNotes[0]!).slice(0, 80)}”`);
     say(true, "Makalenizin metni eksiksiz", `${before.filter((x) => x.text).length} paragraf ve ${noteTexts.length} dipnot paragrafı yerinde`);
+  }
+  {
+    const own = new Set<string>([...Object.values(OWN_STYLES).map((x) => x[1]), "Künye Şablon"]);
+    const foreign = new Set<string>();
+    for (const path of X.pkg.stories()) for (const e of all(X.pkg.root(path), "pStyle")) {
+      const s = X.looks.styles.get(at(e, "val")!);
+      if (s && isTrue(at(s.e, "customStyle")) && !own.has(s.name)) foreign.add(s.name);
+    }
+    if (foreign.size) say(false, "Önceki stiller", `${foreign.size} stil belgede kaldı: ${[...foreign].slice(0, 5).join(", ")}`);
+    else if (shedStyles || shed.moved) say(true, "Önceki stiller", `belgede kalmadı: ${shed.moved} paragraf yeni biçime geçti, kullanılmayan ${shedStyles} stil çıkarıldı`);
   }
   if (filled.length) checks.push({ ok: true, label: "Yerine yazılanlar", detail: filled.join(", ") });
   if (empty.length) todo.unshift(`Şu yerlerde şablonun örnek metni duruyor; doldurun: ${[...new Set(empty)].join(", ")}.`);

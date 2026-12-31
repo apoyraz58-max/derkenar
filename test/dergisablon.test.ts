@@ -95,7 +95,8 @@ describe("şablonun kendisine yerleştirme", () => {
   it("Künye'nin atıfları, Arapça sözcükler ve tablo olduğu gibi kalır", () => {
     expect(Array.from(o.doc.getElementsByTagName("w:tag")).map((e) => e.getAttribute("w:val"))).toEqual(["DERKENAR:CITE:a1", "DERKENAR:BIBL"]);
     const run = Array.from(o.doc.getElementsByTagName("w:r")).find((e) => o.text(e) === "قال الشافعي")!;
-    expect(run.getElementsByTagName("w:sz")).toHaveLength(0);
+    // The paragraph's style is a new one: the size and font the Arabic had are written on it.
+    expect([attr(run, "w:sz", "w:val"), attr(run, "w:szCs", "w:val"), attr(run, "w:rFonts", "w:cs")]).toEqual(["22", "22", "Traditional Arabic"]);
     expect(o.find("Hücre metni").getElementsByTagName("w:spacing")).toHaveLength(0);
     expect(attr(o.find("Alıntı metni"), "w:ind", "w:right")).toBe("567");
   });
@@ -175,5 +176,54 @@ describe("şablonun yazara notları, kapak ve anahtar kelimeler", () => {
     const x = read(fitToTemplate(signed, template([...FRONT.slice(0, 5), p(t("Öne Çıkanlar", "<w:b/>")), red("En az dört cümle yazılmalıdır."), ...FRONT.slice(5), ...BODYTEXT]), xml));
     expect(x.all.join("\n")).toContain("Deneme Yazarı");
     expect(x.all).toContain("En az dört cümle yazılmalıdır.");
+  });
+});
+
+describe("başka bir derginin şablonunda yazılmış makale", () => {
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const st = (id: string, name: string, inner: string, custom = true, type = "paragraph") => `<w:style w:type="${type}"${custom ? ' w:customStyle="1"' : ""} w:styleId="${id}"><w:name w:val="${name}"/>${inner}</w:style>`;
+  const styles = `<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`
+    + st("EskiTemel", "Eski Dergi Temel", '<w:basedOn w:val="Normal"/><w:pPr><w:pBdr><w:left w:val="single" w:sz="8" w:color="FF0000"/></w:pBdr></w:pPr><w:rPr><w:smallCaps/><w:color w:val="0000FF"/></w:rPr>')
+    + st("EskiMetin", "Eski Dergi Metin", '<w:basedOn w:val="EskiTemel"/><w:link w:val="EskiMetinChar"/><w:pPr><w:shd w:val="clear" w:fill="FFFF00"/></w:pPr><w:rPr><w:szCs w:val="32"/></w:rPr>')
+    + st("EskiMetinChar", "Eski Dergi Metin Char", '<w:link w:val="EskiMetin"/><w:rPr><w:i/><w:color w:val="0000FF"/></w:rPr>', true, "character")
+    + st("EskiBaslik", "Eski Dergi Başlık", '<w:basedOn w:val="Heading1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:caps/></w:rPr>')
+    + st("EskiAlinti", "Eski Dergi Alıntı", '<w:basedOn w:val="EskiTemel"/><w:pPr><w:ind w:left="700" w:right="700"/></w:pPr><w:rPr><w:sz w:val="18"/></w:rPr>')
+    + st("Bos", "Eski Dergi Kullanılmayan", "")
+    + st("Heading1", "heading 1", '<w:basedOn w:val="EskiTemel"/><w:rPr><w:caps/></w:rPr>', false)
+    + st("Heading2", "heading 2", "", false) + "</w:styles>";
+  const body = "Usul ilminin teşekkülü hakkında yapılan çalışmalar erken dönem metinlerinin tasnifi etrafında yoğunlaşmıştır ve sürmektedir.";
+  const old = (s: string, more = "") => `<w:pStyle w:val="${s}"/>${more}`;
+  const r = fitToTemplate(docx([
+    p(TITLE, '<w:jc w:val="center"/>'), p("Deneme Yazarı"), p("Öz", old("EskiBaslik")), p("Öz metni burada.", old("EskiMetin")),
+    p("Giriş", old("EskiBaslik")),
+    p(t(body) + t(" el-Mebsût", '<w:rStyle w:val="EskiMetinChar"/>') + t("قال", "<w:rtl/>"), old("EskiMetin")),
+    p("Eski dergiden alıntı burada, iki yandan içeridedir ve şablonda örneği yoktur.", old("EskiAlinti")),
+    p("Kaynakça", old("EskiBaslik")), p("Topaloğlu, Bekir. Kelâm Terimleri Sözlüğü. İstanbul: İSAM, 2010.", old("EskiMetin")),
+  ], { styles }), template(), xml);
+  const o = read(r);
+  const sheet = strFromU8(o.files["word/styles.xml"]!);
+  const all = Object.entries(o.files).filter(([n]) => /^word\/.*\.xml$/.test(n)).map(([, b]) => strFromU8(b)).join("");
+
+  it("eski derginin stilleri dosyada ve paragraflarda kalmaz", () => {
+    expect(sheet).not.toMatch(/Eski Dergi/);
+    expect(all).not.toMatch(/w:val="Eski/);
+    expect(r.checks.find((c) => c.label === "Önceki stiller")).toMatchObject({ ok: true });
+    expect(r.checks.filter((c) => !c.ok)).toEqual([]);
+  });
+  it("metin Künye'nin, başlık Word'ün stilindedir; eski büyük harf, çerçeve ve gölge gitmiştir", () => {
+    expect(attr(o.find(body), "w:pStyle", "w:val")).toBe("KunyeAnaMetin");
+    expect(attr(o.find("Topaloğlu"), "w:pStyle", "w:val")).toBe("KunyeKaynakca");
+    expect(attr(o.find("Giriş"), "w:pStyle", "w:val")).toBe("Heading1");
+    const h1 = Array.from(xml.parse(sheet).getElementsByTagName("w:style")).find((e) => e.getAttribute("w:styleId") === "Heading1")!;
+    expect([h1.getElementsByTagName("w:basedOn").length, h1.getElementsByTagName("w:pBdr").length, attr(h1, "w:caps", "w:val"), attr(h1, "w:smallCaps", "w:val")]).toEqual([0, 0, "0", "0"]);
+    expect(o.find(body).getElementsByTagName("w:shd")).toHaveLength(0);
+  });
+  it("yazarın italiği ve Arapçanın puntosu korunur", () => {
+    const run = (s: string) => Array.from(o.find(body).getElementsByTagName("w:r")).find((e) => o.text(e).includes(s))!;
+    expect(run("el-Mebsût").getElementsByTagName("w:i")).toHaveLength(1);
+    expect(attr(run("قال"), "w:szCs", "w:val")).toBe("32");
+  });
+  it("şablonda örneği olmayan alıntı kendi girintisini korur", () => {
+    expect(["w:left", "w:right"].map((x) => attr(o.find("Eski dergiden alıntı"), "w:ind", x))).toEqual(["700", "700"]);
   });
 });

@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.47 — Dergi değişince önceki derginin stilleri kalmaz
+
+- **Şablonun kendisine yerleştir:** makale başka bir derginin şablonunda yazılmışsa o derginin stilleri yeni
+  belgede kalmaz. Ana metin ve kaynakça Künye'nin yeni derginin biçimindeki stillerine, başlıklar Word'ün kendi
+  başlık stillerine geçer; kullanılmayan eski stiller ve eski üst/alt yazılar dosyadan çıkar. Yazarın italiği,
+  Arapçanın yazı tipi ve puntosu korunur. Sonuç listesinde "Önceki stiller" satırı bunu denetler.
+- **Açık belgede biçimlendirme:** yeni dergi bir ölçüyü (paragraf aralığı, girinti, iki yana yaslama …) söylemiyorsa önceki derginin
+  yazdığı değer kalmaz, metnin ilk dergiden önceki hâline döner. Yalnız "Normal" stili isteyen dergide Künye
+  stilleri kaldırılır. Bu, belgeye ilk derginin bu sürümden sonra uygulandığı durumda çalışır.
+- Yeniden kurulum gerekmez.
+
 ## 0.5.0-beta.3.46 — Müellif adında "Tümünü değiştir"; ma‘rifet → mârifet
 
 - Vefeyât → İsim yazımı: seçili adda **Değiştir**'e basınca aynı adın belgede kaç yerde daha farklı yazıldığı

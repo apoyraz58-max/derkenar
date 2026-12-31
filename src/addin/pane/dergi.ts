@@ -4,7 +4,7 @@
  * before that; lengths and missing parts are only reported.
  */
 import { JOURNALS, type Journal, journalById } from "../../core/dergiler.js";
-import { type Difference, type Group, GROUP_TITLES, type Plan, planFor, textStyleTargets } from "../../core/dergiprofil.js";
+import { type Difference, type Group, GROUP_TITLES, type Plan, layoutBase, planFor, textStyleTargets, withoutEarlier } from "../../core/dergiprofil.js";
 import { AUTHOR_FIELDS, FIELD_LABELS, FRONT, type FieldId, type Fields, type FrontMatter, fieldsOf, fillPageLines, frontStatus, planInsertions } from "../../core/dergigiris.js";
 import { applyLayout, insertFront, inspectFront, readLayout, removeFront } from "../dergi-word.js";
 import { type BuiltinTemplate, TEMPLATES } from "../../core/dergisablonlar.js";
@@ -55,26 +55,38 @@ function renderPlan(j: Journal, plan: Plan): void {
       h("ul", { class: "small" }, ...plan.differences.filter((d) => d.group === g).map(differenceLine)))),
     groups.length ? h("div", { class: "actions" }, h("button", {
       type: "button", id: "journal-apply", class: "primary",
-      onclick: () => void run("Dergiye uyduruluyor", () => apply(j, new Set(groups.filter((g) => boxes.get(g)!.checked)))),
+      onclick: () => void run("Dergiye uyduruluyor", () => apply(j, new Set(groups.filter((g) => boxes.get(g)!.checked)), new Set(groups.filter((g) => !boxes.get(g)!.checked)))),
     }, "Seçilenleri uydur")) : "",
     plan.findings.length ? h("ul", { class: "check-list j-findings" }, ...plan.findings.map((f) => h("li", {}, h("div", { class: `issue ${f.level}` }, f.text)))) : "",
   );
   $("journal-status").textContent = groups.length ? "Biçim farkları aşağıda. Uygulamadan önce belgenin bir kopyasını saklayın." : "Künye'nin denetlediği biçim kurallarında fark yok.";
 }
 
+/** The journal's rules; what the journal applied before it had set and this one leaves open goes back to the text's own. */
+const ruled = (j: Journal): Journal => withoutEarlier(j, (g) => journalById(doc().layout?.on[g] ?? ""), doc().layout?.base);
+
 async function check(): Promise<void> {
   const j = chosen();
   if (!j) return;
   $("journal-status").textContent = "Belge okunuyor…";
   const info = await serial(() => readLayout(doc().style));
-  renderPlan(j, await measure("dergi şablonu denetimi", async () => planFor(j, info), (p) => ({ paragraf: info.paras.length, fark: p.differences.length })));
+  renderPlan(j, await measure("dergi şablonu denetimi", async () => planFor(ruled(j), info), (p) => ({ paragraf: info.paras.length, fark: p.differences.length })));
 }
 
-async function apply(j: Journal, groups: ReadonlySet<Group>): Promise<void> {
+/** `left`: parts the user left as they are; the others have this journal's layout afterwards, changed now or right before. */
+async function apply(j: Journal, groups: ReadonlySet<Group>, left: ReadonlySet<Group>): Promise<void> {
   if (!groups.size) return setMessage("Uydurulacak bir şey seçilmedi.", "info");
   // The style first: it rewrites the citations and the bibliography, which are then laid out.
   if (groups.has("atif") && j.styles.length && !j.styles.includes(doc().style)) await changeStyle(j.styles[0]!);
-  const r = await serial(() => applyLayout(doc().style, groups, (d) => planFor(j, d)));
+  const rules = ruled(j);
+  let base = doc().layout?.base;
+  const r = await serial(() => applyLayout(doc().style, groups, (d) => {
+    base ??= layoutBase(d); // the first call sees the text before anything is written
+    return planFor(rules, d);
+  }));
+  const d = doc();
+  d.layout = { base: base!, on: { ...d.layout?.on, ...Object.fromEntries(ORDER.filter((g) => !left.has(g)).map((g) => [g, j.id])) } };
+  await serial(() => word.saveState(d));
   await check();
   const said = $("journal-status");
   const done = [r.paragraphs ? `${r.paragraphs} paragraf` : "", r.sections ? "sayfa düzeni" : "", r.notes ? `${r.notes} dipnot paragrafı` : "", r.noteStyle ? "dipnot stili" : "", r.headingStyles ? "başlık stilleri" : "", r.textStyles ? "metin stilleri" : ""].filter(Boolean).join(", ");
