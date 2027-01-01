@@ -1762,8 +1762,11 @@ def dp_update(conn, raw, log=print) -> dict:
         last = conn.execute("SELECT MAX(substr(partition, 9, 10)) FROM harvest_state WHERE source='dergipark' "
                             "AND partition LIKE 'artimli:%' AND done=1").fetchone()[0]
         if not last:   # ilk güncelleme: tam aktarımın başladığı gün
-            last = conn.execute("SELECT MIN(fetched_at) FROM harvest_page WHERE source='dergipark' "
-                                "AND partition='tum'").fetchone()[0][:10]
+            last = (conn.execute("SELECT MIN(fetched_at) FROM harvest_page WHERE source='dergipark' "
+                                 "AND partition='tum'").fetchone()[0] or "")[:10]
+        if not last:   # yayından artımlı (boş veritabanı): son yayımlanan güncellemenin başlangıç günü
+            with open(ARTIMLI_STATE, encoding="utf-8") as fh:
+                last = json.load(fh)["son_baslangic"]
         since = (dt.date.fromisoformat(last) - dt.timedelta(days=1)).isoformat()
         part = f"artimli:{dt.datetime.now(dt.timezone.utc).date().isoformat()}:{since}"
     since = part.split(":")[2]
@@ -2772,7 +2775,17 @@ def builtin_how(conn, aid, st, meth, ns, year) -> str | None:
 
 
 def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
-    import gzip
+    rows, counts = builtin_rows(conn)
+    write_builtin([rec for _, _, rec in rows], path)
+    d = os.path.dirname(path)
+    log(f"yerleşik veritabanı: {len(rows):,} makale -> {os.path.relpath(d, HERE)}/makale-*.jsonl.gz "
+        f"(ajans {counts['ajans']:,}, iki kaynak {counts['iki']:,}, arşiv {counts['arsiv']:,}, tek kaynak {counts['tek']:,}; dışarıda: işaretli "
+        f"{counts['işaretli']:,}, çelişkili {counts['çelişkili']:,}, doğrulanamadı {counts['doğrulanamadı']:,})")
+    return counts
+
+
+def builtin_rows(conn) -> tuple[list, dict]:
+    """Yerleşik veritabanına girecek kesin makaleler: (-yıl, makale no, kayıt) üçlüleri ve sayımlar."""
     counts = {"ajans": 0, "iki": 0, "arsiv": 0, "tek": 0, "işaretli": 0, "çelişkili": 0, "doğrulanamadı": 0}
     clean = lambda x: re.sub(r"[|;]", " ", x or "").strip()
     # Açılabilir bağlantılar (kısa biçim): p:<PDF dosya no>, d:<dergi>/<makale no>, t:<TR Dizin no>, i:<İSAM no>
@@ -2823,6 +2836,11 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
                                              [f"u:{crl[doi].replace(';', '%3B')}"] if st == DOI_OK and doi in crl else [])),
                                              key=lambda t: "pudti".index(t[0])))]))
     rows.sort(key=lambda r: (r[0], r[1]))
+    return rows, counts
+
+
+def write_builtin(recs: list, path=BUILTIN_PATH):
+    import gzip
     d = os.path.dirname(path)
     os.makedirs(d, exist_ok=True)
     # GitHub'ın önerdiği dosya boyutunun (50 MB) altında kalmak için 250.000 kayıtlık parçalar:
@@ -2831,16 +2849,106 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
     import glob
     for old in glob.glob(os.path.join(d, "makale*.jsonl.gz")):
         os.remove(old)
-    for k in range(0, len(rows), per):
+    for k in range(0, len(recs), per):
         part = os.path.join(d, f"makale-{k // per + 1}.jsonl.gz")
         with gzip.open(part + ".tmp", "wt", encoding="utf-8", compresslevel=9) as fh:
-            for _, _, rec in rows[k:k + per]:
+            for rec in recs[k:k + per]:
                 fh.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
         os.replace(part + ".tmp", part)
-    log(f"yerleşik veritabanı: {len(rows):,} makale -> {os.path.relpath(d, HERE)}/makale-*.jsonl.gz "
-        f"(ajans {counts['ajans']:,}, iki kaynak {counts['iki']:,}, arşiv {counts['arsiv']:,}, tek kaynak {counts['tek']:,}; dışarıda: işaretli "
-        f"{counts['işaretli']:,}, çelişkili {counts['çelişkili']:,}, doğrulanamadı {counts['doğrulanamadı']:,})")
-    return counts
+
+
+ARTIMLI_STATE = os.path.join(HERE, "artimli.json")  # yayından artımlı güncellemenin kaldığı yer (depoda)
+HOW_RANK = {"tek": 0, "arsiv": 1, "iki": 2, "ajans": 3}
+
+
+def read_builtin(path=BUILTIN_PATH) -> list:
+    import glob
+    import gzip
+    d = os.path.dirname(path)
+    parts = sorted(glob.glob(os.path.join(d, "makale-*.jsonl.gz")),
+                   key=lambda f: int(re.search(r"makale-(\d+)", f).group(1)))
+    recs = []
+    for f in parts:
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
+            recs.extend(json.loads(line) for line in fh if line.strip())
+    return recs
+
+
+def _merge_keys(rec) -> tuple[list, str | None]:
+    """Kesin anahtarlar (DergiPark makale no, DOI) ve künye anahtarı (başlık + yıl + ilk yazar soyadı)."""
+    keys = [f"d:{m}" for m in re.findall(r"(?:^|;)d:[\w.-]+/(\d+)", rec[15] or "")]
+    if rec[11]:
+        keys.append("doi:" + rec[11].lower())
+    t = fold(rec[2])
+    fam = fold((rec[1] or "").split(";")[0].split("|")[0])
+    weak = f"{t}|{rec[4]}|{fam}" if len(t) >= 20 and fam and rec[4] else None
+    return keys, weak
+
+
+def builtin_merge(conn, path=BUILTIN_PATH, log=print) -> dict:
+    """Yayından artımlı güncelleme: yayımlanmış yerleşik veritabanı (data/builtin) temel alınır; bu veritabanındaki
+    (yalnız son eklenen kayıtlar) kesin makaleler eklenir. Yayında olan makale (aynı DergiPark makale no, aynı DOI
+    ya da aynı başlık + yıl + ilk yazar) değiştirilmez, yalnız boş alanları ve bağlantıları tamamlanır; kesinlik
+    yolu güçlüyse yükseltilir. Yeni makaleler yayındaki en büyük katalog numarasından sonra numaralanır."""
+    old = read_builtin(path)
+    rows, counts = builtin_rows(conn)
+    idx: dict[str, int] = {}
+    weak: dict[str, int] = {}
+    for i, r in enumerate(old):
+        keys, w = _merge_keys(r)
+        for k in keys:
+            idx.setdefault(k, i)
+        if w:
+            weak.setdefault(w, i)
+    nxt = max(int(r[0][3:]) for r in old) + 1
+    n = {"yeni": 0, "tamamlanan": 0, "aynı": 0}
+    for _, _, rec in rows:
+        keys, w = _merge_keys(rec)
+        hit = next((idx[k] for k in keys if k in idx), None)
+        if hit is None and w:
+            hit = weak.get(w)
+        if hit is None:
+            rec[0] = f"DKR{nxt:07d}"
+            nxt += 1
+            old.append(rec)
+            i = len(old) - 1
+            for k in keys:
+                idx.setdefault(k, i)
+            if w:
+                weak.setdefault(w, i)
+            n["yeni"] += 1
+            continue
+        cur = old[hit]
+        changed = False
+        for f in (5, 6, 7, 8, 9, 10, 12, 13):
+            if (cur[f] in ("", None)) and rec[f] not in ("", None):
+                cur[f] = rec[f]
+                changed = True
+        if rec[11] and not cur[11]:
+            cur[11] = rec[11]
+            changed = True
+        if HOW_RANK.get(rec[14], 0) > HOW_RANK.get(cur[14], 0) and (rec[14] != "ajans" or cur[11] == rec[11]):
+            cur[14] = rec[14]
+            changed = True
+        links = set(filter(None, (cur[15] or "").split(";")))
+        if not set(filter(None, (rec[15] or "").split(";"))) <= links:
+            links |= set(filter(None, (rec[15] or "").split(";")))
+            cur[15] = ";".join(sorted(links, key=lambda t: "pudti".index(t[0])))
+            changed = True
+        n["tamamlanan" if changed else "aynı"] += 1
+    old.sort(key=lambda r: (-(r[4] or 0), int(r[0][3:])))
+    write_builtin(old, path)
+    part = conn.execute("SELECT MAX(partition) FROM harvest_state WHERE source='dergipark' AND "
+                        "partition LIKE 'artimli:%' AND done=1").fetchone()[0]
+    if part:
+        with open(ARTIMLI_STATE, "w", encoding="utf-8") as fh:
+            json.dump({"son_baslangic": part.split(":")[1], "son_bolum": part, "makale": len(old)}, fh,
+                      ensure_ascii=False, indent=1)
+            fh.write("\n")
+    log(f"yayından artımlı birleştirme: bu güncellemede kesin {len(rows):,} makale (yeni {n['yeni']:,}, yayındaki "
+        f"kaydı tamamlanan {n['tamamlanan']:,}, değişmeyen {n['aynı']:,}; dışarıda: işaretli {counts['işaretli']:,}, "
+        f"çelişkili {counts['çelişkili']:,}); yerleşik veritabanı {len(old):,} makale")
+    return n
 
 
 def stats(conn) -> dict:
@@ -3013,6 +3121,7 @@ def main(argv=None):
     dip.add_argument("--gap", type=float, default=1.5)
     sub.add_parser("resolve-reviews", help="açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir")
     sub.add_parser("builtin-export", help="eklentinin yerleşik veritabanı için kesin makaleler (data/builtin/makale.jsonl.gz)")
+    sub.add_parser("builtin-merge", help="yayından artımlı: bu veritabanının kesin makalelerini yayımlanmış yerleşik veritabanına ekle")
     cb = sub.add_parser("crossref-bulk", help="Crossref önek bazında toplu DOI doğrulama ve DOI bulma")
     cb.add_argument("--max-total", type=int, default=150_000)
     rb = sub.add_parser("rebuild-all", help="bütün makaleleri yeniden üret (kaldığı yerden)")
@@ -3020,6 +3129,7 @@ def main(argv=None):
     vl = sub.add_parser("verify-loop", help="DOI doğrulama + CSV + genel rapor döngüsü")
     vl.add_argument("--batch", type=int, default=2000)
     vl.add_argument("--export-every", type=int, default=600, help="saniye")
+    vl.add_argument("--no-report", action="store_true", help="CSV ve genel rapor yazılmasın (yayından artımlı güncelleme)")
     a = ap.parse_args(argv)
 
     conn = connect()
@@ -3069,6 +3179,9 @@ def main(argv=None):
     if a.cmd == "builtin-export":
         builtin_export(conn)
         return
+    if a.cmd == "builtin-merge":
+        builtin_merge(conn, log=lambda m: print(m, flush=True))
+        return
     if a.cmd == "dp-archive":
         harvest_dp_archive(conn, raw_connect(), log=lambda m: print(m, flush=True))
         return
@@ -3076,7 +3189,7 @@ def main(argv=None):
         last = 0.0
         while True:
             n = verify(conn, a.batch)
-            if time.monotonic() - last >= a.export_every or not sum(n.values()):
+            if not a.no_report and (time.monotonic() - last >= a.export_every or not sum(n.values())):
                 rows = export_csv(conn)
                 text = report(conn, title="Genel durum raporu")
                 write_report(text, "son-rapor.md")

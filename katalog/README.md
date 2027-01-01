@@ -65,11 +65,23 @@ DergiPark, TR Dizin ve İSAM Makaleler Veritabanı'ndaki makaleleri tek kayıtta
 
 ## Aylık güncelleme
 
-`dp-update` DergiPark OAI'den yalnız son güncellemeden bu yana eklenen/değişen kayıtları ister (`from`).
-Her güncelleme `harvest_state`'te ayrı bölümdür (`artimli:<başlangıç günü>:<from>`); yarıda kalırsa kaldığı
-yerden sürer, bir sonraki güncellemenin `from` günü bu bölümün başlangıcından bir gün öncedir. `aylik.sh`
-ardından yeni kaydı gelen dergilerin arşivini, Crossref denetimini, sayfaları, PDF bağlantılarını ve belirsiz
-eşleşmeleri günceller. Her ayın başında zamanlanmış görev çalıştırır ve yayımlar.
+`aylik.sh` yayından artımlı çalışır: temel, depodaki yayımlanmış yerleşik veritabanıdır (`data/builtin`); tam
+katalog veritabanı (`derkenar.sqlite3`) gerekmez. Yeni kayıtlar küçük ayrı bir veritabanında (`artimli.sqlite3`)
+toplanır:
+
+1. `dp-update` DergiPark OAI'den yalnız son güncellemeden bu yana eklenen/değişen kayıtları ister (`from`).
+   Her güncelleme `harvest_state`'te ayrı bölümdür (`artimli:<başlangıç günü>:<from>`); yarıda kalırsa kaldığı
+   yerden sürer. `from` günü son güncellemenin başlangıcından bir gün öncedir; veritabanında önceki bölüm yoksa
+   `artimli.json`'dan (depoda) okunur.
+2. Yeni kaydı gelen dergilerin arşivi, Crossref denetimi (yalnız küçük önekler toplu), sayfalar, PDF
+   bağlantıları, belirsiz eşleşmeler.
+3. `builtin-merge`: kesin makaleler yayımlanmış veriye eklenir. Yayında olan makale (aynı DergiPark makale no,
+   aynı DOI ya da aynı başlık + yıl + ilk yazar soyadı) değiştirilmez; yalnız boş alanları ve bağlantıları
+   tamamlanır, kesinlik yolu güçlüyse yükseltilir. Yeni makaleler yayındaki en büyük katalog numarasından sonra
+   numaralanır. `artimli.json` güncellenir.
+
+Her ayın başında zamanlanmış görev çalıştırır ve yayımlar. Bu güncellemenin sınırı: yeni makale yalnız yayımlanmış
+kayıtlarla karşılaştırılır (ham kaynak kayıtları olmadan), TR Dizin ve İSAM aylık güncellenmez.
 
 ## Tarihsel bağlantılar
 
