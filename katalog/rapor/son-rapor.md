@@ -1,4 +1,4 @@
-<!-- son yayın 2026-12-22T21:25:05Z: düz HTTP sunan 39 derginin PDF bağlantıları yeniden denendi (17.618 hatadan 337 kaldı), dp_pdf pdf 846883 -->
+<!-- son yayın 2027-01-02T02:27:02Z: aylık güncelleme yayından artımlı artimli:2027-01-01 (yeni makale 11735, tamamlanan 413), PDF bağlantılı makale 809518 -->
 
 Zaman: 2026-12-21T23:04:29Z
 
