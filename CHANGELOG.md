@@ -1,5 +1,233 @@
 # Değişiklikler
 
+## 0.5.0-beta.3.47 — Dergi değişince önceki derginin stilleri kalmaz
+
+- **Şablonun kendisine yerleştir:** makale başka bir derginin şablonunda yazılmışsa o derginin stilleri yeni
+  belgede kalmaz. Ana metin ve kaynakça Künye'nin yeni derginin biçimindeki stillerine, başlıklar Word'ün kendi
+  başlık stillerine geçer; kullanılmayan eski stiller ve eski üst/alt yazılar dosyadan çıkar. Yazarın italiği,
+  Arapçanın yazı tipi ve puntosu korunur. Sonuç listesinde "Önceki stiller" satırı bunu denetler.
+- **Açık belgede biçimlendirme:** yeni dergi bir ölçüyü (paragraf aralığı, girinti, iki yana yaslama …) söylemiyorsa önceki derginin
+  yazdığı değer kalmaz, metnin ilk dergiden önceki hâline döner. Yalnız "Normal" stili isteyen dergide Künye
+  stilleri kaldırılır. Bu, belgeye ilk derginin bu sürümden sonra uygulandığı durumda çalışır.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.46 — Müellif adında "Tümünü değiştir"; ma‘rifet → mârifet
+
+- Vefeyât → İsim yazımı: seçili adda **Değiştir**'e basınca aynı adın belgede kaç yerde daha farklı yazıldığı
+  (dipnotlar dahil) ve yazımları söylenir ve **Tümünü değiştir** tek dokunuşla sunulur; **Kalsın** denirse yalnız seçili yer değişmiş olur.
+  Künye'nin kendi atıfları sayılmaz: onlar kütüphanedeki kayıttan yazılır.
+- Düzeltme: "ma‘rifet" gibi ayınlı yazılan ve DİA'da yalnız eser ya da tamlama başlığında öyle geçen kelimede
+  "uymayan kelime yok" deniyordu. Artık DİA maddesinin yazımı (mârifet) önerilir. İ‘câz ile îcâz ayrı kalır.
+- Tırnaktaki tek kelime (“ma‘rifet”) alıntı sayılmaz. Çeviri yazılı "maʿrifeti" (eser adında olabilir) toplu
+  değiştirmede işaretsiz gelir.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.45 — Kitap adları: bütün belgede say ve tümünü değiştir
+
+- Seçili kitap adı denetlenince altında **Bütün belgede** bölümü çıkar: kaç yerde geçtiği, kaçının yazılışının
+  farklı olduğu, kaçının italik olmadığı. **Tümünü değiştir** ve **Tümünü italik yap** dipnotlarda da çalışır.
+- Yazılışı uygun olup öbür biçimde yazılanlar (Fetḥu’l-ḳadîr / Fethu’l-kadîr) işaretsiz listelenir; belgede tek
+  biçim kullanmak isteyen işaretler.
+- Düğmeye basmadan, seçim izlenerek denetlenen adda sayım kendiliğinden yapılmaz; **Bütün belgede say ve değiştir** ile yapılır.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.44 — Terimler: bütün belgede say ve tümünü değiştir
+
+- Seçili kelime denetlenince altında **Bütün belgede** bölümü çıkar: kelimenin kaç yerde geçtiği, kaçının
+  yazılışının farklı olduğu ve çekimli biçimleri. **Tümünü değiştir** hepsini DİA yazımına çevirir.
+- Seçimdeki kelime değiştirildikten sonra sayı yenilenir. Tırnak içinde de geçen yazılış işaretsiz gelir;
+  Künye'nin yazdığı atıflar ve kaynakça değişmez.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.43 — Kitap adı önerisinde cilt ve sayfa
+
+- Düzeltme: kütüphanede adı "et-Takrîr, 1/11" gibi yeriyle kayıtlı eser, metindeki "et-Takrîr" yerine
+  cilt ve sayfasıyla öneriliyordu. Yer artık adın parçası sayılmaz.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.42 — Terimler: yazımı uygun ya da maddesi olmayan kelimede de atıf
+
+- Seçilen kelime çekimliyse de DİA maddesi bulunur; terim sayılmayan maddeler de çıkar (Nahiv).
+- DİA'da maddesi olmayan kelimede (mef‘ûl) kısa tanımında o kelime geçen maddeler gösterilir; **Sözlükte ara**
+  ile bulunan başka bir maddeye de atıf yapılır.
+- Tanımlı dipnotun kalıbı: Delâlet, “zihnin … mantık ve fıkıh terimi” olarak tanımlanır. Ayrıntılı bilgi için bk. …
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.41 — Kitap adları: transkripsiyonlu adlar ve seçimi izleme; kavram tanımı
+
+- Düzeltme: transkripsiyonlu kitap adı (Fetḥu’l-ḳadîr) karşılaştırılmadan "uygun" sayılıyordu. Artık
+  transkripsiyonlu hâliyle karşılaştırılır; farklıysa işaretsiz öneri çıkar.
+- Seçili metin denetlenince yazılışı uygun bulunan ad da, ölçüsüyle birlikte görünür. **Bunu yaz** ile
+  adın öbür biçimine geçilir (Fetḥu’l-ḳadîr ↔ Fethu’l-kadîr).
+- Seçili metin bir kez denetlendikten sonra, Kitap adları açıkken seçtiğiniz her yeni ad düğmeye basmadan
+  denetlenir; dipnotta da. Bütün belge denetlenmişse liste yerinde kalır.
+- Arapça kitap adlarında yalnız ilk kelime ve özel adlar büyük önerilir: Keşfü’z-zunûn, Ahkâmü’l-Kur’ân
+  (DİA'nın madde başlığındaki Keşfü’z-Zunûn değil). Metinde yalnız bu bakımdan farklı olan ad işaretsiz bildirilir.
+- Denetim → Terimler'de her maddenin yanında **Tanımıyla dipnot ekle**: dipnota DİA'nın kısa tanımını tırnak
+  içinde, ardından "Ayrıntılı bilgi için bk." ile maddenin atfını sayfa aralığıyla yazar. Tanım yalnız
+  DİA'dan gelir; DİA'da tanım yoksa düğme çıkmaz. Dipnotlu stillerde çalışır.
+- Yeniden kurulum gerekmez.
+
+## 0.5.0-beta.3.40 — Kitap adlarını sağ tıktan ve dipnotta denetleme
+
+- Sağ tık → Künye → **Kitap adlarını denetle**: seçili metni, seçim yoksa bütün belgeyi denetler.
+- Word, dipnotun sağ tık menüsünü eklentilere açmıyor. Bu yüzden Terimleri denetle ve Kitap adlarını
+  denetle üst şeritte **Diğer Denetimler** altında da var; dipnotta seçili metinde de çalışır.
+  Kütüphaneyi Denetle de bu menüye taşındı.
+- Yalnız kitabın adı seçilince tek kelimelik ve küçük harfli yazım da tanınır (hidaye → Hidâye).
+- Yeni komutların gelmesi için Künye'nin yeniden kurulması gerekir; kütüphane ve belgeler etkilenmez.
+
+## 0.5.0-beta.3.39 — Kitap adları denetimi
+
+- Denetim sekmesinde **Kitap adları**: metinde geçen kitap adlarını DİA yazımıyla karşılaştırır
+  (Keşfüz-zunun → Keşfü’z-Zunûn). Ek korunur.
+- Yaklaşık 14 bin ayrı ad tanınır: DİA'nın eser maddeleri, şahıs maddelerinin kısa tanımlarında geçen
+  eserler, Şamile ve OpenITI kataloğundaki 11.361 eser ve sizin kayıtlarınız. DİA'da olmayan ad DİA
+  usulüyle yazılır (Fethu’l-bârî).
+- Kitap Şamile'de daha uzun adla geçiyorsa DİA'daki ad ile Şamile'deki tam ad arasında seçim yaparsınız;
+  **Önerilen ad** ile hangisinin önce geleceğini belirlersiniz.
+- İtalik yazılmamış kitap adlarını listeler, istediklerinizi italik yapar; ek italik olmaz.
+- Yalnız işaretledikleriniz değişir. Kitap adı olduğu kesin olmayan yerler işaretsiz gelir;
+  **Böyle kalsın** dediğiniz ad o belgede bir daha bildirilmez.
+- Atıf yaptığınız kaydın adı DİA'dan farklıysa bildirilir, kayıt değiştirilmez.
+
+## 0.5.0-beta.3.38 — Katalogda alan süzgeci
+
+- Atıf sekmesinde katalog sonuçlarının üstünde **Alanlar**: istemediğiniz bilim alanlarını gizlersiniz.
+  **İlahiyat ve beşerî bilimler** düğmesi tıp, fen–mühendislik ve tarım kayıtlarını birden gizler.
+  Kapalı gelir; seçiminiz hatırlanır, Künye Komut'ta da geçerlidir.
+- Kaç sonucun gizlendiği yazılır; **Bu aramada göster** ile o arama için geri gelir.
+- Alan, dergi adından ve başlıktan tahmin edilir. Emin olunamayan kayıt gizlenmez.
+
+## 0.5.0-beta.3.37 — a.mlf. ön ekle birlikte
+
+- Aynı müellifin ikinci eserine ön ek konunca a.mlf. artık kaybolmaz: "…, 45. Ayrıca bk. a.mlf., …".
+  Ön ekte başka bir kişinin adı geçiyorsa karışmasın diye müellifin adı yazılır.
+- Ön eke elle "a.mlf." yazılınca müellifin adı ardından bir daha yazılmaz.
+- Önizleme ve atfın belgeye ilk yazılışı da a.mlf. gösterir; önceden güncellemeye kadar tam ad görünüyordu.
+
+## 0.5.0-beta.3.36 — Var olan atfa kaynak ekleme, nokta ve noktalı virgül
+
+- Bir Künye atfının metni (ya da dipnot numarası) seçiliyken veya imleç atıftan ayrılmışken
+  **Atfa ekle** artık "imleç konumu değişti" hatası vermez; kaynak o atfa eklenir.
+- Aynı dipnottaki ikinci kaynağa ön ek konunca aradaki işareti Künye seçer: ön ek yeni cümle açıyorsa
+  nokta ve büyük harf ("…, 45. Ayrıca bk. …"), önceki kaynağı sürdürüyorsa noktalı virgül
+  ("…, 45; nakleden …", "Bk. …; ayrıca bk. …"). Ön ekin altındaki **Otomatik / Nokta / Noktalı virgül**
+  ile değiştirilir. Daha önce yazılmış atıflar, ön ekini değiştirmedikçe olduğu gibi kalır.
+
+## 0.5.0-beta.3.35 — Kavramlara atıf, ayınlı yazımlar
+
+- Terimler: her DİA maddesinin altında **Atıf yap** düğmesi. İmlecin bulunduğu yere (seçili kelime
+  varsa hemen ardına) maddeye, DİA'daki cilt ve sayfa aralığıyla atıf ekler.
+- "ta‘rîf" gibi, DİA'nın düz yazdığı (tarif) ayınlı ya da hemzeli kelimeler de listelenir. Bütün
+  belge denetlenirken bunlar en altta ve işaretsizdir; tek kelime seçip denetleyince işaretli gelir.
+  Başka bir terim olabilecekler (câmi‘ / cami, i‘câz / îcâz) önerilmez.
+
+## 0.5.0-beta.3.34 — Şablona yerleştirmede kapak, anahtar kelimeler ve uyarılar
+
+- Şablonda anahtar kelimelere yer ayrılmamışsa **Anahtar Kelimeler** Öz'ün, **Keywords** Abstract'ın
+  altına yazılır; artık ikisi birlikte Giriş'in üstünde kalmaz.
+- Makalenizin Türkçe ve İngilizce adı, şablonun kapağındaki örnek adın yerine de yazılır.
+- Şablonun yazara yönelik kırmızı açıklamaları ("Sn. Hocam…") ve sondaki "Önemli Uyarılar" listesi
+  kopyadan çıkarılır; sonuçta kaç satırın çıkarıldığı yazar. Henüz doldurmadığınız bir bölümün
+  altındaki açıklama kalır.
+- Makalede yazar kimliği istemeyen dergilerde (ör. Cumhuriyet İlahiyat) adınız, ona bağlı dipnot ve
+  dosya özelliklerindeki ad kopyadan çıkarılır ve bu size söylenir. Özgün makaleniz değişmez.
+- Makalenin özü yazıldıktan sonra şablonun örnek özünden kalan paragraflar artık silinir.
+- Terimler: ortasında hemze olan terimler (Te’vil, Re’y, Cüz’î) artık aramada ve denetimde
+  bulunuyor; "tevil" yazınca "te’vil" önerilir. Aramada DİA'nın "terim" demediği maddeler de
+  (Bey‘, Ba‘s) çıkar.
+
+## 0.5.0-beta.3.33 — Terim denetimi ve kavram dizini
+
+- **Terimleri denetle** (Denetim → Terimler): DİA yazımına uymayan kelimeler, belgede baştan sona
+  aynı yazılmış olsa da bulunur (kelam → kelâm) ve tek listede gösterilir. **Seçilenleri değiştir**
+  yalnız işaretlediklerinizi düzeltir; ekler ve büyük harf korunur. Tırnak içindekiler ve emin
+  olunamayanlar işaretsiz gelir, "Böyle kalsın" sizin yazımınızı bu belge için geçerli kılar.
+- **Sağ tıkta Terimleri denetle**: seçili metni, seçim yoksa bütün belgeyi denetler. Yeni öğenin
+  görünmesi için kurulum adımını bir kez yinelemek gerekir.
+- Tamlamalar bütün olarak tanınır: "umumül belva" → umûmü’l-belvâ, "vahdeti vücut" → vahdet-i vücûd.
+  "umûm" artık umûmü’l-belvâ sayılmaz. Şeddeli kısa terimler de denetlenir: âmm → âm, nass → nas
+  (âmmı, nassın gibi ekli yazılışlar doğrudur, bildirilmez).
+- DİA'da maddesi olmayan bir kelime belgede iki türlü yazılmışsa (umumi / umûmî) o da gösterilir.
+- **Kavram dizini** (Denetim → Kavram dizini): metindeki DİA terimlerini ve kendi eklediğiniz
+  kavramları bulur, işaretlediklerinizi belgenin sonuna sayfa numaralı alfabetik dizin olarak yazar.
+  Sayfa numaraları için bilgisayarda güncel bir Microsoft 365 Word gerekir; numaralar sabittir,
+  metin değişince dizin yeniden oluşturulur.
+
+## 0.5.0-beta.3.32 — Dergi şablonları Künye'de hazır
+
+- 52 derginin Word şablonu (62 dosya) Künye ile gelir: dergiyi seçip "Makalemi şablona yerleştir"
+  demeniz yeter, dosya indirmeniz gerekmez. Türkçe, İngilizce, Arapça ya da yazar bilgisiz ayrı
+  şablonu olan dergilerde hangisini istediğinizi listeden seçersiniz.
+- Şablon bir kez açıldıktan sonra internetsiz de kullanılır.
+- Dergi şablonunu yenilediyse listeden "Kendi şablonumu ekleyeceğim" ile kendi dosyanızı
+  kullanabilirsiniz.
+- Şablonu olmayan 21 dergide **Açık belgede düzenle** öne gelir: farklar gösterilir, yalnız
+  işaretledikleriniz metnin kendisinde düzeltilir. Bu yol şablonu olan dergilerde de altta durur.
+
+## 0.5.0-beta.3.31 — Makaleyi derginin kendi şablonuna yerleştirme
+
+- **Şablonun kendisine yerleştir** (Belge → Dergi şablonuna uydur): derginin Word şablonunu bir kez
+  seçin; makaleniz onun içine yerleştirilir. Kâğıt boyu, kenarlar, giriş sayfaları, Arapça öz dahil
+  bütün diller, tablolar, logolar, dipnotlu yazar bilgisi, üst ve alt yazılar şablondan aynen gelir.
+  Başlıklarınız, öz ve anahtar kelimeleriniz şablondaki yerine yazılır; ana metin, başlıklar,
+  kaynakça ve dipnotlar şablonun örnek metninin düzenini alır. Künye atıfları çalışmaya devam eder.
+- Sonuç yeni bir belgedir, açık olan makaleniz değişmez. Hazırlanan dosya yeniden okunup şablonla
+  karşılaştırılır ve sonuç madde madde yazılır; sizin doldurmanız gereken yerler ayrıca sayılır.
+- Şablon yalnız bu bilgisayarda saklanır; Künye dergilerin dosyalarını dağıtmaz.
+- Usul İslam Araştırmaları ve Mîzânü'l-Hak'ta kâğıt boyu şablondaki 16 × 23,5 cm oldu (A4 idi).
+
+## 0.5.0-beta.3.30 — TR Dizin ilahiyat dergileri
+
+- **TR Dizin'deki 58 ilahiyat dergisi daha** eklendi: Akif'ten Yakın Doğu'ya. Her biri için yazım
+  kuralları, giriş sayfası ve şablonunda varsa üst ve alt yazılar.
+- Derginin sayfası biçim kuralı vermiyorsa ya da şablonuna ulaşılamadıysa bu, derginin notunda
+  yazar; Künye o yerlere dokunmaz.
+- Oksident Mecra atıf sistemini, İslam Araştırmaları Dergisi İSAM'ın kendi usulünü istiyor; Künye'de
+  bu stiller yok: yalnız biçim uydurulur, atıf stili değiştirilmez.
+
+## 0.5.0-beta.3.29 — ESCI dergileri, üst yazılar, yanlış derginin geri alınması
+
+- **ESCI'deki ilahiyat dergileri** eklendi: Bilimname, Dinbilimleri Akademik Araştırma, Eskiyeni,
+  Hitit İlahiyat, Ilahiyat Studies, İlahiyat Tetkikleri, Kocatepe İslami İlimler, Nazariyat,
+  Sakarya ve Şırnak İlahiyat. Kurallar derginin kendi sayfasından ve açılabildiyse şablonundan
+  okundu; çelişen ve yazılmayan yerler derginin notlarında belirtilir.
+- Dergi listesi alfabetik; derginin dizini ve kuralların okunduğu tarih yazılır.
+- **Üst ve alt yazılar**: şablonunda olan dergide giriş sayfasıyla birlikte eklenir, sayfa numarası
+  dahil. Belgede olan üst yazıya dokunulmaz.
+- **Yanlış dergi seçildiyse**: doğru dergi seçilince Künye'nin önceki dergi için eklediği giriş,
+  tablo ve üst yazı kaldırılır. İçine bir şey yazdıysanız önce sorulur. Eski sürümle eklenmiş
+  giriş kendiliğinden kaldırılamaz.
+
+## 0.5.0-beta.3.28 — Giriş sayfası düzeltmesi
+
+- **Giriş sayfasını ekle**: sonuç ve hata artık düğmenin yanında yazılır (pencerenin üstünde kalıp
+  görünmüyordu). Word stil, tablo ya da sayfa sonu adımını reddederse metin yine eklenir ve
+  yapılamayan adım adıyla yazılır; metin eklenemezse nedeni ve ne yapılacağı söylenir.
+- Açılan formun başında ne yapılacağı yazar: bilgileri doldurun, sonra **Belgeye ekle**'ye basın.
+
+## 0.5.0-beta.3.27 — Derginin giriş sayfası, dipnotların uydurulması
+
+- **Giriş sayfasını ekle** (Belge → Dergi şablonuna uydur): seçilen derginin giriş kısmı belgeye
+  yazılır: Türkçe ve İngilizce başlık, dergi istiyorsa yazar ve makale bilgisi, Öz, Abstract,
+  anahtar kelimeler, beyanname, geniş özet. Bilgiler pencerede bir kez doldurulur; belgede bulunan
+  bölüm yeniden yazılmaz, boş bırakılan alan köşeli parantezle kalır. Yazar bilgileri yalnız bu
+  bilgisayarda saklanır.
+- **Dipnotlar**: elle ya da başka stille biçimlenmiş dipnotlar da dergiye uydurulur; kaç dipnot
+  paragrafının değişeceği önceden yazılır.
+- **Başlık stilleri**: Başlık 1, 2, 3 stillerinin kendisi de dergiye göre ayarlanır ve siyah olur;
+  sonradan eklenen başlıklar da uygun gelir.
+- **Metin stilleri**: ana metin, Öz, Abstract ve Kaynakça artık kendi Word stiline bağlanır (Künye Ana
+  Metin, Künye Öz, Künye Abstract, Künye Kaynakça); stiller seçilen derginin biçimindedir. Eser
+  adlarının italiği ve Arapça ibareler korunur. Kaynakça yenilenince derginin girintisi kalır.
+- **Takrir** kuralları derginin Türkçe makale şablonuyla tamamlandı: 16×24 cm kâğıt, paragraf
+  aralıkları, dipnot girintisi, İSNAD metin içi stilinin de kabulü.
+- Yazı tipi karışık paragraflarda Arapça kelimelere dokunulmaz, öteki kelimeler uydurulur.
+- Akademik Siyer ve Cumhuriyet İlahiyat'ta Öz, Abstract ve Kaynakça başlıklarının kendi biçimi uygulanır.
+- Bilinen sorunlar: bu değişiklikler gerçek Word'de henüz denenmedi, belgenin bir kopyasında
+  çalışın (KI-174). Dergi logosu ve derginin kendi dolduracağı metinler eklenmez.
+
 ## 0.5.0-beta.3.26 — Dergi şablonuna uydurma
 
 - **Dergi şablonuna uydur** (Belge sekmesi; Künye Komut'ta `>dergi`): dergi seçilir, belgenin

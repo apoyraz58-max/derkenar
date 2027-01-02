@@ -195,6 +195,9 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W2.06-10 | Z | Atıf kutusunda kütüphanede bulunmayan eser için Enter, Künye Komut'u aynı sözcüklerle açar; sepette kaynak varken ya da atıf düzenlenirken açmaz |
 | AC-W2.06-11 | Z | WordApiDesktop 1.4 varsa klavyeyle verilen atıftan sonra imleç dipnot işaretinin ardına, klavye metne döner; yoksa ya da Word reddederse atıf yine yazılır, hata gösterilmez |
 | AC-W2.06-12 | Z | Cilt yazılmışsa makale ve ansiklopedi maddeleri kitapların altında sıralanır |
+| AC-W2.06-13 | Z | Atfın metni ya da dipnot numarası seçiliyken, imleç atıftan ayrılmışken "Atfa ekle" kaynağı düzenlenen atfa ekler; imleç başka bir atıftaysa ya da metin elle değiştirilmişse eklemez, nedenini söyler |
+| AC-W2.06-14 | Z | Ön ekli sonraki kaynağın önündeki işaret ön ekten belirlenir (nokta + büyük harf ya da noktalı virgül), kullanıcı değiştirebilir; eski atıflar ve metin içi stiller noktalı virgüllü kalır |
+| AC-W2.06-15 | Z | Aynı dipnotta aynı müellifin farklı eseri ön ekle de a.mlf. alır (ön ek bir ad taşımıyorsa); elle yazılmış a.mlf. adı ikiletmez; önizleme, ilk yazım ve güncelleme aynı metni verir |
 
 ## Evre 3 (W3) — Akademik bilgi altyapısı
 
@@ -246,6 +249,7 @@ yazılır (rehber `docs/EVRE-2-WORD-DENEME.md`). Office.js kümeleri `docs/WORD-
 | AC-W3.02-8 |  | TR Dizin, DergiPark, İSAM, YÖK Tez gibi Türkçe kaynaklar: erişim ve yeniden kullanım şartları incelenmeden eklenmez |
 | AC-W3.02-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; ağ istekleri Word'ün tarayıcı bileşeninde ölçülmüş |
 | AC-W3.02-10 | Z | Katalog sonuçları (kitap, makale) ilgi, yazar, başlık (A–Z, Türkçe alfabe, harf-i tarif ve ayn sayılmaz) ya da yıla (yeni önce) göre sıralanır. Seçici yalnız katalog sonucu varken görünür, seçim hatırlanır. Ek indirme yok: sıralama arama sırasında zaten indirilen en uygun 40 aday içindedir; daha çok kayıt eşleşmişse bu açıkça yazılır. Eksik yazar/yıl sona (kullanıcı bildirimi 2026-12-21) |
+| AC-W3.02-11 | Z | Katalog sonuçları isteğe bağlı olarak bilim alanına göre süzülür: kapalı gelir, seçim hatırlanır, gizlenen sonuç sayısı söylenir ve bir aramalık açılabilir. Alanı belirsiz kayıt ve ilahiyat sözcüğü taşıyan kayıt gizlenmez. Kaynak doğrulama ve baskı arama süzgeçten etkilenmez |
 
 #### W3.03 — Vefeyât şahıs otoritesi Word'de: ilmî ilişkiler ve kronoloji (2026-12-19)
 
@@ -299,7 +303,44 @@ E4.08). Bu iş paketinde eklenen:
 | AC-W3.05-11 | Z | Türkçe ses düşmesi tanınır (fıkıh → fıkhı, fıkhın); düşmüş kök başka bir terimse (hads) ona bağlanmaz; uzun ünlülü kökler dışarıda |
 | AC-W3.05-12 | Z | Atıf ve kaynakça metni sayımdan çıkarılır |
 | AC-W3.05-13 | Z | Toplu değiştirme önizlemeyle: "önce → sonra (sayı)" onay kutuları, yalnız seçilenler, tam sözcük ve büyük/küçük harf korunur, Künye içerik denetimlerindeki (atıf, kaynakça) metne dokunulmaz, eş yazımlı terimde tercih seçilmeden önerilmez |
+| AC-W3.05-14 | Z | Belgede tutarlı ama DİA'dan farklı yazılmış terim de bulunur; DİA'nın kendisinin öyle yazdığı kelime, başka kelimenin başı ve ek olmayan kalıntı bildirilmez. Doğruluk DİA metninde ölçülmüş (`docs/BENCHMARKS.md`) |
+| AC-W3.05-15 | Z | Tırnak içi, kişi adı olabilecek ve -i eki belirsiz yerler işaretsiz gelir; yalnız işaretliler değişir; Word'ün bulduğu metin listedeki yazılışla aynı değilse değiştirilmez |
+| AC-W3.05-16 | Z | Sağ tık → Terimleri denetle: seçim varsa yalnız seçim, yoksa bütün belge; seçim değişmişse değiştirme durur ve söylenir |
+| AC-W3.05-17 | Z | Tamlama bütün olarak tanınır (boşluk, tire, kesme farkıyla), tek kelime tamlamayla karışmaz; âm/âmm, nas/nass gibi şeddeli kısa terimlerde ünlü ekteki şedde yanlış sayılmaz |
+| AC-W3.05-18 | K | DİA'da maddesi olmayan kelimede belge içi iki yazılış çoğunluğa göre, işaretsiz önerilir; eşitlikte öneri yok |
+| AC-W3.05-19 | Z | Kavram dizini: DİA terimleri ve kullanıcının kavramları; atıf, kaynakça, içindekiler ve eski dizin sayılmaz; seçim belgeyle saklanır; metne işaret konmaz; yeniden kurulunca eskisinin yerine geçer, kaldırılınca artık bırakmaz |
+| AC-W3.05-20 | Z | Sayfa okuyamayan Word'de dizin yazılmaz ve nedeni söylenir; sayfası okunamayan yer sayısıyla bildirilir |
+| AC-W3.05-21 | Z | Ortasında hemze olan terim (Te’vil, Re’y) te'vil, te’vîl, tevil yazılışlarının hepsiyle aranınca bulunur; "tevil" için "te’vil" önerilir, doğru yazılana dokunulmaz |
+| AC-W3.05-22 | Z | Belgedeki yazılış DİA'dakinden ayrıntılıysa (ta‘rîf → tarif) öneri gösterilir; bütün belgede işaretsiz, tek kelime seçiliyken işaretli; ayınlısı başka terim olana (câmi‘, i‘câz) öneri yapılmaz |
+| AC-W3.05-23 | Z | Terimin "Atıf yap" düğmesi DİA maddesine cilt/sayfa aralığıyla atıf ekler; hazırlanan başka atıf kaybolmaz; kayıtta sayfa yoksa söylenir |
 | AC-W3.05-9 |  | Gerçek Word'de (M365, Mac, Online) denenmiş; 700–1.500 sayfalık belgede Word okuma süresi ölçülmüş |
+| AC-W3.05-24 | Z | Tanımlı dipnot: DİA'nın kısa tanımı kelimesi kelimesine ve tırnak içinde (İstiare, “…” olarak tanımlanır. Ayrıntılı bilgi için bk.), ardından maddenin atfı; özel adla başlayan tanımın harfi küçülmez; DİA'da tanım yoksa tanım üretilmez; metin içi stilde eklenmez ve söylenir |
+| AC-W3.05-25 | Z | Yazımı uygun ya da çekimli kelimede de maddeye atıf yapılır; maddesi olmayan kelimede bu söylenir, tanımında geçtiği terimler gösterilir ve başka madde aranıp atıf yapılabilir |
+| AC-W3.05-26 | Z | Seçilen terimin bütün belgedeki sayısı ve farklı yazılışları gösterilir; istenirse hepsi birden değişir; tırnak içinde geçen yazılış işaretsizdir, atıflar değişmez |
+
+### W3.07 Kitap adları denetimi
+
+Kullanıcı isteği (2026-12-27). Yorum: metinde geçen eser adlarının yazılışı ve italikliği.
+
+| Kimlik | Tür | Kriter |
+| --- | --- | --- |
+| AC-W3.07-1 | Z | Ad yalnız DİA'nın eser maddelerinde, şahıs maddelerinin kısa tanımlarında, Şamile/OpenITI kataloğunda ya da kullanıcının kayıtlarında varsa tanınır; bilinmeyen ad için öneri üretilmez |
+| AC-W3.07-2 | Z | Farklı yazılış (düzeltme işareti, kesme, tire, ünlü ve sertleşme farkı) bulunur; ek ve büyük-küçük harf düzeni korunur; doğru yazılmış ad ve çeviri yazılı ad bildirilmez |
+| AC-W3.07-3 | Z | Ölçü DİA'dır; DİA'da yoksa katalogdaki ad DİA usulüyle, orada da yoksa kullanıcının kaydı. Kayda uyup DİA'dan ayrılan ad işaretsiz bildirilir |
+| AC-W3.07-4 | Z | Tek kelimelik ad, nisbe, sıradan söz öbeği, tırnak içi ve daha uzun bir adın parçası ya hiç alınmaz ya işaretsiz gelir |
+| AC-W3.07-5 | Z | İtalik olmayan yerler sayısıyla gösterilir; yalnız işaretliler italik olur, ek olmaz |
+| AC-W3.07-6 | Z | Künye'nin yazdığı atıf ve kaynakça ne sayılır ne değişir; kayıt adı değiştirilmez, yalnız bildirilir |
+| AC-W3.07-7 | Z | "Böyle kalsın" belgeyle saklanır, geri alınabilir |
+| AC-W3.07-9 | Z | Şamile'deki tam ad ayrı seçenektir; aynı adlı eserlerden DİA maddesinin müellifine ait olan gösterilir; kullanıcı önce hangisinin geleceğini seçer; doğru yazılmış ada tam ad yalnız işaretsiz önerilir |
+| AC-W3.07-10 | Z | DİA usulüne çeviri, DİA'da da maddesi olan eserlerle karşılaştırılarak ölçülmüş |
+| AC-W3.07-11 | Z | Sağ tıktan ve şeritten açılır; seçim varsa (dipnotta da) yalnız seçim denetlenir ve değişir; seçim değişmişse değişiklik yapılmaz ve söylenir |
+| AC-W3.07-12 | Z | Transkripsiyonlu ad transkripsiyonlu hâliyle karşılaştırılır; seçimde uygun bulunan ad ölçüsüyle ve öbür biçimiyle gösterilir |
+| AC-W3.07-13 | Z | Arapça adda yalnız ilk kelime ve özel adlar büyük önerilir; yalnız bu fark varsa öneri işaretsizdir |
+| AC-W3.07-14 | Z | Seçim denetlendikten sonra yeni seçim kendiliğinden denetlenir; bütün belgenin sonucu bu yolla silinmez |
+| AC-W3.07-15 | Z | Kaydın adına yazılmış cilt ve sayfa ("et-Takrîr, 1/11") öneriye girmez |
+| AC-W3.07-16 | Z | Seçilen kitap adının bütün belgedeki sayısı, farklı yazılışları ve italik olmayan yerleri gösterilir; istenirse hepsi birden değişir; emin olunamayanlar işaretsizdir, atıflar değişmez |
+| AC-W3.07-17 | Z | Müellif adı seçili yerde düzeltilince aynı yazımın aynı kişiye bağlı kalan geçişleri sayılır, onayla hepsi değişir; kimliği belirsizler ve Künye atıfları sayılmaz, değişmez |
+| AC-W3.07-8 |  | Gerçek Word'de denenmiş |
 
 ## Evre 6 (W6) — Editör, dergi profilleri, teslim
 
@@ -310,16 +351,36 @@ Kullanıcı isteği (2026-12-22): paket öne alındı, beş dergiyle başlandı.
 | No | Durum | Kriter |
 |---|---|---|
 | AC-W6.02-1 | Z | Her kural derginin kendi sayfasından ya da sayfanın verdiği şablondan okunmuş; adres ve okuma tarihi kayıtlı ve arayüzde görünür. Yazmayan kural boş; çelişki açıklanır (`src/core/dergiler.ts`, `test/dergiprofil.test.ts`) |
-| AC-W6.02-2 | Z | Dergilerin Word şablonları depoya girmez, dağıtılmaz; yalnız kurallar |
+| AC-W6.02-2 | Z | Dergilerin Word şablonları depoya girmez, dağıtılmaz; yalnız kurallar ve giriş sayfasının iskeleti (sıra, başlık, alan adları) |
 | AC-W6.02-3 | Z | Önizleme belgeye yazmaz; yalnız işaretlenen gruplar uygulanır (taklit Word) |
 | AC-W6.02-4 | Z | Kapak, tablo, blok alıntı, liste, ortalanmış satır, resim yazısı ve yatay sayfa değişmez; bölümleri tanınmayan belgede metne dokunulmaz |
-| AC-W6.02-5 | Z | Birden çok yazı tipi ya da punto içeren paragraf (Arapça ibare) düzleştirilmez, sayısı bildirilir |
+| AC-W6.02-5 | Z | Birden çok yazı tipi ya da punto içeren paragrafta Arapça kelimeler değişmez, öteki kelimeler tek tek uydurulur; sayısı bildirilir (taklit Word) |
 | AC-W6.02-6 | Z | Uygulanan plan ikinci denetimde fark bırakmaz (beş dergi) |
 | AC-W6.02-7 | Z | Öz, geniş özet, anahtar kelime ve makale uzunluğu derginin sayım kapsamıyla denetlenir; eksik bölüm bildirilir; metin değiştirilmez |
 | AC-W6.02-8 | Z | Sayfa düzenini ya da stilleri açmayan Word'de elle yapılacak yazılır, yapılmış gösterilmez |
 | AC-W6.02-9 | Z | Seçilen dergi belgeyle kaydedilir |
-| AC-W6.02-10 | Z | Gerçek Word'de (Windows M365) gerçek bir makalede denenmiş. **Karşılanmadı** |
+| AC-W6.02-10 | Z | Gerçek Word'de (Windows M365) gerçek bir makalede denenmiş. **Karşılanmadı:** kullanıcının ilk denemesinde (beta.3.26, Cumhuriyet İlahiyat, Word sürümü bilinmiyor) ana metin değişti, dipnotlar değişmedi; düzeltme gerçek Word'de denenmedi |
+| AC-W6.02-12 | Z | Dipnot ve sonnotlar paragraf paragraf okunur ve uydurulur; elle ya da başka stille biçimlenmiş dipnot da değişir, sayısı önizlemede ve sonuçta yazılır |
+| AC-W6.02-13 | Z | Derginin giriş sayfası (başlıklar, yazar ve makale bilgisi, Öz, Abstract, anahtar kelimeler; istiyorsa beyanname ve geniş özet) derginin sırası ve biçimiyle belgeye eklenir; belgede bulunan bölüm işaretsiz gelir, var olan metin değişmez, boş alan köşeli parantezle kalır, bilgi uydurulmaz |
+| AC-W6.02-14 | Z | Yazar bilgisini makalede istemeyen dergide (Cumhuriyet, Akademik Siyer) yazar alanı sunulmaz; yazar bilgisi yalnız bu bilgisayarda saklanır |
+| AC-W6.02-15 | Z | Başlık 1–3 stillerinin kendisi de derginin biçimine göre ayarlanır ve siyah yapılır (sonradan eklenen başlık uygun gelir); giriş sayfasındaki bölüm başlıkları Başlık 1 stilindedir, belgenin Başlık 1'i numaralıysa ve makale adlarında Normal kalır |
+| AC-W6.02-16 | Z | Ana metin, Öz, Abstract ve Kaynakça paragrafları Künye'nin dört stiline ("Künye Ana Metin", "Künye Öz", "Künye Abstract", "Künye Kaynakça") bağlanır; stiller derginin biçimindedir, dergi değişince değişir. Stil verilirken italik, kalın ve Arapça ibare korunur (taklit Word). Yalnız Normal stil isteyen dergide (Akademik Siyer) ve WordApi 1.5 olmayan Word'de yalnız biçim uydurulur |
+| AC-W6.02-17 | Z | Künye kaynakçayı yenileyince Künye Kaynakça stilinin girinti ve aralığı kalır |
+| AC-W6.02-18 | Z | Giriş sayfasının sonucu ve hatası düğmenin yanında görünür; Word'ün reddettiği adım (stil, tablo, sayfa sonu) ötekileri durdurmaz ve adıyla yazılır (taklit Word) |
+| AC-W6.02-19 | Z | Dergi listesi Türk alfabesine göre sıralıdır; ESCI'deki ilahiyat dergileri listededir, her derginin dizini ve okunduğu tarih yazılır |
+| AC-W6.02-20 | Z | Şablonunda üst ve alt yazı olan dergide bunlar da eklenir (sayfa numarası Word alanıdır, ilk ve çift sayfa ayrılır); belgede olan üst yazıya dokunulmaz ve adıyla bildirilir; dergi istemiyorsa eklenmez |
+| AC-W6.02-21 | Z | Başka dergi seçilince Künye'nin önceki dergi için eklediği giriş, tablo ve üst yazı kaldırılır; kullanıcı içine yazdıysa önce yazdıkları gösterilir ve sorulur; belgenin kalanı değişmez (taklit Word) |
+| AC-W6.02-22 | Z | TR Dizin'deki ilahiyat dergileri listededir; okunamayan ya da çelişen kural derginin notunda yazar, tahmin edilmez; giriş sayfası derginin kendi kurallarıyla denetlenince fark vermez; Künye'de olmayan bir atıf sistemi isteyen dergide atıf stiline dokunulmaz |
+| AC-W6.02-23 | Z | Seçilen şablon dosyasıyla makale derginin kendi dosyasına yerleşir: kâğıt, kenar, kesimler, üst/alt yazılar ve giriş sayfaları (bütün diller, tablolar, `*` dipnotları) şablondakiyle aynıdır; hazırlanan dosya yeniden okunarak karşılaştırılır ve fark varsa adıyla yazılır | `test/dergisablon.test.ts`; `scripts/dergi-smoke.mjs`; gerçek Word'de bekliyor |
+| AC-W6.02-24 | Z | Yerleştirme açık belgeyi değiştirmez; makalenin hiçbir paragrafı ve dipnotu kaybolmaz (kaybolursa dosya verilmez); yerini bulamayan satır bildirilir; Künye atıf denetimleri korunur | aynı |
+| AC-W6.02-25 | Z | Künye ile gelen her şablon makaleyi alır ve denetimlerden geçer; dosya özeti listedekiyle aynıdır; belge özelliği, yorum, yazı tipi ve makro taşımaz | `test/dergi-sablonlar.test.ts` |
+| AC-W6.02-26 | Z | Şablonu Künye'de olan dergide dosya istenmez; olmayanda açık belgede düzenleme öne gelir, dosya eklemek isteğe bağlıdır; kullanıcı kendi şablonunu ekleyip hazır olana dönebilir, seçim hatırlanır; kullanılmış şablon çevrimdışı açılır, indirilemeyen açıklanır | `scripts/dergi-smoke.mjs`; gerçek Word'de bekliyor |
 | AC-W6.02-11 |  | Kullanıcının verdiği Word şablonundan kural okuma; daha çok dergi |
+| AC-W6.02-27 | Z | Şablonda anahtar kelime yeri yoksa her dilin anahtar kelimeleri kendi özünün hemen altına, özün biçiminde yazılır |
+| AC-W6.02-28 | Z | Şablonun örnek makale adı kaç yerde geçiyorsa (kapak, öz üstü) hepsine makalenin o dildeki adı yazılır |
+| AC-W6.02-29 | Z | Yazara yönelik kırmızı açıklamalar ve uyarı listesi çıkarılır ve sayısıyla bildirilir; doldurulacak bölümün açıklaması, "…" gibi doldurulacak satırlar ve derginin ayırdığı yerler kalır |
+| AC-W6.02-30 | Z | Şablon yazar kimliği istemiyorsa ve yazar yeri yoksa ad, dipnotu ve dosya özelliğindeki ad kopyadan çıkar, kullanıcıya söylenir |
+| AC-W6.02-31 | Z | Bir derginin biçiminden ötekine geçince öncekinin stili kalmaz: yerleştirilen dosyada eski özel paragraf stili ve kullanılmayan stil bulunmaz; açık belgede yeni derginin söylemediği ölçü ilk hâline döner; yazarın italiği ve Arapçanın görünümü korunur |
 
 ## E0.01 — Proje hafızası
 

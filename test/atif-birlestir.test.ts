@@ -156,3 +156,27 @@ it("aynı etiketi taşıyan iki dipnottan birini rastgele silmez, açıklamaya d
   expect(note.delete).not.toHaveBeenCalled();
   expect(ctx.sync).toHaveBeenCalledTimes(5);
 });
+
+it("atfın metni ya da bir bölümü seçiliyken o atfa ekler", async () => {
+  const { sel } = position("note", "", "", true);
+  Object.assign(sel.parentContentControlOrNullObject, { isNullObject: false, tag: "DERKENAR:C:inside", text: "Eser, 4/91." });
+  expect(await insertionPoint()).toMatchObject({ joinWith: "inside", citationText: "Eser, 4/91.", inNote: true });
+});
+
+it("yalnız bir atfı kapsayan seçim ve seçilmiş dipnot numarası o atıftır; başka metin seçiliyse değildir", async () => {
+  const { sel, fields } = position("note", "", "", true);
+  const load = () => {};
+  Object.assign(sel, { contentControls: fields, text: " Örnek, 1/45. " });
+  expect((await insertionPoint()).joinWith).toBe("abc");
+  Object.assign(sel, { text: "Örnek, 1/45. Kendi açıklamam." });
+  expect((await insertionPoint()).joinWith).toBeNull();
+
+  const mark = position("foot", "", "", true);
+  Object.assign(mark.sel, { contentControls: { load, items: [] }, footnotes: mark.before.footnotes, endnotes: mark.before.endnotes, text: "\u0002" });
+  expect((await insertionPoint()).joinWith).toBe("abc");
+  Object.assign(mark.sel, { text: "kelime\u0002" });
+  expect((await insertionPoint()).joinWith).toBeNull();
+  const own = position("foot", "", " açıklama", true);
+  Object.assign(own.sel, { contentControls: { load, items: [] }, footnotes: own.before.footnotes, endnotes: own.before.endnotes, text: "" });
+  expect((await insertionPoint()).joinWith).toBeNull();
+});

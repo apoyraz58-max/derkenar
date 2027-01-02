@@ -191,6 +191,30 @@ export interface InsertionPoint {
 
 const NOTE_BODIES = new Set(["Footnote", "Endnote", "NoteItem"]);
 
+/** The one citation the selection is: its whole text (or note), or its note's mark in the text; nothing else selected. */
+async function selectedCitation(context: Word.RequestContext, sel: Word.Range, inNote: boolean): Promise<{ joinWith: string; citationText: string } | null> {
+  const bare = (s: string) => s.replace(/[\s\u0002\u200b]+/g, "");
+  const controls = sel.contentControls;
+  controls?.load("items/tag,items/text");
+  const sets = !inNote && footnotesSupported() ? [sel.footnotes, sel.endnotes].filter(Boolean) : [];
+  for (const n of sets) n.load("items");
+  sel.load("text");
+  await context.sync();
+  const one = (list: readonly Word.ContentControl[], around: string) => {
+    const id = list.length === 1 ? citationIdFromTag(list[0]!.tag) : null;
+    return id && bare(around) === bare(list[0]!.text) ? { joinWith: id, citationText: list[0]!.text } : null;
+  };
+  const whole = one(controls?.items ?? [], sel.text ?? "");
+  if (whole) return whole;
+  const notes = sets.flatMap((s) => s.items);
+  if (notes.length !== 1 || bare(sel.text ?? "")) return null;
+  const { body } = notes[0]!;
+  body.load("text");
+  body.contentControls.load("items/tag,items/text");
+  await context.sync();
+  return one(body.contentControls.items, body.text);
+}
+
 /** Inspect only the current paragraph at insertion time. A typed separator
  * can be removed after refresh, but only if the same target and gap remain. */
 export async function insertionPoint(cleanup?: InsertionPoint): Promise<InsertionPoint> {
@@ -205,9 +229,10 @@ export async function insertionPoint(cleanup?: InsertionPoint): Promise<Insertio
     const inNote = NOTE_BODIES.has(body.type);
     const place = String(body.type);
     const none = { inNote, place, joinWith: null };
-    if (!sel.isEmpty) return none;
+    // Inside a citation, also when some of its text is selected.
     const insideId = inside.isNullObject ? null : citationIdFromTag(inside.tag);
     if (insideId) return { inNote, place, joinWith: insideId, citationText: inside.text };
+    if (!sel.isEmpty) return { ...none, ...(await selectedCitation(context, sel, inNote)) };
     if (!inNote && body.type !== "MainDoc") return none;
 
     const cursor = sel.getRange("Start");
@@ -351,6 +376,8 @@ export interface RefreshWrite {
   /** Bibliography entries; null leaves the bibliography as it is. */
   readonly bibliography: Segment[][] | null;
   readonly hangingIndent: boolean;
+  /** A document laid out for a journal: a bibliography in this style keeps the style's own layout. */
+  readonly bibliographyStyle?: string | null;
   /** Kısaltmalar listesi lines; null leaves the list as it is. */
   readonly abbreviations?: Segment[][] | null;
   /** Positions in `bibliography` that are section headings ("Kitaplar"). */
@@ -383,14 +410,23 @@ export async function refreshDocument(plan: (found: FoundCitation[], lists: Docu
         written++;
       }
     });
-    if (write.bibliography && bibliography[0]) fillBibliography(bibliography[0], write.bibliography, write.hangingIndent, write.bibliographyHeadings);
+    if (write.bibliography && bibliography[0]) {
+      let styled = false;
+      if (write.bibliographyStyle) {
+        const first = bibliography[0].paragraphs.getFirst();
+        first.load("style");
+        await context.sync();
+        styled = first.style === write.bibliographyStyle;
+      }
+      fillBibliography(bibliography[0], write.bibliography, write.hangingIndent, write.bibliographyHeadings, styled);
+    }
     if (write.abbreviations && abbreviations[0]) fillBibliography(abbreviations[0], write.abbreviations.length ? write.abbreviations : [[{ text: "(Atıflarda kısaltma yok.)" }]], false);
     await context.sync();
     return { citations: citations.length, written, bibliography: Boolean(write.bibliography && bibliography[0]) };
   });
 }
 
-function fillBibliography(cc: Word.ContentControl, entries: readonly Segment[][], hanging: boolean, headings: ReadonlySet<number> = new Set()): void {
+function fillBibliography(cc: Word.ContentControl, entries: readonly Segment[][], hanging: boolean, headings: ReadonlySet<number> = new Set(), styled = false): void {
   cc.clear();
   const list = entries.length ? entries : [[{ text: "(Kaynakça boş: belgede atıf yok.)" }]];
   list.forEach((segs, i) => {
@@ -404,6 +440,7 @@ function fillBibliography(cc: Word.ContentControl, entries: readonly Segment[][]
       r.font.underline = seg.underline ? "Single" : "None";
     }
     const heading = headings.has(i);
+    if (styled && !heading) return;
     p.leftIndent = hanging && !heading ? 36 : 0;
     p.firstLineIndent = hanging && !heading ? -36 : 0;
     // A section title: bold, a line of space above (none above the first).
@@ -907,7 +944,7 @@ export async function selectionToBibliography(): Promise<boolean> {
   });
 }
 
-const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
+export const wordSearchText = (t: string): string => t.replace(/\^/g, "^^");
 
 /** Where the texts stand in the document's body, outside Künye's own citations (how many times each). */
 async function findInBody(context: Word.RequestContext, texts: readonly string[]): Promise<Map<string, Word.Range[]>> {
@@ -1004,38 +1041,151 @@ export async function goToWordStart(stem: string, nth: number): Promise<number> 
 /**
  * Istılah (W3.05): each whole word `from` (exact case) replaced by `to` in the body, footnotes and
  * endnotes; words inside Künye's citations, bibliography and abbreviation list are left as they are
- * (a work's title keeps its own spelling). Returns how many were replaced. Word's undo takes it back.
+ * (a work's title keeps its own spelling). With `selection` (the text that was checked) only the
+ * selected text is changed, and only while it is still that text (else null). Returns how many were replaced. Word's undo takes it back.
  */
-export async function replaceWords(pairs: readonly { from: string; to: string }[]): Promise<number> {
+export async function replaceWords(pairs: readonly { from: string; to: string }[], selection?: string): Promise<number | null> {
   return Word.run(async (context) => {
+    if (selection !== undefined) {
+      const sel = context.document.getSelection();
+      sel.load("text");
+      await context.sync();
+      if (sel.text !== selection) return null;
+      return replaceIn(context, [{ search: (t, o) => sel.search(t, o) }], pairs);
+    }
     const body = context.document.body;
-    const scopes: Word.Body[] = [body];
+    const scopes: Searchable[] = [{ search: (t, o) => body.search(t, o) }];
     if (footnotesSupported()) {
       const notes = [body.footnotes, body.endnotes];
-      for (const n of notes) n.load("items");
+      for (const n of notes) n.load("items/body/text");
       await context.sync();
-      for (const n of notes) for (const item of n.items) scopes.push(item.body);
+      for (const n of notes) for (const item of n.items) scopes.push({ text: item.body.text, search: (t, o) => item.body.search(t, o) });
     }
-    let done = 0;
-    for (const p of pairs) {
-      const text = wordSearchText(p.from);
-      if (!text || text.length > 255 || p.from === p.to) continue;
-      const found = scopes.map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
-      for (const f of found) f.load("items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
-      await context.sync();
-      for (const f of found) {
-        for (let i = f.items.length - 1; i >= 0; i--) {
-          const r = f.items[i]!;
-          const cc = r.parentContentControlOrNullObject;
-          if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
-          r.insertText(p.to, "Replace");
-          done++;
-        }
-      }
-      await context.sync();
-    }
-    return done;
+    return replaceIn(context, scopes, pairs);
   });
+}
+
+/** Where words are looked for; with `text` known, only the notes that have the word are searched. */
+interface Searchable {
+  readonly text?: string;
+  search(text: string, options: { matchCase: boolean; matchWholeWord: boolean }): Word.RangeCollection;
+}
+
+export const plainQuotes = (s: string): string => s.replace(/[’‘ʼ]/g, "'");
+
+async function replaceIn(context: Word.RequestContext, scopes: readonly Searchable[], pairs: readonly { from: string; to: string }[]): Promise<number> {
+  let done = 0;
+  for (const p of pairs) {
+    const text = wordSearchText(p.from);
+    if (!text || text.length > 255 || p.from === p.to) continue;
+    const found = scopes.filter((s) => s.text === undefined || s.text.includes(p.from)).map((s) => s.search(text, { matchCase: true, matchWholeWord: true }));
+    for (const f of found) f.load("items/text,items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
+    await context.sync();
+    for (const f of found) {
+      for (let i = f.items.length - 1; i >= 0; i--) {
+        const r = f.items[i]!;
+        const cc = r.parentContentControlOrNullObject;
+        if (!cc.isNullObject && (cc.tag ?? "").startsWith("DERKENAR")) continue;
+        // Word's find may take "â" for "a": only the very spelling that was listed is replaced.
+        if (plainQuotes(r.text) !== plainQuotes(p.from)) continue;
+        r.insertText(p.to, "Replace");
+        done++;
+      }
+    }
+    await context.sync();
+  }
+  return done;
+}
+
+/** A work's title in the text: the whole word group with its suffix, and the title alone. */
+export interface TitleForm {
+  readonly full: string;
+  readonly surface: string;
+}
+
+/**
+ * Kitap adları (W3.07): for each form, how many of its places are not italic (a part of them counts
+ * too). With `write` those places are made italic, the suffix left as it is ("el-Hidâye’de"). Künye's
+ * citations, bibliography and abbreviation list are not looked at. With `selection` (the text that was
+ * checked) only the selected text. Word's undo takes it back.
+ */
+export async function titleItalics(forms: readonly TitleForm[], write = false, selection?: string): Promise<Map<string, number>> {
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    const scopes: Searchable[] = [];
+    if (selection !== undefined) {
+      const sel = context.document.getSelection();
+      sel.load("text");
+      await context.sync();
+      // The selection moved since it was checked: nothing is looked at, nothing changes.
+      if (sel.text !== selection) return new Map();
+      scopes.push({ search: (t, o) => sel.search(t, o) });
+    } else scopes.push({ search: (t, o) => body.search(t, o) });
+    if (selection === undefined && footnotesSupported()) {
+      const notes = [body.footnotes, body.endnotes];
+      for (const n of notes) n.load("items/body/text");
+      await context.sync();
+      for (const n of notes) for (const item of n.items) scopes.push({ text: item.body.text, search: (t, o) => item.body.search(t, o) });
+    }
+    const out = new Map<string, number>();
+    const usable = forms.filter((f) => f.surface && wordSearchText(f.full).length <= 255);
+    // A few dozen forms per round trip: neither one request per title nor one enormous request.
+    for (let at = 0; at < usable.length; at += 40) {
+      const part = usable.slice(at, at + 40).map((f) => ({ f, found: scopes.filter((s) => s.text === undefined || s.text.includes(f.full)).map((s) => s.search(wordSearchText(f.full), { matchCase: true, matchWholeWord: true })) }));
+      for (const { found } of part) for (const r of found) r.load("items/text,items/parentContentControlOrNullObject/tag,items/parentContentControlOrNullObject/isNullObject");
+      await context.sync();
+      const titles = part.map(({ f, found }) => ({
+        f,
+        ranges: found.flatMap((r) => r.items)
+          .filter((r) => (r.parentContentControlOrNullObject.isNullObject || !(r.parentContentControlOrNullObject.tag ?? "").startsWith("DERKENAR")) && plainQuotes(r.text) === plainQuotes(f.full))
+          .map((r) => (f.full === f.surface ? r : r.search(wordSearchText(f.surface), { matchCase: true }))),
+      }));
+      for (const { ranges } of titles) for (const r of ranges) r.load("items" in r ? "items/font/italic" : "font/italic");
+      await context.sync();
+      for (const { f, ranges } of titles) {
+        let n = 0;
+        for (const r of ranges) {
+          const title = "items" in r ? r.items[0] : r;
+          if (!title || title.font.italic === true) continue;
+          n++;
+          if (write) title.font.italic = true;
+        }
+        out.set(f.full, n);
+      }
+      if (write) await context.sync();
+    }
+    return out;
+  });
+}
+
+/** The selected text, "" when nothing is selected. */
+export async function selectedText(): Promise<string> {
+  return Word.run(async (context) => {
+    const sel = context.document.getSelection();
+    sel.load("text,isEmpty");
+    await context.sync();
+    return sel.isEmpty ? "" : sel.text;
+  });
+}
+
+/**
+ * The selection's end goes back before its trailing spaces (Word selects "tarif " on a double click),
+ * so a note's mark stands right after the word. Nothing moves when it cannot be done.
+ */
+export async function trimSelection(): Promise<void> {
+  await Word.run(async (context) => {
+    const sel = context.document.getSelection();
+    sel.load("text");
+    await context.sync();
+    const text = sel.text.trimEnd();
+    if (!text || text === sel.text || text.length > 80 || /[\r\n\t^]/.test(text)) return;
+    const found = sel.search(text, { matchCase: true });
+    found.load("items");
+    await context.sync();
+    if (found.items.length !== 1) return;
+    found.items[0]!.select();
+    await context.sync();
+  }).catch(() => undefined);
 }
 
 /** The main text only (no notes). */

@@ -84,21 +84,67 @@
                     <SourceLocation resid="U.CheckDoc"/>
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="Derkenar.CheckLib">
-                  <Label resid="CheckLib"/>
+                <Control xsi:type="Menu" id="Derkenar.Checks">
+                  <Label resid="Checks"/>
                   <Supertip>
-                    <Title resid="CheckLib"/>
-                    <Description resid="CheckLib.Tip"/>
+                    <Title resid="Checks"/>
+                    <Description resid="Checks.Tip"/>
                   </Supertip>
                   <Icon>
                     <bt:Image size="16" resid="Ic.health.16"/>
                     <bt:Image size="32" resid="Ic.health.32"/>
                     <bt:Image size="80" resid="Ic.health.80"/>
                   </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
-                    <SourceLocation resid="U.CheckLib"/>
-                  </Action>
+                  <Items>
+                    <Item id="Derkenar.Checks.Terms">
+                      <Label resid="Checks.Terms"/>
+                      <Supertip>
+                        <Title resid="Checks.Terms"/>
+                        <Description resid="Checks.Terms.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ic.audit.16"/>
+                        <bt:Image size="32" resid="Ic.audit.32"/>
+                        <bt:Image size="80" resid="Ic.audit.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="U.Checks.Terms"/>
+                      </Action>
+                    </Item>
+                    <Item id="Derkenar.Checks.Titles">
+                      <Label resid="Checks.Titles"/>
+                      <Supertip>
+                        <Title resid="Checks.Titles"/>
+                        <Description resid="Checks.Titles.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ic.library.16"/>
+                        <bt:Image size="32" resid="Ic.library.32"/>
+                        <bt:Image size="80" resid="Ic.library.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="U.Checks.Titles"/>
+                      </Action>
+                    </Item>
+                    <Item id="Derkenar.CheckLib">
+                      <Label resid="CheckLib"/>
+                      <Supertip>
+                        <Title resid="CheckLib"/>
+                        <Description resid="CheckLib.Tip"/>
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Ic.health.16"/>
+                        <bt:Image size="32" resid="Ic.health.32"/>
+                        <bt:Image size="80" resid="Ic.health.80"/>
+                      </Icon>
+                      <Action xsi:type="ShowTaskpane">
+                        <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                        <SourceLocation resid="U.CheckLib"/>
+                      </Action>
+                    </Item>
+                  </Items>
                 </Control>
                 <Control xsi:type="Button" id="Derkenar.Bib">
                   <Label resid="Bib"/>
@@ -1197,6 +1243,38 @@
                       <SourceLocation resid="U.Ctx.Insert"/>
                     </Action>
                   </Item>
+                  <Item id="Derkenar.Ctx.Terms">
+                    <Label resid="Ctx.Terms"/>
+                    <Supertip>
+                      <Title resid="Ctx.Terms"/>
+                      <Description resid="Ctx.Terms.Tip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Ic.audit.16"/>
+                      <bt:Image size="32" resid="Ic.audit.32"/>
+                      <bt:Image size="80" resid="Ic.audit.80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                      <SourceLocation resid="U.Ctx.Terms"/>
+                    </Action>
+                  </Item>
+                  <Item id="Derkenar.Ctx.Titles">
+                    <Label resid="Ctx.Titles"/>
+                    <Supertip>
+                      <Title resid="Ctx.Titles"/>
+                      <Description resid="Ctx.Titles.Tip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Ic.library.16"/>
+                      <bt:Image size="32" resid="Ic.library.32"/>
+                      <bt:Image size="80" resid="Ic.library.80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                      <SourceLocation resid="U.Ctx.Titles"/>
+                    </Action>
+                  </Item>
                   <Item id="Vefeyat.C.Insert">
                     <Label resid="V.Insert"/>
                     <Supertip>
@@ -1270,15 +1348,18 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Ic.brand-add.16" DefaultValue="{{BASE_URL}}assets/icons/brand-add-16.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.brand-add.32" DefaultValue="{{BASE_URL}}assets/icons/brand-add-32.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.brand-add.80" DefaultValue="{{BASE_URL}}assets/icons/brand-add-80.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.audit.16" DefaultValue="{{BASE_URL}}assets/icons/audit-16.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.audit.32" DefaultValue="{{BASE_URL}}assets/icons/audit-32.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.audit.80" DefaultValue="{{BASE_URL}}assets/icons/audit-80.png?v={{VERSION}}"/>
         <bt:Image id="Ic.health.16" DefaultValue="{{BASE_URL}}assets/icons/health-16.png?v={{VERSION}}"/>
         <bt:Image id="Ic.health.32" DefaultValue="{{BASE_URL}}assets/icons/health-32.png?v={{VERSION}}"/>
         <bt:Image id="Ic.health.80" DefaultValue="{{BASE_URL}}assets/icons/health-80.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.audit.16" DefaultValue="{{BASE_URL}}assets/icons/audit-16.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.audit.32" DefaultValue="{{BASE_URL}}assets/icons/audit-32.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.audit.80" DefaultValue="{{BASE_URL}}assets/icons/audit-80.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.library.16" DefaultValue="{{BASE_URL}}assets/icons/library-16.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.library.32" DefaultValue="{{BASE_URL}}assets/icons/library-32.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.library.80" DefaultValue="{{BASE_URL}}assets/icons/library-80.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.brand-add.16" DefaultValue="{{BASE_URL}}assets/icons/brand-add-16.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.brand-add.32" DefaultValue="{{BASE_URL}}assets/icons/brand-add-32.png?v={{VERSION}}"/>
+        <bt:Image id="Ic.brand-add.80" DefaultValue="{{BASE_URL}}assets/icons/brand-add-80.png?v={{VERSION}}"/>
         <bt:Image id="Ic.index.16" DefaultValue="{{BASE_URL}}assets/icons/index-16.png?v={{VERSION}}"/>
         <bt:Image id="Ic.index.32" DefaultValue="{{BASE_URL}}assets/icons/index-32.png?v={{VERSION}}"/>
         <bt:Image id="Ic.index.80" DefaultValue="{{BASE_URL}}assets/icons/index-80.png?v={{VERSION}}"/>
@@ -1291,9 +1372,6 @@
         <bt:Image id="Ic.insert.16" DefaultValue="{{BASE_URL}}assets/icons/insert-16.png?v={{VERSION}}"/>
         <bt:Image id="Ic.insert.32" DefaultValue="{{BASE_URL}}assets/icons/insert-32.png?v={{VERSION}}"/>
         <bt:Image id="Ic.insert.80" DefaultValue="{{BASE_URL}}assets/icons/insert-80.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.library.16" DefaultValue="{{BASE_URL}}assets/icons/library-16.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.library.32" DefaultValue="{{BASE_URL}}assets/icons/library-32.png?v={{VERSION}}"/>
-        <bt:Image id="Ic.library.80" DefaultValue="{{BASE_URL}}assets/icons/library-80.png?v={{VERSION}}"/>
         <bt:Image id="Ic.bulk.16" DefaultValue="{{BASE_URL}}assets/icons/bulk-16.png?v={{VERSION}}"/>
         <bt:Image id="Ic.bulk.32" DefaultValue="{{BASE_URL}}assets/icons/bulk-32.png?v={{VERSION}}"/>
         <bt:Image id="Ic.bulk.80" DefaultValue="{{BASE_URL}}assets/icons/bulk-80.png?v={{VERSION}}"/>
@@ -1383,9 +1461,11 @@
         <bt:Image id="V.Ic.index.80" DefaultValue="{{BASE_URL}}vefeyat/assets/icons/index-80.png?v={{VERSION}}"/>
       </bt:Images>
       <bt:Urls>
+        <bt:Url id="U.Checks.Terms" DefaultValue="{{BASE_URL}}taskpane.html?action=terms"/>
+        <bt:Url id="U.Checks.Titles" DefaultValue="{{BASE_URL}}taskpane.html?action=titles"/>
+        <bt:Url id="U.CheckLib" DefaultValue="{{BASE_URL}}taskpane.html?action=check-lib"/>
         <bt:Url id="U.Insert" DefaultValue="{{BASE_URL}}taskpane.html?action=insert"/>
         <bt:Url id="U.CheckDoc" DefaultValue="{{BASE_URL}}taskpane.html?action=check-doc"/>
-        <bt:Url id="U.CheckLib" DefaultValue="{{BASE_URL}}taskpane.html?action=check-lib"/>
         <bt:Url id="U.Bib" DefaultValue="{{BASE_URL}}taskpane.html?action=bib"/>
         <bt:Url id="U.Abbr" DefaultValue="{{BASE_URL}}taskpane.html?action=abbr"/>
         <bt:Url id="U.Refresh" DefaultValue="{{BASE_URL}}taskpane.html?action=refresh"/>
@@ -1398,6 +1478,8 @@
         <bt:Url id="U.Info" DefaultValue="{{BASE_URL}}taskpane.html?action=info"/>
         <bt:Url id="U.Help" DefaultValue="{{BASE_URL}}taskpane.html?action=help"/>
         <bt:Url id="U.Ctx.Insert" DefaultValue="{{BASE_URL}}taskpane.html?action=insert"/>
+        <bt:Url id="U.Ctx.Terms" DefaultValue="{{BASE_URL}}taskpane.html?action=terms"/>
+        <bt:Url id="U.Ctx.Titles" DefaultValue="{{BASE_URL}}taskpane.html?action=titles"/>
         <bt:Url id="Commands.Url" DefaultValue="{{BASE_URL}}commands.html"/>
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/apoyraz58-max/derkenar"/>
         <bt:Url id="V.U.Refresh" DefaultValue="{{BASE_URL}}taskpane.html?vefeyat=1&amp;view=toplu"/>
@@ -1443,9 +1525,12 @@
         <bt:String id="VS.auditMode.undated" DefaultValue="Denetlenecek: Tarihi olmayanlar"/>
         <bt:String id="V2.Prefs" DefaultValue="Diğer ayarlar"/>
         <bt:String id="Reports" DefaultValue="Raporlar"/>
+        <bt:String id="Checks" DefaultValue="Diğer Denetimler"/>
+        <bt:String id="Checks.Terms" DefaultValue="Terimleri denetle"/>
+        <bt:String id="Checks.Titles" DefaultValue="Kitap adlarını denetle"/>
+        <bt:String id="CheckLib" DefaultValue="Kütüphaneyi Denetle"/>
         <bt:String id="Insert" DefaultValue="Atıf Ekle/Düzenle"/>
         <bt:String id="CheckDoc" DefaultValue="Belgeyi Denetle"/>
-        <bt:String id="CheckLib" DefaultValue="Kütüphaneyi Denetle"/>
         <bt:String id="Bib" DefaultValue="Kaynakça"/>
         <bt:String id="Abbr" DefaultValue="Kısaltmalar"/>
         <bt:String id="Refresh" DefaultValue="Güncelle"/>
@@ -1464,6 +1549,8 @@
         <bt:String id="Help" DefaultValue="Kullanım kılavuzu"/>
         <bt:String id="G.Data" DefaultValue="Veri ve yardım"/>
         <bt:String id="Ctx.Insert" DefaultValue="Atıf ekle"/>
+        <bt:String id="Ctx.Terms" DefaultValue="Terimleri denetle"/>
+        <bt:String id="Ctx.Titles" DefaultValue="Kitap adlarını denetle"/>
         <bt:String id="V.More" DefaultValue="Diğer araçlar"/>
         <bt:String id="V.Refresh" DefaultValue="Tarihleri güncelle"/>
         <bt:String id="V.Compare" DefaultValue="Katalogla karşılaştır"/>
@@ -1525,9 +1612,12 @@
       <bt:LongStrings>
         <bt:String id="GetStarted.Description" DefaultValue="Üstteki Künye sekmesinde önce İçe Aktar ile kütüphanenizi alın ya da Yeni Kaynak ile girin; sonra Atıf Ekle/Düzenle."/>
         <bt:String id="Reports.Tip" DefaultValue="Teslimden önce: ölüm tarihlerinin tutarlılık raporu ve belgedeki şahısların raporu."/>
+        <bt:String id="Checks.Tip" DefaultValue="Terimler, kitap adları ve kütüphane denetimi. Metin seçiliyse, dipnotta da, yalnız seçim denetlenir."/>
+        <bt:String id="Checks.Terms.Tip" DefaultValue="Seçili metindeki (seçim yoksa bütün belgedeki) terimleri DİA yazımıyla karşılaştırır; uymayanlardan işaretlediklerinizi değiştirir."/>
+        <bt:String id="Checks.Titles.Tip" DefaultValue="Seçili metindeki (seçim yoksa bütün belgedeki) kitap adlarını DİA yazımıyla karşılaştırır, italik olmayanları gösterir. Dipnotta seçili metinde de çalışır."/>
+        <bt:String id="CheckLib.Tip" DefaultValue="Bütün kütüphaneyi İSNAD 2 yazım kurallarına göre denetler."/>
         <bt:String id="Insert.Tip" DefaultValue="İmlecin olduğu yere atıf ekler; imleç bir atıfın içindeyse onu düzenler. Dipnotlu İSNAD'da atıf yeni dipnota girer, ilk atıf tam, sonrakiler kısa yazılır."/>
         <bt:String id="CheckDoc.Tip" DefaultValue="Bu belgede atıf yapılan kaynakları İSNAD 2 yazım kurallarına göre denetler; düzeltilebilenleri tek tıkla düzeltir."/>
-        <bt:String id="CheckLib.Tip" DefaultValue="Bütün kütüphaneyi İSNAD 2 yazım kurallarına göre denetler."/>
         <bt:String id="Bib.Tip" DefaultValue="Kaynakça ekle / düzenle: imlecin olduğu yere kaynakça ekler; varsa günceller. Kaynakça atıflarla birlikte kendiliğinden güncellenir."/>
         <bt:String id="Abbr.Tip" DefaultValue="Kısaltmalar listesi: atıflarda ve metinde geçen İSNAD kısaltmalarının (a.mlf., b.y., thk., Hz., s.a.v. …) listesini imlecin olduğu yere koyar; atıflar değiştikçe güncellenir."/>
         <bt:String id="Refresh.Tip" DefaultValue="Bütün atıfları ve kaynakçayı yeniden yazar. Otomatik güncelleme açıkken genellikle gerekmez."/>
@@ -1542,6 +1632,8 @@
         <bt:String id="Info.Tip" DefaultValue="Kütüphanenin, ölüm tarihi kataloğunun ve bu belgenin verileri: kaynak ve şahıs sayıları, nerede saklandığı, belgedeki kopya, eşitleme, sürüm."/>
         <bt:String id="Help.Tip" DefaultValue="Atıf, kaynakça, İSNAD denetimi ve ölüm tarihleri için kısa kılavuz; Hakkında."/>
         <bt:String id="Ctx.Insert.Tip" DefaultValue="Künye penceresinde kaynak arayıp imlecin bulunduğu yere atıf ekler."/>
+        <bt:String id="Ctx.Terms.Tip" DefaultValue="Seçili metindeki (seçim yoksa bütün belgedeki) terimleri DİA yazımıyla karşılaştırır; uymayanlardan işaretlediklerinizi değiştirir."/>
+        <bt:String id="Ctx.Titles.Tip" DefaultValue="Seçili metindeki (seçim yoksa bütün belgedeki) kitap adlarını DİA yazımıyla karşılaştırır, italik olmayanları gösterir. Dipnotta seçili metinde de çalışır."/>
         <bt:String id="Ctx.Tip" DefaultValue="Atıf ekle, ölüm tarihi ekle, isim yazımı, DİA maddesi ve tarihin kaynağı."/>
         <bt:String id="V.More.Tip" DefaultValue="Tarih ve katalog araçları, kimlik eşleşmeleri ve belge istisnaları."/>
         <bt:String id="V.Refresh.Tip" DefaultValue="Tarih ve yazım önerilerini toplu önizlemede gösterir; mevcut tarihleri kendiliğinden yeniden yazmaz."/>

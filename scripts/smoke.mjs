@@ -742,6 +742,55 @@ try {
   await waitNotes(() => window.__notes()[2] === "Gazzâlî, el-Müstasfâ min ʿilmi’l-uṣûl, 2/99.", "edit");
   await page.evaluate(() => window.__select(null));
 
+  // 5-. Another work onto an existing citation: its text selected (not a bare cursor), then the cursor
+  // gone from it before "Atfa ekle". A prefixed work starts a new sentence; the user can choose ";".
+  {
+    const third = () => window.__notes()[2];
+    const was = await page.evaluate(third);
+    const pick = async () => {
+      await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+      await page.waitForSelector("#edit-bar:not([hidden])");
+      await page.fill("#q", "kemalpasazade");
+      await page.press("#q", "Enter");
+      await page.waitForSelector("#insert:has-text('Atfa ekle')");
+    };
+    await pick();
+    await page.locator("#basket > li").last().locator(".prefix-chips .chip", { hasText: /^ayrıca bk\.$/ }).click();
+    await page.waitForSelector("#basket .joint .chip.on:has-text('Otomatik: nokta')", { timeout: 8000 }).catch(async () => fail(`ayırıcı seçimi: ${await page.textContent("#basket")}`));
+    if (process.env.SHOT_JOINT) await page.locator("#basket-section").screenshot({ path: process.env.SHOT_JOINT });
+    await page.evaluate(() => { window.__doc.selText = "Gazzâlî"; });
+    await page.click("#insert");
+    await waitNotes(() => window.__notes()[2].includes("2/99. Ayrıca bk. "), "prefixed work after a full stop");
+    await page.evaluate(() => { window.__doc.selText = ""; window.__select(null); });
+    // The semicolon chosen by hand.
+    await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+    await page.waitForSelector("#edit-bar:not([hidden])");
+    await page.locator("#basket .joint .chip", { hasText: /^Noktalı virgül$/ }).click();
+    await page.click("#insert");
+    await waitNotes(() => window.__notes()[2].includes("2/99; ayrıca bk. "), "semicolon chosen");
+    await page.evaluate(() => window.__select(null));
+    // Back to one work, then the cursor leaves the citation while the new work waits in the basket.
+    await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+    await page.waitForSelector("#edit-bar:not([hidden])");
+    await page.locator('#basket button[title="Çıkar"]').last().click();
+    await page.click("#insert");
+    await page.waitForFunction((t) => window.__notes()[2] === t, was, { timeout: 8000 }).catch(async () => fail(`tek kaynağa dönmedi: ${await page.evaluate(third)}`));
+    await page.evaluate(() => window.__select(null));
+    await pick();
+    await page.evaluate(() => { window.__doc.selected = null; });
+    const many = (await notes()).length;
+    await page.click("#insert");
+    await waitNotes(() => window.__notes()[2].includes("2/99; Kemalpaşazâde") || window.__notes()[2].includes("2/99; "), "cursor left the citation");
+    if ((await notes()).length !== many) fail("a new note was opened instead of extending the citation");
+    await page.evaluate(() => window.__select(null));
+    await page.evaluate(() => { window.__select(window.__doc.flow.filter((x) => x.fn)[2].fn.controls[0]); });
+    await page.waitForSelector("#edit-bar:not([hidden])");
+    await page.locator('#basket button[title="Çıkar"]').last().click();
+    await page.click("#insert");
+    await page.waitForFunction((t) => window.__notes()[2] === t, was, { timeout: 8000 }).catch(async () => fail(`tek kaynağa dönmedi (2): ${await page.evaluate(third)}`));
+    await page.evaluate(() => window.__select(null));
+  }
+
   // 5a. Delete a citation: remove its works in the edit pane, then "Atıfı sil" — its footnote goes too.
   const count = (await notes()).length;
   await page.evaluate(() => window.__select(window.__doc.flow.filter((x) => x.fn)[3].fn.controls[0]));
@@ -1106,7 +1155,7 @@ try {
   }
   // Istılah (W3.05): terim yazımı DİA sözlüğüne göre; yer gösterme, belge sözlüğü; belge metni değişmez.
   {
-    const sentence = "Hanefîler istihsân ile istihsanı delil sayar; kelâm ve kelam. Usûl-i fıkıh ve usul.";
+    const sentence = "Hanefîler istihsân ile istihsanı delil sayar; kelâm ve kelam. Usûl-i fıkıh, usûl ve usul.";
     await page.evaluate((t) => window.__doc.flow.push({ kind: "text", text: t, istilah: true }), sentence);
     await page.click("#tab-denetim");
     await page.click("#terms-box summary");
@@ -1133,6 +1182,89 @@ try {
     await page.waitForSelector("#message:has-text('1 yer \"kelâm\" yazılışına çevrildi')", { timeout: 8000 }).catch(async () => fail(`toplu değiştirme: ${await page.textContent("#message")}`));
     if ((await page.evaluate(() => window.__doc.flow.find((x) => x.istilah)?.text)) !== sentence.replace("kelam.", "kelâm.")) fail(`toplu değiştirme metni: ${await page.evaluate(() => window.__doc.flow.find((x) => x.istilah)?.text)}`);
     await page.waitForFunction(() => !(document.querySelector("#terms-list")?.textContent ?? "").includes("DİA'nın yazımı: kelâm."), null, { timeout: 8000 }).catch(async () => fail(`değiştirmeden sonra kelâm hâlâ karışık: ${await page.textContent("#terms-list")}`));
+    // DİA yazımına uymayanlar (baştan sona aynı yazılmış olsa da): işaretliler değişir, tırnak içindeki değişmez.
+    const textOf = () => page.evaluate(() => window.__doc.flow.find((x) => x.istilah)?.text);
+    const setText = (t) => page.evaluate((v) => { window.__doc.flow.find((x) => x.istilah).text = v; }, t);
+    const before = await textOf();
+    await setText("İhtilaf vardır; umumül belva sebebiyle âmm lafız. “Eski muamelat bahsi.”");
+    await page.click("#terms-run");
+    await page.waitForSelector("#terms-fixes li:has-text('umumül belva → umûmü’l-belvâ')", { timeout: 30000 }).catch(async () => fail(`tamlama bulunmadı: ${await page.textContent("#terms-fixes")} ${await page.textContent("#terms-summary")}`));
+    const ticked = async (t) => page.locator("#terms-fixes li", { hasText: t }).locator("input").isChecked();
+    if (!(await ticked("İhtilaf → İhtilâf")) || !(await ticked("âmm → âm")) || (await ticked("muamelat → "))) fail(`işaretler: ${await page.textContent("#terms-fixes")}`);
+    if (process.env.SHOT_TERMS) await page.locator("#terms-box").screenshot({ path: process.env.SHOT_TERMS });
+    await page.click("#terms-apply");
+    await page.waitForSelector("#message:has-text('3 yer değiştirildi')", { timeout: 8000 }).catch(async () => fail(`seçilenleri değiştir: ${await page.textContent("#message")}`));
+    if ((await textOf()) !== "İhtilâf vardır; umûmü’l-belvâ sebebiyle âm lafız. “Eski muamelat bahsi.”") fail(`değişen metin: ${await textOf()}`);
+    // Seçim: yalnız seçili metin denetlenir; seçim değiştiyse değiştirilmez.
+    await setText("Burada kelam geçer.");
+    await page.evaluate(() => { window.__doc.selText = "kelam"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-summary:has-text('Seçili metin (\"kelam\"): 1 kelime')", { timeout: 8000 }).catch(async () => fail(`seçim denetimi: ${await page.textContent("#terms-summary")}`));
+    await page.evaluate(() => { window.__doc.selText = "başka"; });
+    await page.click("#terms-apply");
+    await page.waitForSelector("#message:has-text('seçim değişmiş')", { timeout: 8000 }).catch(async () => fail(`seçim değişti uyarısı: ${await page.textContent("#message")}`));
+    if ((await textOf()) !== "Burada kelam geçer.") fail("seçim değiştiği hâlde metin değişti");
+    await page.evaluate(() => { window.__doc.selText = "kelam"; });
+    await page.click("#terms-apply");
+    await page.waitForFunction(() => window.__doc.flow.find((x) => x.istilah)?.text === "Burada kelâm geçer.", null, { timeout: 8000 }).catch(async () => fail(`seçimde değiştirme: ${await textOf()}`));
+    // Bütün belgede: seçilen kelime sayılır, her çekimi listelenir, hepsi birden değişir; tırnak içindeki işaretsizdir.
+    await setText("Burada kelam geçer; kelamın konusu, kelamın usulü ve kelâm. “Eski kelamı oku.”");
+    await page.evaluate(() => { window.__doc.selText = "kelam"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-all li:has-text('kelamın → kelâmın (2)')", { timeout: 15000 }).catch(async () => fail(`bütün belgede: ${await page.textContent("#terms-all")}`));
+    if (!/"kelâm" \d+ yerde geçiyor, \d+ yerde yazılışı farklı/.test(await page.textContent("#terms-all"))) fail(`bütün belgede sayı: ${await page.textContent("#terms-all")}`);
+    if (await page.locator("#terms-all li", { hasText: "kelamı →" }).locator("input").isChecked()) fail("tırnak içinde geçen yazılış işaretli geldi");
+    if (process.env.SHOT_TERMS_ALL) await page.locator("#terms-box").screenshot({ path: process.env.SHOT_TERMS_ALL });
+    await page.click("#terms-all-apply");
+    await page.waitForSelector("#message:has-text('Bütün belgede 3 yer değiştirildi')", { timeout: 15000 }).catch(async () => fail(`tümünü değiştir: ${await page.textContent("#message")}`));
+    if ((await textOf()) !== "Burada kelâm geçer; kelâmın konusu, kelâmın usulü ve kelâm. “Eski kelamı oku.”") fail(`tümünü değiştir metni: ${await textOf()}`);
+    // Yalnız eser başlığında ayınlı: ma‘rifet → mârifet; tırnakta tek kelime işaretli, çeviri yazılı eser adı işaretsizdir.
+    await setText("Usul “ma‘rifet” üzerinden tarif edilir; ma‘rifetin konusu. Kitâbü’l-İşârât ilâ maʿrifeti anılır.");
+    await page.evaluate(() => { window.__doc.selText = "ma‘rifet"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-all li:has-text('ma‘rifetin → mârifetin')", { timeout: 15000 }).catch(async () => fail(`ma‘rifet: ${await page.textContent("#terms-box")}`));
+    if (!/"mârifet" \d+ yerde/.test(await page.textContent("#terms-all"))) fail(`terimin adı: ${await page.textContent("#terms-all")}`);
+    if (await page.locator("#terms-all li", { hasText: "maʿrifeti →" }).locator("input").isChecked()) fail("çeviri yazılı eser adı işaretli geldi");
+    if (process.env.SHOT_TERMS_ALL) await page.locator("#terms-box").screenshot({ path: process.env.SHOT_TERMS_ALL });
+    await page.click("#terms-all-apply");
+    await page.waitForSelector("#message:has-text('Bütün belgede 2 yer değiştirildi')", { timeout: 15000 }).catch(async () => fail(`ma‘rifet değişmedi: ${await page.textContent("#message")}`));
+    if ((await textOf()) !== "Usul “mârifet” üzerinden tarif edilir; mârifetin konusu. Kitâbü’l-İşârât ilâ maʿrifeti anılır.") fail(`ma‘rifet metni: ${await textOf()}`);
+    // Ayınlı yazılmış kelime: DİA'nın düz yazımı önerilir; terim maddesine sayfa aralığıyla atıf yapılır.
+    await setText("Burada ta‘rîf geçer.");
+    await page.evaluate(() => { window.__doc.selText = "ta‘rîf"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-fixes li:has-text('ta‘rîf → tarif')", { timeout: 8000 }).catch(async () => fail(`ta‘rîf: ${await page.textContent("#terms-fixes")}`));
+    if (!(await ticked("ta‘rîf → tarif"))) fail("seçilen tek kelimenin düzeltmesi işaretli değil");
+    {
+      const saved = await page.evaluate(() => { const d = window.__doc; const s = { cursor: d.cursor, n: d.flow.length, cites: Object.keys(JSON.parse(d.settings.derkenar ?? "{}").citations ?? {}).length }; d.cursor = d.flow.findIndex((x) => x.istilah) + 1; return s; });
+      if (process.env.SHOT_TERMS) await page.locator("#terms-box").screenshot({ path: process.env.SHOT_TERMS });
+      await page.locator("#terms-list .term", { hasText: "Tarif" }).first().locator(".t-cite").click();
+      await page.waitForSelector("#message:has-text('maddesine atıf yapıldı (40/28)')", { timeout: 20000 }).catch(async () => fail(`terime atıf: ${await page.textContent("#message")}`));
+      const note = await page.evaluate((s) => { const d = window.__doc; const x = d.flow[d.flow.findIndex((y) => y.istilah) + 1]; return { text: x?.fn?.controls.map((c) => c.text).join("") ?? "", grew: d.flow.length - s.n }; }, saved);
+      if (note.grew !== 1 || !/Ömer Türker, “Tarif”.*40\/28/.test(note.text)) fail(`terime atıf dipnotu: ${JSON.stringify(note)}`);
+      console.log("term citation:", note.text);
+      // Tanımlı dipnot: DİA'nın kendi tanımı, sonra maddenin atfı.
+      await page.evaluate(() => { const d = window.__doc; document.querySelector("#message").textContent = ""; d.cursor = d.flow.findIndex((x) => x.istilah) + 1; });
+      await page.locator("#terms-list .term", { hasText: "Tarif" }).first().locator(".t-define").click();
+      await page.waitForSelector("#message:has-text('maddesine tanımıyla atıf yapıldı (40/28)')", { timeout: 20000 }).catch(async () => fail(`tanımlı dipnot: ${await page.textContent("#message")}`));
+      const defined = await page.evaluate(() => { const d = window.__doc; return d.flow[d.flow.findIndex((y) => y.istilah) + 1]?.fn?.controls.map((c) => c.text).join("") ?? ""; });
+      if (!/^Tarif, “bir [^”]+[^.”]” olarak tanımlanır\. Ayrıntılı bilgi için bk\. .*Türker, “Tarif”.*40\/28/.test(defined)) fail(`tanımlı dipnot metni: ${defined}`);
+      console.log("term definition:", defined);
+    }
+    // Kendi maddesi olmayan kelime: içinde geçtiği tamlama, öyle olduğu söylenerek gösterilir.
+    await page.evaluate(() => { window.__doc.selText = "umûm"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-list:has-text('kendi maddesi yok'):has-text('Umûmü’l-Belvâ')", { timeout: 8000 }).catch(async () => fail(`umûm: ${await page.textContent("#terms-list")}`));
+    // DİA'da maddesi olmayan kelime: söylenir, başka maddeyi arayıp atıf yapma yolu açık kalır.
+    await page.evaluate(() => { window.__doc.selText = "Mef‘ûle"; });
+    await page.click("#terms-run-selection");
+    await page.waitForSelector("#terms-none", { timeout: 8000 }).catch(async () => fail(`maddesiz kelime: ${await page.textContent("#terms-list")}`));
+    await page.fill("#terms-q", "nahiv");
+    await page.waitForSelector("#terms-list .term:has-text('Nahiv') .t-cite", { timeout: 8000 }).catch(async () => fail(`nahiv araması: ${await page.textContent("#terms-list")}`));
+    await page.fill("#terms-q", "");
+    await page.evaluate(() => { window.__doc.selText = ""; });
+    await setText(before);
+    await page.click("#terms-run");
     // Eş yazımlı terim yok sayılır ve listeden kalkar.
     await page.locator("#terms-list .term-finding", { hasText: /farklı maddelerde kullanıyor \((usul, usûl|usûl, usul)\)/ }).locator(".t-ignore").click();
     await page.waitForFunction(() => !/farklı maddelerde kullanıyor \((usul, usûl|usûl, usul)\)/.test(document.querySelector("#terms-list")?.textContent ?? ""), null, { timeout: 8000 }).catch(async () => fail(`yok sayılan terim hâlâ listede: ${await page.textContent("#terms-list")}`));
@@ -1146,6 +1278,122 @@ try {
     await page.locator("#terms-list .t-reset").click();
     await page.waitForFunction(() => !JSON.parse(window.__doc.settings.derkenar ?? "{}").terms, null, { timeout: 8000 }).catch(() => fail("belge sözlüğü sıfırlanmadı"));
     await page.evaluate(() => { const d = window.__doc; d.flow.splice(d.flow.findIndex((x) => x.istilah), 1); });
+    // Kitap adları (W3.07): yazılış ve italik; yalnız işaretliler değişir, ek italik olmaz, "Böyle kalsın" belgeyle saklanır.
+    {
+      const text = "Müellif Keşfüz-zunun’da ve el-Hidâye’de anlatır; el-Müstasfâ da böyledir.";
+      await page.evaluate((t) => { const at = t.indexOf("el-Müstasfâ"); window.__doc.flow.push({ kind: "text", text: t, kitap: true, italic: [[at, at + 11]] }); }, text);
+      const now = () => page.evaluate(() => { const x = window.__doc.flow.find((y) => y.kitap); return { text: x.text, italic: x.italic.map(([a, b]) => x.text.slice(a, b)) }; });
+      const saw = (sel, why) => page.waitForSelector(sel, { timeout: 30000 }).catch(async () => fail(`${why}: ${await page.textContent("#titles-box")}`));
+      await page.click("#titles-box summary");
+      await page.click("#titles-run");
+      await saw("#titles-out li:has-text('Keşfüz-zunun’da'):has(option:first-child:has-text('Keşfü’z-zunûn’da (DİA)')):has(option:has-text('Keşfü’z-zunûn an esâmi’l-kütüb ve’l-fünûn’da (Şamile, tam ad'))", "kitap adı ya da Şamile seçeneği bulunmadı");
+      await saw("#titles-out li:has-text('el-Hidâye’de (1)')", "italik olmayan kitap adı bulunmadı");
+      if (await page.locator("#titles-out li", { hasText: "Müstasfâ" }).count()) fail("italik yazılmış ad italik değil sayıldı");
+      if ((await now()).text !== text) fail("kitap adı denetimi metni değiştirdi");
+      if (process.env.SHOT_TITLES) await page.locator("#titles-box").screenshot({ path: process.env.SHOT_TITLES });
+      for (const li of await page.locator("#titles-out section:first-child li").all()) if (!(await li.textContent()).includes("Keşfüz-zunun")) await li.locator("input").uncheck();
+      await page.click("#titles-apply");
+      await saw("#titles-out:not(:has-text('Keşfüz-zunun'))", "kitap adı düzeltilmedi");
+      if ((await now()).text !== text.replace("Keşfüz-zunun", "Keşfü’z-zunûn")) fail(`kitap adı düzeltmesi: ${(await now()).text}`);
+      await page.locator("#titles-out li", { hasText: "Keşfü’z-zunûn’da" }).locator(".t-skip").click();
+      await saw("#titles-reset", "bırakılan kitap adı saklanmadı");
+      await page.click("#titles-italic");
+      await saw("#titles-out:not(:has-text('el-Hidâye’de'))", "italik yapılmadı");
+      const it = await now();
+      if (!it.italic.includes("el-Hidâye") || it.italic.some((x) => x.includes("’de") || x.includes("zunûn"))) fail(`italik yerler: ${JSON.stringify(it)}`);
+      // Seçili metin (dipnotta da seçim böyle okunur): yalnız o denetlenir; seçim yoksa söylenir.
+      await page.evaluate(() => { window.__doc.selText = "Hidaye"; });
+      await page.click("#titles-run-selection");
+      await saw("#titles-summary:has-text('Seçili metinde 1 kitabın adı')", "seçili kitap adı tanınmadı");
+      await saw("#titles-out li:has-text('Hidaye'):has-text('Hidâye') input:checked", "seçili kitap adı önerisi işaretli değil");
+      // Bütün belgede: seçilen adın bütün geçişleri sayılır, hepsi birden düzelir ve italik olur.
+      {
+        const was = await now();
+        await page.evaluate(() => { const x = window.__doc.flow.find((y) => y.kitap); window.__was = { text: x.text, italic: x.italic }; x.text = "Müellif el-Hidaye’de der; el-Hidaye’nin şerhi de vardır, el-Hidâye budur."; x.italic = []; window.__doc.selText = "el-Hidaye"; });
+        await page.click("#titles-run-selection");
+        await saw("#titles-all:has-text('3 yerde geçiyor: 2 yerde yazılışı farklı, 3 yer italik değil')", "kitap adı bütün belgede sayılmadı");
+        if (process.env.SHOT_TITLES_ALL) await page.locator("#titles-box").screenshot({ path: process.env.SHOT_TITLES_ALL });
+        await page.click("#titles-all-apply");
+        await saw("#titles-all:has-text('3 yerde geçiyor: yazılışlar uygun')", "bütün belgede kitap adı değişmedi");
+        await page.click("#titles-all-italic");
+        await saw("#titles-all:has-text('italik olmayan yer bulunmadı')", "bütün belgede italik yapılmadı");
+        // Listedeki adın kendisi seçilince (Göster) liste silinmez.
+        await page.evaluate(() => { window.__doc.selText = "el-Hidâye’nin"; window.__fireSelection(); });
+        await page.waitForTimeout(900);
+        if (!(await page.locator("#titles-all h3").count())) fail("aynı ad seçilince bütün belge listesi silindi");
+        const all = await now();
+        if (all.text !== "Müellif el-Hidâye’de der; el-Hidâye’nin şerhi de vardır, el-Hidâye budur." || all.italic.join("|") !== "el-Hidâye|el-Hidâye|el-Hidâye") fail(`bütün belgede kitap adı: ${JSON.stringify(all)}`);
+        await page.evaluate(() => { Object.assign(window.__doc.flow.find((y) => y.kitap), window.__was); });
+        if ((await now()).text !== was.text) fail("deneme metni geri konmadı");
+      }
+      // Çeviri yazılı doğru ad: neyin uygun bulunduğu ve öbür yazılışı görünür; yeni seçim düğmesiz denetlenir.
+      await page.evaluate(() => { window.__doc.selText = "Fetḥu’l-ḳadîr’de"; window.__fireSelection(); });
+      await saw("#titles-right li:has-text('Fetḥu’l-ḳadîr’de'):has-text('Fethu’l-kadîr’de'):has(button:text-is('Bunu yaz'))", "yeni seçim izlenmedi ya da uygun ad gösterilmedi");
+      await page.evaluate(() => { window.__doc.selText = ""; });
+      await page.click("#titles-run-selection");
+      await saw("#titles-summary:has-text('seçili metin yok')", "boş seçim söylenmedi");
+      await page.selectOption("#titles-prefer", "samile");
+      await page.click("#titles-run");
+      await saw("#titles-out li:has-text('el-Hidâye’de'):has(strong:text-is('el-Hidâye fî şerhi Bidâyeti’l-mübtedî’de')):has-text('Şamile, tam ad; Mergīnânî')", "Şamile'deki tam ad önerilmedi");
+      if (await page.locator("#titles-out section:first-child li", { hasText: "el-Hidâye’de" }).locator("input").isChecked()) fail("doğru yazılmış ada tam ad işaretli önerildi");
+      await page.selectOption("#titles-prefer", "dia");
+      await page.click("#titles-reset");
+      await saw("#titles-out li:has-text('Keşfü’z-zunûn’da')", "bırakılan ad geri gelmedi");
+      await page.click("#titles-box summary");
+      await page.evaluate(() => { const d = window.__doc; d.flow.splice(d.flow.findIndex((x) => x.kitap), 1); });
+    }
+    // Kavram dizini: tarama, kendi kavramı, sayfa sınırını aşan paragraf, yeniden kurma ve kaldırma.
+    const flowBefore = await page.evaluate(() => { const d = window.__doc; window.__desktopWas = d.desktop; return d.flow.length; });
+    await page.click("#concepts-box summary");
+    await page.evaluate(() => {
+      const d = window.__doc;
+      d.desktop = true;
+      d.flow.push({ kind: "text", text: "Kıyas ile istihsan. Hermenötik.", page: 5, kd: 1 }, { kind: "text", text: "Burada istihsan geçer; sonra istihsana dönülür.", page: 6, breakAt: 25, kd: 1 }, { kind: "text", text: "umumül belva, istihsan", page: 9, kd: 1 });
+    });
+    await page.click("#concepts-scan");
+    await page.waitForSelector("#concepts-list li:has-text('Umûmü’l-Belvâ (1)')", { timeout: 30000 }).catch(async () => fail(`kavram taraması: ${await page.textContent("#concepts-summary")} ${await page.textContent("#message")}`));
+    await page.fill("#concepts-new", "Hermenötik");
+    await page.click("#concepts-add button");
+    await page.waitForSelector("#concepts-list li:has-text('Hermenötik (1) · sizin kavramınız')", { timeout: 15000 }).catch(async () => fail(`kendi kavramı: ${await page.textContent("#concepts-list")}`));
+    await page.locator("#concepts-list li", { hasText: "Kıyas (" }).locator("input").uncheck();
+    if (process.env.SHOT_CONCEPTS) await page.locator("#concepts-box").screenshot({ path: process.env.SHOT_CONCEPTS });
+    const blocks = () => page.evaluate(() => window.__doc.flow.filter((x) => x.cc?.tag === "kunye:kavram-dizini").map((x) => ({ lines: x.cc.text.split("\r"), br: x.cc.breakBefore, head: x.cc.styles[0] })));
+    for (const pass of ["ilk", "yeniden"]) {
+      await page.waitForFunction(() => !document.querySelector("#concepts-build").disabled);
+      await page.evaluate(() => { document.querySelector("#message").textContent = ""; });
+      await page.click("#concepts-build");
+      await page.waitForSelector("#message:has-text('Kavram dizini hazır')", { timeout: 20000 }).catch(async () => fail(`dizin (${pass}): ${await page.textContent("#message")}`));
+      const b = await blocks();
+      if (b.length !== 1 || b[0].lines[0] !== "Kavram Dizini" || b[0].head !== "Heading1" || b[0].br !== "Page") fail(`dizin bloğu (${pass}): ${JSON.stringify(b)}`);
+      for (const want of ["Hermenötik, 5", "İstihsan, 5-7, 9", "Umûmü’l-Belvâ, 9"]) if (!b[0].lines.includes(want)) fail(`dizin satırı (${pass}) ${want}: ${JSON.stringify(b[0].lines)}`);
+      if (b[0].lines.some((l) => l.startsWith("Kıyas"))) fail("işareti kaldırılan kavram dizine girdi");
+    }
+    await page.click("#concepts-remove");
+    await page.waitForSelector("#message:has-text('Kavram dizini kaldırıldı')", { timeout: 8000 });
+    if ((await blocks()).length) fail("kavram dizini kaldırılmadı");
+    await page.evaluate(() => { const d = window.__doc; d.flow = d.flow.filter((x) => !x.kd); d.desktop = window.__desktopWas; });
+    if ((await page.evaluate(() => window.__doc.flow.length)) !== flowBefore) fail("kavram dizini belgede artık bıraktı");
+    await page.click("#tab-atif");
+    // Sağ tık → Terimleri denetle: pencere Denetim'de açılır; seçim varsa seçim, yoksa bütün belge denetlenir.
+    for (const [sel, want] of [["kelam", "Seçili metin (\"kelam\"): 1 kelime"], ["", "terim kökü"]]) {
+      const c = await browser.newContext();
+      const t = await c.newPage();
+      await t.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+      await t.addInitScript((v) => { const i = setInterval(() => { if (window.__doc) { window.__doc.selText = v; clearInterval(i); } }, 1); }, sel);
+      await t.goto(base + "taskpane.html?action=terms");
+      await t.waitForFunction((w) => document.querySelector("#terms-box").open && document.querySelector("#terms-summary").textContent.includes(w), want, { timeout: 30000 }).catch(async () => fail(`sağ tık (${sel || "seçimsiz"}): ${await t.textContent("#terms-summary")}`));
+      await c.close();
+    }
+    // Sağ tık ya da şerit → Kitap adlarını denetle.
+    {
+      const c = await browser.newContext();
+      const t = await c.newPage();
+      await t.route("https://appsforoffice.microsoft.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+      await t.addInitScript(() => { const i = setInterval(() => { if (window.__doc) { window.__doc.selText = "Keşfüz-zunun"; clearInterval(i); } }, 1); });
+      await t.goto(base + "taskpane.html?action=titles");
+      await t.waitForFunction(() => document.querySelector("#titles-box").open && document.querySelector("#titles-out").textContent.includes("Keşfü’z-zunûn (DİA)"), null, { timeout: 30000 }).catch(async () => fail(`kitap adları komutu: ${await t.textContent("#titles-box")}`));
+      await c.close();
+    }
     await page.click("#tab-atif");
   }
   await page.fill("#q", "");
@@ -1192,6 +1440,26 @@ try {
     if (books.rows.length <= 15 && !books.note.includes("sıralandı") && (await page.locator("#outside-offer .outside").count()) <= shownBefore) fail("sorted catalog shows no more candidates and says nothing");
     if (await page.evaluate(() => localStorage.getItem("derkenar.katalogSirasi")) !== "yil") fail("catalog sort not remembered");
     await page.selectOption("#catalog-sort", "ilgi");
+    // Alan süzgeci: isteğe bağlı; seçilince tıp/fen kayıtları gizlenir, sayısı söylenir, bir aramada geri açılır, seçim hatırlanır.
+    await page.fill("#q", "hipertansiyon");
+    await page.locator("#catalog-fields").waitFor({ timeout: 8000 }).catch(() => fail("no field filter"));
+    const articles = () => page.locator("#outside-offer .outside").count();
+    const med = await articles();
+    if (med < 10 || await page.locator(".fields-note").count()) fail(`field filter not off by default (${med})`);
+    await page.click("#catalog-fields summary");
+    await page.click("#alan-beseri");
+    await page.locator(".fields-note", { hasText: "sonuç gösterilmiyor" }).waitFor({ timeout: 8000 }).catch(async () => fail(`fields not hidden: ${await page.textContent("#outside-offer")}`));
+    if ((await articles()) >= med) fail("medical articles still listed");
+    if (process.env.SHOT_FIELDS) await page.screenshot({ path: process.env.SHOT_FIELDS });
+    if (await page.evaluate(() => localStorage.getItem("derkenar.gizliAlanlar")) !== "smz") fail("hidden fields not remembered");
+    await page.locator(".fields-note button").click();
+    await page.waitForFunction((k) => document.querySelectorAll("#outside-offer .outside").length >= k, med, { timeout: 8000 }).catch(() => fail("hidden results not shown again"));
+    await page.fill("#q", "tasavvuf");
+    await page.locator("#outside-offer .outside").first().waitFor({ timeout: 8000 });
+    await page.click("#alan-hepsi");
+    if (await page.evaluate(() => localStorage.getItem("derkenar.gizliAlanlar")) !== "") fail("field filter not cleared");
+    await page.locator("#outside-offer .outside").first().waitFor({ timeout: 8000 });
+    await page.click("#catalog-fields summary");
     await page.fill("#q", "");
     if (await page.locator("#catalog-sort").count()) fail("catalog sort control without catalog results");
   }

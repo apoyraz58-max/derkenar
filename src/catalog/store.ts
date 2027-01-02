@@ -458,7 +458,9 @@ export class Catalog {
         const copies = possible.filter(candidate => this.rows<{ id: number }>("SELECT id FROM raw_records WHERE edition_id=? AND source=?", candidate.id, source)
           .some(r => signature(this.rows<{ field: string; value: string }>("SELECT field,value FROM claims WHERE raw_id=?", r.id)) === mine));
         if (copies.length === 1) {
-          this.attach(raw, copies[0]!.id, claims, identities, "matched");
+          // A copy of a record matched despite a small page gap carries the same gap: it is not a new conflict.
+          const pageGap = this.row<{ id: number }>("SELECT id FROM validation WHERE edition_id=? AND code='unidentified-page-match' AND raw_id IN (SELECT id FROM raw_records WHERE source=?) LIMIT 1", copies[0]!.id, source) !== undefined;
+          this.attach(raw, copies[0]!.id, claims, identities, "matched", false, pageGap);
           this.issue(raw, copies[0]!.id, "same-record-copy", "Aynı kaynakta harfi harfine aynı künyeli başka nüsha.", null, "info");
           return;
         }
@@ -470,10 +472,22 @@ export class Catalog {
         const f = this.fields(possible[0]!.id);
         const year = (v?: string) => /(?<!\d)\d{4}(?!\d)/.exec(v ?? "")?.[0];
         const pages = (v?: string) => /^\d+$/.test(v?.trim() ?? "") ? String(Number(v)) : undefined;
-        if (year(effective.date) && year(effective.date) === year(f.date) && effective.place && f.place &&
-          equivalent(effective.place) === equivalent(f.place) && pages(effective.numPages) && pages(effective.numPages) === pages(f.numPages)) {
+        const sameBase = year(effective.date) && year(effective.date) === year(f.date) && effective.place && f.place &&
+          equivalent(effective.place) === equivalent(f.place);
+        if (sameBase && pages(effective.numPages) && pages(effective.numPages) === pages(f.numPages)) {
           this.attach(raw, possible[0]!.id, claims, identities, "matched");
           this.issue(raw, possible[0]!.id, "unidentified-match", "Ortak kimlik yok; başlık, yazar, yayınevi, yıl, yer ve sayfa sayısı birebir uyuşuyor.", null, "info");
+          return;
+        }
+        // Catalogues count front matter and end pages differently ("233" / "234"). A gap of at most 2% and 5 pages is
+        // accepted when the publisher is written on both sides and the volume is the same (user decision, 23 December
+        // 2026); both counts stay as evidence and the match is noted.
+        const a = Number(pages(effective.numPages)), b = Number(pages(f.numPages));
+        if (sameBase && a && b && Math.abs(a - b) <= 5 && Math.abs(a - b) <= 0.02 * Math.max(a, b) &&
+          effective.publisher && f.publisher && samePublisher(effective.publisher, f.publisher) && (effective.volume ?? "") === (f.volume ?? "")) {
+          // The page gap was the reason for this match and is noted below; it is not a field conflict as well.
+          this.attach(raw, possible[0]!.id, claims, identities, "matched", false, true);
+          this.issue(raw, possible[0]!.id, "unidentified-page-match", `Ortak kimlik yok; künye uyuşuyor, sayfa sayısı ${b} / ${a}.`, null, "info");
           return;
         }
       }
@@ -494,7 +508,7 @@ export class Catalog {
   }
 
   private attach(raw: number, edition: number, claims: readonly ClaimRow[], identities: ReadonlyMap<string, Identity>,
-    state: "matched" | "accepted", keepSelected = false) {
+    state: "matched" | "accepted", keepSelected = false, pageGap = false) {
     this.put("UPDATE raw_records SET state=?, edition_id=? WHERE id=?", state, edition, raw);
     const knownVolume = this.fields(edition).volume;
     for (const field of CHOICES) {
@@ -516,7 +530,7 @@ export class Catalog {
         // A swapped subtitle or a one-letter slip in one catalogue is shown, but does not hold the edition back.
         if (field === "title" && sameTitleSpelling(equivalent(fresh.value), equivalent(current.value))) {
           this.issue(raw, edition, "title-spelling", "Başlık başka bir yazımla ya da alt başlık yer değiştirmiş olarak kayıtlı.", null, "info");
-        } else this.issue(raw, edition, "field-conflict", field);
+        } else if (!(pageGap && field === "numPages")) this.issue(raw, edition, "field-conflict", field);
       }
       // Of two spellings of one publisher, the fuller one wins whatever the source priority: Turkish letters and
       // capitals ("Yapı Kredi Yayınları" over "Yapi Kredi Yayinlari", "Türk Dil Kurumu Yayınları" over "... yayınları")

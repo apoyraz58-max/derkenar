@@ -43,6 +43,11 @@ export interface CiteRef {
   /** CSL locator label: page, chapter, volume, folio, … (default page). */
   label?: string;
   prefix?: string;
+  /**
+   * What stands before a prefixed work that is not the first of its note: a full stop, a semicolon, or
+   * Künye's own choice (ayirac.ts). Absent in citations made before this: semicolon, as they were written.
+   */
+  before?: "auto" | "." | ";";
   suffix?: string;
   "suppress-author"?: boolean;
   /** Hadith: kitâb name ("Menâḳıb"), bâb or hadith number, hadith no in parentheses, free text in parentheses. */
@@ -116,8 +121,16 @@ export interface DocState {
   tasks?: import("./gorev.js").Gorev[];
   /** Istılah (W3.05) belge sözlüğü: terim anahtarı → bu belgede tercih edilen yazılış; yok sayılan terimler. */
   terms?: import("./istilah.js").DocTerms;
+  /** Kavram dizini (W3.05): eklenen kavramlar ve önerinin tersine işaretlenenler. */
+  concepts?: import("./kavramdizini.js").ConceptChoice;
+  /** Kitap adları: bu belgede olduğu gibi kalması istenen adların anahtarları. */
+  titlesKept?: string[];
   /** The journal chosen for this document (W6.02, src/core/dergiler.ts). */
   journal?: string;
+  /** The front matter Künye wrote into this document, so that another journal's can replace it. */
+  front?: import("./dergigiris.js").FrontRecord;
+  /** The text's own measures before a journal's layout, to go back to where the next journal says nothing. */
+  layout?: import("./dergiprofil.js").LayoutRecord;
   /** Künye ID (W3.04): eser anahtarı → bu belgede tercih edilen baskı. Var olan atıfları değiştirmez. */
   editions?: import("./baskilar.js").DocEditions;
 }

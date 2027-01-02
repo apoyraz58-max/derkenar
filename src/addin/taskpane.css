@@ -192,6 +192,8 @@ button.chip { cursor: pointer; }
 .issue.warning .lvl { background: var(--warning-bg); color: var(--warning); }
 .issue.info .lvl { background: var(--page); color: var(--muted); }
 .check-list { list-style: none; padding: 0; margin: 0; }
+.t-fix-list { list-style: none; padding: 0; margin: 0 0 6px; }
+.t-fix-list li { padding: 2px 0; }
 .check-list > li { border-top: 1px solid var(--border); padding: 8px 0; }
 .check-list .r-title { text-align: left; }
 .b-loc.three { grid-template-columns: 7.5em 4em 1fr; }
@@ -284,6 +286,12 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .hand-to { color: var(--accent); }
 .hand-keep { font-style: italic; }
 #outside-offer .catalog-sort { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
+#outside-offer .catalog-fields { margin: 2px 0 4px; }
+#outside-offer .catalog-fields .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+#outside-offer .field-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 8px; }
+#outside-offer .field-boxes label { display: flex; align-items: flex-start; gap: 4px; margin: 0; padding: 2px 0; font-weight: normal; }
+#outside-offer .field-boxes input { width: auto; min-height: 0; margin: 2px 0 0; flex: none; }
+#outside-offer .catalog-fields p { margin: 4px 0; }
 #outside-offer .catalog-sort select { font-size: 11px; padding: 1px 4px; }
 #outside-offer .outside-row { display: flex; align-items: flex-start; gap: 6px; }
 #outside-offer .outside-row .outside { flex: 1; min-width: 0; }
@@ -367,3 +375,6 @@ details.section-like summary { cursor: pointer; font-weight: 600; font-size: 13p
 .work-records .ed-add form { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; }
 .work-records .ed-pair { display: flex; gap: 4px; }
 .work-records .ed-pair > * { flex: 1 1 0; min-width: 0; }
+/* Dergi şablonu: iki yol */
+details.j-way { margin: 10px 0; }
+details.j-way .actions { margin-bottom: 6px; }

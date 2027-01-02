@@ -326,12 +326,29 @@
       <p id="refresh-stat" class="muted small"></p>
       <details id="journal-box" class="section-like">
         <summary>Dergi şablonuna uydur</summary>
-        <p class="muted small">Belgenin biçimini seçilen derginin yayımladığı kurallarla karşılaştırır. Önce farklar gösterilir; yalnız işaretledikleriniz uygulanır. Kapak kısmına, tablolara, blok alıntılara, listelere ve ortalanmış satırlara dokunulmaz.</p>
+        <p class="muted small">Dergiyi seçin. Makalenizi derginin Word şablonuna yerleştirebilir ya da yalnız biçimini açık belgede düzenletebilirsiniz.</p>
         <label>Dergi <select id="journal"></select></label>
         <div id="journal-about"></div>
-        <div class="actions"><button id="journal-check" type="button" disabled>Farkları göster</button></div>
+        <details id="journal-template" class="j-way" hidden>
+          <summary id="journal-template-title">Şablonun kendisine yerleştir</summary>
+          <p class="small">Makaleniz derginin kendi Word şablonunun içine yerleştirilir: kâğıt, kenarlar, giriş sayfaları, bütün diller, tablolar, üst ve alt yazılar şablondan aynen gelir. Yeni bir belge hazırlanır; açık olan makaleniz değişmez.</p>
+          <label id="journal-template-choice" hidden>Şablon <select id="journal-template-which"></select></label>
+          <p id="journal-template-file" class="small"></p>
+          <label id="journal-template-own" hidden>Derginin makale şablonu (.docx) <input id="journal-template-pick" type="file" accept=".docx,.dotx" /></label>
+          <div class="actions"><button id="journal-template-fit" type="button" class="primary" disabled>Makalemi şablona yerleştir</button></div>
+          <div id="journal-template-result"></div>
+        </details>
+        <section id="journal-inline" class="j-way" hidden>
+        <h3>Açık belgede düzenle</h3>
+        <p id="journal-inline-about" class="small"></p>
+        <div class="actions">
+          <button id="journal-check" type="button" disabled>Farkları göster</button>
+          <button id="journal-front" type="button" disabled>Giriş sayfasını ekle…</button>
+        </div>
+        <div id="journal-front-box"></div>
         <p id="journal-status" class="muted small" role="status"></p>
         <div id="journal-result"></div>
+        </section>
       </details>
       <details id="work-map" class="section-like">
         <summary>Atıf pusulası (eser kullanım haritası)</summary>
@@ -467,13 +484,47 @@
       <ol id="chk-list" class="check-list"></ol>
       <details id="terms-box">
         <summary>Terimler (DİA'ya göre)</summary>
-        <p class="small muted">Belgede bir terimin farklı yazılışlarını bulur (usul / usûl gibi). Hiçbir şeyi kendiliğinden değiştirmez. Sözlük, DİA'nın terim ya da ilim olarak tanımladığı maddelerdir.</p>
+        <p class="small muted">DİA yazımına uymayan terimleri (kelam → kelâm) ve bir terimin farklı yazılışlarını (usul / usûl) bulur. Yalnız işaretledikleriniz değişir. Sözlük, DİA'nın terim ya da ilim olarak tanımladığı maddelerdir.</p>
         <div class="actions">
-          <button id="terms-run" type="button">Terim yazımını denetle</button>
+          <button id="terms-run" type="button" class="primary">Terimleri denetle</button>
+          <button id="terms-run-selection" type="button" title="Yalnız belgede seçtiğiniz metne bakar. Sağ tıktaki Künye → Terimleri denetle de seçimi denetler.">Seçili metni denetle</button>
         </div>
         <label>Sözlükte ara <input id="terms-q" type="search" placeholder="ör. istihsan" autocomplete="off" /></label>
         <p id="terms-summary" class="muted small"></p>
+        <div id="terms-fixes"></div>
+        <div id="terms-all"></div>
         <ol id="terms-list" class="check-list"></ol>
+      </details>
+      <details id="titles-box">
+        <summary>Kitap adları</summary>
+        <p class="small muted">Metinde geçen kitap adlarını DİA yazımıyla karşılaştırır (Keşfüz-zunun → Keşfü’z-zunûn), italik yazılmamış olanları gösterir. DİA'da olmayanlar Şamile kataloğundan, DİA usulüyle yazılır. Yalnız işaretledikleriniz değişir; Künye'nin yazdığı atıflar ve kaynakça sayılmaz.</p>
+        <label>Önerilen ad <select id="titles-prefer"><option value="dia">DİA'daki ad</option><option value="samile">Şamile'deki tam ad</option></select></label>
+        <div class="actions"><button id="titles-run" type="button" class="primary">Kitap adlarını denetle</button>
+          <button id="titles-run-selection" type="button" title="Yalnız seçtiğiniz metne bakar; dipnotta da çalışır. Sonra seçtiğiniz her ad kendiliğinden denetlenir.">Seçili metni denetle</button></div>
+        <p id="titles-summary" class="muted small" role="status"></p>
+        <div id="titles-out"></div>
+        <div id="titles-all"></div>
+      </details>
+      <details id="concepts-box">
+        <summary>Kavram dizini</summary>
+        <p class="small muted">Metinde geçen DİA terimlerini bulur; işaretlediklerinizi belgenin sonuna sayfa numaralarıyla, alfabetik dizin olarak yazar. Atıflar ve kaynakça sayılmaz.</p>
+        <p id="concepts-support" class="small warning" hidden>Bu Word sürümü sayfa numaralarını eklentilere vermiyor; dizin yazılamaz. Güncel bir Microsoft 365 Word (bilgisayarda) gerekir. Kavramları yine de tarayabilirsiniz.</p>
+        <div class="actions">
+          <button id="concepts-scan" type="button" class="primary">Kavramları bul</button>
+          <button id="concepts-remove" type="button" class="link">Dizini kaldır</button>
+        </div>
+        <label class="inline"><input id="concepts-notes" type="checkbox" checked /> Dipnot ve sonnotlar da</label>
+        <div id="concepts-out" hidden>
+          <p id="concepts-summary" class="muted small" role="status"></p>
+          <ul id="concepts-list" class="t-fix-list small"></ul>
+          <form id="concepts-add" class="actions">
+            <input id="concepts-new" type="text" placeholder="Kavram ekle (virgülle birden çok)" aria-label="Kavram ekle" autocomplete="off" />
+            <button type="submit">Ekle</button>
+          </form>
+          <label>1 numaralı sayfa, belgenin kaçıncı sayfası? <input id="concepts-first" type="number" min="1" value="1" /></label>
+          <button id="concepts-here" type="button" class="link">İmlecin bulunduğu sayfa</button>
+          <div class="actions"><button id="concepts-build" type="button" class="primary">Dizini belgenin sonuna ekle</button></div>
+        </div>
       </details>
     </div>
 
@@ -623,7 +674,7 @@
           <li><strong>Künye Komut (Ctrl+K, ya da başlıktaki ⌨):</strong> pencerede iken açılır; Word metnindeyken F6 ile pencereye geçin. <code>tahrir 1/45</code> Enter: atıf. Eser kütüphanede yoksa kataloglardan bulunur ya da künyenin tamamını yapıştırırsınız; Enter kütüphaneye eklemeden dipnotu yazar. Yalnız <code>47</code>: son eserin yeni sayfası (önceki cilt ayrı satırda, görerek seçersiniz). <code>&gt;</code> komutlar (kaynakça, pusula, önceki dipnot, iç gönderme, görevler), <code>!</code> denetim, <code>+</code> yeni (görev, kaynak, eser kısayolu), <code>?</code> kütüphane ve katalog araması, <code>@</code> şahıs. Ctrl+D favori, Esc kapatır.</li>
           <li><strong>Kaynakça:</strong> Tezin sonunda şeritte <strong>Kaynakça</strong>. Başlığıyla eklenir, atıflarla birlikte kendiliğinden güncellenir.</li>
           <li><strong>Ölüm tarihleri:</strong> metinde bir şahıs adını seçip <strong>Ölüm tarihi ekle</strong> (şeritte Vefeyât grubu, sağ tık menüsünde de).</li>
-          <li><strong>Dergiye gönderirken:</strong> Belge → <strong>Dergi şablonuna uydur</strong>. Dergiyi seçin, <b>Farkları göster</b>; işaretledikleriniz uygulanır. Uzunluk ve eksik bölümler yalnız bildirilir.</li>
+          <li><strong>Dergiye gönderirken:</strong> Belge → <strong>Dergi şablonuna uydur</strong>. Dergiyi seçin, <b>Giriş sayfasını ekle</b> başlık, yazar bilgisi, Öz ve Abstract kısmını derginin düzeniyle yazar; <b>Farkları göster</b> metin ve dipnot biçimini karşılaştırır, işaretledikleriniz uygulanır. Uzunluk ve eksik bölümler yalnız bildirilir.</li>
           <li><strong>Teslimden önce</strong>, bir kopyada: şeritte <strong>Teslim</strong> grubu — <strong>Teslim öncesi temizle</strong>: Vefeyât'ın tarih alanları ve dizin işaretleri kalkar, Künye'nin atıfları ve kaynakçası düz metne çevrilir (görünen metin değişmez). Yalnız atıfları çevirmek için <strong>Düz Metne Çevir</strong>.</li>
         </ol>
       </section>
@@ -657,7 +708,7 @@
         <h2>İSNAD'a özgü ayrıntılar</h2>
         <ul class="guide">
           <li><strong>Roller:</strong> Kişiler'de Muhakkik (thk.), Nâşir (nşr.), Hazırlayan (haz.), Sadeleştiren (sad.), Müellif (mlf.) ve Türkçeye çeviren de var.</li>
-          <li><strong>a.mlf.:</strong> Aynı dipnotta aynı müellifin farklı eseri geçince kendiliğinden yazılır. Ad farklı yazılmış olsa da (Gazzâlî / Huccetü'l-İslâm … el-Gazzâlî) aynı kişi sayılır.</li>
+          <li><strong>a.mlf.:</strong> Aynı dipnotta aynı müellifin farklı eseri geçince kendiliğinden yazılır; ön ekten sonra da (Ayrıca bk. a.mlf., …). Ad farklı yazılmış olsa da (Gazzâlî / Huccetü'l-İslâm … el-Gazzâlî) aynı kişi sayılır.</li>
           <li><strong>Sözlük</strong> kaydında sözlük adını bir kez yazın. Dil ve terim sözlükleri başlık ve varsa katalog bölümünden tanınır. Madde alanı görünmezse <b>Sözlük maddesi ekle</b> düğmesini kullanın. Kalıcı seçim için <b>İSNAD atıf biçimi</b> alanından <b>Sözlük</b> seçin. Her atıfta <b>Madde adı</b>, cilt ve sayfayı girin. Bir dipnotta birkaç madde için <b>+ Aynı sözlükten madde ekle</b> düğmesini kullanın. Kaynakçada sözlük bir kez görünür.</li>
           <li><strong>Atıf sistemleri:</strong> Hadis (kitap-bab, numara, cilt/sayfa), sözlük (madde adı), Kur'ân (sure/âyet) ve Kitâb-ı Mukaddes. Künye kaynaktan tahmin eder; düzenleyicide <b>İSNAD atıf biçimi</b> kutusundan değiştirebilirsiniz.</li>
           <li><strong>Cilt:</strong> Cildi atıfta yazın (<code>1/45</code>). Kaydın Cilt alanı çok ciltli eserlerde cilt sayısı içindir; kaynakçada "6 Cilt" olarak görünür.</li>

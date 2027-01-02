@@ -11,6 +11,8 @@ Hücre değerleri: `—` denenmedi · `✓` geçti (tarih, sürüm) · `✗` kal
 **Zorunlu** satırlar kararlı sürüm ölçütüdür (`docs/SURUM.md` §3): en az W ve M'de `✓`
 olmadan sürüm `-rc` kalır. Ayrıntılı deneme yönergesi: `docs/WORD-DENEME.md` §5.
 
+0.5.0 öncesi kısa tur: `docs/SON-DENEME.md`.
+
 Son güncelleme: 0.4.0-rc.1 adayı. Bu listedeki hiçbir satır henüz gerçek Word'de denenmedi.
 
 ## Kurulum, güncelleme, kanal

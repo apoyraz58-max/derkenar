@@ -16,6 +16,7 @@ import {
   rankBooks,
   searchDia,
 } from "../../core/builtin.js";
+import { type Field, type FieldMap, hiddenBy, readHidden } from "../../core/alan.js";
 import { ShardedCatalog, shardedSearch } from "../../core/sharded.js";
 import type { Item } from "../../core/zotero.js";
 import { DATA_BASE } from "../channel.js";
@@ -47,6 +48,56 @@ export const diaEntries = async (): Promise<DiaEntry[]> => (await loadDia())?.en
 const articleCatalog = new ShardedCatalog<ArticleRec>("makale", json);
 const bookCatalog = new ShardedCatalog<BookRec>("kitap", json);
 
+// ---- Alan süzgeci (core/alan.ts): kullanıcı açmadıkça hiçbir şey gizlenmez ve alan dosyası indirilmez.
+const HIDDEN_KEY = "derkenar.gizliAlanlar";
+let hiddenFields: Set<Field> = (() => {
+  try {
+    return readHidden(localStorage.getItem(HIDDEN_KEY));
+  } catch {
+    return new Set<Field>();
+  }
+})();
+/** Süzgecin bir kez kaldırıldığı sorgu ("Bu aramada göster"). */
+let shownAll = "";
+let fieldsMissing = false;
+const fieldMaps = new Map<string, Promise<FieldMap | null>>();
+
+/** Kaydı gizleyen işlev; süzgeç kapalıysa ya da alan dosyası bu kataloğa uymuyorsa yok (hepsi gösterilir). */
+async function hider(cat: ShardedCatalog<ArticleRec> | ShardedCatalog<BookRec>): Promise<((id: number) => boolean) | undefined> {
+  if (!hiddenFields.size) return undefined;
+  let p = fieldMaps.get(cat.dir);
+  if (!p) {
+    p = fetch(url(`${cat.dir}/alan.json`)).then((r) => (r.ok ? (r.json() as Promise<FieldMap>) : null)).catch(() => null);
+    fieldMaps.set(cat.dir, p);
+  }
+  const [map, meta] = await Promise.all([p, cat.loadMeta()]);
+  if (!map) fieldMaps.delete(cat.dir);
+  fieldsMissing = !map || map.count !== meta?.count;
+  return map && !fieldsMissing ? hiddenBy(map, hiddenFields) : undefined;
+}
+
+export const currentHidden = (): ReadonlySet<Field> => hiddenFields;
+/** Süzgeç açık ama alan bilgisi indirilemedi: sonuçların hepsi gösteriliyor. */
+export const fieldsUnavailable = (): boolean => hiddenFields.size > 0 && fieldsMissing;
+export function setHidden(fields: Iterable<Field>): void {
+  hiddenFields = new Set(fields);
+  shownAll = "";
+  fieldsMissing = false;
+  last = empty("");
+  pending = "";
+  try {
+    localStorage.setItem(HIDDEN_KEY, [...hiddenFields].join(""));
+  } catch {
+    /* yalnız bu oturum için */
+  }
+}
+/** Bu aramada gizlenenler de gösterilir; süzgeç sonraki aramada yine çalışır. */
+export function showAllOnce(q: string): void {
+  shownAll = q.trim();
+  last = empty("");
+  pending = "";
+}
+
 export interface BuiltinHits {
   q: string;
   dia: DiaEntry[];
@@ -56,9 +107,11 @@ export interface BuiltinHits {
   books: BookRec[];
   /** Sorguyla eşleşen bütün kitapların sayısı. */
   bookTotal: number;
+  /** Alan süzgecinin gizlediği eşleşmeler (makale ve kitap). */
+  hidden: number;
 }
 
-const empty = (q: string): BuiltinHits => ({ q, dia: [], articles: [], total: 0, books: [], bookTotal: 0 });
+const empty = (q: string): BuiltinHits => ({ q, dia: [], articles: [], total: 0, books: [], bookTotal: 0, hidden: 0 });
 let last: BuiltinHits = empty("");
 let pending = "";
 let onReady: (() => void) | null = null;
@@ -69,32 +122,34 @@ export function onBuiltinReady(fn: () => void): void {
 }
 
 async function searchAll(q: string): Promise<void> {
+  const [hideArticle, hideBook] = shownAll === q ? [] : await Promise.all([hider(articleCatalog), hider(bookCatalog)]);
   const [d, a, b] = await measure(
     "yerleşik katalog araması",
     () =>
       Promise.all([
         loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
         // Sıralanmış aday kümesinin hepsi (indirme aynı): ilgi sırasında ilk 15'i, başka sıralamada hepsi gösterilir.
-        shardedSearch(articleCatalog, rankArticles, q, CANDIDATES, initialMatch),
-        shardedSearch(bookCatalog, rankBooks, q, CANDIDATES),
+        shardedSearch(articleCatalog, rankArticles, q, CANDIDATES, initialMatch, hideArticle),
+        shardedSearch(bookCatalog, rankBooks, q, CANDIDATES, undefined, hideBook),
       ]),
     ([dd, aa, bb]) => ({ dia: dd.length, makale: aa.recs.length, kitap: bb.recs.length }),
   );
   if (pending !== q) return; // kullanıcı bu arada başka bir şey yazdı
-  last = { q, dia: d, articles: a.recs, total: a.total, books: b.recs, bookTotal: b.total };
+  last = { q, dia: d, articles: a.recs, total: a.total, books: b.recs, bookTotal: b.total, hidden: a.hidden + b.hidden };
   onReady?.();
 }
 
-/** Kaynak doğrulama için: sorgunun yerleşik veritabanı adayları, beklemeden ve Atıf listesine dokunmadan. */
-export async function builtinCandidates(q: string, limit = 20): Promise<{ dia: DiaEntry[]; articles: ArticleRec[]; books: BookRec[]; incomplete: boolean }> {
-  if (q.trim().length < 3) return { dia: [], articles: [], books: [], incomplete: false };
+/** Kaynak doğrulama için: sorgunun yerleşik veritabanı adayları, beklemeden ve Atıf listesine dokunmadan. `byField`: kullanıcının alan süzgeciyle (doğrulamada kullanılmaz). */
+export async function builtinCandidates(q: string, limit = 20, byField = false): Promise<{ dia: DiaEntry[]; articles: ArticleRec[]; books: BookRec[]; incomplete: boolean; hidden: number }> {
+  if (q.trim().length < 3) return { dia: [], articles: [], books: [], incomplete: false, hidden: 0 };
+  const [hideArticle, hideBook] = byField ? await Promise.all([hider(articleCatalog), hider(bookCatalog)]) : [];
   const before = failures;
   const [dia, a, b] = await Promise.all([
     loadDia().then((x) => (x ? searchDia(q, x, 5) : [])),
-    shardedSearch(articleCatalog, rankArticles, q, limit, initialMatch),
-    shardedSearch(bookCatalog, rankBooks, q, limit),
+    shardedSearch(articleCatalog, rankArticles, q, limit, initialMatch, hideArticle),
+    shardedSearch(bookCatalog, rankBooks, q, limit, undefined, hideBook),
   ]);
-  return { dia, articles: a.recs, books: b.recs, incomplete: failures > before };
+  return { dia, articles: a.recs, books: b.recs, incomplete: failures > before, hidden: a.hidden + b.hidden };
 }
 
 /** Bu sorgunun yerleşik veritabanı sonuçları; henüz inmediyse boş döner ve inince onBuiltinReady çağrılır. */

@@ -58,7 +58,7 @@ yenileyin.
 
 | Grup | Komutlar |
 | --- | --- |
-| Atıf ve İSNAD | **Atıf Ekle/Düzenle**, **Belgeyi Denetle**, **Kütüphaneyi Denetle** (İSNAD 2 kurallarına göre), **Kaynakça** (ekle/düzenle), **Kısaltmalar** (listesi), **Güncelle** |
+| Atıf ve İSNAD | **Atıf Ekle/Düzenle**, **Belgeyi Denetle**, **Diğer Denetimler** (Terimler, Kitap adları, Kütüphane), **Kaynakça** (ekle/düzenle), **Kısaltmalar** (listesi), **Güncelle** |
 | Kütüphane | **Kütüphane**, **Yeni Kaynak** (DOI, ISBN, RIS, dosya, elle), **İçe Aktar**, **Dışa Aktar** |
 | Vefeyât | **Ölüm tarihi ekle**, **Tüm belgeyi denetle**, **Şahıs ara**, **Şahıs dökümü**, **Diğer araçlar** (İsim yazımı, Denetime devam et, Toplu düzeltme, DİA maddesi, Tarihin kaynağı, Belge sağlığı, İşlem geçmişi …) |
 | Tercihler | **Atıf Tercihleri** (stil, dil, dipnot/sonnot, otomatik güncelleme), **Tarih ekleme** (ilk geçiş, her bölüm, her geçiş, yalnız denetim), **Kısaltma** (ö., öl., v., d.), **Tarih biçimi**, **Diğer ayarlar** (ad biçimi, denetlenecek geçişler, yazım tercihleri) |

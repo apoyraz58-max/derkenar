@@ -2,6 +2,7 @@
  * Thin wrapper around citeproc-js, the CSL processor Zotero itself uses.
  * One Renderer per (style, locale); items are swapped in without rebuilding it.
  */
+import { SENTENCE, joiners, writeJoiners } from "./ayirac.js";
 import CSL from "citeproc";
 import { composeLocator } from "./isnadmodes.js";
 import type { CiteRef, CslItem } from "./types.js";
@@ -240,7 +241,8 @@ export class Renderer {
   private prepare(citations: readonly OrderedCitation[]): Prepared[] {
     const numbers = this.meta.noteNumbers;
     return citations.map((c) => {
-      const citationItems = c.items.map((r, i) => this.citeItem(r, i === 0));
+      const joints = joiners(c.items);
+      const citationItems = c.items.map((r, i) => this.citeItem(r, i === 0 || joints[i] === ".", i > 0 && joints[i] === "."));
       // Notes stay notes (1) and text stays text (0); the number itself only where the style reads it.
       const noteIndex = numbers || c.noteIndex <= 0 ? c.noteIndex : 1;
       return { id: c.id, noteIndex, sig: JSON.stringify(citationItems), citation: { citationID: c.id, citationItems, properties: { noteIndex } }, itemIds: c.items.map((r) => r.id) };
@@ -248,8 +250,8 @@ export class Renderer {
   }
 
   private finish(raw: string): string {
-    if (!this.meta.isnad) return this.tidy(raw);
-    const html = noRepeatedName(this.tidy(raw));
+    if (!this.meta.isnad) return writeJoiners(this.tidy(raw));
+    const html = writeJoiners(noRepeatedName(this.tidy(raw)));
     return this.meta.note ? html : isnadInTextDates(html);
   }
 
@@ -467,23 +469,25 @@ export class Renderer {
    * so the cost does not grow with the document (KI-052).
    */
   preview(refs: readonly CiteRef[], noteIndex = 1): string {
-    const citation = { citationItems: refs.map((r, i) => this.citeItem(r, i === 0)), properties: { noteIndex } };
+    const joints = joiners(refs);
+    const citation = { citationItems: refs.map((r, i) => this.citeItem(r, i === 0 || joints[i] === ".", i > 0 && joints[i] === ".")), properties: { noteIndex } };
     this.previewEngine ??= this.newEngine();
     // Read the works again each time: their data may have changed since the last preview.
     this.previewEngine.updateItems([...new Set(refs.map((r) => r.id))]);
-    return this.tidy(this.previewEngine.previewCitationCluster(citation, [], [], "html"));
+    return writeJoiners(this.tidy(this.previewEngine.previewCitationCluster(citation, [], [], "html")));
   }
 
   /**
    * Cilt and sayfa: İSNAD writes "1/45"; a note style otherwise "1:45"
    * (Chicago); an in-text style "Cilt 1, s. 45" (APA).
    */
-  private citeItem(r: CiteRef, first = false): Record<string, unknown> {
+  private citeItem(r: CiteRef, first = false, sentence = false): Record<string, unknown> {
     const item = toCiteItem(r, this.lang);
     // The citation carries its own headword. Do not print the record's title as well.
     if (r.madde?.trim() && this.meta.isnad && this.items[r.id]?.type === "entry-dictionary") item.label = "sub verbo";
     // A footnote starts a sentence: "Bk. Gazzâlî, …" (the user types "bk.").
-    if (first && this.meta.note && typeof item.prefix === "string") item.prefix = item.prefix.replace(/^(\s*)(\p{Ll})/u, (_, sp: string, c: string) => sp + c.toLocaleUpperCase("tr"));
+    if (first && this.meta.note && typeof item.prefix === "string") item.prefix = item.prefix.replace(/^(\s*)(\p{Ll})/u, (_, sp: string, c: string) => sp + c.toLocaleUpperCase(/^en/.test(this.lang) ? "en" : "tr"));
+    if (sentence && this.meta.note && typeof item.prefix === "string") item.prefix = SENTENCE + item.prefix.trimStart();
     const vol = r.volume?.trim();
     if (this.meta.isnad || !vol || !r.locator || (r.label ?? "page") !== "page" || composeLocator(r)) return item;
     if (this.meta.note) item.locator = `${vol}:${r.locator}`;

@@ -11,7 +11,7 @@ import { collectDnbQuery, collectK10plusQuery, collectOzgur, collectOzgurKbart }
 import { collectCrossref, crossrefFile, crossrefParts, personCase, publisherClaims } from "../src/catalog/sources/crossref.js";
 import { itemRecord } from "../src/catalog/sources/files.js";
 import { ozgurKbart } from "../src/catalog/sources/kbart.js";
-import { marcFile, statementOrder } from "../src/catalog/sources/marc.js";
+import { marcDate, marcFile, statementOrder, titleWithoutStatement } from "../src/catalog/sources/marc.js";
 import { Catalog, fullerPublisher } from "../src/catalog/store.js";
 import { cslJson, formatAs } from "../src/core/exporters.js";
 import { parseFile } from "../src/core/importers.js";
@@ -208,6 +208,34 @@ describe("bibliyografik katalog", () => {
     expect(review).toContainEqual(expect.objectContaining({ external_id: "i3", code: "possible-duplicate" }));
   });
 
+  it("kimliksiz kaydı sayfa sayısı en çok %2 ve 5 sayfa ayrılan tek baskıya bağlar; yayınevi eksik, cilt farklı ya da fark büyükse incelemede bırakır", () => {
+    const db = catalog();
+    const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
+      creators: [{ creator: { creatorType: "author", lastName: "Tanyu", firstName: "Hikmet" }, path: "100" }],
+      fields: Object.entries({ title: "Tek Tanrı İnancı", place: "İstanbul", publisher: "Boğaziçi Yayınları", date: "1986", numPages: "233", ...extra })
+        .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
+    db.job("k10plus", "k", "k");
+    db.batch("k10plus", "k", 0, [make("k1"), make("k2", { title: "Yayınevsiz Kitap", publisher: "" }), make("k3", { title: "Büyük Kitap", numPages: "600" }),
+      make("k4", { title: "Ciltli Kitap", volume: "1" }), make("k5", { title: "Kalın Kitap", numPages: "400" }),
+      make("k6", { title: "İnce Kitap", numPages: "100" })], true);
+    db.job("isam", "i", "i");
+    // User decision, 23 December 2026: 233 / 234 is one edition counted two ways.
+    db.batch("isam", "i", 0, [make("i1", { numPages: "234" }), make("i1b", { numPages: "234" }), make("i2", { title: "Yayınevsiz Kitap", publisher: "", numPages: "234" }),
+      make("i3", { title: "Büyük Kitap", numPages: "606" }), make("i4", { title: "Ciltli Kitap", volume: "2", numPages: "234" }),
+      make("i5", { title: "Kalın Kitap", numPages: "407" }),
+      make("i6", { title: "İnce Kitap", numPages: "103" })], true);
+    const review = db.review(0, 20).map(r => r.external_id);
+    expect(review).not.toContain("i1");
+    expect(review).not.toContain("i1b");
+    expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "unidentified-page-match", level: "info" }));
+    // The gap is the note itself, not a field conflict that would hold the edition back.
+    expect(db.details(1)?.validation).not.toContainEqual(expect.objectContaining({ code: "field-conflict", detail: "numPages" }));
+    // No publisher on either side, more than 5 pages though within 2% (606 / 600, 407 / 400), or 3 pages that are 3%: review.
+    expect(review).toEqual(expect.arrayContaining(["i2", "i3", "i5", "i6"]));
+    expect(db.details(4)?.validation.map(v => (v as { code: string }).code) ?? []).not.toContain("unidentified-page-match");
+    expect(db.stats().counts.editions).toBeGreaterThanOrEqual(6);
+  });
+
   it("aynı kaynaktaki harfi harfine aynı künyeyi (başka nüsha) aynı baskıya bağlar; tarihsiz ya da farklı olanı incelemede bırakır", () => {
     const db = catalog();
     const make = (id: string, extra: Record<string, string> = {}): RecordInput => ({ id, raw: id, url: `https://example.org/${id}`,
@@ -215,7 +243,7 @@ describe("bibliyografik katalog", () => {
       fields: Object.entries({ title: "Nüshalı Kitap", place: "İstanbul", publisher: "Yayınevi", date: "1976", numPages: "200", ...extra })
         .filter(([, value]) => value).map(([field, value]) => ({ field, value, path: field })) });
     db.job("isam", "n", "n");
-    db.batch("isam", "n", 0, [make("a"), make("b"), make("c", { numPages: "201" }),
+    db.batch("isam", "n", 0, [make("a"), make("b"), make("c", { numPages: "210" }),
       make("t1", { title: "Tarihsiz Kitap", date: "" }), make("t2", { title: "Tarihsiz Kitap", date: "" })], true);
     expect(db.stats().counts.editions).toBe(2);
     expect(db.details(1)?.validation).toContainEqual(expect.objectContaining({ code: "same-record-copy" }));
@@ -521,6 +549,91 @@ describe("bibliyografik katalog", () => {
     expect(field(0, "parallelTitle")).toBe("Strukturwandel der Öffentlichkeit");
     expect(field(1, "title")).toBe("Kamusallığın Yapısal Dönüşümü: Burjuva Toplumu");
     expect(field(1, "parallelTitle")).toBe("Strukturwandel");
+  });
+
+  it("264$c tarihini İSNAD biçimine getirir; belirsiz ve uyuşmayan tarihleri olduğu gibi bırakır", async () => {
+    expect(marcDate("Ekim 2026")).toBe("2026");
+    expect(marcDate("ekim 2022")).toBe("2022");
+    expect(marcDate("Mayis 2025")).toBe("2025");
+    expect(marcDate("3. März 2019")).toBe("2019");
+    expect(marcDate("December 2025")).toBe("2025");
+    expect(marcDate("c2014")).toBe("2014");
+    expect(marcDate("c 2015")).toBe("2015");
+    expect(marcDate("1430 h. [2009]")).toBe("1430/2009");
+    expect(marcDate("[1913] = 1331 h")).toBe("1331/1913");
+    expect(marcDate("1445h = 2024")).toBe("1445/2024");
+    expect(marcDate("2013 = 1434 h")).toBe("1434/2013");
+    expect(marcDate("1317 [h.=1900]")).toBe("1317/1900");
+    expect(marcDate("1415 [1995]")).toBe("1415/1995");
+    expect(marcDate("Haziran, Temmuz, Ağustos 2026")).toBe("2026");
+    expect(marcDate("Eylül/September 2025")).toBe("2025");
+    expect(marcDate("Eylül 2022 [September 2022]")).toBe("2022");
+    expect(marcDate("Mayıs-Ağustos 2018")).toBe("2018");
+    expect(marcDate("2024 Ocak")).toBe("2024");
+    expect(marcDate("Ekım 2025")).toBe("2025");
+    expect(marcDate("Aǧustos 2025")).toBe("2025");
+    expect(marcDate("Septembre 2025")).toBe("2025");
+    expect(marcDate("Mart2021")).toBe("2021");
+    expect(marcDate("1444 = 2022")).toBe("1444/2022");
+    expect(marcDate("[1339] 1920")).toBe("1339/1920");
+    expect(marcDate("1322 1904")).toBe("1322/1904");
+    // Two Gregorian years, Rumi/mali years and a Hijri label that does not fit the Gregorian year stay for review.
+    expect(marcDate("1989 [1990]")).toBe("1989 [1990]");
+    expect(marcDate("1340 [māl]")).toBe("1340 [māl]");
+    expect(marcDate("[1922] = 1338 h.s̆")).toBe("[1922] = 1338 h.s̆");
+    expect(marcDate("[1922] = 1338 h")).toBe("[1922] = 1338 h");
+    expect(marcDate("ca. 2018")).toBe("ca. 2018");
+    expect(marcDate("2024?")).toBe("2024?");
+    expect(marcDate("2026-")).toBe("2026-");
+    expect(marcDate("h1346")).toBe("h1346");
+    expect(marcDate("Ekim")).toBe("Ekim");
+    expect(marcDate("Ekim 2020-")).toBe("Ekim 2020-");
+    expect(marcDate("Mayıs 2018 - Ağustos 2019")).toBe("Mayıs 2018 - Ağustos 2019");
+    expect(marcDate("2017 [erschienen] 2018")).toBe("2017 [erschienen] 2018");
+    expect(marcDate("[1923] = 1339 m")).toBe("[1923] = 1339 m");
+    // Rumi 1341 is 1925; Hijri 1341 is 1922/23: the pair is not Hijri/Gregorian.
+    expect(marcDate("[1341] 1925")).toBe("[1341] 1925");
+    expect(marcDate("1371 [1992]")).toBe("1371 [1992]");
+    expect(marcDate("1344 [1925/26]")).toBe("1344 [1925/26]");
+    expect(marcDate("2021-yili fewral")).toBe("2021-yili fewral");
+    const file = join(temp, "tarih.xml");
+    writeFileSync(file, `<collection xmlns="http://www.loc.gov/MARC21/slim"><record><leader>00000nam a2200000 i 4500</leader><controlfield tag="001">t1</controlfield>
+      <controlfield tag="008">261124s2026    tu            000 0 tur d</controlfield>
+      <datafield tag="245" ind1="1" ind2="0"><subfield code="a">Tefsir Usulü</subfield></datafield>
+      <datafield tag="264" ind1=" " ind2="1"><subfield code="a">İstanbul</subfield><subfield code="b">Yayınevi</subfield><subfield code="c">Ekim 2026</subfield></datafield></record></collection>`);
+    const entries = [];
+    for await (const entry of marcFile(file, "k10plus")) entries.push(entry);
+    expect(entries[0]!.fields.find(f => f.field === "date")).toMatchObject({ value: "2026", path: "264$c" });
+  });
+
+  it("cilt başlığındaki sorumluluk bildirimini yalnız kaydın kendi katkıcılarını sayıyorsa ayıklar", async () => {
+    const yilmaz = [{ lastName: "Yılmaz", firstName: "Süleyman" }];
+    expect(titleWithoutStatement("Medeni Hukuk. Cilt 5 Eşya Hukuku / Süleyman Yılmaz", yilmaz)).toBe("Medeni Hukuk. Cilt 5 Eşya Hukuku");
+    expect(titleWithoutStatement("Side Antik Kenti. 2 / Editörler Prof. Dr. Hüseyin Sabri Alanyalı, Doç. Dr. Serap Akca",
+      [{ lastName: "Alanyalı", firstName: "Hüseyin Sabri" }, { lastName: "Akca", firstName: "Serap" }])).toBe("Side Antik Kenti. 2");
+    expect(titleWithoutStatement("Osmanlı Devletinde Kim Kimdi?. 1 Osmanoğulları / Hazırlıyan Gültekin Oransay",
+      [{ lastName: "Oransay", firstName: "Gültekin" }])).toBe("Osmanlı Devletinde Kim Kimdi?. 1 Osmanoğulları");
+    // Slashes of the title itself, statements naming someone who is not a creator, and records without creators stay.
+    expect(titleWithoutStatement("Güneydoğu Günlükleri: Siyah / Beyaz Anılar (1970-2006)", [{ lastName: "Değertekin", firstName: "Halil" }]))
+      .toBe("Güneydoğu Günlükleri: Siyah / Beyaz Anılar (1970-2006)");
+    expect(titleWithoutStatement("Sicil (H. 1279-1280 / M. 1862-1863)", [{ lastName: "Tuğ", firstName: "Ramazan" }])).toBe("Sicil (H. 1279-1280 / M. 1862-1863)");
+    expect(titleWithoutStatement("Aleviler ve Alevilik. 1 / Editörler Şükrü Aslan, Çiğdem Boz, Cemal Salman",
+      [{ lastName: "Aslan", firstName: "Şükrü" }, { lastName: "Bozdağ", firstName: "Çiğdem" }, { lastName: "Salman", firstName: "Cemal" }]))
+      .toBe("Aleviler ve Alevilik. 1 / Editörler Şükrü Aslan, Çiğdem Boz, Cemal Salman");
+    expect(titleWithoutStatement("Sevimli Canavarlar. Kitap 9 / Çeviren: Ayşe Selen ; Resimleyen: Bernhard Förth", [{ lastName: "Selen", firstName: "Ayşe" }]))
+      .toBe("Sevimli Canavarlar. Kitap 9 / Çeviren: Ayşe Selen ; Resimleyen: Bernhard Förth");
+    expect(titleWithoutStatement("İskender Pala Bütün Eserleri. 44 Şahane Gazeller / Hazırlayan İskender Pala", []))
+      .toBe("İskender Pala Bütün Eserleri. 44 Şahane Gazeller / Hazırlayan İskender Pala");
+    const file = join(temp, "cilt.xml");
+    writeFileSync(file, `<collection xmlns="http://www.loc.gov/MARC21/slim"><record><leader>00000nam a2200000 i 4500</leader><controlfield tag="001">c1</controlfield>
+      <controlfield tag="008">261124s2020    tu            000 0 tur d</controlfield>
+      <datafield tag="100" ind1="1" ind2=" "><subfield code="a">Yılmaz, Süleyman</subfield><subfield code="4">aut</subfield></datafield>
+      <datafield tag="245" ind1="1" ind2="0"><subfield code="a">Medeni Hukuk</subfield><subfield code="n">Cilt 5</subfield><subfield code="p">Eşya Hukuku / Süleyman Yılmaz</subfield></datafield>
+      <datafield tag="264" ind1=" " ind2="1"><subfield code="a">İstanbul</subfield><subfield code="b">Yayınevi</subfield><subfield code="c">2020</subfield></datafield></record></collection>`);
+    const entries = [];
+    for await (const entry of marcFile(file, "k10plus")) entries.push(entry);
+    expect(entries[0]!.fields.find(f => f.field === "title")).toMatchObject({ value: "Medeni Hukuk. Cilt 5 Eşya Hukuku" });
+    expect(entries[0]!.creators).toContainEqual(expect.objectContaining({ creator: expect.objectContaining({ lastName: "Yılmaz" }) }));
   });
 
   it("toplantı adını (111/711) yazar saymaz, kanıt olarak saklar", async () => {
