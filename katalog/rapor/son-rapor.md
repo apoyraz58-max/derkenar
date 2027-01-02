@@ -1,4 +1,4 @@
-<!-- son yayın 2027-01-02T02:27:02Z: aylık güncelleme yayından artımlı artimli:2027-01-01 (yeni makale 11735, tamamlanan 413), PDF bağlantılı makale 809518 -->
+<!-- son yayın 2027-01-02T11:43:47Z: geri çekilmiş makaleler ve geri çekme bildirimleri çıkarıldı (82); yerleşik veritabanı 1260355 makale -->
 
 Zaman: 2026-12-21T23:04:29Z
 

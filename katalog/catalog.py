@@ -2771,6 +2771,18 @@ BUILTIN_BAD_REVIEW = {"olasi-tekrar", "yil-farki", "doi-baslik-uyusmazligi", "bi
 BUILTIN_BAD_CONFLICT = {"ilk_yazar", "doi"}  # cilt/sayı/sayfa/yıl farkları rebuild'de çözülür ya da işaretlenir
 
 
+# Geri çekilmiş makaleler ve geri çekme bildirimleri: başlığın başındaki işaret ya da açık not
+RETRACTED_RE = re.compile(
+    r"^\W*(?:geri çekildi|geri çekilmiştir|makale geri çekildi|makalenin geri çekilmesi|geri çekme notu"
+    r"|geri çekil(?:en|miş) makale\s*:|retract(?:ed|ion)(?![a-z])|notice of retraction)"
+    r"|\bmakale\b.{0,200}\bgeri çekilmiştir|this article (?:was|has been) (?:withdrawn|retracted)")
+def is_retracted(title) -> bool:
+    """Geri çekilmiş makale ya da geri çekme bildirimi (başlıktaki işaretten); yerleşik veritabanına girmez."""
+    t = title or ""
+    return bool(RETRACTED_RE.search(t.replace("İ", "i").replace("I", "ı").lower())
+                or RETRACTED_RE.search(t.replace("İ", "i").lower()))
+
+
 def builtin_how(conn, aid, st, meth, ns, year) -> str | None:
     """Kesinlik yolu: 'ajans' (DOI kayıt ajansında, başlık tutuyor), 'iki' (en az iki kaynak çelişkisiz),
     'arsiv' (DergiPark yayın kaydı, cilt/sayı derginin arşivindeki sayı tarihiyle tutuyor)."""
@@ -2798,13 +2810,15 @@ def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
     d = os.path.dirname(path)
     log(f"yerleşik veritabanı: {len(rows):,} makale -> {os.path.relpath(d, HERE)}/makale-*.jsonl.gz "
         f"(ajans {counts['ajans']:,}, iki kaynak {counts['iki']:,}, arşiv {counts['arsiv']:,}, tek kaynak {counts['tek']:,}; dışarıda: işaretli "
-        f"{counts['işaretli']:,}, çelişkili {counts['çelişkili']:,}, doğrulanamadı {counts['doğrulanamadı']:,})")
+        f"{counts['işaretli']:,}, çelişkili {counts['çelişkili']:,}, geri çekilmiş {counts['geri çekilmiş']:,}, "
+        f"doğrulanamadı {counts['doğrulanamadı']:,})")
     return counts
 
 
 def builtin_rows(conn) -> tuple[list, dict]:
     """Yerleşik veritabanına girecek kesin makaleler: (-yıl, makale no, kayıt) üçlüleri ve sayımlar."""
-    counts = {"ajans": 0, "iki": 0, "arsiv": 0, "tek": 0, "işaretli": 0, "çelişkili": 0, "doğrulanamadı": 0}
+    counts = {"ajans": 0, "iki": 0, "arsiv": 0, "tek": 0, "işaretli": 0, "çelişkili": 0, "doğrulanamadı": 0,
+              "geri çekilmiş": 0}
     clean = lambda x: re.sub(r"[|;]", " ", x or "").strip()
     # Açılabilir bağlantılar (kısa biçim): p:<PDF dosya no>, d:<dergi>/<makale no>, t:<TR Dizin no>, i:<İSAM no>
     pdfs = {sid: pid for sid, pid in conn.execute("SELECT source_id, pdf FROM dp_pdf WHERE pdf IS NOT NULL")}
@@ -2838,6 +2852,9 @@ def builtin_rows(conn) -> tuple[list, dict]:
             continue
         if conf and set(json.loads(conf)) & BUILTIN_BAD_CONFLICT:
             counts["çelişkili"] += 1
+            continue
+        if is_retracted(title):
+            counts["geri çekilmiş"] += 1
             continue
         how = builtin_how(conn, aid, st, meth, ns, year)
         if not how:
@@ -2909,6 +2926,9 @@ def builtin_merge(conn, path=BUILTIN_PATH, log=print) -> dict:
     ya da aynı başlık + yıl + ilk yazar) değiştirilmez, yalnız boş alanları ve bağlantıları tamamlanır; kesinlik
     yolu güçlüyse yükseltilir. Yeni makaleler yayındaki en büyük katalog numarasından sonra numaralanır."""
     old = read_builtin(path)
+    n_ret = len(old)
+    old = [r for r in old if not is_retracted(r[2])]
+    n_ret -= len(old)
     rows, counts = builtin_rows(conn)
     idx: dict[str, int] = {}
     weak: dict[str, int] = {}
@@ -2965,7 +2985,8 @@ def builtin_merge(conn, path=BUILTIN_PATH, log=print) -> dict:
             fh.write("\n")
     log(f"yayından artımlı birleştirme: bu güncellemede kesin {len(rows):,} makale (yeni {n['yeni']:,}, yayındaki "
         f"kaydı tamamlanan {n['tamamlanan']:,}, değişmeyen {n['aynı']:,}; dışarıda: işaretli {counts['işaretli']:,}, "
-        f"çelişkili {counts['çelişkili']:,}); yerleşik veritabanı {len(old):,} makale")
+        f"çelişkili {counts['çelişkili']:,}, geri çekilmiş {counts['geri çekilmiş']:,}; yayından çıkarılan geri "
+        f"çekilmiş {n_ret:,}); yerleşik veritabanı {len(old):,} makale")
     return n
 
 
