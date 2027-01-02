@@ -2789,6 +2789,11 @@ def builtin_how(conn, aid, st, meth, ns, year) -> str | None:
 
 def builtin_export(conn, path=BUILTIN_PATH, log=print) -> dict:
     rows, counts = builtin_rows(conn)
+    pub = (json.load(open(ARTIMLI_STATE, encoding="utf-8")).get("makale", 0)
+           if os.path.exists(ARTIMLI_STATE) else 0)
+    if len(rows) < 0.9 * pub:   # yayından artımlı veritabanı tam yayını ezmesin
+        raise SystemExit(f"builtin-export durdu: bu veritabanında {len(rows):,} kesin makale var, yayında {pub:,}. "
+                         "Artımlı veritabanıyla builtin-merge kullanın.")
     write_builtin([rec for _, _, rec in rows], path)
     d = os.path.dirname(path)
     log(f"yerleşik veritabanı: {len(rows):,} makale -> {os.path.relpath(d, HERE)}/makale-*.jsonl.gz "
