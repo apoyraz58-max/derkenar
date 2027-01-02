@@ -2250,9 +2250,16 @@ def harvest_dp_pdf(conn, limit: int = 0, gap: float = 1.5, log=print, retry: boo
     return n
 
 
-def harvest_dp_issue_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> dict:
+def _dp_pdf_missing(conn) -> int:
+    return conn.execute("SELECT COUNT(*) FROM source_record s WHERE source='dergipark' AND in_scope=1 AND NOT EXISTS "
+                        "(SELECT 1 FROM dp_pdf p WHERE p.source_id=s.source_id AND p.pdf IS NOT NULL)").fetchone()[0]
+
+
+def harvest_dp_issue_pdf(conn, limit: int = 0, gap: float = 1.5, log=print, needed: bool = False) -> dict:
     """PDF bağlantıları sayı sayfalarından: bir sayı sayfası o sayıdaki bütün makalelerin PDF dosya numarasını verir
-    (makale bağlantısından sonraki ilk article-file bağlantısı). Yeni sayılar önce; kaldığı yerden sürer."""
+    (makale bağlantısından sonraki ilk article-file bağlantısı). Yeni sayılar önce; kaldığı yerden sürer.
+    `needed` (yayından artımlı): son 200 sayı veritabanındaki makalelerden hiçbirine bağlantı getirmediyse durur;
+    kalanlar makale sayfasından (dp-pdf) alınır."""
     import collections as _c
     conn.execute("CREATE TABLE IF NOT EXISTS dp_issue_pdf (slug TEXT, issue_id TEXT, n INTEGER, status TEXT, "
                  "fetched_at TEXT, PRIMARY KEY (slug, issue_id))")
@@ -2293,6 +2300,12 @@ def harvest_dp_issue_pdf(conn, limit: int = 0, gap: float = 1.5, log=print) -> d
         n["pdf"] += found
         if k % 200 == 0:
             log(f"{now()} sayı sayfalarından PDF: {k:,}/{len(todo):,} — {dict(n)}")
+            if needed:
+                miss = _dp_pdf_missing(conn)
+                if miss == 0 or miss == n.get("eksik"):
+                    log(f"son 200 sayı eksik bağlantı getirmedi ({miss:,} makale eksik); kalanlar makale sayfasından")
+                    break
+                n["eksik"] = miss
     log(f"Sayı sayfalarından PDF bitti: {dict(n)}")
     return n
 
@@ -3119,6 +3132,7 @@ def main(argv=None):
     dip = sub.add_parser("dp-issue-pdf", help="PDF bağlantıları DergiPark sayı sayfalarından (sayı başına bir istek)")
     dip.add_argument("--limit", type=int, default=0)
     dip.add_argument("--gap", type=float, default=1.5)
+    dip.add_argument("--needed", action="store_true", help="veritabanındaki makaleler kapsanınca dur (yayından artımlı)")
     sub.add_parser("resolve-reviews", help="açık belirsiz eşleşmeleri güncel kurallarla yeniden değerlendir")
     sub.add_parser("builtin-export", help="eklentinin yerleşik veritabanı için kesin makaleler (data/builtin/makale.jsonl.gz)")
     sub.add_parser("builtin-merge", help="yayından artımlı: bu veritabanının kesin makalelerini yayımlanmış yerleşik veritabanına ekle")
@@ -3171,7 +3185,7 @@ def main(argv=None):
         crossref_links(conn, log=lambda m: print(m, flush=True))
         return
     if a.cmd == "dp-issue-pdf":
-        harvest_dp_issue_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True))
+        harvest_dp_issue_pdf(conn, a.limit, a.gap, log=lambda m: print(m, flush=True), needed=a.needed)
         return
     if a.cmd == "resolve-reviews":
         resolve_reviews(conn, log=lambda m: print(m, flush=True))

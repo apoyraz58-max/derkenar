@@ -20,7 +20,7 @@ python3 -u catalog.py dp-archive >> "$L" 2>&1
 python3 -u catalog.py crossref-bulk --max-total 0 >> "$L" 2>&1
 python3 -u catalog.py verify-loop --batch 2000 --no-report >> "$L" 2>&1
 python3 -u catalog.py dp-pages >> "$L" 2>&1
-./pdf.sh
+PDF_NEEDED=1 ./pdf.sh
 python3 -u catalog.py resolve-reviews >> "$L" 2>&1
 python3 -u catalog.py builtin-merge >> "$L" 2>&1
 echo "$(date -u +%FT%TZ) aylık güncelleme bitti" >> "$L"

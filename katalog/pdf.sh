@@ -6,5 +6,5 @@ cd "$(dirname "$0")"
 mkdir -p log
 GAP=1.0
 pgrep -f "catalog.py dp-pages" >/dev/null && GAP=1.5
-python3 -u catalog.py dp-issue-pdf --gap "$GAP" >> log/dp-pdf.log 2>&1
+python3 -u catalog.py dp-issue-pdf --gap "$GAP" ${PDF_NEEDED:+--needed} >> log/dp-pdf.log 2>&1
 python3 -u catalog.py dp-pdf --gap "$GAP" >> log/dp-pdf.log 2>&1
